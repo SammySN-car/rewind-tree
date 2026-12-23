@@ -45,13 +45,19 @@ It also shows why a third Growl does not help. The rival's usual hit falls from 
 These are fixed plans played by the coach, not the solver. Chimchar and Piplup are both
 level 5. DS fights are slow, so there are fewer of them.
 
-| Plan | Won | Win rate (95% range) | Average HP left when won |
-|---|---|---|---|
-| Scratch every turn | 25/66 | 38% (27% to 50%) | 5.1 |
-| Leer, then Scratch | 66/66 | 100% (94% to 100%) | 10.9 |
-| Leer x2, then Scratch | 66/66 | 100% (94% to 100%) | 6.4 |
+| Plan | Won | Win rate (95% range) |
+|---|---|---|
+| Scratch every turn | 49/159 | 31% (24% to 38%) |
+| Leer, then Scratch | 90/90 | 100% (96% to 100%) |
+| Leer x2, then Scratch | 66/66 | 100% (94% to 100%) |
 
-One Leer raises a usual Scratch from about 2 to 4 or 5 HP. In the
+These are all the fights played, from four runs. For Scratch the runs gave 25/66, 4/9,
+2/24 and 18/60. The third looked like a fault, but playing its exact fights again gave the
+same result and new ones did not, so it was an unlucky batch. It is a reminder that 24
+fights are too few to trust a single percentage.
+
+In the first run, one Leer won with 10.9 HP left on average, and two with 6.4. One Leer
+raises a usual Scratch from about 2 to 4 or 5 HP. In the
 [playtest](pokemon-playtest.md) an agent lost this battle with Scratch, rewound, and won
 by opening with Leer. That was the right repair and not only better luck.
 
