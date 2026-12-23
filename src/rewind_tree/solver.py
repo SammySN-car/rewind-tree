@@ -105,7 +105,8 @@ class Moves:
             nearest = min(
                 seen,
                 key=lambda other: (
-                    sum(abs(a - b) for a, b in zip(other, setting, strict=True)),
+                    sum(abs(a - b) for a, b in zip(other, setting, strict=True))
+                    + 30 * (len(self.damage[slot, other]) < ENOUGH),
                     -len(self.damage[slot, other]),
                 ),
             )
@@ -121,11 +122,20 @@ class Moves:
         return self._spreads[key]
 
 
-def setting(user: Stages, target: Stages, hp: int, max_hp: int) -> tuple[int, ...]:
+def setting(
+    user: Stages, target: Stages, hp: int, max_hp: int, untouched: bool
+) -> tuple[int, ...]:
     """What a move's damage and accuracy may depend on: the user's attacking stages and
-    accuracy, the target's defending stages and evasion, and Overgrow and its kind."""
-    pinch = 100 * (hp * 3 <= max_hp)  # far enough apart never to be "nearest"
-    return user[0], user[3], user[5], target[1], target[4], target[6], pinch
+    accuracy, the target's defending stages and evasion, and Overgrow and its kind.
+
+    The last two are there for the first rival battle of FireRed, where nothing is a
+    critical hit until the target has been hurt, and our moves cannot miss until we have
+    lowered a stat. The weights keep "nearest" from crossing these lines lightly.
+    """
+    pinch = 100 * (hp * 3 <= max_hp)
+    lowered = 50 * any(stage < 0 for stage in target)
+    stages = user[0], user[3], user[5], target[1], target[4], target[6]
+    return *stages, pinch, lowered, 50 * untouched
 
 
 class Model:
@@ -178,7 +188,9 @@ class Model:
         me_hp, foe_hp = a.me.hp, a.foe.hp
         for we in (first, not first):
             if we:
-                where = setting(me_stages, foe_stages, me_hp, a.me.max_hp)
+                where = setting(
+                    me_stages, foe_stages, me_hp, a.me.max_hp, foe_hp == a.foe.max_hp
+                )
                 if hidden:
                     ours = self.mine.usual(note.slot, dealt > 0)
                 self.mine.see(note.slot, where, dealt, foe_hp, None if hidden else ours)
@@ -188,7 +200,9 @@ class Model:
                 )
                 foe_hp -= dealt
             elif used:
-                where = setting(foe_stages, me_stages, foe_hp, a.foe.max_hp)
+                where = setting(
+                    foe_stages, me_stages, foe_hp, a.foe.max_hp, me_hp == a.me.max_hp
+                )
                 if hidden:
                     their = self.theirs.usual(used[0], taken > 0)
                 self.theirs.see(used[0], where, taken, me_hp, None if hidden else their)
@@ -237,14 +251,15 @@ class Model:
 
     def _half(self, state: State, slot: int, we: bool):
         me, foe, mine, theirs = state
+        tops = self.start.me.max_hp, self.start.foe.max_hp
         if we:
-            where = setting(mine, theirs, me, self.start.me.max_hp)
+            where = setting(mine, theirs, me, tops[0], foe == tops[1])
             for p, hit, up, down in self.mine.spread(slot, where):
                 alive = foe > hit
                 after = me, foe - hit, add(mine, up), add(theirs, down)
                 yield (after if alive else WON), p
         else:
-            where = setting(theirs, mine, foe, self.start.foe.max_hp)
+            where = setting(theirs, mine, foe, tops[1], me == tops[0])
             for p, hit, up, down in self.theirs.spread(slot, where):
                 alive = me > hit
                 after = me - hit, foe, add(mine, down), add(theirs, up)

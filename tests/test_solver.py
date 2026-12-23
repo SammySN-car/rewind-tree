@@ -1,6 +1,7 @@
 """The battle solver, against a made-up battle whose true odds are known."""
 
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -149,3 +150,26 @@ def test_a_solution_never_picks_an_empty_move_and_copes_with_new_positions():
     assert solution.choose(empty, 0) == HIT
     assert state_of(start(10, 10)) not in table
     assert solution.choose(start(10, 10), 0) == HIT
+
+
+def test_a_rule_that_only_holds_at_full_health_is_learned():
+    """FireRed's first battle has such rules, and averaging over them misled it."""
+    dice, notes = random.Random(5), []
+    for _ in range(300):
+        turn = start()
+        while not turn.result:
+            fresh = turn.foe.hp == turn.foe.max_hp
+            damage = 4 if fresh else dice.choice((4, 8))
+            foe = max(0, turn.foe.hp - damage)
+            me = max(0, turn.me.hp - 3) if foe else turn.me.hp
+            after = Turn(
+                mon(me, 20),
+                mon(foe, 18, speed=9, pp=(34 if foe else 35, 40)),
+                "won" if not foe else "lost" if not me else None,
+                foe,
+            )
+            turn = Turn(turn.me, replace(turn.foe, pp=(35, 40)), None, turn.foe.hp)
+            notes.append(Note(turn, HIT, after))
+            turn = after
+    results = Model(start(), notes).results(state_of(start()), HIT)
+    assert {state[1] for state in results} == {14}
