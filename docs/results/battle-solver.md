@@ -1,0 +1,65 @@
+# Battle solver: predicted and real win rates
+
+`python -m rewind_tree.solver` practises a battle in the real game, learns what every
+move does, and computes the best move for every position. It then plays new battles to
+check its own prediction.
+
+## Emerald: May's Treecko, with 7 HP left
+
+Mudkip is level 7 with 7 of 25 HP, and knows Tackle, Growl and Mud-Slap. Treecko is
+level 5 with 19 HP. After about 900 practice fights, each plan played 400 new ones.
+
+| Plan | Predicted | Won | Win rate (95% range) |
+|---|---|---|---|
+| The solver's move each turn | 46% | 183/400 | 46% (41% to 51%) |
+| Mud-Slap, then Tackle | 44% | 175/400 | 44% (39% to 49%) |
+| Tackle every turn | 28% | 83/400 | 21% (17% to 25%) |
+
+An earlier run with other seeds gave 176/400 (44%) for the solver and 88/400 (22%) for
+Tackle. **The solver about doubles the chance of winning.** Most of that comes from one
+idea, which also works as a fixed plan: open with Mud-Slap, so that Treecko misses more.
+The solver's small lead over that plan could be luck.
+
+## FireRed: the first rival battle
+
+| Plan | Predicted | Won | Win rate (95% range) |
+|---|---|---|---|
+| The solver's move each turn | 85% | 328/400 | 82% (78% to 85%) |
+| Growl x2, then Tackle | 84% | 333/400 | 83% (79% to 87%) |
+| Tackle every turn | 84% | 318/400 | 80% (75% to 83%) |
+
+The solver does not beat the simple plans here, and its own model says why: about 85% is
+the most that any choice of moves can reach.
+
+The first version was wrong about this battle. It predicted 73% for Tackle, which really
+won 84%. The game has special rules here: our moves cannot miss until we have landed a
+Growl, and in 184 turns no critical hit fell on a rival at full health. The solver
+averaged over those cases. It now tells them apart. The table above was made afterwards
+with new fights.
+
+It also shows why a third Growl does not help. The rival's usual hit falls from 4 to 3 to
+2 HP, and then stays at 2.
+
+## Platinum: Barry's Piplup
+
+These are fixed plans played by the coach, not the solver. Chimchar and Piplup are both
+level 5. DS fights are slow, so there are fewer of them.
+
+| Plan | Won | Win rate (95% range) | Average HP left when won |
+|---|---|---|---|
+| Scratch every turn | 25/66 | 38% (27% to 50%) | 5.1 |
+| Leer, then Scratch | 66/66 | 100% (94% to 100%) | 10.9 |
+| Leer x2, then Scratch | 66/66 | 100% (94% to 100%) | 6.4 |
+
+One Leer raises a usual Scratch from about 2 to 4 or 5 HP. In the
+[playtest](pokemon-playtest.md) an agent lost this battle with Scratch, rewound, and won
+by opening with Leer. That was the right repair and not only better luck.
+
+## Limits
+
+- One Pokémon on each side, no status conditions, no items or switching, and nothing that
+  hurts at the end of a turn, such as Leech Seed.
+- The best chance is the best according to the solver's notes. With too little practice it
+  is too hopeful: after 90 practice fights it promised 54% against May and won 5 of 24.
+- The coach plays FireRed, Emerald, Platinum and SoulSilver, US versions only. The solver
+  has been tested only in FireRed and Emerald.
