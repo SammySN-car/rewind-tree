@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Fight replay</title>
+<style>
+/* Black is our chance of winning, white is the rest, and a checkerboard of the two is
+   the 95% range: the part the simulated fights leave open. The one extra colour always
+   means "you are here". */
+:root {
+  --paper: #fff; --ink: #000; --soft: #555; --faint: #999; --strip: #f1f1f1;
+  --grid: #dcdcdc; --dither-a: #d2d2d2; --dither-b: #e9e9e9;
+  --here: #a3195b; --on-here: #fff;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0d0d0d; --ink: #fff; --soft: #b0b0b0; --faint: #777; --strip: #1b1b1b;
+    --grid: #333; --dither-a: #1f1f1f; --dither-b: #2d2d2d;
+    --here: #ff7fb4; --on-here: #000;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; color: var(--ink); overflow-wrap: anywhere;
+  font: 14px/1.5 Verdana, "DejaVu Sans", Geneva, sans-serif;
+  background: repeating-conic-gradient(var(--dither-a) 0 25%, var(--dither-b) 0 50%)
+    0 0 / 4px 4px;
+}
+h1, h2, h3, p, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1 { font-size: 20px; line-height: 1.25; text-wrap: balance; }
+h2 { font-size: 17px; line-height: 1.3; }
+h3 { font-size: 14px; }
+small, .small { font-size: 12px; color: var(--soft); }
+.tile { background: var(--paper); border: 2px solid var(--ink); padding: 12px 14px; }
+
+.app {
+  display: grid; gap: 10px; padding: 10px; max-width: 1500px; margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px); align-items: start;
+}
+.app > * { min-width: 0; }
+.intro, .more { grid-column: 1 / -1; }
+.left, .right { display: grid; gap: 10px; }
+.left > *, .right > * { min-width: 0; }
+.intro p { max-width: 150ch; margin-top: 3px; text-wrap: pretty; }
+
+button {
+  font: inherit; color: var(--ink); background: var(--paper); cursor: pointer;
+  border: 2px solid var(--ink); border-radius: 0; padding: 5px 11px; min-height: 36px;
+}
+button[aria-disabled=true] { color: var(--soft); border-color: var(--faint); cursor: default; }
+button.main {
+  background: var(--here); border-color: var(--here); color: var(--on-here);
+  font-weight: bold; min-width: 128px;
+}
+@media (hover: hover) {
+  button:hover:not([aria-disabled=true]) { background: var(--ink); color: var(--paper); }
+  button.main:hover { border-color: var(--ink); }
+  .finding button:hover { background: #fff; color: #000; }
+}
+:focus-visible { outline: 3px solid var(--here); outline-offset: 2px; }
+
+/* Where the fight turned: white on grey, like the strip under the game's screen. */
+.finding { background: #4d4d4d; color: #fff; padding: 12px 14px 13px; }
+.finding p { margin: 4px 0 9px; text-wrap: pretty; }
+.finding button { background: transparent; color: #fff; border-color: #fff; }
+.finding :focus-visible { outline-color: #fff; }
+
+/* The board: the bar beside the screen, as on a chess site. */
+.board { scroll-margin: 14px; display: grid; gap: 14px; grid-template: "bar screen side" auto
+  / 40px minmax(0, 480px) minmax(200px, 1fr); }
+.board.tall { grid-template-columns: 40px minmax(0, 256px) minmax(200px, 1fr); }
+.board.plain { grid-template: "bar side" auto / 40px minmax(0, 1fr); }
+.chance { grid-area: bar; position: relative; background: var(--paper);
+  border: 2px solid var(--ink); min-height: 190px; forced-color-adjust: none; }
+.sure, .open { position: absolute; }
+.sure { background: var(--ink); }
+.open { background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%)
+  0 0 / 4px 4px; }
+.mark { position: absolute; background: var(--here); outline: 2px solid var(--paper); }
+.chance .sure, .chance .open { left: 0; right: 0; }
+.chance .mark { left: -7px; right: -7px; height: 4px; margin-bottom: -2px; }
+.chance.unknown { background: var(--strip); }
+.half { position: absolute; top: 50%; right: -8px; width: 6px; height: 2px;
+  margin-top: -1px; background: var(--ink); }
+.screen { grid-area: screen; align-self: start; }
+.screen canvas { display: block; width: 100%; image-rendering: pixelated;
+  background: var(--strip); }
+.film { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.film span { flex: 1; font-size: 12px; font-variant-numeric: tabular-nums; }
+.side { grid-area: side; display: flex; flex-direction: column; gap: 14px; }
+.hero b { display: block; font-size: 50px; line-height: 1.1; }
+.hero span { display: block; }
+.fighter { border-top: 2px solid var(--ink); padding-top: 7px; }
+.fighter p { display: flex; gap: 10px; justify-content: space-between; }
+.fighter p:first-of-type { font-weight: bold; }
+.fighter p span:last-child { flex: none; max-width: 70%; text-align: right; }
+.hp { position: relative; height: 12px; margin: 4px 0; border: 2px solid var(--ink);
+  background: var(--paper); forced-color-adjust: none; }
+.hp i { position: absolute; top: 0; bottom: 0; left: 0; }
+.hp .lost { background: var(--faint); }
+.hp .kept { background: var(--ink); }
+
+.controls { display: flex; gap: 6px; align-items: center; position: sticky; bottom: 0;
+  z-index: 3; padding: 8px 14px; }
+.controls span { flex: 1; text-align: right; font-weight: bold;
+  font-variant-numeric: tabular-nums; }
+.controls button:not(.main) { min-width: 42px; }
+
+.plot { position: relative; margin-top: 6px; cursor: pointer; touch-action: pan-y;
+  forced-color-adjust: none; background: var(--paper); }
+.plot svg { display: block; width: 100%; height: 218px; }
+.plot text { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.plot text.loud { fill: var(--ink); font-weight: bold; }
+.key { display: flex; flex-wrap: wrap; gap: 3px 18px; font-size: 12px; margin-top: 4px; }
+.key li { display: flex; align-items: center; gap: 7px; }
+.key svg { width: 18px; height: 18px; flex: none; }
+#peek { position: absolute; top: 24px; z-index: 2; pointer-events: none; font-size: 12px;
+  background: var(--paper); border: 2px solid var(--ink); padding: 5px 9px;
+  width: 210px; }
+#peek span { display: block; }
+
+.panel { display: grid; gap: 9px; }
+.panel h3 { margin-top: 4px; }
+.option { padding: 7px 9px 9px; border: 2px solid var(--faint); }
+.option + .option { margin-top: 6px; }
+.option.chosen { border-color: var(--here); }
+.option p { display: flex; justify-content: space-between; gap: 10px; }
+.option b { font-size: 16px; flex: none; }
+.option em { font-style: normal; font-size: 12px; background: var(--here);
+  color: var(--on-here); padding: 1px 6px; margin-left: 4px; white-space: nowrap; }
+.range { position: relative; height: 14px; margin: 3px 0 5px; background: var(--paper);
+  border: 2px solid var(--ink); forced-color-adjust: none; }
+.range .sure, .range .open { top: 0; bottom: 0; }
+.range .mark { top: -5px; bottom: -5px; width: 4px; margin-left: -2px;
+  background: var(--ink); }
+.chosen .mark { background: var(--here); }
+.events li { padding-left: 16px; position: relative; }
+.events li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 6px;
+  height: 6px; background: var(--ink); }
+.panel .says { border-left: 4px solid var(--ink); padding-left: 10px; }
+
+.more { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+summary { cursor: pointer; font-weight: bold; }
+.how p { max-width: 100ch; margin-top: 8px; }
+.wide { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; font-size: 13px; width: 100%; min-width: 560px;
+  overflow-wrap: break-word; }
+td:not(.move) { white-space: nowrap; }
+th, td { text-align: left; vertical-align: top; padding: 5px 14px 5px 0;
+  border-top: 1px solid var(--faint); font-variant-numeric: tabular-nums; }
+thead th { border-top: 0; }
+.credit span { background: var(--paper); padding: 3px 8px; display: inline-block;
+  font-size: 12px; }
+.quiet { position: fixed; top: 0; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chance .sure, .chance .open, .chance .mark, .hp i { transition: all .45s ease; }
+}
+/* On a low window, the bar, the screen and the chart still fit in one view. */
+@media (min-width: 1081px) and (max-height: 900px) {
+  .board { grid-template-columns: 40px minmax(0, 384px) minmax(200px, 1fr); }
+  .board.tall { grid-template-columns: 40px minmax(0, 256px) minmax(200px, 1fr); }
+  .plot svg { height: 158px; }
+  .chart { display: grid; grid-template-columns: auto 1fr; gap: 0 20px; }
+  .chart h2 { font-size: 15px; }
+  .key { justify-content: end; }
+  .plot { grid-area: 2 / 1 / 3 / 3; }
+  .side { gap: 9px; }
+  .hero b { font-size: 42px; }
+}
+@media (max-width: 1080px) {
+  .app { grid-template-columns: minmax(0, 1fr); max-width: 780px; }
+  .left, .right { display: contents; }
+  .finding { order: 1; } .stage { order: 2; } .chart { order: 3; }
+  .panel { order: 4; } .controls { order: 5; } .more { order: 6; }
+}
+@media (max-width: 640px) {
+  .app { gap: 8px; padding: 8px; }
+  .tile { padding: 10px 11px; }
+  h1 { font-size: 18px; }
+  .board { gap: 10px 12px; grid-template: "hero hero" auto "bar screen" auto "us us" auto
+    / 30px minmax(0, 1fr); }
+  .board.tall { grid-template-columns: 30px minmax(0, 256px); }
+  .board.plain { grid-template: "hero hero" auto "bar us" auto / 30px minmax(0, 1fr); }
+  .chance { min-height: 150px; }
+  .side { display: contents; }
+  .hero { grid-area: hero; display: grid; grid-template-columns: auto 1fr; gap: 0 12px;
+    align-items: center; }
+  .hero b { font-size: 40px; grid-row: span 2; }
+  .both { grid-area: us; }
+  .plot svg { height: 190px; }
+  button { min-height: 44px; }
+  .controls { padding: 7px 8px; }
+  .controls button.main { min-width: 104px; padding: 5px 8px; }
+}
+.both { display: grid; gap: 12px; }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="intro tile">
+    <h1 id="heading"></h1>
+    <p id="lead"></p>
+  </header>
+
+  <div class="left">
+    <section class="stage tile" aria-label="The battle at this turn">
+      <div class="board" id="board">
+        <div class="chance" id="chance" role="img"><i class="sure"></i><i class="open"></i><i class="mark"></i><i class="half"></i></div>
+        <div class="screen" id="screen">
+          <canvas role="img"></canvas>
+          <div class="film" id="film">
+            <button id="film-back" aria-label="Previous picture">‹</button>
+            <button id="film-on" aria-label="Next picture">›</button>
+            <span></span>
+            <button id="film-play">Replay</button>
+          </div>
+        </div>
+        <div class="side">
+          <p class="hero"><b id="number"></b><span id="meaning"></span><small id="spread"></small></p>
+          <div class="both">
+            <div class="fighter" id="foe"></div>
+            <div class="fighter" id="me"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="chart tile">
+      <h2 id="chart-name">Chance of winning, turn by turn</h2>
+      <div class="plot" id="plot" tabindex="0" role="slider" aria-labelledby="chart-name">
+        <svg aria-hidden="true"></svg>
+        <div id="peek" hidden aria-hidden="true"></div>
+      </div>
+      <ul class="key" id="key"></ul>
+    </section>
+    <nav class="controls tile" aria-label="Steps of the fight">
+      <button class="main" id="play">Play</button>
+      <button id="back" aria-label="Previous turn">‹</button>
+      <button id="on" aria-label="Next turn">›</button>
+      <span id="where"></span>
+    </nav>
+  </div>
+
+  <div class="right">
+    <section class="finding" id="finding" aria-label="Where the fight turned">
+      <h2 id="headline"></h2>
+      <p id="detail"></p>
+      <button id="turned"></button>
+    </section>
+    <section class="panel tile" id="panel" aria-label="The selected turn"></section>
+  </div>
+
+  <div class="more">
+    <details class="tile how"><summary>How the choice and luck are told apart</summary>
+      <div id="method"></div></details>
+    <details class="tile"><summary>All numbers as a table</summary>
+      <div class="wide" id="wide" tabindex="0" role="region" aria-label="All numbers"><table id="table"></table></div></details>
+    <p class="small tile" id="hint"></p>
+    <p class="credit" id="credit" hidden><span>The game’s pictures belong to its owners: keep this file to yourself.</span></p>
+  </div>
+</main>
+<div class="quiet" id="live" aria-live="polite"></div>
+
+<script type="application/json" id="data">__FIGHT_DATA__</script>
+<script>
+"use strict";
+/* fight_page.py worked out what can be said about the fight (data.found); this only
+   shows it. Position `last` is the state after the final turn. All text goes in as
+   text, never as markup. */
+const data = JSON.parse(document.getElementById("data").textContent);
+const { turns, found, result } = data, last = turns.length;
+const $ = id => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const count = (n, one) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
+const endWord = { won: "Won", lost: "Lost", draw: "Draw", unfinished: "Stopped" }[result];
+const PER_TURN = 1900, HOLD = 1100;  // ms: a turn without a film; a film's last picture
+const stateAt = i => i < last ? turns[i] : data.end;
+const anyPictures = Boolean(data.screen);
+function make(tag, name, ...inside) {
+  const e = document.createElement(tag);
+  if (name) e.className = name;
+  e.append(...inside);
+  return e;
+}
+/* Not `disabled`, which would take the keyboard focus away at either end. */
+const gray = (id, off) => $(id).setAttribute("aria-disabled", off);
+/* What the bar and the chart show at a position: the move that was played there. */
+function chanceAt(i) {
+  if (i === last) return result === "unfinished" ? null
+    : { rate: +(result === "won"), low: +(result === "won"), high: +(result === "won") };
+  const turn = turns[i], option = turn.options[turn.chose];
+  const shown = found.turns[i].options[turn.chose];
+  return shown.rate === null ? null
+    : { ...shown, low: option.low, high: option.high, move: option.move };
+}
+
+/* ---- state ---- */
+let at = 0, frame = 0;
+let running = null;  // "fight" goes on to the next turn by itself, "film" stops after this one
+let timer = 0;
+
+/* ---- the film ---- */
+const loaded = new Map();
+function picture(src) {
+  if (!loaded.has(src)) {
+    const image = new Image();
+    image.src = src;
+    loaded.set(src, image);
+  }
+  return loaded.get(src);
+}
+const canvas = $("screen").querySelector("canvas"), pen = canvas.getContext("2d");
+let wanted = null;
+function drawPicture() {
+  const pictures = stateAt(at).pictures, src = pictures[frame];
+  wanted = src;
+  if (!src) {
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    pen.fillStyle = getComputedStyle(document.body).color;
+    pen.textAlign = "center";
+    pen.font = "12px Verdana, sans-serif";
+    pen.fillText("No picture here", canvas.width / 2, canvas.height / 2);
+  } else {
+    const image = picture(src), paint = () => {
+      if (wanted !== src) return;
+      pen.clearRect(0, 0, canvas.width, canvas.height);
+      const s = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+      const w = image.naturalWidth * s, h = image.naturalHeight * s;
+      pen.imageSmoothingEnabled = false;
+      pen.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    };
+    if (image.complete && image.naturalWidth) paint();
+    else image.addEventListener("load", paint, { once: true });
+  }
+  canvas.setAttribute("aria-label", src
+    ? `Game screen, ${place()}, picture ${frame + 1} of ${pictures.length}` : "No picture here");
+  $("film").hidden = pictures.length < 2;
+  $("film").querySelector("span").textContent = `${frame + 1} of ${pictures.length}`;
+  gray("film-back", frame <= 0);
+  gray("film-on", frame >= pictures.length - 1);
+}
+const place = () => at === last ? "after the last turn" : `turn ${turns[at].turn}`;
+/* Long films run faster, so that no turn takes much more than five seconds. */
+const pace = () => clamp(5000 / stateAt(at).pictures.length, 110, 480);
+function tick() {
+  clearTimeout(timer);
+  if (!running) return;
+  const more = frame < stateAt(at).pictures.length - 1;
+  // With less motion asked for, a playing fight moves on turn by turn, without the films.
+  if (more && !(calm.matches && running === "fight")) {
+    timer = setTimeout(() => { frame++; drawPicture(); tick(); }, pace());
+  } else if (running === "fight" && at < last) {
+    timer = setTimeout(() => { go(at + 1, true); }, more || !anyPictures ? PER_TURN : HOLD);
+  } else {
+    running = null;
+    buttons();
+  }
+}
+function start(kind) { running = kind; buttons(); tick(); }
+function stop() { running = null; clearTimeout(timer); buttons(); }
+function showTop() {  // on a phone the board may be scrolled away
+  const box = $("board").getBoundingClientRect();
+  if (box.top < 0 || box.top > innerHeight / 2)
+    $("board").scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" });
+}
+function playFight() {
+  if (running === "fight") return stop();
+  showTop();
+  if (at === last) go(0, true);
+  frame = 0;
+  drawPicture();
+  start("fight");
+}
+function playFilm() {
+  if (running) return stop();
+  frame = 0;
+  drawPicture();
+  start("film");
+}
+function stepFilm(by) {
+  stop();
+  frame = clamp(frame + by, 0, Math.max(0, stateAt(at).pictures.length - 1));
+  drawPicture();
+}
+
+/* ---- moving through the fight ---- */
+function go(to, playing) {
+  to = clamp(to, 0, last);
+  if (!playing) {
+    if (to === at) return;
+    stop();
+  }
+  at = to;
+  frame = 0;
+  show();
+  if (playing && running) { buttons(); tick(); }
+  else if (!calm.matches && stateAt(at).pictures.length > 1) start("film");
+}
+function buttons() {
+  $("play").textContent = running === "fight" ? "Pause" : at === last ? "Play again" : "Play";
+  $("film-play").textContent = running === "film" ? "Pause" : "Replay";
+  $("film-play").hidden = running === "fight";
+  gray("back", at === 0);
+  gray("on", at === last);
+}
+
+/* ---- the board ---- */
+function bounds(box, chance, across) {  // the sure part, the open part and the estimate
+  const [from, size] = across ? ["left", "width"] : ["bottom", "height"];
+  const [sure, open, mark] = box.children, part = v => `${v * 100}%`;
+  for (const e of [sure, open, mark]) e.hidden = !chance;
+  if (!chance) return;
+  sure.style[from] = 0; sure.style[size] = part(chance.low);
+  open.style[from] = part(chance.low); open.style[size] = part(chance.high - chance.low);
+  mark.style[from] = part(chance.rate);
+}
+function fighter(box, who, whose, now, next) {
+  // What this turn takes away is only known if the same one is still standing there.
+  const same = next && next.name === now.name && next.max_hp === now.max_hp;
+  const left = same ? next.hp : now.hp, part = v => `${clamp(v / now.max_hp, 0, 1) * 100}%`;
+  if (!box.children.length) box.append(make("small"), make("p", "", make("span"), make("span")),
+    make("div", "hp", make("i", "lost"), make("i", "kept")), make("p", "small", make("span"), make("span")));
+  const [title, head, bar, foot] = box.children;
+  title.textContent = whose;
+  head.children[0].textContent = now.name;
+  head.children[1].textContent = `Lv ${now.level}`;
+  bar.children[0].style.width = part(now.hp);
+  bar.children[1].style.width = part(Math.min(left, now.hp));
+  foot.children[0].textContent = `HP ${now.hp} of ${now.max_hp}`
+    + (now.team_hp !== undefined && now.team_hp !== now.hp ? `, ${now.team_hp} in the whole team` : "");
+  foot.children[1].textContent = left === now.hp ? "" : `${left} after this turn`;
+}
+function showBoard() {
+  const chance = chanceAt(at), here = stateAt(at), next = at < last ? stateAt(at + 1) : null;
+  bounds($("chance"), chance, false);
+  $("chance").classList.toggle("unknown", !chance);
+  $("number").textContent = at === last ? endWord : chance ? chance.chance : "?";
+  $("meaning").textContent = at < last
+    ? `chance of winning with ${turns[at].options[turns[at].chose].move}`
+    : result === "unfinished" ? "The chance from here is not known." : `after ${count(last, "turn")}`;
+  $("spread").textContent = at < last && chance ? `95% range: ${chance.range}` : "";
+  $("chance").setAttribute("aria-label", `Win chance bar: ${spoken(at)}`);
+  fighter($("foe"), "foe", "The foe", here.foe, next && next.foe);
+  fighter($("me"), "me", "Our side", here.me, next && next.me);
+}
+
+/* ---- the selected turn ---- */
+function showPanel() {
+  const panel = $("panel");
+  if (at === last) {
+    panel.replaceChildren(make("h2", "", result === "unfinished" ? "Where it stopped"
+      : result === "draw" ? "After the draw" : `After the fight: ${endWord.toLowerCase()}`),
+    make("p", "", found.turns[last - 1].luck ? found.turns[last - 1].luck.text
+      : "The fight was not played to its end, so its result is not known."));
+    return;
+  }
+  const turn = turns[at], story = found.turns[at];
+  const options = make("ol", "", ...turn.options.map((option, i) => {
+    const shown = story.options[i], chosen = i === turn.chose, bar = make("div", "range",
+      make("i", "sure"), make("i", "open"), make("i", "mark"));
+    bounds(bar, shown.rate === null ? null : { ...shown, low: option.low, high: option.high }, true);
+    const name = make("span", "", option.move);
+    if (chosen) name.append(" ", make("em", "", "played"));
+    return make("li", chosen ? "option chosen" : "option",
+      make("p", "", name, make("b", "", shown.chance)), bar,
+      make("p", "small", make("span", "", `95% range: ${shown.range}`),
+        make("span", "", `${option.wins} of ${option.fights} won`
+          + (option.unfinished ? `, ${option.unfinished} unfinished` : "") + ` · ${option.pp} PP`)));
+  }));
+  panel.replaceChildren(make("h2", "", `Turn ${turn.turn} of ${turns[last - 1].turn}`),
+    make("h3", "", turn.options.length > 1 ? "Chance of winning with each move" : "Chance of winning"),
+    options, make("h3", "", "The choice"), make("p", "says", story.choice.text));
+  if (turn.events.length) panel.append(make("h3", "", "What happened"),
+    make("ul", "events", ...turn.events.map(text => make("li", "", text))));
+  if (story.luck) panel.append(make("h3", "", "Luck"), make("p", "says", story.luck.text));
+}
+function spoken(i) {
+  if (i === last) return `${endWord}, after ${count(last, "turn")}.`;
+  const chance = chanceAt(i), turn = turns[i];
+  return `Turn ${turn.turn}: ${turn.options[turn.chose].move}, ` + (chance
+    ? `${chance.chance} chance of winning, 95% range ${chance.range}.` : "chance unknown.");
+}
+function show() {
+  drawPicture();
+  showBoard();
+  showPanel();
+  drawChart();
+  buttons();
+  $("where").textContent = at === last ? endWord : `Turn ${turns[at].turn} of ${turns[last - 1].turn}`;
+  const plot = $("plot");
+  plot.setAttribute("aria-valuenow", at + 1);
+  plot.setAttribute("aria-valuetext", spoken(at));
+  // A focused slider already says its new value.
+  if (document.activeElement !== plot) $("live").textContent = spoken(at);
+  for (const src of at < last ? stateAt(at + 1).pictures : []) picture(src);
+}
+
+/* ---- the chart ---- */
+const EDGE = { left: 44, right: 14, top: 26, bottom: 26 };
+function shape(tag, set, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(set)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const checks = () => {
+  const p = shape("pattern", { id: "checks", width: 4, height: 4, patternUnits: "userSpaceOnUse" });
+  p.append(shape("rect", { width: 4, height: 4, fill: "var(--paper)" }),
+    shape("path", { d: "M0 0h2v2H0zM2 2h2v2H2z", fill: "var(--ink)", "shape-rendering": "crispEdges" }));
+  return p;
+};
+const plotted = { w: 0, x: () => 0 };
+function drawChart() {
+  const svg = $("plot").querySelector("svg"), w = svg.clientWidth, h = svg.clientHeight;
+  if (!w) return;
+  const slot = (w - EDGE.left - EDGE.right) / (last + 1);
+  const x = i => EDGE.left + slot * (i + 0.5);
+  const y = v => EDGE.top + (1 - v) * (h - EDGE.top - EDGE.bottom);
+  Object.assign(plotted, { w, slot, x });
+  const parts = [checks()], dot = clamp(slot * 0.36, 2.5, 5), wide = clamp(slot * 0.6, 4, 16);
+  const add = (...a) => parts.push(shape(...a));
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+    add("line", { x1: EDGE.left, x2: w - EDGE.right, y1: y(v), y2: y(v), stroke: "var(--grid)" });
+    if (v * 2 % 1 === 0) add("text", { x: EDGE.left - 7, y: y(v) + 4, "text-anchor": "end" }, `${v * 100}%`);
+  }
+  // Names under the axis: as many turns as fit, and always the end.
+  const every = [1, 2, 5, 10, 20].find(n => n * slot >= 30) || 20, endWidth = endWord.length * 8 + 8;
+  const end = Math.min(x(last), w - endWidth / 2);
+  turns.forEach((turn, i) => {
+    if (i && ((i + 1) % every || x(i) - x(0) < 26)) return;
+    if (end - endWidth / 2 - x(i) < 14) return;
+    add("text", { x: x(i), y: h - 7, "text-anchor": "middle", class: i === at ? "loud" : "" },
+      i || slot < 60 ? turn.turn : `Turn ${turn.turn}`);
+  });
+  add("text", { x: end, y: h - 7, "text-anchor": "middle", class: "loud" }, endWord);
+  add("line", { x1: x(at), x2: x(at), y1: EDGE.top - 4, y2: h - EDGE.bottom + 4, stroke: "var(--here)", "stroke-width": 2 });
+
+  const chances = Array.from({ length: last + 1 }, (_, i) => chanceAt(i));
+  chances.forEach((c, i) => {
+    if (c && i < last) add("rect", { x: x(i) - wide / 2, width: wide, y: y(c.high),
+      height: Math.max(1, y(c.low) - y(c.high)), fill: "url(#checks)", stroke: "var(--paper)" });
+  });
+  // The line comes in at the best move and drops to the one played, but only where the
+  // fights show that the choice cost something. Everywhere else it is one point.
+  const best = i => i < last && found.turns[i].choice.level === "clear"
+    ? found.turns[i].options[found.turns[i].choice.best].rate : null;
+  for (let i = 0; i <= last; i++) {
+    if (!chances[i]) continue;
+    const enter = best(i) ?? chances[i].rate, turned = kind => found.at === i && found.kind === kind;
+    const line = (d, heavy) => {
+      add("path", { d, stroke: "var(--paper)", "stroke-width": heavy ? 9 : 5 });
+      add("path", { d, stroke: "var(--ink)", "stroke-width": heavy ? 5 : 2 });
+    };
+    if (enter !== chances[i].rate) line(`M${x(i)} ${y(enter)}V${y(chances[i].rate)}`, turned("choice"));
+    if (i < last && chances[i + 1]) line(`M${x(i)} ${y(chances[i].rate)}L${x(i + 1)} `
+      + y(best(i + 1) ?? chances[i + 1].rate), turned("luck"));
+  }
+  chances.forEach((c, i) => {
+    if (!c) return;
+    const ring = { stroke: "var(--paper)", "stroke-width": 2, fill: i === at ? "var(--here)" : "var(--ink)" };
+    if (best(i) !== null) add("circle", { cx: x(i), cy: y(best(i)), r: dot, fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 2 });
+    if (i === last) add("rect", { x: x(i) - dot, y: y(c.rate) - dot, width: dot * 2, height: dot * 2, ...ring });
+    else add("circle", { cx: x(i), cy: y(c.rate), r: dot + (i === at ? 1 : 0), ...ring });
+  });
+  if (found.at !== null) {
+    const middle = x(found.at) + (found.kind === "luck" ? slot / 2 : 0);
+    const label = found.sharp ? "The fight turned here" : "Biggest change", half = label.length * 3.9;
+    add("text", { x: clamp(middle, half + 2, w - half - 2), y: 13, "text-anchor": "middle", class: "loud" }, label);
+    add("path", { d: `M${middle - 5} 18h10l-5 6z`, fill: "var(--ink)" });
+  }
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.replaceChildren(...parts);
+}
+function key() {
+  const sign = (...inside) => { const s = shape("svg", { viewBox: "0 0 18 18", "aria-hidden": "true" }); s.append(...inside); return s; };
+  const items = [[[shape("circle", { cx: 9, cy: 9, r: 5, fill: "var(--ink)" })], "The move played"],
+    [[shape("rect", { x: 4, y: 0, width: 10, height: 18, fill: "url(#checks)" })], "Its 95% range"]];
+  if (found.turns.some(t => t.choice.level === "clear")) items.push([[shape("circle", { cx: 9, cy: 9, r: 5,
+    fill: "var(--paper)", stroke: "var(--ink)", "stroke-width": 2 })], "A clearly better move; the drop is the choice"]);
+  if (result !== "unfinished") items.push([[shape("rect", { x: 4, y: 4, width: 10, height: 10, fill: "var(--ink)" })], "The result"]);
+  $("key").replaceChildren(...items.map(([signs, text]) => make("li", "", sign(...signs), text)));
+}
+const nearest = e => clamp(Math.round((e.clientX - $("plot").getBoundingClientRect().left - EDGE.left)
+  / plotted.slot - 0.5), 0, last);
+function peek(e) {
+  const box = $("peek"), i = nearest(e);
+  if (e.pointerType !== "mouse") return;
+  box.replaceChildren(make("b", "", i === last ? endWord : `Turn ${turns[i].turn}`),
+    ...(i === last ? [] : turns[i].options.map((option, n) => {
+      const shown = found.turns[i].options[n];
+      return make("span", "", make("b", "", shown.chance), ` ${option.move}`
+        + (n === turns[i].chose ? ", played" : ""), make("small", "", ` (${shown.range})`));
+    })));
+  box.hidden = false;
+  const x = plotted.x(i);
+  box.style.left = `${x + 16 + 210 > plotted.w ? x - 16 - 210 : x + 16}px`;
+}
+
+/* ---- the table ---- */
+function table() {
+  const cell = (tag, text, set) => Object.assign(make(tag, "", text), set);
+  const rows = turns.flatMap((turn, i) => turn.options.map((option, n) => {
+    const shown = found.turns[i].options[n], rowSpan = turn.options.length;
+    return make("tr", "", ...(n ? [] : [cell("th", String(turn.turn), { rowSpan, scope: "rowgroup" }),
+      cell("td", `${turn.me.hp} of ${turn.me.max_hp}`, { rowSpan }),
+      cell("td", `${turn.foe.hp} of ${turn.foe.max_hp}`, { rowSpan })]),
+    make("td", "move", option.move + (n === turn.chose ? " (played)" : "")),
+    ...[shown.chance, shown.range, `${option.wins} of ${option.fights}`, String(option.unfinished)]
+      .map(text => cell("td", text)));
+  }));
+  const head = ["Turn", "Our HP", "Foe’s HP", "Move", "Chance", "95% range", "Won", "Unfinished"];
+  $("table").replaceChildren(make("thead", "", make("tr", "", ...head.map(text =>
+    cell("th", text, { scope: "col" })))), make("tbody", "", ...rows));
+}
+
+/* ---- begin ---- */
+document.title = `${data.game}: ${found.heading}`;
+$("heading").textContent = found.heading;
+$("lead").textContent = `${data.game}. Every chance here comes from ${data.fights.toLocaleString("en")} simulated `
+  + `fights per move and turn. It assumes this plan after the move shown: “${data.policy}”. `
+  + "It is not the chance with the best possible play.";
+$("headline").textContent = found.headline;
+$("detail").textContent = found.detail;
+$("turned").hidden = found.at === null;
+if (found.at !== null) $("turned").textContent = `Show turn ${turns[found.at].turn}`;
+$("method").replaceChildren(...found.method.map(text => make("p", "", text)));
+$("hint").textContent = "Click the chart or use the arrow keys to change turn. Space plays the fight."
+  + (found.at === null ? "" : " T goes to the biggest change.")
+  + (anyPictures ? " Comma and full stop go through a turn’s pictures." : "");
+$("credit").hidden = !anyPictures;
+$("screen").hidden = !anyPictures;
+$("board").classList.toggle("plain", !anyPictures);
+if (anyPictures) {
+  [canvas.width, canvas.height] = data.screen;
+  $("board").classList.toggle("tall", canvas.height > canvas.width);
+}
+$("plot").setAttribute("aria-valuemin", 1);
+$("plot").setAttribute("aria-valuemax", last + 1);
+key();
+table();
+show();
+$("live").textContent = "";
+
+$("play").onclick = playFight;
+$("back").onclick = () => go(at - 1);
+$("on").onclick = () => go(at + 1);
+$("film-back").onclick = () => stepFilm(-1);
+$("film-on").onclick = () => stepFilm(1);
+$("film-play").onclick = playFilm;
+$("turned").onclick = () => { showTop(); go(found.at); };
+$("plot").onclick = e => go(nearest(e));
+$("plot").onpointermove = peek;
+$("plot").onpointerleave = () => { $("peek").hidden = true; };
+const keys = {
+  ArrowRight: () => go(at + 1), ArrowLeft: () => go(at - 1), Home: () => go(0), End: () => go(last),
+  " ": playFight, ",": () => stepFilm(-1), ".": () => stepFilm(1),
+  t: () => found.at !== null && go(found.at),
+};
+const onPlot = { ArrowUp: keys.ArrowRight, ArrowDown: keys.ArrowLeft };
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const target = e.target, key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (target.closest("#wide") || key === " " && target.closest("button, summary")) return;
+  const act = keys[key] || target === $("plot") && onPlot[key];
+  if (!act) return;
+  e.preventDefault();
+  act();
+});
+new ResizeObserver(drawChart).observe($("plot"));
+</script>
+</body>
+</html>

@@ -67,14 +67,20 @@ def seeded(battle, state, name):
     return battle.advance()
 
 
-def test_the_position_is_read_from_memory(openings):
+def test_the_position_is_read_from_memory(battle, openings):
     _, rival = openings[RIVAL]
     assert (rival.me.species, rival.me.level, rival.me.hp) == (1, 5, 20)
+    assert battle.species_name(rival.foe.species) == "Charmander"
     assert (rival.me.moves, rival.me.pp) == ((33, 45), (35, 40))
     assert (rival.foe.species, rival.foe.hp, rival.foe.moves) == (4, 18, (10, 45))
     assert rival.me.stages == rival.foe.stages == (0,) * 7
     _, camper = openings[CAMPER]
-    assert coach.names(camper) == ["Tackle", "Growl", "Leech Seed", "Vine Whip"]
+    assert [battle.move_name(move) for move in camper.me.moves] == [
+        "Tackle",
+        "Growl",
+        "Leech Seed",
+        "Vine Whip",
+    ]
     assert (camper.me.level, camper.me.hp, camper.foe.species) == (10, 31, GEODUDE)
 
 
@@ -147,7 +153,7 @@ def test_a_win_reports_the_hp_from_before_the_level_up(battle, openings, monkeyp
         def run_and_look(frames=1, *buttons):
             for _ in range(frames):
                 run(1, *buttons)
-                me = battles.read_mon(battle.machine, 0)
+                me = battles.read_mon(battle.machine, battle.layout, 0)
                 seen.append((me.max_hp, me.hp))
 
         monkeypatch.setattr(battle.machine, "run", run_and_look)
@@ -180,7 +186,7 @@ def test_beating_the_first_of_two_pokemon_is_not_a_win(battle, openings, monkeyp
 def test_a_move_without_pp_is_not_pressed(battle, openings, monkeypatch):
     state, _ = openings[RIVAL]
     battle.machine.load(state)
-    pp = battles.MONS + 0x24
+    pp = battle.layout.mons + 0x24
     battle.machine.write(pp, b"\1")
     fight = finish(battle, monkeypatch, battle.machine.save(), (TACKLE,), 1)
     assert (fight.result, fight.turns) == ("no PP", 1)
@@ -194,7 +200,7 @@ def test_a_position_at_a_question_has_nothing_from_before_it(battle, openings):
 
 def near_level_up(battle, experience):
     """Write the first party member's experience, which the game keeps scrambled."""
-    party = battles.FOE_PARTY + 6 * 100
+    party = battle.layout.foe_party + 6 * 100
     raw = bytearray(battle.machine.read(party, 100))
     personality, trainer = struct.unpack_from("<II", raw)
     key = personality ^ trainer
@@ -236,7 +242,7 @@ def test_battles_that_cannot_be_judged_are_refused(battle, quiet_coach):
     with pytest.raises(ValueError, match="no battle has begun"):
         quiet_coach.start(read_state(SESSION, 90))
     battle.machine.load(read_state(SESSION, RIVAL))
-    battle.machine.write(battles.PARTY_COUNT, b"\2")
+    battle.machine.write(battle.layout.party_count, b"\2")
     with pytest.raises(ValueError, match="one Pokemon on our side"):
         quiet_coach.start(battle.machine.save())
     state, turn = quiet_coach.start(read_state(SESSION, RIVAL))
@@ -255,3 +261,40 @@ def test_hp_left_counts_the_whole_opposing_team(battle, openings):
     turn = seeded(battle, state, "team")
     turn = battle.use(TACKLE)
     assert turn.foe_left == turn.foe.hp + waiting
+
+
+@pytest.mark.parametrize("moves", [2, 3, 4])
+def test_every_move_can_be_chosen_after_every_other(battle, openings, moves):
+    """The menu's empty places depend on how many moves are known."""
+    state, _ = openings[CAMPER]
+    battle.machine.load(state)
+    battle.advance()
+    mon = battle.layout.mons
+    for slot in range(moves, 4):
+        battle.machine.write(mon + 0x0C + 2 * slot, b"\0\0")
+        battle.machine.write(mon + 0x24 + slot, b"\0")
+    asked = battle.machine.save()
+    for before in range(moves):
+        for slot in range(moves):
+            battle.machine.load(asked)
+            battle.machine.write(battle.layout.move_cursor, bytes([before]))
+            pp = battle.look().me.pp
+            after = battle.use(slot).me.pp
+            used = [i for i, (a, b) in enumerate(zip(pp, after, strict=True)) if a > b]
+            assert used == [slot]
+
+
+def test_filming_does_not_change_the_game(battle, openings):
+    state, _ = openings[CAMPER]
+
+    def turn(film):
+        seeded(battle, state, "film")
+        if film:
+            battle.machine.film()
+        after = battle.use(TACKLE)
+        return after, battle.machine.save(), battle.machine.cut()
+
+    plain, filmed = turn(False), turn(True)
+    assert plain[:2] == filmed[:2]
+    assert plain[2] == [] and len(filmed[2]) > 5
+    assert filmed[2][0].shape == (160, 240, 3)

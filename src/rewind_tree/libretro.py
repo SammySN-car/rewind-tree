@@ -74,6 +74,8 @@ class Machine:
         self._regions: list[tuple[int, int, int]] = []
         self._frame: np.ndarray | None = None
         self.want_picture = False
+        self._film: list[np.ndarray] | None = None
+        self._film_every = self._filmed = 0
         self._lib = lib = C.CDLL(str(Path(core).resolve()))
         lib.retro_serialize_size.restype = C.c_size_t
         lib.retro_serialize.argtypes = lib.retro_unserialize.argtypes = [
@@ -161,8 +163,29 @@ class Machine:
     def run(self, frames: int = 1, *buttons: str) -> None:
         self.held = {BUTTONS[button] for button in buttons}
         for _ in range(frames):
-            self._lib.retro_run()
+            if self._film is None:
+                self._lib.retro_run()
+            else:
+                self._run_filmed()
         self.held = set()
+
+    def _run_filmed(self) -> None:
+        self.want_picture = self._filmed % self._film_every == 0
+        self._lib.retro_run()
+        if self.want_picture and self._frame is not None:
+            if not self._film or not np.array_equal(self._film[-1], self._frame):
+                self._film.append(self._frame)
+        self.want_picture = False
+        self._filmed += 1
+
+    def film(self, every: int = 12) -> None:
+        """Keep every so many frames of what `run` shows, without running more."""
+        self._film, self._film_every, self._filmed = [], every, 0
+
+    def cut(self) -> list[np.ndarray]:
+        """Stop filming and return the pictures, leaving out repeats."""
+        film, self._film = self._film or [], None
+        return film
 
     def save(self) -> bytes:
         size = self._lib.retro_serialize_size()

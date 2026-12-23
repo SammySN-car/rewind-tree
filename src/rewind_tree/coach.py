@@ -21,34 +21,45 @@ chooses its move, with a new random seed, so the coach never knows that choice.
 from __future__ import annotations
 
 import argparse
+import base64
+import io
 import itertools
 import json
 import math
 import os
 import random
+import sys
 import tempfile
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from statistics import NormalDist
+from typing import Protocol
 
-from .battle import Battle, Turn
+import numpy as np
+from PIL import Image
+
+from .battle import Battle, Mon, Turn
 from .play import ROOT, in_battle, read_state
 
 CORE = ROOT / "cores" / "mgba" / "mgba_libretro.dll"
-MOVE_NAMES = {
-    10: "Scratch",
-    22: "Vine Whip",
-    33: "Tackle",
-    39: "Tail Whip",
-    45: "Growl",
-    73: "Leech Seed",
-}
 TURN_LIMIT = 40
 FINALISTS = 3
 
 Plan = tuple[int, ...]
+
+
+class Policy(Protocol):
+    """Anything that chooses a move from what is on the screen."""
+
+    def choose(self, turn: Turn, number: int) -> int: ...
+
+
+def pick(plan: Plan | Policy, turn: Turn, number: int) -> int:
+    if isinstance(plan, tuple):
+        return plan[min(number, len(plan) - 1)]
+    return plan.choose(turn, number)
 
 
 @dataclass(frozen=True)
@@ -123,7 +134,7 @@ def _fight(job: tuple[bytes, Plan, int]) -> Fight:
     battle.reseed(random.Random(seed).getrandbits(32))
     turn = battle.advance()
     for number in range(TURN_LIMIT):
-        slot = plan[min(number, len(plan) - 1)]
+        slot = pick(plan, turn, number)
         if not turn.me.pp[slot]:
             return Fight(plan, "no PP", number, turn.me.hp, turn.foe_left)
         try:
@@ -163,6 +174,7 @@ class Coach:
         if self.battle.party_size() != 1:
             raise ValueError("only battles with one Pokemon on our side are supported")
         self.battle.quick()
+        self.battle.settle()
         turn = self.battle.advance(remember=True)
         if turn.result or not self.battle.undecided:
             raise ValueError("choose a step from before the battle's first question")
@@ -173,6 +185,9 @@ class Coach:
             (state, plan, next(self.seeds)) for plan in plans for _ in range(fights)
         ]
         played = list(self.pool.map(_fight, jobs, chunksize=4))
+        stuck = sum(fight.result == "stuck" for fight in played)
+        if stuck:
+            print(f"Warning: {stuck} fights got stuck, a fault here.", file=sys.stderr)
         odds = []
         for index, plan in enumerate(plans):
             group = played[index * fights : (index + 1) * fights]
@@ -218,7 +233,9 @@ class Coach:
             slots = [slot for slot, pp in enumerate(turn.me.pp) if pp]
             odds = self.play(before, [(slot, *then) for slot in slots], fights)
             slot = choices[min(number, len(choices) - 1)]
+            battle.machine.film()
             after = battle.use(slot, remember=True)
+            film = battle.machine.cut()
             story.append(
                 {
                     "turn": number + 1,
@@ -227,6 +244,9 @@ class Coach:
                     "chose": slot,
                     "odds": {entry.plan[0]: entry for entry in odds},
                     "result": after.result,
+                    "before": turn,
+                    "after": after,
+                    "film": film,
                 }
             )
             if after.result:
@@ -259,11 +279,9 @@ def distinct_plans(moves: int, opening: int) -> list[Plan]:
     return sorted(plans, key=lambda plan: (len(plan), plan))
 
 
-def names(turn: Turn) -> list[str]:
-    return [MOVE_NAMES.get(move, f"move {move}") for move in turn.me.moves]
-
-
-def describe(plan: Plan, known: list[str]) -> str:
+def describe(plan: Plan | Policy, known: list[str]) -> str:
+    if not isinstance(plan, tuple):
+        return str(plan)
     parts = []
     for slot, group in itertools.groupby(plan[:-1]):
         count = len(list(group))
@@ -347,6 +365,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--luck", type=int, default=0, help="which run to review")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--page", type=Path, help="write a review as a web page")
     parser.add_argument("--out", type=Path, help="also write the results as JSON")
     args = parser.parse_args(argv)
     if args.task == "review" and not args.moves.strip():
@@ -358,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
         saved_step = read_state(folder, args.step)
         with Coach(rom, args.workers, args.seed) as coach:
             state, turn = coach.start(saved_step)
-            known = names(turn)
+            known = [coach.battle.move_name(move) for move in turn.me.moves]
             hp = f"Our HP {turn.me.hp}, theirs {turn.foe_left}."
             print(f"{hp} Moves: {', '.join(known)}", flush=True)
             run = _plans if args.task == "plans" else _review
@@ -436,8 +455,99 @@ def _review(
             f"{', '.join(parts)}. Chose {known[entry['chose']]}. {entry['judgement']}"
             + (f" {entry['result'].capitalize()}." if entry["result"] else "")
         )
+    if args.page:
+        from .fight_page import write_html  # which itself needs this module
+
+        page = fight_data(coach.battle, story, known, describe(then, known))
+        print(f"Page: {write_html(page, args.page).resolve()}")
+    for entry in story:
         entry["odds"] = {slot: asdict(odds) for slot, odds in entry["odds"].items()}
+        for key in ("before", "after", "film"):
+            del entry[key]
     return {"moves": known, "then": then, "fights": fights, "turns": story}
+
+
+def fight_data(
+    battle: Battle, story: list[dict], known: list[str], policy: str
+) -> dict:
+    """The fight in the form that `fight_page` draws."""
+
+    def side(mon: Mon) -> dict:
+        name = battle.species_name(mon.species)
+        return {
+            "name": name,
+            "level": mon.level,
+            "hp": mon.hp,
+            "max_hp": mon.max_hp,
+        }
+
+    turns = []
+    for entry in story:
+        before, after = entry["before"], entry["after"]
+        slots = list(entry["odds"])
+        turns.append(
+            {
+                "turn": entry["turn"],
+                "me": side(before.me),
+                "foe": side(before.foe) | {"team_hp": before.foe_left},
+                "options": [
+                    {
+                        "move": known[slot],
+                        "pp": before.me.pp[slot],
+                        "wins": odds.wins,
+                        "fights": odds.fights,
+                        "unfinished": odds.unfinished,
+                        "low": odds.interval[0],
+                        "high": odds.interval[1],
+                    }
+                    for slot, odds in entry["odds"].items()
+                ],
+                "chose": slots.index(entry["chose"]),
+                "judgement": entry["judgement"],
+                "events": events(before, after),
+                "pictures": pictures(entry["film"]),
+            }
+        )
+    last = story[-1]["after"]
+    return {
+        "game": f"Pokemon {battle.layout.name}",
+        "title": f"{turns[0]['me']['name']} against {turns[0]['foe']['name']}",
+        "policy": policy,
+        "fights": turns[0]["options"][0]["fights"],
+        "result": last.result or "unfinished",
+        "turns": turns,
+        "end": {
+            "me": side(last.me),
+            "foe": side(last.foe) | {"team_hp": last.foe_left},
+            "pictures": [],
+        },
+    }
+
+
+def events(before: Turn, after: Turn) -> list[str]:
+    """What a turn did, as far as the numbers show."""
+    gained = max(0, after.me.max_hp - before.me.max_hp)
+    lost = before.me.hp - (after.me.hp - gained)
+    hurt = before.foe_left - after.foe_left
+    out = [f"We lost {lost} HP." if lost > 0 else "We lost no HP."]
+    out.append(f"The foe lost {hurt} HP." if hurt > 0 else "The foe lost no HP.")
+    if after.me.level > before.me.level:
+        out.append(f"We grew to level {after.me.level}.")
+    return out
+
+
+def pictures(film: list[np.ndarray], most: int = 14) -> list[str]:
+    """At most so many pictures, evenly spread, as data for a web page."""
+    if len(film) > most:
+        film = [film[round(i * (len(film) - 1) / (most - 1))] for i in range(most)]
+    out = []
+    for picture in film:
+        file = io.BytesIO()
+        Image.fromarray(picture).save(file, "PNG", optimize=True)
+        out.append(
+            "data:image/png;base64," + base64.b64encode(file.getvalue()).decode()
+        )
+    return out
 
 
 if __name__ == "__main__":

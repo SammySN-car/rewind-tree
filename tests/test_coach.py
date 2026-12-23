@@ -2,7 +2,9 @@
 
 import itertools
 import random
+from dataclasses import replace
 
+import numpy as np
 import pytest
 
 from rewind_tree import coach
@@ -190,6 +192,12 @@ class Script:
     def load(self, state):
         pass
 
+    def film(self):
+        pass
+
+    def cut(self):
+        return []
+
     def reseed(self, seed):
         self.seed = seed
 
@@ -277,11 +285,6 @@ def test_review_rates_every_usable_move_from_before_the_choice():
     assert [entry["result"] for entry in story] == [None, None, "lost"]
 
 
-def test_names_fall_back_to_a_number():
-    known = Mon(1, 5, 20, 20, (33, 73, 999), (35, 10, 5), (0,) * 7, 0)
-    assert coach.names(Turn(known, known)) == ["Tackle", "Leech Seed", "move 999"]
-
-
 def test_a_stuck_fight_does_not_lose_the_others(monkeypatch):
     class Stuck(Script):
         def use(self, slot, remember=False):
@@ -357,3 +360,23 @@ def test_an_unknown_session_is_reported_plainly(capsys):
     with pytest.raises(SystemExit):
         coach.main(["plans", "no-such-session", "1"])
     assert "no-such-session" in capsys.readouterr().err
+
+
+def test_events_do_not_mistake_a_level_up_for_healing():
+    before = turn_at(mon(9), mon(4))
+    after = turn_at(replace(mon(8, max_hp=22), level=6), mon(0), "won")
+    assert coach.events(before, after) == [
+        "We lost 3 HP.",
+        "The foe lost 4 HP.",
+        "We grew to level 6.",
+    ]
+    assert coach.events(before, before) == ["We lost no HP.", "The foe lost no HP."]
+
+
+def test_a_long_film_is_thinned_and_keeps_both_ends():
+    film = [np.full((4, 6, 3), shade, np.uint8) for shade in range(100)]
+    short = coach.pictures(film, most=5)
+    assert len(short) == 5 and len(coach.pictures(film[:3])) == 3
+    ends = coach.pictures([film[0], film[-1]])
+    assert [short[0], short[-1]] == ends
+    assert coach.pictures([]) == []
