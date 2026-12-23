@@ -68,6 +68,8 @@ settled on 4x4 (-6.6, from -12.2 to -1.5). Among the distances, only `undo` agai
 These points were looked at after the results were known, so they are explanations to
 test, not findings of the plan.
 
+- **One 6x6 layout, seed 115, cannot be cleared without falling:** a trap door lies in
+  front of the exit. This was noticed later. No rule cleared it, so it changes no ranking.
 - **On 127 of the 242 layouts `undo` never fell**, so `none`, `restart` and every `undo`
   played them identically. On the other 115, `undo` cleared 93 and `restart` 12.
   Taking back 8 moves cost about 6 points of the budget there.

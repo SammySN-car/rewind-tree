@@ -37,7 +37,8 @@ tree** to watch the search happen.
 ## The game
 
 Libbet rolls or jumps between tiles and leaves tracks. Leaving 90% of the possible
-tracks opens the exit. Some tiles are trap doors.
+tracks opens the exit. Some tiles are trap doors, which look like
+any other tile until you fall in.
 
 In the real game a fall only sends you back to the entrance with your score kept,
 so nothing can go badly wrong. To make mistakes count, this project adds a rule:
@@ -73,8 +74,8 @@ two moves back did as well as one, and four or eight cost slightly more time.
 clears more floors is still open (212 against 204).
 
 **What it does not show.** In this game the move before a fall is never a dead end, so
-there is little reason to go back further. The search finds a route for one known layout;
-it does not learn to play.
+there is little reason to go back further. The search finds a route for one known layout
+and does not learn; the player in the next section does.
 
 **How it was checked.** The [plan](docs/results/rewind-study-plan.md) was written before
 the runs, on layouts not used before. All 1,427 winning routes were replayed from
@@ -85,6 +86,27 @@ in PyBoy, a separate emulator, and all 60 matched move for move. The
 ```sh
 rewind-tree study --floors 4x4 --first-seed 34 --seeds 52 --frames 60000 --out runs/4x4.csv
 rewind-tree compare runs/4x4.csv --confirm 20
+```
+
+### Can it learn from its mistakes?
+
+Yes. A small network learned from random play on 119 floors, then played 158 new ones
+without rewinding. It cleared 93% of its attempts, and 87% in a repeat with
+other floors.
+
+![Share of new floors each player cleared](docs/images/learned-player.svg)
+
+The game hides its trap doors, but the tile shades give them away. The network learned
+this by falling in. With the falls left out of its lessons it cleared 51%, no better than
+a hand-written player that knows the rules but not the trap doors.
+
+**Rewinding was not what helped.** Starting the floor again after each fall taught it
+practically as much (91%). A hand-written expert that works out the trap doors cleared
+every floor. The network learned what each move does; looking ahead was written by hand.
+[Results and limits](docs/results/learned-player.md).
+
+```sh
+python -m rewind_tree.learn_study --on test --out runs/learned-player.csv
 ```
 
 ### When nothing announces a mistake
@@ -200,7 +222,7 @@ established emulator to play games.
 
 ```text
 src/rewind_tree/   game wrapper, search rules, study runner, tree viewer, step
-                   player, battle coach and solver
+                   player, battle coach and solver, learned player
 core/              the Game Boy emulator, in Rust
 tests/             checks against the game's own rules
 roms/              the bundled game, its licence and credits

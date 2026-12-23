@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 452" width="760" height="452" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Share of new floors each player cleared</title>
+<desc id="d">Knows every rule, trap doors too: 100%, 95% interval 100% to 100%; Learned, mistakes taken back: 93%, 95% interval 89% to 97%; Learned, started again after mistakes: 91%, 95% interval 87% to 95%; Learned, mistakes left out: 51%, 95% interval 43% to 58%; Knows the rules, not trap doors: 51%, 95% interval 43% to 58%; Greedy, avoids dead ends: 43%, 95% interval 37% to 50%; Greedy: 27%, 95% interval 21% to 33%; Copies successful random routes: 6%, 95% interval 3% to 9%; Random presses: 0%, 95% interval 0% to 1%</desc>
+<rect width="760" height="452" fill="#ffffff"/>
+<text x="20" y="30" font-size="17" font-weight="600" fill="#191919">New floors cleared without falling and without rewinding</text>
+<text x="20" y="52" font-size="13" fill="#666666">Share of attempts on the same 158 floors. Thin lines are 95% intervals.</text>
+<rect x="20" y="66" width="10" height="10" fill="#257de0"/><text x="35" y="75.5" font-size="12.5" fill="#666666">learned from a random search</text><rect x="215" y="66" width="10" height="10" fill="#8a8a8a"/><text x="230" y="75.5" font-size="12.5" fill="#666666">written by hand</text>
+<line x1="300.0" x2="300.0" y1="92" y2="406" stroke="#e7e7e7"/><text x="300.0" y="424" font-size="12" text-anchor="middle" fill="#666666">0%</text>
+<line x1="372.5" x2="372.5" y1="92" y2="406" stroke="#e7e7e7"/><text x="372.5" y="424" font-size="12" text-anchor="middle" fill="#666666">25%</text>
+<line x1="445.0" x2="445.0" y1="92" y2="406" stroke="#e7e7e7"/><text x="445.0" y="424" font-size="12" text-anchor="middle" fill="#666666">50%</text>
+<line x1="517.5" x2="517.5" y1="92" y2="406" stroke="#e7e7e7"/><text x="517.5" y="424" font-size="12" text-anchor="middle" fill="#666666">75%</text>
+<line x1="590.0" x2="590.0" y1="92" y2="406" stroke="#e7e7e7"/><text x="590.0" y="424" font-size="12" text-anchor="middle" fill="#666666">100%</text>
+<text x="286" y="115" font-size="13.5" text-anchor="end" fill="#191919">Knows every rule, trap doors too</text>
+<rect x="300" y="102" width="290.0" height="17" fill="#8a8a8a"/>
+<line x1="590.0" x2="590.0" y1="110.5" y2="110.5" stroke="#191919" stroke-width="1.5"/>
+<text x="740" y="115" font-size="13" text-anchor="end" fill="#191919">100% <tspan fill="#666666">(100% to 100%)</tspan></text>
+<text x="286" y="149" font-size="13.5" text-anchor="end" fill="#191919">Learned, mistakes taken back</text>
+<rect x="300" y="136" width="270.2" height="17" fill="#257de0"/>
+<line x1="558.7" x2="580.0" y1="144.5" y2="144.5" stroke="#191919" stroke-width="1.5"/>
+<text x="740" y="149" font-size="13" text-anchor="end" fill="#191919">93% <tspan fill="#666666">(89% to 97%)</tspan></text>
+<text x="286" y="183" font-size="13.5" text-anchor="end" fill="#191919">Learned, started again after mistakes</text>
+<rect x="300" y="170" width="264.7" height="17" fill="#257de0"/>
+<line x1="551.5" x2="575.8" y1="178.5" y2="178.5" stroke="#191919" stroke-width="1.5"/>
+<text x="740" y="183" font-size="13" text-anchor="end" fill="#191919">91% <tspan fill="#666666">(87% to 95%)</tspan></text>
+<text x="286" y="217" font-size="13.5" text-anchor="end" fill="#191919">Learned, mistakes left out</text>
+<rect x="300" y="204" width="146.8" height="17" fill="#257de0"/>
+<line x1="424.0" x2="469.0" y1="212.5" y2="212.5" stroke="#191919" stroke-width="1.5"/>
+<text x="740" y="217" font-size="13" text-anchor="end" fill="#191919">51% <tspan fill="#666666">(43% to 58%)</tspan></text>
+<text x="286" y="251" font-size="13.5" text-anchor="end" fill="#191919">Knows the rules, not trap doors</text>
+<rect x="300" y="238" width="146.5" height="17" fill="#8a8a8a"/>
+<line x1="423.3" x2="468.6" y1="246.5" y2="246.5" stroke="#191919" stroke-width="1.5"/>
+<text x="740" y="251" font-size="13" text-anchor="end" fill="#191919">51% <tspan fill="#666666">(43% to 58%)</tspan></text>
+<text x="286" y="285" font-size="13.5" text-anchor="end" fill="#191919">Greedy, avoids dead ends</text>
+<rect x="300" y="272" width="125.9" height="17" fill="#8a8a8a"/>
+<line x1="406.4" x2="444.8" y1="280.5" y2="280.5" stroke="#191919" stroke-width="1.5"/>
+<text x="740" y="285" font-size="13" text-anchor="end" fill="#191919">43% <tspan fill="#666666">(37% to 50%)</tspan></text>
+<text x="286" y="319" font-size="13.5" text-anchor="end" fill="#191919">Greedy</text>
+<rect x="300" y="306" width="78.9" height="17" fill="#8a8a8a"/>
+<line x1="361.4" x2="396.9" y1="314.5" y2="314.5" stroke="#191919" stroke-width="1.5"/>
+<text x="740" y="319" font-size="13" text-anchor="end" fill="#191919">27% <tspan fill="#666666">(21% to 33%)</tspan></text>
+<text x="286" y="353" font-size="13.5" text-anchor="end" fill="#191919">Copies successful random routes</text>
+<rect x="300" y="340" width="17.3" height="17" fill="#257de0"/>
+<line x1="309.4" x2="326.2" y1="348.5" y2="348.5" stroke="#191919" stroke-width="1.5"/>
+<text x="740" y="353" font-size="13" text-anchor="end" fill="#191919">6% <tspan fill="#666666">(3% to 9%)</tspan></text>
+<text x="286" y="387" font-size="13.5" text-anchor="end" fill="#191919">Random presses</text>
+<rect x="300" y="374" width="0.4" height="17" fill="#8a8a8a"/>
+<line x1="300.0" x2="302.1" y1="382.5" y2="382.5" stroke="#191919" stroke-width="1.5"/>
+<text x="740" y="387" font-size="13" text-anchor="end" fill="#191919">0% <tspan fill="#666666">(0% to 1%)</tspan></text>
+</svg>
