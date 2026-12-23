@@ -11,7 +11,8 @@ whose save states take 2 microseconds, and a [battle solver](#battle-coach-and-s
 that works out the best move in a Pokémon battle by playing it hundreds of times.
 
 **Status:** prototype. The search uses this project's own emulator, or
-[PyBoy](https://github.com/Baekalfen/PyBoy) if you have not built it.
+[PyBoy](https://github.com/Baekalfen/PyBoy) if you have not built it. The clickable
+search tree supports only *Libbet and the Magic Floor*.
 
 ## Try it
 
@@ -85,6 +86,28 @@ in PyBoy, a separate emulator, and all 60 matched move for move. The
 rewind-tree study --floors 4x4 --first-seed 34 --seeds 52 --frames 60000 --out runs/4x4.csv
 rewind-tree compare runs/4x4.csv --confirm 20
 ```
+
+### When nothing announces a mistake
+
+*Big2Small* is a puzzle game where a position can be lost without any sign: 7 of the 39
+puzzles that could be counted completely have such dead ends. On those seven:
+
+| Rule | Runs that solved the puzzle |
+|---|---|
+| Take back one move, start again, or never rewind | 0 of 170 each |
+| Go to a rarely visited saved position | 71 of 170 |
+| The same, favouring positions with more animals on their food | 160 of 170 |
+
+So taking back one move, the best way to rewind in *Libbet*, fails here, and saved
+positions win. This is not mainly because of the dead ends: the same rules also won on
+puzzles without any, because random play keeps returning to the same places.
+
+Two cautions. The saved-position rules had one setting tuned on other puzzles, where no
+setting tried helped the other rules. And a plain systematic search was faster still on
+most puzzles.
+
+These runs were played in a Python model checked against the game, and all 744 winning
+routes were replayed in the real one. [Results and limits](docs/results/big2small.md).
 
 ## Play your own GBA and DS games step by step
 
@@ -194,5 +217,7 @@ ruff check .
 
 *Libbet and the Magic Floor* is by Damian Yerrick, from a concept by Martin Korth,
 and is included unmodified under the zlib licence; see [`roms/README.md`](roms/README.md).
-PyBoy is a separate LGPL-3.0 dependency. This project's own code is under the
+*Big2Small* is by Matthew D. Steele, under GPL-3.0-or-later. It is not included; its rules
+were written anew in Python after reading its source. PyBoy is a separate LGPL-3.0
+dependency. This project's own code is under the
 [MIT licence](LICENSE).
