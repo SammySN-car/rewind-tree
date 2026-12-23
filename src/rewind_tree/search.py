@@ -7,12 +7,18 @@ import time
 from dataclasses import dataclass, field
 
 from .env import ACTIONS, LibbetEnv, Obs
+from .rust_core import RustLibbetEnv, library_path
 
-RULES = ("none", "restart", "undo", "archive", "archive-progress")
+CORES = ("auto", "pyboy", "rust")
+UNDO = {"undo": 1, "undo-2": 2, "undo-4": 4, "undo-8": 8}  # moves taken back
+RULES = ("none", "restart", *UNDO, "archive", "archive-progress")
 RULE_HELP = {
     "none": "normal play: falling returns you to the entrance, score kept",
     "restart": "no falls allowed: a fall restarts the floor",
     "undo": "no falls allowed: a fall rewinds one move",
+    "undo-2": "no falls allowed: a fall rewinds two moves",
+    "undo-4": "no falls allowed: a fall rewinds four moves",
+    "undo-8": "no falls allowed: a fall rewinds eight moves",
     "archive": "no falls allowed: rewind to a rarely tried saved state "
     "(same tile and score count as the same situation)",
     "archive-progress": "no falls allowed: rewind to a rarely tried saved state, "
@@ -48,6 +54,7 @@ class Result:
     max_score: int
     holes: int
     seconds: float
+    core: str  # the emulator that ran it, "pyboy" or "rust"
     final_hash: str
     nodes: list[Node] = field(repr=False)
     pictures: list[bytes] = field(repr=False)
@@ -72,17 +79,33 @@ class Entry:
     seen: int = 0
 
 
+def pick_core(core: str = "auto") -> str:
+    """The emulator to use: "auto" means Rust if it has been built, else PyBoy."""
+    if core not in CORES:
+        raise ValueError(f"unknown core {core!r}; choose from {', '.join(CORES)}")
+    if core == "auto":
+        return "rust" if library_path().is_file() else "pyboy"
+    return core
+
+
+def open_env(core: str, floor: int, seed: int, **options: bool) -> LibbetEnv:
+    kind = RustLibbetEnv if pick_core(core) == "rust" else LibbetEnv
+    return kind(floor, seed, **options)
+
+
 def search(
     rule: str,
     floor: int = 2,
     seed: int = 0,
     budget: int = 60_000,
     pictures: bool = False,
+    core: str = "pyboy",
 ) -> Result:
     """Play until the floor is cleared or `budget` emulated frames are spent."""
     if rule not in RULES:
         raise ValueError(f"unknown rule {rule!r}; choose from {', '.join(RULES)}")
-    env = LibbetEnv(floor, seed, flawless=rule != "none", render=pictures)
+    core = pick_core(core)
+    env = open_env(core, floor, seed, flawless=rule != "none", render=pictures)
     rng = random.Random(seed)
     begun = time.perf_counter()
     first = env.start_obs
@@ -95,7 +118,7 @@ def search(
 
     archive = {cell(first): Entry(0, env.start, 0, 0)} if archiving else {}
     here, pending, pending_frames = 0, [], 0
-    undo_state = env.start
+    trail = [(0, env.start)]  # for undo: every state from the start to here
     spent = moves = falls = rewinds = best = 0
     explored = 0
     won = False
@@ -133,7 +156,7 @@ def search(
             )
             if pictures:
                 shots.append(env.picture())
-            previous, here = here, len(nodes) - 1
+            here = len(nodes) - 1
             pending, pending_frames = [], 0
             if step.kind != "fell" or rule == "none":
                 best = max(best, obs.score)
@@ -146,10 +169,12 @@ def search(
                 falls += 1
                 if rule == "restart":
                     rewind_to(0, env.start)
-                elif rule == "undo":
-                    rewind_to(previous, undo_state)
-            elif rule == "undo":
-                undo_state = env.save()
+                elif rule in UNDO:
+                    # The fall itself is not on the trail and is the first move back.
+                    del trail[max(1, len(trail) + 1 - UNDO[rule]) :]
+                    rewind_to(*trail[-1])
+            elif rule in UNDO:
+                trail.append((here, env.save()))
             elif archiving:
                 key, route = cell(obs), nodes[here].route_frames
                 known = archive.get(key)
@@ -187,6 +212,7 @@ def search(
         first.max_score,
         first.holes,
         time.perf_counter() - begun,
+        core,
         final_hash,
         nodes,
         shots,
@@ -195,15 +221,28 @@ def search(
     return result
 
 
-def replay(result: Result) -> bool:
-    """Replay a winning route from power-on, never rewinding, and compare memory."""
+def replay(result: Result, core: str | None = None) -> bool:
+    """Play a winning route from power-on without rewinding and check every step.
+
+    Each step must reach the recorded tile and score in the recorded number of
+    frames. In the emulator that found the route, all memory must also match at the
+    end. In the other one it cannot: the two start with different leftover values.
+    """
     if not result.won:
         raise ValueError("only a winning run can be replayed")
-    env = LibbetEnv(result.floor, result.seed, flawless=result.rule != "none")
-    step = None
-    for action in result.inputs(len(result.nodes) - 1):
-        step = env.step(action)
-    matches = step is not None and step.kind == "won"
-    matches = matches and env.ram_hash() == result.final_hash
+    core = pick_core(core or result.core)
+    env = open_env(core, result.floor, result.seed, flawless=result.rule != "none")
+    frames, matches = 0, True
+    for index in result.path(len(result.nodes) - 1):
+        node = result.nodes[index]
+        for action in node.inputs:
+            step = env.step(action)
+            frames += step.frames
+        seen = (step.kind, step.obs.x, step.obs.y, step.obs.score, frames)
+        if seen != (node.kind, node.x, node.y, node.score, node.route_frames):
+            matches = False
+            break
+    if core == result.core:
+        matches = matches and env.ram_hash() == result.final_hash
     env.close()
     return matches

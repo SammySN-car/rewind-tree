@@ -4,11 +4,16 @@ from dataclasses import replace
 
 import pytest
 
-from rewind_tree.env import ACTION_NAMES, LibbetEnv
-from rewind_tree.search import RULES, Result, replay, search
+from rewind_tree.env import ACTION_NAMES, LibbetEnv, Obs, Step
+from rewind_tree.rust_core import NotBuilt, library_path
+from rewind_tree.search import RULES, UNDO, Result, pick_core, replay, search
 
 BUDGET = 2000
 REWINDING = [rule for rule in RULES if rule != "none"]
+built = pytest.mark.skipif(
+    not library_path().is_file(),
+    reason="the Rust core is not built: run `cargo build --release` in core/",
+)
 
 
 @pytest.fixture(scope="module")
@@ -100,7 +105,60 @@ def test_each_rule_rewinds_to_where_it_says(run):
     assert all(resumed == before for resumed, before in after_falls("undo"))
 
 
-@pytest.mark.parametrize("rule", ["undo", "archive", "archive-progress"])
+class FallsEveryFewMoves:
+    """Stands in for the game: every `period`-th move since power-on is a fall, or a
+    blocked press. A state is just how far along the branch we are."""
+
+    fall_every, block_every = 7, 5
+
+    def __init__(self, *_, **__):
+        self.moves = self.here = 0
+        self.start_obs, self.start = Obs(0, 0, 0, 9, False, bytes(64)), b"0"
+        self.loaded = []
+
+    def step(self, action):
+        self.moves += 1
+        kind = "moved"
+        if self.moves % self.fall_every == 0:
+            kind = "fell"
+        elif self.moves % self.block_every == 0:
+            kind = "blocked"
+        self.here += kind != "blocked"
+        return Step(Obs(self.here, 0, 0, 9, False, bytes(64)), 1, kind)
+
+    def save(self):
+        return str(self.here).encode()
+
+    def load(self, state):
+        self.here = int(state)
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize(("rule", "back"), UNDO.items())
+def test_undo_takes_back_as_many_moves_as_it_says(monkeypatch, rule, back):
+    monkeypatch.setattr("rewind_tree.search.LibbetEnv", FallsEveryFewMoves)
+    nodes = search(rule, budget=200).nodes
+    reached_start = 0
+    falls = 0
+    for fallen, after in zip(nodes, nodes[1:], strict=False):
+        # The state that was loaded and the place in the tree must agree.
+        assert after.x == after.depth
+        if fallen.kind == "fell":
+            falls += 1
+            assert after.depth - 1 == max(0, fallen.depth - back)
+            reached_start += fallen.depth < back
+            ancestor = nodes.index(fallen)
+            for _ in range(min(back, fallen.depth)):
+                ancestor = nodes[ancestor].parent
+            assert after.parent == ancestor
+    assert falls > 20
+    # Falling 8 moves back every 7 moves must run into the start of the floor.
+    assert bool(reached_start) == (back == 8)
+
+
+@pytest.mark.parametrize("rule", ["undo", "undo-4", "archive", "archive-progress"])
 def test_every_branch_can_be_played_without_rewinding(run, boot, rule):
     """The tree is only honest if following its inputs from the start of the floor
     reaches the same tiles, scores and frame counts that the search recorded."""
@@ -126,7 +184,8 @@ def test_every_branch_can_be_played_without_rewinding(run, boot, rule):
 
 
 @pytest.mark.parametrize(
-    ("rule", "seed"), [("undo", 0), ("archive", 1), ("archive-progress", 1)]
+    ("rule", "seed"),
+    [("undo", 0), ("undo-2", 0), ("archive", 1), ("archive-progress", 1)],
 )
 def test_every_rewind_restores_the_node_it_continues_from(
     monkeypatch, boot, rule, seed
@@ -206,9 +265,54 @@ def test_a_winning_route_replays_from_power_on(rule, seed):
     assert replay(result)
     # And replay does compare something.
     assert not replay(replace(result, final_hash="0" * 64))
+    late = replace(result.nodes[-1], route_frames=result.nodes[-1].route_frames + 1)
+    assert not replay(replace(result, nodes=[*result.nodes[:-1], late]))
 
 
 def test_a_lost_run_cannot_be_replayed(run):
     assert not run("restart").won
     with pytest.raises(ValueError, match="winning run"):
         replay(run("restart"))
+
+
+# --- Choosing the emulator -------------------------------------------------------
+
+
+def test_auto_takes_rust_only_if_it_is_built(monkeypatch, tmp_path):
+    library = tmp_path / "library"
+    monkeypatch.setenv("REWIND_GB_LIB", str(library))
+    monkeypatch.setattr("rewind_tree.rust_core._library", None)  # forget it if loaded
+    assert pick_core("auto") == "pyboy"
+    with pytest.raises(NotBuilt, match="cargo build"):
+        search("undo", floor=0, core="rust")
+    library.touch()
+    assert pick_core("auto") == "rust"
+    assert pick_core("pyboy") == "pyboy"
+    with pytest.raises(ValueError, match="unknown core"):
+        pick_core("fast")
+
+
+@built
+@pytest.mark.parametrize("rule", RULES)
+def test_both_emulators_grow_the_same_tree(run, rule):
+    rust = search(rule, floor=2, seed=0, budget=BUDGET, core="rust")
+    assert (rust.core, run(rule).core) == ("rust", "pyboy")
+    ignored = {"core": "", "final_hash": ""}
+    assert outcome(replace(rust, **ignored)) == outcome(replace(run(rule), **ignored))
+
+
+@built
+def test_pyboy_confirms_a_route_that_rust_found(monkeypatch):
+    result = search("undo-2", floor=1, seed=60, budget=6500, core="rust")
+    assert result.won and result.rewinds
+    assert replay(result)
+    assert replay(result, "pyboy")
+    middle = result.path(len(result.nodes) - 1)[3]
+    wrong = list(result.nodes)
+    wrong[middle] = replace(wrong[middle], score=wrong[middle].score + 1)
+    assert not replay(replace(result, nodes=wrong), "pyboy")
+    # And it really was PyBoy: without it, only the Rust replay still works.
+    monkeypatch.setattr("rewind_tree.search.LibbetEnv", None)
+    assert replay(result)
+    with pytest.raises(TypeError):
+        replay(result, "pyboy")

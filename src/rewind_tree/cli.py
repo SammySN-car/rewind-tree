@@ -3,13 +3,34 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import time
 import webbrowser
 from pathlib import Path
 from statistics import median
 
-from .env import FLOOR_NAMES, LibbetEnv
-from .search import RULE_HELP, RULES, replay, search
+from .env import FLOOR_NAMES
+from .rust_core import NotBuilt
+from .search import CORES, RULE_HELP, RULES, open_env, pick_core, replay, search
+from .study import (
+    TooFewLayouts,
+    compare,
+    comparison_table,
+    confirm_sample,
+    read_csv,
+    run_study,
+    summary,
+    write_csv,
+)
+
+CORE_NAMES = {"pyboy": "PyBoy", "rust": "this project's Rust core"}
+
+
+def _announce(core: str) -> str:
+    """Decide which emulator to use and say so."""
+    core = pick_core(core)
+    print(f"Emulator: {CORE_NAMES[core]}", flush=True)
+    return core
 
 
 def _tree(args: argparse.Namespace) -> int:
@@ -17,7 +38,8 @@ def _tree(args: argparse.Namespace) -> int:
     from .viewer import write_html
 
     floor = FLOOR_NAMES.index(args.floor)
-    result = search(args.rule, floor, args.seed, args.frames, pictures=True)
+    core = _announce(args.core)
+    result = search(args.rule, floor, args.seed, args.frames, True, core)
     path = args.out or Path("runs") / f"{args.rule}-{args.floor}-{args.seed}.html"
     path.parent.mkdir(parents=True, exist_ok=True)
     write_html(to_dict(result), path)
@@ -39,12 +61,13 @@ def _tree(args: argparse.Namespace) -> int:
 
 
 def _study(args: argparse.Namespace) -> int:
-    from .study import run_study, summary, write_csv
-
     floors = [FLOOR_NAMES.index(name) for name in args.floors]
-    rows = run_study(floors, args.seeds, args.frames, args.workers)
+    core = _announce(args.core)
+    rows = run_study(
+        floors, args.seeds, args.frames, args.workers, args.first_seed, core
+    )
     write_csv(rows, args.out)
-    print(summary(rows, args.frames))
+    print(summary(rows))
     print(f"\nEvery run: {args.out}")
     broken = [row for row in rows if row.won and not row.replayed]
     if broken:
@@ -52,10 +75,26 @@ def _study(args: argparse.Namespace) -> int:
     return 1 if broken else 0
 
 
+def _compare(args: argparse.Namespace) -> int:
+    rows = [row for path in args.files for row in read_csv(path)]
+    print(summary(rows))
+    print()
+    print(comparison_table(compare(rows)))
+    if not args.confirm:
+        return 0
+    checked = confirm_sample(rows, args.confirm, args.workers)
+    wrong = [row for row, same in checked if not same]
+    print(f"\nWinning routes confirmed in PyBoy: {len(checked) - len(wrong)}", end="")
+    print(f" of {len(checked)}")
+    for row in wrong:
+        print(f"NOT confirmed: {row.rule} on {row.floor}, seed {row.seed}")
+    return 1 if wrong else 0
+
+
 def _measure(args: argparse.Namespace) -> int:
-    env = LibbetEnv(FLOOR_NAMES.index("4x4"))
+    env = open_env(_announce(args.core), FLOOR_NAMES.index("4x4"), 0)
     begun = time.perf_counter()
-    env.gb.tick(10_000, False, False)
+    env._tick(10_000)
     print(f"Speed: {10_000 / (time.perf_counter() - begun):,.0f} frames/s")
     saves, loads = [], []
     for _ in range(200):
@@ -66,7 +105,7 @@ def _measure(args: argparse.Namespace) -> int:
         saves.append(middle - begun)
         loads.append(time.perf_counter() - middle)
     env.close()
-    print(f"Save: {median(saves) * 1000:.1f} ms, load: {median(loads) * 1000:.1f} ms")
+    print(f"Save: {median(saves) * 1000:.3f} ms, load: {median(loads) * 1000:.3f} ms")
     print(f"State size: {len(state):,} bytes")
     return 0
 
@@ -74,9 +113,19 @@ def _measure(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rewind-tree", description=__doc__)
     commands = parser.add_subparsers(required=True)
+    core = argparse.ArgumentParser(add_help=False)
+    core.add_argument(
+        "--core",
+        choices=CORES,
+        default="auto",
+        help="emulator to use; auto takes the faster Rust one if it has been built. "
+        "Both give the same results",
+    )
 
     rules = "; ".join(f"{name}: {text}" for name, text in RULE_HELP.items())
-    tree = commands.add_parser("tree", help="run one search and save its tree")
+    tree = commands.add_parser(
+        "tree", parents=[core], help="run one search and save its tree"
+    )
     tree.add_argument("--rule", choices=RULES, default="undo", help=rules)
     tree.add_argument("--floor", choices=FLOOR_NAMES, default="4x4")
     tree.add_argument("--seed", type=int, default=0)
@@ -85,19 +134,45 @@ def main(argv: list[str] | None = None) -> int:
     tree.add_argument("--open", action="store_true", help="open it in the browser")
     tree.set_defaults(run=_tree)
 
-    study = commands.add_parser("study", help="compare every rewind rule")
+    study = commands.add_parser(
+        "study", parents=[core], help="compare every rewind rule"
+    )
     study.add_argument("--floors", nargs="+", choices=FLOOR_NAMES, default=["4x4"])
-    study.add_argument("--seeds", type=int, default=10)
+    study.add_argument("--seeds", type=int, default=10, help="layouts per floor size")
+    study.add_argument("--first-seed", type=int, default=0, help="skip earlier layouts")
     study.add_argument("--frames", type=int, default=60_000)
     study.add_argument("--workers", type=int, default=4)
     study.add_argument("--out", type=Path, default=Path("runs/study.csv"))
     study.set_defaults(run=_study)
 
-    measure = commands.add_parser("measure", help="time the emulator on this PC")
+    pairs = commands.add_parser(
+        "compare", help="paired comparisons between the rules, from study files"
+    )
+    pairs.add_argument("files", nargs="+", type=Path)
+    pairs.add_argument(
+        "--confirm",
+        type=int,
+        default=0,
+        metavar="N",
+        help="also repeat N random winning runs and play their routes in PyBoy",
+    )
+    pairs.add_argument("--workers", type=int, default=4)
+    pairs.set_defaults(run=_compare)
+
+    measure = commands.add_parser(
+        "measure", parents=[core], help="time the emulator on this PC"
+    )
     measure.set_defaults(run=_measure)
 
     args = parser.parse_args(argv)
-    return args.run(args)
+    try:
+        return args.run(args)
+    except NotBuilt as error:
+        print(f"{error}\nOr use --core pyboy.", file=sys.stderr)
+        return 1
+    except TooFewLayouts as error:
+        print(error, file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

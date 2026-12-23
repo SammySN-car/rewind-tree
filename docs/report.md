@@ -107,7 +107,7 @@ All hours are **human working time for one developer, without counting on an AI 
 
 Stages 0–6 total about **170–340 hours, or roughly 4–10 months at 8–10 hours a week**. Audio adds 15–30 hours and can wait. Stages 1, 2, 4 and 5 each leave something worth showing.
 
-**Stage 1 result [MEASURED].** Without falling, the archive that favours high scores cleared 9 of 10 floors at 4×4 and 8 of 10 at 6×4, against 5 and 6 for random play that restarts after a fall. That meets the technical half of the go/no-go test, after the one allowed cell-choice redesign; whether the tree is worth watching is still for a person to judge. Undoing a single move did as well (9 and 9), so Libbet does not show that an archive is worth having. That question moves to Big2Small. Figures and limits are in the [README](../README.md).
+**Stage 1 result [MEASURED].** Without falling, the archive that favours high scores cleared 9 of 10 floors at 4×4 and 8 of 10 at 6×4, against 5 and 6 for random play that restarts after a fall. That meets the technical half of the go/no-go test, after the one allowed cell-choice redesign; whether the tree is worth watching is still for a person to judge. Undoing a single move did as well (9 and 9), and a later study with 242 layouts found it faster than both archives, so Libbet does not show that an archive is worth having ([results](results/rewind-study.md)). That question moves to Big2Small. Figures and limits are in the [README](../README.md).
 
 **Stage 1 should not be judged on Libbet's first floor.** It is a 2×2 tutorial, so clearing it says almost nothing about the search. The test uses larger floors with trap doors, because without one there is nothing to fall into and the "no falls" rule changes nothing.
 

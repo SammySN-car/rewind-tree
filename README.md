@@ -6,9 +6,12 @@ through.
 
 ![A tree of attempts beside the game screen for the selected move](docs/images/tree.png)
 
-**Status:** prototype. The search and the tree support one game, *Libbet and the
-Magic Floor*, using the [PyBoy](https://github.com/Baekalfen/PyBoy) emulator. A
-separate step-by-step player also runs your own GBA and DS games.
+**Also here:** a [Game Boy emulator](#a-game-boy-emulator-built-for-rewinding) in Rust
+whose save states take 2 microseconds, and a [battle solver](#battle-coach-and-solver)
+that works out the best move in a Pokémon battle by playing it hundreds of times.
+
+**Status:** prototype. The search uses this project's own emulator, or
+[PyBoy](https://github.com/Baekalfen/PyBoy) if you have not built it.
 
 ## Try it
 
@@ -27,6 +30,7 @@ tree** to watch the search happen.
 |---|---|
 | `rewind-tree tree` | Runs one search and saves its tree |
 | `rewind-tree study` | Compares every rewind rule on the same floors |
+| `rewind-tree compare` | Works out the differences, with error ranges |
 | `rewind-tree measure` | Times the emulator and its save states on your PC |
 
 ## The game
@@ -40,41 +44,49 @@ so nothing can go badly wrong. To make mistakes count, this project adds a rule:
 
 ## Which way of rewinding works best?
 
-Every rule picks its moves at random, so only the rewinding differs. Each played
-the same 10 layouts per floor size, for at most 60,000 frames on 4x4 and 100,000
-on 6x4.
+Every rule picks its moves at random, so only the rewinding differs. Each played the
+same 242 floor layouts, with a limit of 60,000 frames on 4x4, 100,000 on 6x4 and
+150,000 on 6x6.
 
-| After a fall | 4x4 cleared | Median frames | 6x4 cleared | Median frames |
+| After a fall | 4x4 cleared | 6x4 cleared | 6x6 cleared | Average share of the limit used |
 |---|---|---|---|---|
-| `restart`: start the floor again | 5/10 | 50,277 | 6/10 | 47,808 |
-| `undo`: rewind one move | 9/10 | 13,699 | 9/10 | 33,003 |
-| `archive`: go to a rarely tried saved state | 4/10 | over 60,000 | 1/10 | over 100,000 |
-| `archive-progress`: the same, favouring high scores | 9/10 | 15,806 | 8/10 | 42,902 |
-| `none`: control, falls allowed as in the real game | 10/10 | 13,192 | 10/10 | 27,072 |
+| `restart`: start the floor again | 42/52 | 45/90 | 44/100 | 64% |
+| `undo`: take back one move | 51/52 | 79/90 | 82/100 | 43% |
+| `undo-2`: take back two moves | 51/52 | 80/90 | 79/100 | 44% |
+| `undo-4`: take back four moves | 51/52 | 79/90 | 78/100 | 45% |
+| `undo-8`: take back eight moves | 51/52 | 80/90 | 77/100 | 46% |
+| `archive`: go to a rarely tried saved state | 20/52 | 9/90 | 0/100 | 96% |
+| `archive-progress`: the same, favouring high scores | 48/52 | 77/90 | 79/100 | 53% |
+| `none`: control, falls allowed as in the real game | 51/52 | 83/90 | 91/100 | 36% |
 
-Failed runs count as the full budget in the medians. All 71 winning routes were
-replayed from power-on without rewinding and ended with identical memory. Every run
-is in [`docs/results`](docs/results).
+A run that did not clear the floor counts as the whole limit.
 
-**What it shows.** Undoing one move beat restarting. On the 12 layouts where
-`restart` fell at least once, it cleared 3 and `undo` cleared 10. On the other 8 the
-two played identically, because nothing went wrong.
+![Playing time each rule needed compared with taking back one move](docs/images/rewind-study.svg)
 
-**What it does not show.** The cleverer archive did not beat a plain undo. That fits
-this game: every safe tile can be reached again from every other, so there is little
-reason to rewind further than one move. It says nothing about games where a mistake
-only hurts much later.
+**What it shows.** Taking back one move beat starting again: it cleared 212 layouts
+against 131. It was also faster than both archives. How far you rewind mattered little:
+two moves back did as well as one, and four or eight cost slightly more time.
 
-**Limits.** Ten layouts per size is a small sample, and close results such as 9 and
-8 should be read as a tie. Layouts were used only if they had a trap door and could
-be cleared without falling. `archive-progress` was designed after `archive` did badly
-in a small trial, before this study was run. The search finds a route for one known
-layout; it does not learn to play.
+**What changed.** An earlier study with 10 layouts per size called `undo` and
+`archive-progress` a tie. With 242 layouts, `undo` needs less time. Whether it also
+clears more floors is still open (212 against 204).
+
+**What it does not show.** In this game the move before a fall is never a dead end, so
+there is little reason to go back further. The search finds a route for one known layout;
+it does not learn to play.
+
+**How it was checked.** The [plan](docs/results/rewind-study-plan.md) was written before
+the runs, on layouts not used before. All 1,427 winning routes were replayed from
+power-on without rewinding and ended with identical memory. A random 60 were also played
+in PyBoy, a separate emulator, and all 60 matched move for move. The
+[full results](docs/results/rewind-study.md) have the error ranges, limits and every run.
 
 ```sh
-rewind-tree study --floors 4x4 --frames 60000 --out docs/results/study-4x4.csv
-rewind-tree study --floors 6x4 --frames 100000 --out docs/results/study-6x4.csv
+rewind-tree study --floors 4x4 --first-seed 34 --seeds 52 --frames 60000 --out runs/4x4.csv
+rewind-tree compare runs/4x4.csv --confirm 20
 ```
+
+<!-- big2small -->
 
 ## Play your own GBA and DS games step by step
 
@@ -107,33 +119,67 @@ rights to.
 Five agents used it to play the start of five Pokémon games:
 [playtest notes](docs/results/pokemon-playtest.md).
 
-## Battle coach
+## Battle coach and solver
 
-`rewind_tree.coach` plays a saved FireRed battle hundreds of times to find a good plan,
-or goes through one fight and estimates the chance of winning with each move.
+The coach plays a saved Pokémon battle hundreds of times in the real game to find a good
+plan. The solver goes further: it practises, learns what every move does, and computes the
+best move for every position. Then it plays new battles to check its own prediction.
 
 ```sh
 python -m rewind_tree.coach plans mygame 11
-python -m rewind_tree.coach review mygame 11 "Growl Growl Tackle"
+python -m rewind_tree.solver mygame 11 --solution runs/mygame.solution.json
+python -m rewind_tree.coach review mygame 11 "Growl Tackle" \
+    --solution runs/mygame.solution.json --page runs/fight.html
 ```
 
 `11` is a step saved by `rewind_tree.play` after a battle began but before its first
-question. It supports FireRed (US, revision 0) with one Pokémon on your side. In the
-first rival battle, Tackle every turn and two Growls then Tackle won about equally
-often (81% and 83% of 1,500 fights each): [results](docs/results/battle-coach.md).
+question. `review` goes through one fight, gives the chance of winning with each move at
+every turn, and says whether a swing came from the choice or from luck. `--page` draws
+that as a page you can step through.
 
-## Why a custom emulator may come next
+| Battle | Simple plan | Better plan |
+|---|---|---|
+| Emerald, May's Treecko with 7 of 25 HP left | Tackle every turn: 21% won | Solver: 46% won (it predicted 46%) |
+| Platinum, Barry's Piplup | Scratch every turn: 38% won | Leer first, then Scratch: 66 of 66 won |
+| FireRed, first rival | Tackle every turn: 80% won | None found: solver 82%, too close to call |
 
-On one Windows 11 PC, PyBoy ran this game at about 10,500 frames per second, but one
-save took about 9.5 ms, as long as emulating 100 frames. Rewinding depends on cheap
-saves, which is the main case for a purpose-built core in Rust. The plan and the
-research behind it are in [`docs/report.md`](docs/report.md).
+Details, error ranges and mistakes made on the way: [solver](docs/results/battle-solver.md),
+[coach](docs/results/battle-coach.md). The coach supports the US versions of FireRed,
+Emerald, Platinum and SoulSilver, with one Pokémon on your side. The solver also needs a
+single opponent without status conditions, and has been tested in FireRed and Emerald.
+
+## A Game Boy emulator built for rewinding
+
+`core/` is a small Game Boy emulator written from scratch in Rust. The whole machine is
+one flat block of memory, so saving is a plain copy. On one busy Windows 11 PC, with
+*Libbet*:
+
+| | PyBoy | This core, from Python |
+|---|---|---|
+| Save | 21 ms | 0.002 ms |
+| Load | 5.9 ms | 0.002 ms |
+| Size of a saved state | 153,532 bytes | 16,960 bytes |
+| Frames per second, not drawn | 4,992 | 33,848 |
+
+Whole searches run about ten times faster and give the same tree, move for move. Build it
+with a recent Rust, and `rewind-tree` will use it by itself:
+
+```sh
+cd core && cargo build --release
+```
+
+It passes the public blargg processor and timing tests, 66 of 66 mooneye tests for the
+original Game Boy, and matches the dmg-acid2 picture. It has no sound and no Game Boy
+Color support, and it fails tests for effects that change in the middle of a screen line
+(1 of 24 mealybug pictures matches), for the sprite memory bug and for sound. Use an
+established emulator to play games.
 
 ## Project layout
 
 ```text
 src/rewind_tree/   game wrapper, search rules, study runner, tree viewer, step
-                   player, battle coach
+                   player, battle coach and solver
+core/              the Game Boy emulator, in Rust
 tests/             checks against the game's own rules
 roms/              the bundled game, its licence and credits
 docs/              report, research notes and study results
