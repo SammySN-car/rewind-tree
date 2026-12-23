@@ -86,8 +86,6 @@ rewind-tree study --floors 4x4 --first-seed 34 --seeds 52 --frames 60000 --out r
 rewind-tree compare runs/4x4.csv --confirm 20
 ```
 
-<!-- big2small -->
-
 ## Play your own GBA and DS games step by step
 
 `rewind_tree.play` is meant for an AI agent, or a patient person. Each call presses
@@ -139,7 +137,7 @@ that as a page you can step through.
 
 | Battle | Simple plan | Better plan |
 |---|---|---|
-| Emerald, May's Treecko with 7 of 25 HP left | Tackle every turn: 21% won | Solver: 45% won; Mud-Slap first, then Tackle does as well |
+| Emerald, May's Treecko with 7 of 25 HP left | Tackle every turn: 21% won | Solver: 46% won; Mud-Slap first, then Tackle does as well |
 | Platinum, Barry's Piplup | Scratch every turn: 31% won | Leer first, then Scratch: 90 of 90 won |
 | FireRed, first rival | Tackle every turn: 80% won | None found: solver 82%, too close to call |
 

@@ -20,14 +20,22 @@ Tackle. **The solver about doubles the chance of winning.** Most of that comes f
 idea, which also works as a fixed plan: open with Mud-Slap, so that Treecko misses more.
 The solver has no lead over that plan that these fights can show.
 
-A third solution, from new practice, was then played 5,000 times: 2,254 wins, 45% (44% to
-46%). It had predicted 51%, so the solver can be too hopeful by several points. In 1,200
-fights of its own, "Mud-Slap, then Tackle" won 532 (44%).
+A third solution, from new practice, was then played 6,600 times: 3,010 wins, 46% (44%
+to 47%). It had predicted 51%, so the solver can be too hopeful by several points. In
+1,200 fights of its own, "Mud-Slap, then Tackle" won 532 (44%).
 
-Those extra fights were played because one batch of 200 had won 58%, which looked like a
-fault. Playing the batch again gave the same 117 wins. Twelve new batches gave between 84
-and 98, no more spread than chance allows, and neighbouring fights were unrelated. So the
-error ranges hold, and that batch was very unusual luck.
+**An oddity.** Those extra fights were played because two batches came out high: 117 of
+200 (58%) and 212 of 400 (53%). Chance alone would rarely do that, so it looked like a
+fault. None was found:
+
+- Playing both batches again gave the same totals, and playing the first in a shuffled
+  order changed none of its 200 results.
+- The 1,200 fights with the next seeds won 45%.
+- Twelve other batches of 200 won between 84 and 98 each, no more spread than chance
+  allows, and neighbouring fights were unrelated.
+
+Both batches are included in the total above. Treat a single percentage from a few
+hundred fights with some care, even with its error range.
 
 ## FireRed: the first rival battle
 
