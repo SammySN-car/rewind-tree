@@ -43,6 +43,8 @@ jobs:
             python-version: "3.13"
           - os: windows-latest
             python-version: "3.13"
+    env:
+      REWIND_GB_TEST_ROMS: ${{ github.workspace }}/test-roms
     steps:
       - uses: actions/checkout@v7
 
@@ -58,8 +60,19 @@ jobs:
         run: cargo build --release
         working-directory: core
 
+      - name: Download public test programs
+        shell: bash
+        run: |
+          curl -fsSL --retry 5 -o roms.zip https://github.com/c-sp/game-boy-test-roms/releases/download/v7.0/game-boy-test-roms-v7.0.zip
+          # GitHub's Windows machines have 7z but no unzip.
+          if command -v unzip >/dev/null; then
+            unzip -q roms.zip -d "$REWIND_GB_TEST_ROMS"
+          else
+            7z x -y -o"$REWIND_GB_TEST_ROMS" roms.zip >/dev/null
+          fi
+
       - name: Run tests
-        run: python -m pytest -q
+        run: python -m pytest -q -rs
 
       - name: Smoke-test the CLI on the smallest floor
         run: rewind-tree tree --rule archive --floor 2x2
@@ -92,8 +105,12 @@ jobs:
         shell: bash
         run: |
           curl -fsSL --retry 5 -o roms.zip https://github.com/c-sp/game-boy-test-roms/releases/download/v7.0/game-boy-test-roms-v7.0.zip
-          mkdir "$REWIND_GB_TEST_ROMS"
-          unzip -q roms.zip -d "$REWIND_GB_TEST_ROMS"
+          # GitHub's Windows machines have 7z but no unzip.
+          if command -v unzip >/dev/null; then
+            unzip -q roms.zip -d "$REWIND_GB_TEST_ROMS"
+          else
+            7z x -y -o"$REWIND_GB_TEST_ROMS" roms.zip >/dev/null
+          fi
 
       - name: Test
         run: cargo test
