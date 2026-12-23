@@ -75,7 +75,7 @@ def seeded(battle, state, name):
 
 def test_other_games_are_refused(tmp_path):
     rom = tmp_path / "game.nds"
-    rom.write_bytes(bytes(0x0C) + b"IRBO" + bytes(0x200))
+    rom.write_bytes(bytes(0x0C) + b"IREO" + bytes(0x200))
     with pytest.raises(ValueError, match="only supported in"):
         battle_ds.DSBattle(CORE, rom, tmp_path)
 

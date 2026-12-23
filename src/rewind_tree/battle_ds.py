@@ -122,15 +122,20 @@ class DSMachine(Machine):
     def draw(self, wanted: bool) -> None:
         """Turn drawing on or off. Saved positions keep this setting."""
         state = bytearray(self.save())
+        self._set_drawing(state, wanted)
+        self.load(bytes(state))
+
+    def _set_drawing(self, state: bytearray, wanted: bool) -> None:
         for at in screens(state):
             state[at] = state[at] & ~BLANK | (0 if wanted else BLANK)
-        self.load(bytes(state))
+
+    def _dark(self) -> bool:
+        state = self.save()
+        return any(state[at] & BLANK for at in screens(state))
 
     def picture(self) -> np.ndarray:
         """The next frame as an RGB array, also when drawing is turned off."""
-        state = self.save()
-        dark = any(state[at] & BLANK for at in screens(state))
-        if not dark:
+        if not self._dark():
             return super().picture()
         self.draw(True)
         picture = super().picture()
@@ -180,6 +185,13 @@ class Texts:
         return "".join(letters)
 
 
+def header(rom: Path) -> tuple[bytes, int]:
+    """Which game a ROM file is, and its revision."""
+    with Path(rom).open("rb") as file:
+        start = file.read(0x20)
+    return start[0x0C:0x10], start[0x1E]
+
+
 def letter(code: int) -> str:
     for first, start, count in ((0x121, "0", 10), (0x12B, "A", 26), (0x145, "a", 26)):
         if first <= code < first + count:
@@ -218,13 +230,19 @@ def party_hp(raw: bytes) -> int:
 
 
 class DSBattle:
+    def __new__(cls, core: Path, rom: Path, work_dir: Path) -> DSBattle:
+        """Black has another engine, and so a class of its own."""
+        from . import battle_gen5
+
+        if cls is DSBattle and header(rom) in battle_gen5.GAMES:
+            cls = battle_gen5.Gen5Battle
+        return super().__new__(cls)
+
     def __init__(self, core: Path, rom: Path, work_dir: Path) -> None:
-        with Path(rom).open("rb") as file:
-            header = file.read(0x20)
-        layout = GAMES.get((header[0x0C:0x10], header[0x1E]))
+        layout = GAMES.get(header(rom))
         if not layout:
-            known = " and ".join(sorted(game.name for game in GAMES.values()))
-            raise ValueError(f"DS battles are only supported in {known} (US)")
+            known = ", ".join(sorted(game.name for game in GAMES.values()))
+            raise ValueError(f"DS battles are only supported in Black, {known} (US)")
         self.layout = layout
         self.machine = DSMachine(core, rom, OPTIONS, work_dir)
         self.machine.run(2)

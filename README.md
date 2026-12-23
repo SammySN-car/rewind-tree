@@ -165,8 +165,9 @@ that as a page you can step through.
 | FireRed, first rival | Tackle every turn: 80% won | None found: solver 82%, too close to call |
 
 Details, error ranges and mistakes made on the way: [solver](docs/results/battle-solver.md),
-[coach](docs/results/battle-coach.md). The coach supports the US versions of FireRed,
-Emerald, Platinum and SoulSilver, with one Pokémon on your side. The solver also needs a
+[coach](docs/results/battle-coach.md), [Pokémon Black](docs/results/pokemon-black.md). The
+coach supports the US versions of FireRed, Emerald, Platinum and SoulSilver, and Pokémon
+Black (US and Europe), with one Pokémon on your side. The solver also needs a
 single opponent without status conditions, and has been tested in FireRed and Emerald.
 
 ## A Game Boy emulator built for rewinding
