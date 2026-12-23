@@ -18,6 +18,13 @@ built = pytest.mark.skipif(
 )
 
 
+def public_roms() -> Path:
+    folder = os.environ.get("REWIND_GB_TEST_ROMS")
+    if not folder:
+        pytest.skip("set REWIND_GB_TEST_ROMS to an unzipped game-boy-test-roms release")
+    return Path(folder)
+
+
 def test_a_missing_library_says_how_to_build_it(monkeypatch, tmp_path):
     monkeypatch.setattr(rust_core, "_library", None)
     monkeypatch.setenv("REWIND_GB_LIB", str(tmp_path / "nothing.dll"))
@@ -96,10 +103,69 @@ def test_a_whole_search_matches_pyboy_and_its_route_wins(monkeypatch):
     ],
 )
 def test_public_test_roms_draw_the_reference_picture(rom, expected, seconds):
-    folder = os.environ.get("REWIND_GB_TEST_ROMS")
-    if not folder:
-        pytest.skip("set REWIND_GB_TEST_ROMS to an unzipped game-boy-test-roms release")
-    with Machine(Path(folder) / rom) as game:
+    folder = public_roms()
+    with Machine(folder / rom) as game:
         game.run(60 * seconds, draw=True)
-        with Image.open(Path(folder) / expected) as image:
+        with Image.open(folder / expected) as image:
             assert np.array_equal(game.picture(), np.array(image.convert("L")))
+
+
+@built
+@pytest.mark.parametrize(
+    ("pattern", "ending", "color", "count", "known_wrong"),
+    [
+        ("mealybug-tearoom-tests/ppu/*", "_dmg_blob", False, 24, {}),
+        ("mealybug-tearoom-tests/ppu/*", "_cgb_c", True, 27, {}),
+        ("cgb-acid*/*", "", True, 2, {"cgb-acid-hell": 2}),
+    ],
+)
+def test_reference_pictures_match_except_for_known_pixels(
+    pattern, ending, color, count, known_wrong
+):
+    """Registers changed in mid-line, and the features of a Game Boy Color."""
+    pictures = sorted(public_roms().glob(f"{pattern}{ending}.png"))
+    assert len(pictures) == count
+    wrong = {}
+    for path in pictures:
+        name = path.stem.removesuffix(ending)
+        rom = path.with_name(name + (".gb" if ending else ".gbc"))
+        with Machine(rom, color) as game, Image.open(path) as image:
+            game.run(60, draw=True)
+            different = game.color_picture() != np.array(image.convert("RGB"))
+            if pixels := int(different.any(axis=2).sum()):
+                wrong[name] = pixels
+    assert wrong == known_wrong
+
+
+@built
+def test_libbet_has_colours_on_a_color_only():
+    with Machine(ROM) as grey, Machine(ROM, color=True) as game:
+        assert (grey.color, game.color) == (False, True)
+        assert grey.state_size < 20_000 < game.state_size
+        for machine in (grey, game):
+            machine.run(600)
+            machine.run(3, "start")
+            machine.run(300, draw=True)
+        assert np.ptp(game.color_picture().astype(int), axis=2).max() > 0
+        assert np.ptp(grey.color_picture().astype(int), axis=2).max() == 0
+        assert game.picture().shape == grey.picture().shape == (144, 160)
+        saved = game.save()
+        game.run(60, draw=True)
+        after = game.save(), game.color_picture()
+        game.load(saved)
+        game.run(60, draw=True)
+        assert game.save() == after[0]
+        assert np.array_equal(game.color_picture(), after[1])
+        with pytest.raises(ValueError, match="another game, model"):
+            grey.load(saved)
+
+
+@built
+def test_random_bytes_are_never_a_state():
+    with Machine(ROM) as game:
+        good = game.save()
+        for seed in range(50):
+            noise = random.Random(seed).randbytes(len(good) - 16)
+            with pytest.raises(ValueError, match="damaged"):
+                game.load(good[:16] + noise)
+        assert game.save() == good

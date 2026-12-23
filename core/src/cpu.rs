@@ -2,6 +2,7 @@
 //! `read`, `write` or `idle`, and each of those advances the machine one cycle.
 
 use crate::Machine;
+use crate::bus::{JOYPAD, STAT, VBLANK};
 
 /// EI was the last instruction: interrupts are enabled after the next one.
 const EI_DELAY: u8 = 1;
@@ -12,6 +13,10 @@ const HALT_BUG: u8 = 4;
 const STOPPED: u8 = 8;
 /// An undefined opcode froze the CPU.
 const LOCKED: u8 = 16;
+/// A block copy to video memory is due (Game Boy Color).
+const COPY: u8 = 64;
+/// The same, but HBlank began while the CPU was halted.
+const COPY_ASLEEP: u8 = 128;
 /// This is the instruction right after EI.
 const AFTER_EI: u8 = 32;
 
@@ -56,25 +61,58 @@ impl Machine {
         }
     }
 
+    /// Copy a block to video memory as soon as the CPU can.
+    pub(crate) fn request_copy(&mut self) {
+        let asleep = self.state.core.cpu_state & HALTED != 0;
+        self.state.core.cpu_state |= if asleep { COPY_ASLEEP } else { COPY };
+    }
+
     /// Handles a nonzero `cpu_state`. True if that used up the step.
     #[inline(never)]
     fn step_unusual(&mut self) -> bool {
         let s = &mut self.state.core;
         s.cpu_state &= !AFTER_EI;
+        if s.cpu_state & COPY != 0 && s.cpu_state & (LOCKED | STOPPED) == 0 {
+            s.cpu_state &= !COPY;
+            self.copy_blocks(2);
+            return true;
+        }
         if s.cpu_state & (LOCKED | STOPPED | HALTED) != 0 {
             // Nothing can wake the CPU before the next event, so jump to it.
-            s.now = if s.int_flag & s.int_enable == 0 {
-                (s.next_event.saturating_add(3) & !3).max(s.now + 4)
+            let cycle = s.cycle as u64;
+            s.now = if s.int_flag & s.int_enable != 0 {
+                s.now + cycle
             } else {
-                s.now + 4
+                // Cycles need not begin at a multiple of four after a speed change.
+                let offset = s.now & (cycle - 1);
+                let whole = (s.next_event.saturating_sub(offset) + cycle - 1) & !(cycle - 1);
+                (whole + offset).max(s.now + cycle)
             };
+            let before = s.int_flag;
             self.run_events();
+            let raised = self.state.core.int_flag & !before;
+            if raised & self.state.core.int_enable != 0 && raised & (VBLANK | JOYPAD) == 0 {
+                // Whether it is late is hard to predict, so this does not branch.
+                let late = raised & STAT == 0 || self.stat_is_late();
+                let s = &mut self.state.core;
+                s.now += late as u64 * s.cycle as u64;
+                if s.now >= s.next_event {
+                    self.run_events();
+                }
+            }
             let s = &mut self.state.core;
             let pending = s.int_flag & s.int_enable != 0;
             let halted = s.cpu_state & (LOCKED | STOPPED) == 0;
             if halted && pending {
                 // A halted CPU keeps reading the next opcode, so it has it now.
                 s.cpu_state &= !HALTED;
+                if s.cpu_state & COPY_ASLEEP != 0 {
+                    // Waking up too late loses the copy.
+                    s.cpu_state &= !COPY_ASLEEP;
+                    if self.in_hblank() {
+                        self.copy_blocks(1);
+                    }
+                }
                 let op = self.read_bus::<true>(self.state.core.pc);
                 self.state.core.pc = self.state.core.pc.wrapping_add(1);
                 self.finish_step(op);
@@ -353,8 +391,12 @@ impl Machine {
             0x00 => {}
             0x10 => {
                 self.fetch();
-                self.reset_divider();
-                self.state.core.cpu_state |= STOPPED;
+                if self.state.core.speed_armed != 0 {
+                    self.switch_speed();
+                } else {
+                    self.reset_divider();
+                    self.state.core.cpu_state |= STOPPED;
+                }
             }
             0x01 | 0x11 | 0x21 | 0x31 => {
                 let value = self.fetch16();

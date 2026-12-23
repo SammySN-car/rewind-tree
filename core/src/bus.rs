@@ -1,18 +1,21 @@
 //! Memory map, timer, sprite DMA, serial port, joypad and sound registers.
 
 use crate::Machine;
+use crate::cart::{BG_COLOURS, OBJ_COLOURS, WRAM_BANKS};
 use crate::state::NEVER;
 
 pub const VBLANK: u8 = 1;
 pub const STAT: u8 = 2;
 const TIMER: u8 = 4;
 const SERIAL: u8 = 8;
-const JOYPAD: u8 = 16;
+pub const JOYPAD: u8 = 16;
 
 /// Ticks per TIMA step, as a power of two, for each value of TAC bits 0-1.
 const TIMER_SHIFT: [u32; 4] = [10, 4, 6, 8];
 /// Ticks per serial bit, as a power of two (8192 Hz).
 const SERIAL_SHIFT: u32 = 9;
+/// The same for the Color's fast mode (262144 Hz).
+const FAST_SERIAL_SHIFT: u32 = 4;
 /// Bytes kept from the link port, so a chatty game cannot fill the memory.
 const SERIAL_LIMIT: usize = 0x1_0000;
 
@@ -28,7 +31,7 @@ impl Machine {
 
     #[inline(always)]
     pub(crate) fn idle(&mut self) {
-        self.state.core.now += 4;
+        self.state.core.now += self.state.core.cycle as u64;
         if self.state.core.now >= self.state.core.next_event {
             self.run_events();
         }
@@ -101,6 +104,7 @@ impl Machine {
         let s = &self.state.core;
         match address {
             0x8000..=0x9FFF if CPU && !self.vram_readable() => 0xFF,
+            0x8000..=0x9FFF if s.vram_bank != 0 => self.state.tail[address as usize & 0x1FFF],
             0x8000..=0x9FFF => s.vram[address as usize & 0x1FFF],
             0xA000..=0xBFFF => self.read_cart_ram(address),
             0xE000..=0xFDFF => s.wram[address as usize & 0x1FFF],
@@ -130,7 +134,12 @@ impl Machine {
             0..=0x7FFF => self.write_mapper(address, value),
             0x8000..=0x9FFF => {
                 if !CPU || self.vram_writable() {
-                    self.state.core.vram[address as usize & 0x1FFF] = value;
+                    let bank = if self.state.core.vram_bank != 0 {
+                        &mut self.state.tail[..]
+                    } else {
+                        &mut self.state.core.vram[..]
+                    };
+                    bank[address as usize & 0x1FFF] = value;
                 }
             }
             0xA000..=0xBFFF => self.write_cart_ram(address, value),
@@ -138,6 +147,7 @@ impl Machine {
             0xFE00..=0xFE9F => {
                 if !CPU || self.oam_writable() {
                     self.state.core.oam[address as usize - 0xFE00] = value;
+                    self.sprite_lines = None;
                 }
             }
             0xFF00..=0xFF7F => self.write_io(address as u8, value),
@@ -162,6 +172,7 @@ impl Machine {
         match port {
             0x00 => 0xC0 | s.joyp_select | self.joypad_lines(),
             0x01 => s.sb,
+            0x02 if self.color_game() => 0x7C | s.sc,
             0x02 => 0x7E | s.sc,
             0x04 => (self.divider() >> 8) as u8,
             0x05 => s.tima.wrapping_add(self.tima_steps() as u8),
@@ -171,6 +182,7 @@ impl Machine {
             0x10..=0x2F => self.read_sound(port as usize - 0x10),
             0x30..=0x3F => s.sound[port as usize - 0x10],
             0x40..=0x4B => self.read_ppu(port),
+            _ if self.color() => self.read_color_io(port),
             _ => 0xFF,
         }
     }
@@ -213,6 +225,7 @@ impl Machine {
             0x0F => s.int_flag = value & 0x1F,
             0x10..=0x3F => self.write_sound(port as usize - 0x10, value),
             0x40..=0x4B => self.write_ppu(port, value),
+            _ if self.color() => self.write_color_io(port, value),
             _ => {}
         }
     }
@@ -220,7 +233,14 @@ impl Machine {
     // --- Timer. TIMA counts falling edges of one bit of the 16-bit divider. ---
 
     fn divider(&self) -> u64 {
-        self.state.core.now.wrapping_sub(self.state.core.div_zero)
+        let s = &self.state.core;
+        s.now.wrapping_sub(s.div_zero) << s.fast
+    }
+
+    /// When the divider reaches a count.
+    fn divider_time(&self, count: u64) -> u64 {
+        let s = &self.state.core;
+        s.div_zero.wrapping_add(count >> s.fast)
     }
 
     fn timer_shift(&self) -> u32 {
@@ -239,7 +259,7 @@ impl Machine {
             return 0;
         }
         let shift = self.timer_shift();
-        (self.divider() >> shift) - (s.tima_time.wrapping_sub(s.div_zero) >> shift)
+        (self.divider() >> shift) - (s.tima_time.wrapping_sub(s.div_zero) << s.fast >> shift)
     }
 
     fn sync_tima(&mut self) {
@@ -257,10 +277,7 @@ impl Machine {
             } else {
                 let shift = self.timer_shift();
                 let steps = 0x100 - self.state.core.tima as u64;
-                self.state
-                    .core
-                    .div_zero
-                    .wrapping_add(((self.divider() >> shift) + steps) << shift)
+                self.divider_time(((self.divider() >> shift) + steps) << shift)
             };
         }
         self.plan_events();
@@ -273,7 +290,7 @@ impl Machine {
             // TIMA reads zero for one cycle before the reload and interrupt.
             s.tima = 0;
             s.reload_pending = 1;
-            s.timer_at = s.now + 4;
+            s.timer_at = s.now + s.cycle as u64;
         } else {
             s.reload_pending = 0;
             s.tima = s.tma;
@@ -290,7 +307,7 @@ impl Machine {
             s.tima = s.tima.wrapping_add(1);
             if s.tima == 0 {
                 s.reload_pending = 1;
-                s.timer_at = s.now + 4;
+                s.timer_at = s.now + s.cycle as u64;
             }
         }
         self.plan_timer();
@@ -306,15 +323,21 @@ impl Machine {
     // --- Serial port, with nothing connected ---
 
     fn write_serial_control(&mut self, value: u8) {
-        self.state.core.sc = value & 0x81;
+        let color = self.color_game();
+        self.state.core.sc = value & if color { 0x83 } else { 0x81 };
         self.state.core.serial_at = NEVER;
         if value & 0x81 == 0x81 {
             if self.serial.len() < SERIAL_LIMIT {
                 self.serial.push(self.state.core.sb);
             }
             // The bit clock is part of the divider, so the first bit is cut short.
-            let bits = (self.divider() >> SERIAL_SHIFT) + 8;
-            self.state.core.serial_at = self.state.core.div_zero.wrapping_add(bits << SERIAL_SHIFT);
+            let shift = if color && value & 2 != 0 {
+                FAST_SERIAL_SHIFT
+            } else {
+                SERIAL_SHIFT
+            };
+            let bits = (self.divider() >> shift) + 8;
+            self.state.core.serial_at = self.divider_time(bits << shift);
         }
         self.plan_events();
     }
@@ -347,7 +370,7 @@ impl Machine {
         s.dma_reg = page;
         // Above 0xDFFF the source address wraps into work RAM.
         s.dma_next_page = if page >= 0xE0 { page - 0x20 } else { page };
-        s.dma_start = s.now + 8;
+        s.dma_start = s.now + 2 * s.cycle as u64;
         if s.dma_active == 0 {
             s.dma_at = s.dma_start;
         }
@@ -367,13 +390,14 @@ impl Machine {
             s.dma_at = s.dma_start;
             return;
         }
-        s.dma_at = s.now + 4;
+        s.dma_at = s.now + s.cycle as u64;
         let index = s.dma_index;
         s.dma_index += 1;
         let source = u16::from_be_bytes([s.dma_page, index]);
         let byte = self.read_bus::<false>(source);
         self.state.core.dma_byte = byte;
         self.state.core.oam[index as usize] = byte;
+        self.sprite_lines = None;
     }
 
     /// Whether the DMA is using the bus this address is on. Video RAM has its own.
@@ -395,6 +419,168 @@ impl Machine {
         } else {
             self.state.core.dma_byte
         }
+    }
+
+    // --- Game Boy Color ---
+
+    fn read_color_io(&self, port: u8) -> u8 {
+        let s = &self.state.core;
+        let game = self.color_game();
+        match port {
+            0x4D if game => 0x7E | s.fast << 7 | s.speed_armed,
+            0x4F => 0xFE | s.vram_bank,
+            // Copies count down; bit 7 is clear while one is under way.
+            0x55 if game => s.copy_left | (1 - s.copy_on) << 7,
+            // The infrared port sees no light.
+            0x56 if game => 0x3E,
+            0x68 => 0x40 | s.bg_colour_index,
+            0x6A => 0x40 | s.obj_colour_index,
+            0x69 | 0x6B if !game || self.palette_locked() => 0xFF,
+            0x69 => self.state.tail[BG_COLOURS + (s.bg_colour_index & 0x3F) as usize],
+            0x6B => self.state.tail[OBJ_COLOURS + (s.obj_colour_index & 0x3F) as usize],
+            0x6C if game => 0xFE | s.spare_ports[0],
+            0x70 if game => 0xF8 | s.wram_bank_written,
+            0x72 | 0x73 => s.spare_ports[port as usize - 0x71],
+            0x74 if game => s.spare_ports[3],
+            0x75 => 0x8F | s.spare_ports[4],
+            // The four sound channels' levels: silence.
+            0x76 | 0x77 => 0,
+            _ => 0xFF,
+        }
+    }
+
+    fn write_color_io(&mut self, port: u8, value: u8) {
+        let game = self.color_game();
+        let locked = self.palette_locked();
+        let s = &mut self.state.core;
+        match port {
+            0x72 | 0x73 => s.spare_ports[port as usize - 0x71] = value,
+            0x75 => s.spare_ports[4] = value & 0x70,
+            _ if !game => {}
+            0x4D => s.speed_armed = value & 1,
+            0x4F => s.vram_bank = value & 1,
+            0x51 => s.copy_from[0] = value,
+            0x52 => s.copy_from[1] = value & 0xF0,
+            0x53 => s.copy_to[0] = value & 0x1F,
+            0x54 => s.copy_to[1] = value & 0xF0,
+            0x55 => self.start_copy(value),
+            0x68 => s.bg_colour_index = value & 0xBF,
+            0x6A => s.obj_colour_index = value & 0xBF,
+            0x69 | 0x6B => {
+                let (base, index) = if port == 0x69 {
+                    (BG_COLOURS, &mut s.bg_colour_index)
+                } else {
+                    (OBJ_COLOURS, &mut s.obj_colour_index)
+                };
+                if !locked {
+                    self.state.tail[base + (*index & 0x3F) as usize] = value;
+                }
+                // Bit 7 asks to move on after each write, even a failed one.
+                if *index & 0x80 != 0 {
+                    *index = 0x80 | index.wrapping_add(1) & 0x3F;
+                }
+            }
+            0x6C => s.spare_ports[0] = value & 1,
+            0x70 => self.switch_wram(value & 7),
+            0x74 => s.spare_ports[3] = value,
+            _ => {}
+        }
+    }
+
+    /// Put another bank at 0xD000. The current one always lies in `wram`, which
+    /// keeps every memory access as simple as on the original Game Boy; bank 1
+    /// waits in the place of the current bank.
+    fn switch_wram(&mut self, bank: u8) {
+        self.state.core.wram_bank_written = bank;
+        let bank = bank.max(1);
+        let old = std::mem::replace(&mut self.state.core.wram_bank, bank);
+        if old == bank {
+            return;
+        }
+        for bank in [old, bank] {
+            if (2..8).contains(&bank) {
+                let at = WRAM_BANKS + 0x1000 * (bank as usize - 2);
+                let place = &mut self.state.tail[at..at + 0x1000];
+                self.state.core.wram[0x1000..].swap_with_slice(place);
+            }
+        }
+    }
+
+    /// FF55: copy blocks to video memory, at once or one in each HBlank.
+    fn start_copy(&mut self, value: u8) {
+        let s = &mut self.state.core;
+        s.copy_left = value & 0x7F;
+        if s.copy_on != 0 && value & 0x80 == 0 {
+            // This only stops the copies under way.
+            s.copy_on = 0;
+            return;
+        }
+        s.copy_on = value >> 7;
+        if s.copy_on == 0 || self.in_hblank() {
+            self.request_copy();
+        }
+    }
+
+    /// The CPU waits while blocks are copied: 32 ticks each at either speed.
+    pub(crate) fn copy_blocks(&mut self, setup: u32) {
+        let hblank = self.state.core.copy_on != 0;
+        for _ in 0..setup {
+            self.idle();
+        }
+        loop {
+            for _ in 0..16 {
+                let s = &self.state.core;
+                let byte = self.read_bus::<false>(u16::from_be_bytes(s.copy_from));
+                let to = u16::from_be_bytes(s.copy_to) & 0x1FFF;
+                self.write_bus::<true>(0x8000 | to, byte);
+                let s = &mut self.state.core;
+                s.copy_from = u16::from_be_bytes(s.copy_from)
+                    .wrapping_add(1)
+                    .to_be_bytes();
+                s.copy_to = (to + 1).to_be_bytes();
+                s.now += 2;
+                if s.now >= s.next_event {
+                    self.run_events();
+                }
+            }
+            let s = &mut self.state.core;
+            s.copy_left = s.copy_left.wrapping_sub(1) & 0x7F;
+            if s.copy_left == 0x7F {
+                s.copy_on = 0;
+                break;
+            }
+            if hblank {
+                break;
+            }
+        }
+    }
+
+    /// STOP with a speed change prepared in FF4D. Only the screen goes on while the
+    /// new clock settles.
+    pub(crate) fn switch_speed(&mut self) {
+        self.reset_divider();
+        let s = &mut self.state.core;
+        s.speed_armed = 0;
+        s.fast ^= 1;
+        s.cycle = 4 >> s.fast;
+        let pause = (0x20000 >> s.fast) + 4 * s.fast as u64;
+        s.timer_at = NEVER;
+        let [dma, serial] =
+            [&mut s.dma_at, &mut s.serial_at].map(|at| std::mem::replace(at, NEVER));
+        self.plan_events();
+        let end = self.state.core.now + pause;
+        while self.state.core.now < end {
+            self.state.core.now = self.state.core.next_event.min(end);
+            if self.state.core.next_event <= self.state.core.now {
+                self.run_events();
+            }
+        }
+        let s = &mut self.state.core;
+        s.dma_at = dma.saturating_add(pause);
+        s.serial_at = serial.saturating_add(pause);
+        s.div_zero = s.now;
+        s.tima_time = s.now;
+        self.plan_timer();
     }
 
     // --- Sound registers. Nothing is played, but they read back as expected. ---

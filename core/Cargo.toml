@@ -3,7 +3,7 @@ name = "rewind-gb"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
-description = "A headless Game Boy (DMG) core whose save states are one plain memory copy"
+description = "A headless Game Boy and Game Boy Color core whose save states are one plain memory copy"
 license = "MIT"
 publish = false
 

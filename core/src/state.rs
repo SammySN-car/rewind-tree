@@ -3,10 +3,15 @@
 //! `State` holds no pointers, no `bool`s, no enums and no padding, so saving is
 //! one copy and any bytes of the right length are a valid value of the type.
 
+use crate::FRAME;
+use crate::cart::COLOR_GAME;
+use crate::pipe::SPRITE_DOTS;
+use crate::ppu::{DRAW, DRAW_DOT, HBLANK, HEIGHT, OFF};
+
 /// The largest cartridge RAM a supported mapper can address.
 pub const MAX_CART_RAM: usize = 0x20000;
 /// First field of every state; change the last digit when the layout changes.
-pub const MAGIC: u32 = u32::from_le_bytes(*b"RGB1");
+pub const MAGIC: u32 = u32::from_le_bytes(*b"RGB2");
 /// A time that never comes, for events that are switched off.
 pub const NEVER: u64 = u64::MAX;
 
@@ -22,6 +27,59 @@ macro_rules! flat {
 }
 
 flat! {
+    /// The pixel pipeline in the middle of a line, see `pipe`.
+    #[derive(Default)]
+    pub struct Pipe {
+        /// The dot of the line that comes next.
+        dot: u16,
+        /// Whether the pipeline is drawing this line, or `END_UNKNOWN`.
+        on: u8,
+        column: u8,
+        /// Pixels thrown away so far for fine scrolling, and whether that is done.
+        skipped: u8,
+        aligned: u8,
+
+        /// The tile being fetched.
+        step: u8,
+        area: u8,
+        window_column: u8,
+        tile: u8,
+        next_attributes: u8,
+        low: u8,
+        high: u8,
+
+        /// The queue: two bit planes, first pixel on the left.
+        queued: u8,
+        pixels: [u8; 2],
+        attributes: u8,
+
+        /// The window began in this very column.
+        window_fresh: u8,
+        last_wx: u8,
+
+        /// The sprites on this line, as OAM offsets from left to right.
+        sprites: [u8; 10],
+        sprite_count: u8,
+        sprite_next: u8,
+        sprite_step: u8,
+        sprite_low: u8,
+        /// LCDC bit 1 as the queue sees it, one dot after the fetcher does.
+        show_sprites: u8,
+        /// Sprite pixels for the next eight columns and the sprites they are from.
+        obj: [u8; 8],
+        obj_from: [u8; 8],
+
+        /// The first visible pixel, for one more dot.
+        first: [u8; 3],
+        first_pending: u8,
+        /// A misread of the Color, for the dot in which LCDC changes.
+        glitch: u8,
+        /// The column at the start of the fetch.
+        fetch_column: u8,
+    }
+}
+
+flat! {
     /// The machine without its cartridge RAM. Times are in clock ticks
     /// (4,194,304 per second) since power-on.
     pub struct Core {
@@ -29,7 +87,8 @@ flat! {
         magic: u32,
         rom_id: u32,
         cart_ram_len: u32,
-        reserved: u32,
+        /// 0 on an original Game Boy, else see the constants in `cart`.
+        model: u32,
 
         now: u64,
         /// The earliest of the `*_at` times below.
@@ -65,6 +124,7 @@ flat! {
         rom_bank: u16,
         /// First dot of HBlank on the current line.
         hblank_dot: u16,
+        pipe: Pipe,
 
         /// B, C, D, E, H, L, F, A: the order opcodes use, with F in the free slot.
         r: [u8; 8],
@@ -121,8 +181,10 @@ flat! {
         window_reached: u8,
         window_line: u8,
         window_used: u8,
-        /// Pixels of this line already drawn.
-        drawn: u8,
+        /// What the Color's tile memory gave last, see `pipe`.
+        tile_latch: u8,
+        /// The next line is all window, see `Machine::look_for_window`.
+        window_next: u8,
         frame_done: u8,
 
         mbc_low: u8,
@@ -139,21 +201,85 @@ flat! {
         /// FF10..FF3F as last written.
         sound: [u8; 0x30],
 
+        /// Clock ticks per machine cycle: 4, or 2 at double speed.
+        cycle: u8,
+        /// 1 at double speed.
+        fast: u8,
+        speed_armed: u8,
+        vram_bank: u8,
+        /// The bank at 0xD000, and what was written to choose it.
+        wram_bank: u8,
+        wram_bank_written: u8,
+        bg_colour_index: u8,
+        obj_colour_index: u8,
+        /// Block copies to video memory: 16-byte blocks left, less one.
+        copy_left: u8,
+        /// Whether one block is copied in each HBlank.
+        copy_on: u8,
+        copy_from: [u8; 2],
+        copy_to: [u8; 2],
+        /// Registers without a known use: FF6C and FF72..FF75.
+        spare_ports: [u8; 5],
+        unused: [u8; 2],
+
         hram: [u8; 0x7F],
         oam: [u8; 0xA0],
-        /// Fills the struct to a multiple of eight bytes.
-        spare: [u8; 6],
         wram: [u8; 0x2000],
         vram: [u8; 0x2000],
     }
 }
 
-/// The core followed directly by cartridge RAM. A saved state is the first
-/// `size_of::<Core>() + cart_ram_len` bytes, so games pay only for RAM they have.
+impl Core {
+    /// Whether a run could have led here. A damaged state might otherwise wait for
+    /// a time that never comes, or draw outside the picture.
+    pub fn is_possible(&self) -> bool {
+        let soon = self.now.saturating_add(2 * FRAME);
+        let since_line = self.now.wrapping_sub(self.line_start);
+        let on_or_off = [
+            self.fast,
+            self.speed_armed,
+            self.vram_bank,
+            self.copy_on,
+            self.short_line,
+            self.lyc_match,
+            self.window_used,
+            self.window_next,
+            self.rtc_halted,
+            self.rtc_carry,
+            self.sound_on,
+        ];
+        let events = [self.ppu_at, self.timer_at, self.dma_at, self.serial_at];
+        let drawing = matches!(self.ppu_phase, DRAW | HBLANK);
+        on_or_off.iter().all(|&value| value < 2)
+            && (self.fast == 0 || self.model == COLOR_GAME)
+            && self.cycle == 4 >> self.fast
+            && self.now < NEVER / 4
+            && events.iter().min() == Some(&self.next_event)
+            && (self.ppu_at.saturating_add(FRAME) > self.now && self.ppu_at < soon)
+            && self.frame_at < soon
+            && (self.div_zero <= self.tima_time && self.tima_time <= self.now)
+            && self.line_start <= self.now
+            && (self.ppu_phase == OFF || since_line < FRAME)
+            && self.ppu_phase <= HBLANK
+            && self.line < if drawing { HEIGHT as u8 } else { 154 }
+            && (self.ppu_phase != HBLANK || since_line >= DRAW_DOT)
+            && self.pipe.sprite_step < SPRITE_DOTS
+            && self.pipe.sprite_next <= self.pipe.sprite_count
+            && self.pipe.sprite_count <= 10
+    }
+}
+
+/// Extra memory of a Game Boy Color: the second video bank, work RAM banks 2-7
+/// and two palettes of 64 bytes.
+pub const COLOR_RAM: usize = 0x2000 + 0x6000 + 0x80;
+pub const MAX_TAIL: usize = COLOR_RAM + MAX_CART_RAM;
+
+/// The core followed directly by `COLOR_RAM` bytes, on a Game Boy Color only, and
+/// by cartridge RAM. A saved state ends there, so games pay only for what they have.
 #[repr(C)]
 #[derive(Clone)]
 pub struct State {
     pub core: Core,
-    pub cart_ram: [u8; MAX_CART_RAM],
+    pub tail: [u8; MAX_TAIL],
 }
-const _: () = assert!(size_of::<State>() == size_of::<Core>() + MAX_CART_RAM);
+const _: () = assert!(size_of::<State>() == size_of::<Core>() + MAX_TAIL);

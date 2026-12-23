@@ -202,7 +202,7 @@ one flat block of memory, so saving is a plain copy. On one busy Windows 11 PC, 
 |---|---|---|
 | Save | 21 ms | 0.002 ms |
 | Load | 5.9 ms | 0.002 ms |
-| Size of a saved state | 153,532 bytes | 16,960 bytes |
+| Size of a saved state | 153,532 bytes | 17,032 bytes |
 | Frames per second, not drawn | 4,992 | 33,848 |
 
 Whole searches run about ten times faster and give the same tree, move for move. Build it
@@ -212,10 +212,14 @@ with a recent Rust, and `rewind-tree` will use it by itself:
 cd core && cargo build --release
 ```
 
-It passes the public blargg processor and timing tests, 66 of 66 mooneye tests for the
-original Game Boy, and matches the dmg-acid2 picture. It has no sound and no Game Boy
-Color support, and it fails tests for effects that change in the middle of a screen line
-(1 of 24 mealybug pictures matches), for the sprite memory bug and for sound. Use an
+It passes the public blargg processor and timing tests and all 66 mooneye tests for the
+original Game Boy. It also runs Game Boy Color games. It matches the dmg-acid2 and
+cgb-acid2 pictures, and all 51 mealybug pictures for the two models it copies, which
+change the screen in the middle of a line. It was adjusted with the mealybug pictures, so
+those are no independent proof.
+
+It has no sound, does not copy the sprite memory bug, and gets some rare timing wrong,
+more often on the Color. [Scores, speed and limits](docs/results/rust-core.md). Use an
 established emulator to play games.
 
 ## Project layout

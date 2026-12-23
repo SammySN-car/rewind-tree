@@ -1,7 +1,7 @@
 """The project's own Game Boy core, whose save states cost microseconds.
 
-Build it once with `cargo build --release` in `core/`. It runs original Game Boy
-games without sound: plain cartridges, MBC1, MBC3 and MBC5.
+Build it once with `cargo build --release` in `core/`. It runs Game Boy and Game
+Boy Color games without sound: plain cartridges, MBC1, MBC3 and MBC5.
 """
 
 from __future__ import annotations
@@ -71,6 +71,10 @@ def _load_library() -> C.CDLL:
     ):
         function = getattr(lib, f"rgb_{name}")
         function.restype, function.argtypes = result, arguments
+    if hasattr(lib, "rgb_new_on"):  # missing in builds without Game Boy Color
+        lib.rgb_new_on.restype = handle
+        lib.rgb_new_on.argtypes = (C.c_char_p, size, C.c_bool, C.c_char_p, size)
+        lib.rgb_colors.restype, lib.rgb_colors.argtypes = handle, (handle,)
     _library = lib
     return lib
 
@@ -80,19 +84,32 @@ class Machine:
 
     Python's global lock is released while a game runs, so machines in different
     threads run at the same time. Do not share one machine between threads.
+
+    `color` picks a Game Boy Color or an original Game Boy. Without it, only games
+    that need a Color get one, as the original is faster and its states smaller.
     """
 
-    def __init__(self, rom: Path | str | bytes) -> None:
+    def __init__(self, rom: Path | str | bytes, color: bool | None = None) -> None:
         self._handle = None
         self._lib = lib = _load_library()
         data = rom if isinstance(rom, bytes) else Path(rom).read_bytes()
         error = C.create_string_buffer(200)
-        self._handle = lib.rgb_new(data, len(data), error, len(error))
+        if color is None:
+            self._handle = lib.rgb_new(data, len(data), error, len(error))
+        elif hasattr(lib, "rgb_new_on"):
+            self._handle = lib.rgb_new_on(data, len(data), color, error, len(error))
+        else:
+            raise NotBuilt(
+                f"{library_path()} is too old to choose a model. Run "
+                f"`cargo build --release` in {CORE}"
+            )
         if not self._handle:
             raise ValueError(f"cannot run this ROM: {error.value.decode()}")
         # The state never moves, so saving is one copy from a fixed address.
         self._state = lib.rgb_state(self._handle)
         self.state_size: int = lib.rgb_state_len(self._handle)
+        #: Whether this is a Game Boy Color.
+        self.color = hasattr(lib, "rgb_colors") and bool(lib.rgb_colors(self._handle))
 
     def close(self) -> None:
         if self._handle:
@@ -135,7 +152,9 @@ class Machine:
     def load(self, state: bytes) -> None:
         """Go back to a saved moment. Draw a frame before using `picture` again."""
         if not self._lib.rgb_load(self._open(), state, len(state)):
-            raise ValueError("this state is from another game or core version")
+            raise ValueError(
+                "this state is damaged or from another game, model or core version"
+            )
 
     def read(self, address: int, size: int) -> bytes:
         """Memory as the game's program sees it. No time passes."""
@@ -157,8 +176,25 @@ class Machine:
 
     def picture(self) -> np.ndarray:
         """The last drawn frame as 144 rows of 160 grey levels."""
+        if self.color:
+            red, green, blue = np.moveaxis(self.color_picture().astype(np.uint32), 2, 0)
+            return ((299 * red + 587 * green + 114 * blue + 500) // 1000).astype("u1")
         screen = C.string_at(self._lib.rgb_screen(self._open()), WIDTH * HEIGHT)
         return SHADES[np.frombuffer(screen, np.uint8).reshape(HEIGHT, WIDTH)]
+
+    def color_picture(self) -> np.ndarray:
+        """The same as red, green and blue levels: 144 rows of 160 times three.
+
+        These are the plain colours the game asked for. The original screen showed
+        them darker and less vivid.
+        """
+        if not self.color:
+            return np.repeat(self.picture()[:, :, None], 3, axis=2)
+        size = 2 * WIDTH * HEIGHT
+        screen = C.string_at(self._lib.rgb_colors(self._open()), size)
+        colors = np.frombuffer(screen, "<u2").reshape(HEIGHT, WIDTH, 1)
+        levels = colors >> np.array([0, 5, 10], np.uint16) & 31
+        return (levels << 3 | levels >> 2).astype(np.uint8)
 
     def serial(self) -> bytes:
         """The first 64 KiB the game sent through the link port, rewinds included."""
