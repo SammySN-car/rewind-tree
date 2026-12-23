@@ -316,6 +316,18 @@ class Solution:
 
     table: dict[State, tuple[float, ...]]
 
+    def write(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rows = [[list(state), list(odds)] for state, odds in self.table.items()]
+        path.write_text(json.dumps(rows, separators=(",", ":")), encoding="utf-8")
+
+    @classmethod
+    def read(cls, path: Path) -> Solution:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        return cls(
+            {(a, b, tuple(c), tuple(d)): tuple(odds) for (a, b, c, d), odds in rows}
+        )
+
     def __str__(self) -> str:
         return "The solver's move each turn"
 
@@ -412,6 +424,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fights", type=int, default=400, help="test fights per plan")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument(
+        "--solution", type=Path, help="save the solution, for `coach review`"
+    )
     parser.add_argument("--out", type=Path, help="also write the results as JSON")
     args = parser.parse_args(argv)
     folder = ROOT / "runs" / "play" / args.session
@@ -426,6 +441,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Our HP {start.me.hp}, theirs {start.foe.hp}. {', '.join(known)}")
             model, solution = learn(coach, state, start, args.practice)
             opening = 3 if len(known) < 3 else 2
+            if args.solution:
+                solution.write(args.solution)
             plans = coaching.distinct_plans(len(known), opening)
             guess = {plan: model.predict(plan) for plan in plans}
             singles = max(((slot,) for slot in range(len(known))), key=guess.get)

@@ -140,11 +140,14 @@ def _points(change: float, low: float, high: float) -> str:
 
 def _after(data: dict, index: int) -> list[dict | None]:
     """What the chosen move's chance is compared with: the policy's move a turn later,
-    or every move then if the policy is not one move repeated. [None] is the result."""
+    or every move then if that move is not known. [None] is the result."""
     turns = data["turns"]
     if index == len(turns) - 1:
         return [] if data["result"] == "unfinished" else [None]
     options = turns[index + 1]["options"]
+    follows = turns[index + 1].get("follows")
+    if follows is not None:
+        return [options[follows]]
     policy = data["policy"].casefold().strip()
     named = [o for o in options if policy == f"{o['move']} every turn".casefold()]
     return named or options
@@ -315,7 +318,9 @@ def _given_away(turn: dict, choice: dict) -> str:
 
 
 def _method(data: dict, comparisons: int) -> list[str]:
-    repeated = data["policy"].casefold().strip().endswith(" every turn")
+    repeated = data["policy"].casefold().strip().endswith(" every turn") or all(
+        "follows" in turn for turn in data["turns"]
+    )
     return [
         f"At each turn, every move was played in {data['fights']:,} simulated fights "
         "from exactly that position, each with new luck. The chance is the share that "

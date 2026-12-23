@@ -381,3 +381,41 @@ def test_a_long_film_is_thinned_and_keeps_both_ends():
     ends = coach.pictures([film[0], film[-1]])
     assert [short[0], short[-1]] == ends
     assert coach.pictures([]) == []
+
+
+class Growler:
+    def choose(self, turn, number):
+        return 1
+
+    def __str__(self):
+        return "Growler"
+
+
+def test_a_first_move_is_followed_by_good_play():
+    plan, turn = coach.First(0, Growler()), turn_at(mon(9), mon(9))
+    assert [coach.pick(plan, turn, number) for number in range(3)] == [0, 1, 1]
+
+
+def test_a_review_can_assume_good_play_and_say_what_it_would_do():
+    def play(state, plans, fights):
+        assert plans == [coach.First(slot, growler) for slot in (0, 1)]
+        return [Odds(plan, fights, 5 + plan.slot, 1.0) for plan in plans]
+
+    growler = Growler()
+    made = fake_coach(play)
+    made.battle = Script(
+        [turn_at(mon(20), mon(18)), turn_at(mon(0), mon(9), "lost")],
+    )
+    made.battle.layout = type("Layout", (), {"name": "Test"})
+    made.battle.species_name = str
+    story = made.review(b"", (0,), then=growler, fights=30)
+    options = story[0]["odds"]
+    assert [odds.wins for odds in options.values()] == [5, 6]
+    lead = {0: Odds((0,), 100, 10, 1.0), 1: Odds((1,), 100, 90, 1.0)}
+    assert coach.judge(0, lead, KNOWN) == "Growl was better, by about 80 points."
+    story[0]["judgement"] = ""
+    page = coach.fight_data(made.battle, story, KNOWN, growler)
+    assert (page["policy"], page["solved"]) == ("Growler", True)
+    assert page["turns"][0]["follows"] == 1
+    fixed = coach.fight_data(made.battle, story, KNOWN, (1, 0))
+    assert "follows" not in fixed["turns"][0] and not fixed["solved"]

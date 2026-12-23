@@ -57,6 +57,17 @@ class Policy(Protocol):
     def choose(self, turn: Turn, number: int) -> int: ...
 
 
+@dataclass(frozen=True)
+class First:
+    """One given move, and good play from then on."""
+
+    slot: int
+    then: Policy
+
+    def choose(self, turn: Turn, number: int) -> int:
+        return self.then.choose(turn, number) if number else self.slot
+
+
 def pick(plan: Plan | Policy, turn: Turn, number: int) -> int:
     if isinstance(plan, tuple):
         return plan[min(number, len(plan) - 1)]
@@ -223,7 +234,12 @@ class Coach:
         return rounds, sorted(finals, key=_rank, reverse=True)
 
     def review(
-        self, state: bytes, choices: Plan, then: Plan, fights: int, luck: int = 0
+        self,
+        state: bytes,
+        choices: Plan,
+        then: Plan | Policy,
+        fights: int,
+        luck: int = 0,
     ) -> list[dict]:
         """Play `choices` once; at each turn rate every move, followed by `then`."""
         battle, story, before = self.battle, [], state
@@ -232,7 +248,9 @@ class Coach:
         turn = battle.advance()
         for number in range(TURN_LIMIT):
             slots = [slot for slot, pp in enumerate(turn.me.pp) if pp]
-            odds = self.play(before, [(slot, *then) for slot in slots], fights)
+            fixed = isinstance(then, tuple)
+            plans = [(slot, *then) if fixed else First(slot, then) for slot in slots]
+            odds = self.play(before, plans, fights)
             slot = choices[min(number, len(choices) - 1)]
             battle.machine.film()
             after = battle.use(slot, remember=True)
@@ -243,7 +261,7 @@ class Coach:
                     "hp": turn.me.hp,
                     "foe_hp": turn.foe_left,
                     "chose": slot,
-                    "odds": {entry.plan[0]: entry for entry in odds},
+                    "odds": dict(zip(slots, odds, strict=True)),
                     "result": after.result,
                     "before": turn,
                     "after": after,
@@ -336,7 +354,8 @@ def judge(chose: int, options: dict[int, Odds], known: list[str]) -> str:
     if low <= 0:
         return "Too close to call."
     cost = best.rate - mine.rate
-    return f"{known[best.plan[0]]} was better, by about {cost * 100:.0f} points."
+    better = next(slot for slot, odds in options.items() if odds is best)
+    return f"{known[better]} was better, by about {cost * 100:.0f} points."
 
 
 def read_plan(text: str, known: list[str]) -> Plan:
@@ -359,6 +378,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("step", type=int)
     parser.add_argument("moves", nargs="?", default="", help="for review")
     parser.add_argument("--then", default="", help="plan assumed after each choice")
+    parser.add_argument(
+        "--solution",
+        type=Path,
+        help="assume good play after each choice: a file from rewind_tree.solver",
+    )
     parser.add_argument("--opening", type=int, help="moves before the repeated one")
     parser.add_argument("--first", type=int, default=16, help="fights in round one")
     parser.add_argument(
@@ -433,7 +457,11 @@ def _review(
 ) -> dict:
     fights = args.fights or 100
     choices = read_plan(args.moves, known)
-    if args.then:
+    if args.solution:
+        from .solver import Solution  # which itself needs this module
+
+        then = Solution.read(args.solution)
+    elif args.then:
         then = read_plan(args.then, known)
     else:
         singles = coach.play(state, [(slot,) for slot in range(len(known))], fights)
@@ -460,17 +488,29 @@ def _review(
     if args.page:
         from .fight_page import write_html  # which itself needs this module
 
-        page = fight_data(coach.battle, story, known, describe(then, known))
+        page = fight_data(coach.battle, story, known, then)
         print(f"Page: {write_html(page, args.page).resolve()}")
     for entry in story:
-        entry["odds"] = {slot: asdict(odds) for slot, odds in entry["odds"].items()}
+        entry["odds"] = {
+            slot: {
+                "wins": odds.wins,
+                "fights": odds.fights,
+                "unfinished": odds.unfinished,
+            }
+            for slot, odds in entry["odds"].items()
+        }
         for key in ("before", "after", "film"):
             del entry[key]
-    return {"moves": known, "then": then, "fights": fights, "turns": story}
+    return {
+        "moves": known,
+        "then": describe(then, known),
+        "fights": fights,
+        "turns": story,
+    }
 
 
 def fight_data(
-    battle: Battle, story: list[dict], known: list[str], policy: str
+    battle: Battle, story: list[dict], known: list[str], then: Plan | Policy
 ) -> dict:
     """The fight in the form that `fight_page` draws."""
 
@@ -487,8 +527,12 @@ def fight_data(
     for entry in story:
         before, after = entry["before"], entry["after"]
         slots = list(entry["odds"])
+        # What the assumed plan would play here, if it goes by the position alone.
+        by_position = not isinstance(then, tuple) or len(then) == 1
+        follows = pick(then, before, 0) if by_position else None
         turns.append(
-            {
+            ({"follows": slots.index(follows)} if follows in slots else {})
+            | {
                 "turn": entry["turn"],
                 "me": side(before.me),
                 "foe": side(before.foe) | {"team_hp": before.foe_left},
@@ -514,7 +558,8 @@ def fight_data(
     return {
         "game": f"Pokemon {battle.layout.name}",
         "title": f"{turns[0]['me']['name']} against {turns[0]['foe']['name']}",
-        "policy": policy,
+        "policy": describe(then, known),
+        "solved": not isinstance(then, tuple),
         "fights": turns[0]["options"][0]["fights"],
         "result": last.result or "unfinished",
         "turns": turns,

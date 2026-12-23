@@ -627,7 +627,8 @@ document.title = `${data.game}: ${found.heading}`;
 $("heading").textContent = found.heading;
 $("lead").textContent = `${data.game}. Every chance here comes from ${data.fights.toLocaleString("en")} simulated `
   + `fights per move and turn. It assumes this plan after the move shown: “${data.policy}”. `
-  + "It is not the chance with the best possible play.";
+  + (data.solved ? "That plan was worked out to win as often as possible."
+    : "It is not the chance with the best possible play.");
 $("headline").textContent = found.headline;
 $("detail").textContent = found.detail;
 $("turned").hidden = found.at === null;

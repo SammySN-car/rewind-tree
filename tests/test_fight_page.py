@@ -279,3 +279,12 @@ def test_impossible_fights_are_refused():
     data["turns"][0]["chose"] = 1
     with pytest.raises(ValueError, match="turn 1: the chosen move"):
         analyse(data)
+
+
+def test_luck_follows_the_move_a_solved_plan_would_make():
+    """Its move changes with the position, so each turn says which one it is."""
+    turns = ("Bump", {"Bump": 50, "Glare": 10}), ("Bump", {"Bump": 5, "Glare": 90})
+    data = fight(*turns, policy="The solver's move each turn")
+    data["turns"][1]["follows"] = 1
+    luck = analyse(data)["turns"][0]["luck"]
+    assert luck["change"] == pytest.approx(0.4)

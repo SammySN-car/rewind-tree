@@ -173,3 +173,12 @@ def test_a_rule_that_only_holds_at_full_health_is_learned():
             turn = after
     results = Model(start(), notes).results(state_of(start()), HIT)
     assert {state[1] for state in results} == {14}
+
+
+def test_a_solution_can_be_saved(tmp_path):
+    table = {
+        (16, 18, ZERO, (-1, *ZERO[1:])): (0.2, 0.8),
+        (9, 9, ZERO, ZERO): (0.7, 0.1),
+    }
+    Solution(table).write(tmp_path / "new" / "solution.json")
+    assert Solution.read(tmp_path / "new" / "solution.json") == Solution(table)
