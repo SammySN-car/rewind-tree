@@ -1,0 +1,20 @@
+[package]
+name = "rewind-gb"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "A headless Game Boy (DMG) core whose save states are one plain memory copy"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+debug = false
+
+# The test ROMs run minutes of emulated time, so tests need optimised code.
+[profile.test]
+opt-level = 2

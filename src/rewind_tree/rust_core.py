@@ -1,0 +1,243 @@
+"""The project's own Game Boy core, whose save states cost microseconds.
+
+Build it once with `cargo build --release` in `core/`. It runs original Game Boy
+games without sound: plain cartridges, MBC1, MBC3 and MBC5.
+"""
+
+from __future__ import annotations
+
+import ctypes as C
+import hashlib
+import io
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from . import env
+from .env import CUR_FLOOR, NEW_FLOOR_CODE, ROM, ROM_SHA256, LibbetEnv
+
+CORE = Path(__file__).resolve().parents[2] / "core"
+BUTTONS = {
+    name: 1 << bit
+    for bit, name in enumerate("right left up down a b select start".split())
+}
+WIDTH, HEIGHT = 160, 144
+SHADES = np.array([255, 170, 85, 0], np.uint8)
+
+_library: C.CDLL | None = None
+
+
+class NotBuilt(RuntimeError):
+    """The Rust library is missing."""
+
+
+def library_path() -> Path:
+    """`REWIND_GB_LIB`, or where cargo puts a release build."""
+    if chosen := os.environ.get("REWIND_GB_LIB"):
+        return Path(chosen)
+    names = {"win32": "rewind_gb.dll", "darwin": "librewind_gb.dylib"}
+    name = names.get(sys.platform, "librewind_gb.so")
+    return CORE / "target" / "release" / name
+
+
+def _load_library() -> C.CDLL:
+    global _library
+    if _library is not None:
+        return _library
+    path = library_path()
+    if not path.is_file():
+        raise NotBuilt(
+            f"{path} does not exist. Install Rust from https://rustup.rs, then run "
+            f"`cargo build --release` in {CORE}"
+        )
+    lib = C.CDLL(str(path.resolve()))
+    handle, size = C.c_void_p, C.c_size_t
+    for name, result, *arguments in (
+        ("new", handle, C.c_char_p, size, C.c_char_p, size),
+        ("free", None, handle),
+        ("run", None, handle, C.c_uint32, C.c_uint8, C.c_bool),
+        ("run_to", C.c_bool, handle, C.c_uint16, C.c_uint32),
+        ("state", handle, handle),
+        ("state_len", size, handle),
+        ("load", C.c_bool, handle, C.c_char_p, size),
+        ("read", None, handle, C.c_uint16, C.c_char_p, size),
+        ("peek", C.c_uint8, handle, C.c_uint16),
+        ("poke", None, handle, C.c_uint16, C.c_uint8),
+        ("screen", handle, handle),
+        ("serial", size, handle, C.c_char_p, size),
+    ):
+        function = getattr(lib, f"rgb_{name}")
+        function.restype, function.argtypes = result, arguments
+    _library = lib
+    return lib
+
+
+class Machine:
+    """One running game. The same inputs always give the same run.
+
+    Python's global lock is released while a game runs, so machines in different
+    threads run at the same time. Do not share one machine between threads.
+    """
+
+    def __init__(self, rom: Path | str | bytes) -> None:
+        self._handle = None
+        self._lib = lib = _load_library()
+        data = rom if isinstance(rom, bytes) else Path(rom).read_bytes()
+        error = C.create_string_buffer(200)
+        self._handle = lib.rgb_new(data, len(data), error, len(error))
+        if not self._handle:
+            raise ValueError(f"cannot run this ROM: {error.value.decode()}")
+        # The state never moves, so saving is one copy from a fixed address.
+        self._state = lib.rgb_state(self._handle)
+        self.state_size: int = lib.rgb_state_len(self._handle)
+
+    def close(self) -> None:
+        if self._handle:
+            self._lib.rgb_free(self._handle)
+            self._handle = None
+
+    def __enter__(self) -> Machine:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def __del__(self) -> None:
+        self.close()
+
+    def _open(self) -> int:
+        if not self._handle:
+            raise ValueError("this machine is closed")
+        return self._handle
+
+    def run(self, frames: int = 1, *buttons: str, draw: bool = False) -> None:
+        """Run to the `frames`-th vertical blank with these buttons held.
+
+        `draw=True` draws the last frame for `picture`. It never changes the game.
+        """
+        held = 0
+        for button in buttons:
+            held |= BUTTONS[button]
+        self._lib.rgb_run(self._open(), frames, held, draw)
+
+    def run_to(self, address: int, frames: int = 600) -> bool:
+        """Run until the instruction at `address` is next, or give up."""
+        return self._lib.rgb_run_to(self._open(), address, frames)
+
+    def save(self) -> bytes:
+        """Everything about this moment except the picture."""
+        self._open()
+        return C.string_at(self._state, self.state_size)
+
+    def load(self, state: bytes) -> None:
+        """Go back to a saved moment. Draw a frame before using `picture` again."""
+        if not self._lib.rgb_load(self._open(), state, len(state)):
+            raise ValueError("this state is from another game or core version")
+
+    def read(self, address: int, size: int) -> bytes:
+        """Memory as the game's program sees it. No time passes."""
+        if not (0 <= address and 0 <= size and address + size <= 0x10000):
+            raise ValueError(f"no memory is mapped at {address:#x}+{size:#x}")
+        out = C.create_string_buffer(size)
+        self._lib.rgb_read(self._open(), address, out, size)
+        return out.raw
+
+    def write(self, address: int, data: bytes) -> None:
+        if not (0 <= address and address + len(data) <= 0x10000):
+            raise ValueError(f"no memory is mapped at {address:#x}")
+        for offset, value in enumerate(data):
+            self._lib.rgb_poke(self._open(), address + offset, value)
+
+    def __getitem__(self, address: int) -> int:
+        """One byte, much cheaper than `read`."""
+        return self._lib.rgb_peek(self._open(), address)
+
+    def picture(self) -> np.ndarray:
+        """The last drawn frame as 144 rows of 160 grey levels."""
+        screen = C.string_at(self._lib.rgb_screen(self._open()), WIDTH * HEIGHT)
+        return SHADES[np.frombuffer(screen, np.uint8).reshape(HEIGHT, WIDTH)]
+
+    def serial(self) -> bytes:
+        """The first 64 KiB the game sent through the link port, rewinds included."""
+        size = self._lib.rgb_serial(self._open(), None, 0)
+        out = C.create_string_buffer(size)
+        self._lib.rgb_serial(self._handle, out, size)
+        return out.raw
+
+
+class _PyBoyStyle:
+    """Lets `LibbetEnv` drive this core with the few PyBoy calls it makes."""
+
+    def __init__(self, machine: Machine) -> None:
+        self.machine = machine
+        self.held: set[str] = set()
+        self.memory = self
+
+    def button_press(self, button: str) -> None:
+        self.held.add(button)
+
+    def button_release(self, button: str) -> None:
+        self.held.discard(button)
+
+    def __getitem__(self, where: int | slice) -> int | bytes:
+        if isinstance(where, slice):
+            return self.machine.read(where.start, where.stop - where.start)
+        return self.machine[where]
+
+
+class RustLibbetEnv(LibbetEnv):
+    """The same environment on this core, with the same moves and rules.
+
+    PyBoy spends 64 frames on its boot program and lets the title screen notice
+    Start one frame later. `BOOT_FRAMES` makes up for both, so a seed gives the
+    same floor in both.
+    """
+
+    BOOT_FRAMES = 65
+
+    def __init__(
+        self,
+        floor: int = 2,
+        seed: int = 0,
+        flawless: bool = True,
+        render: bool = False,
+        rom: Path = ROM,
+    ) -> None:
+        data = Path(rom).read_bytes()
+        if hashlib.sha256(data).hexdigest() != ROM_SHA256:
+            raise ValueError(f"{rom} is not Libbet v0.08; addresses would differ")
+        self.flawless = flawless
+        self.render = render
+        self.machine = Machine(data)
+        self.gb = _PyBoyStyle(self.machine)
+        self._tick(600 + seed - self.BOOT_FRAMES)
+        self.machine.run(3, "start")
+        if not self.machine.run_to(NEW_FLOOR_CODE):
+            raise RuntimeError("the game never started a floor")
+        self.machine.write(CUR_FLOOR, bytes([floor]))
+        while not (self.machine[env.WIDTH] and self.machine[CUR_FLOOR] == floor):
+            self._tick(1)
+        self._tick(120)  # fade-in
+        self.start_obs = self.observe()
+        self.start = self.save()
+
+    def _tick(self, count: int) -> None:
+        self.machine.run(count, *self.gb.held, draw=self.render)
+
+    def close(self) -> None:
+        self.machine.close()
+
+    def save(self) -> bytes:
+        return self.machine.save()
+
+    def load(self, state: bytes) -> None:
+        self.machine.load(state)
+
+    def picture(self) -> bytes:
+        out = io.BytesIO()
+        image = Image.fromarray(self.machine.picture()).quantize(4)
+        image.save(out, "PNG", optimize=True)
+        return out.getvalue()

@@ -55,3 +55,6 @@ runs/
 *.gbc
 *.sav
 /cores/
+
+# Rust build output
+/core/target/
