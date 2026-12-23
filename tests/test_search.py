@@ -1,0 +1,214 @@
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from rewind_tree.env import ACTION_NAMES, LibbetEnv
+from rewind_tree.search import RULES, Result, replay, search
+
+BUDGET = 2000
+REWINDING = [rule for rule in RULES if rule != "none"]
+
+
+@pytest.fixture(scope="module")
+def run():
+    """One search per rule, on the same 4x4 floor, which has a hole."""
+    done: dict[str, Result] = {}
+
+    def get(rule: str) -> Result:
+        if rule not in done:
+            done[rule] = search(rule, floor=2, seed=0, budget=BUDGET)
+        # Without falls and rewinds the tests below would prove nothing.
+        assert done[rule].falls > 0
+        assert done[rule].rewinds > 0 or rule == "none"
+        return done[rule]
+
+    return get
+
+
+def outcome(result: Result) -> Result:
+    return replace(result, seconds=0.0)
+
+
+@pytest.mark.parametrize("rule", RULES)
+def test_parents_come_first_and_time_only_moves_forward(run, rule):
+    result = run(rule)
+    nodes = result.nodes
+    assert (nodes[0].parent, nodes[0].kind, nodes[0].spent) == (-1, "start", 0)
+    for index, node in enumerate(nodes[1:], start=1):
+        parent = nodes[node.parent]
+        assert 0 <= node.parent < index
+        assert node.depth == parent.depth + 1
+        assert node.route_frames > parent.route_frames
+        assert node.route_frames <= node.spent
+        assert node.spent > nodes[index - 1].spent
+    assert nodes[-1].spent <= result.frames
+
+
+@pytest.mark.parametrize("rule", RULES)
+def test_score_never_drops_along_a_branch(run, rule):
+    nodes = run(rule).nodes
+    assert all(node.score >= nodes[node.parent].score for node in nodes[1:])
+
+
+@pytest.mark.parametrize("rule", RULES)
+def test_counters_agree_with_the_tree(run, rule):
+    result = run(rule)
+    assert result.falls == sum(node.kind == "fell" for node in result.nodes)
+    # Where falling is forbidden, a point made by the fatal move does not count.
+    kept = [node for node in result.nodes if node.kind != "fell" or rule == "none"]
+    assert result.best_score == max(node.score for node in kept)
+    assert result.won == (result.nodes[-1].kind == "won")
+    assert result.won or result.frames >= BUDGET
+    # A move is only counted beyond the tree if it was blocked.
+    assert result.moves >= sum(len(node.inputs) for node in result.nodes)
+
+
+@pytest.mark.parametrize("rule", RULES)
+def test_the_same_arguments_give_the_same_result(run, rule):
+    again = search(rule, floor=2, seed=0, budget=BUDGET)
+    assert outcome(again) == outcome(run(rule))
+
+
+def test_normal_play_never_rewinds(run):
+    result = run("none")
+    assert result.rewinds == 0
+    assert [node.parent for node in result.nodes] == list(
+        range(-1, len(result.nodes) - 1)
+    )
+
+
+@pytest.mark.parametrize("rule", REWINDING)
+def test_nothing_continues_from_a_fall(run, rule):
+    nodes = run(rule).nodes
+    assert all(nodes[node.parent].kind != "fell" for node in nodes[1:])
+
+
+def test_each_rule_rewinds_to_where_it_says(run):
+    def after_falls(rule: str) -> list[tuple[int, int]]:
+        nodes = run(rule).nodes
+        return [
+            (after.parent, fallen.parent)
+            for fallen, after in zip(nodes, nodes[1:], strict=False)
+            if fallen.kind == "fell"
+        ]
+
+    assert after_falls("restart")
+    assert all(resumed == 0 for resumed, _ in after_falls("restart"))
+    assert after_falls("undo")
+    assert all(resumed == before for resumed, before in after_falls("undo"))
+
+
+@pytest.mark.parametrize("rule", ["undo", "archive", "archive-progress"])
+def test_every_branch_can_be_played_without_rewinding(run, boot, rule):
+    """The tree is only honest if following its inputs from the start of the floor
+    reaches the same tiles, scores and frame counts that the search recorded."""
+    result = run(rule)
+    nodes = result.nodes
+    parents = {node.parent for node in nodes}
+    leaves = [index for index in range(1, len(nodes)) if index not in parents]
+    for leaf in leaves[-4:]:
+        env = boot(result.floor, result.seed)
+        frames = 0
+        for index in result.path(leaf):
+            node = nodes[index]
+            for action in node.inputs:
+                step = env.step(action)
+                frames += step.frames
+            assert (step.kind, step.obs.x, step.obs.y, step.obs.score, frames) == (
+                node.kind,
+                node.x,
+                node.y,
+                node.score,
+                node.route_frames,
+            )
+
+
+@pytest.mark.parametrize(
+    ("rule", "seed"), [("undo", 0), ("archive", 1), ("archive-progress", 1)]
+)
+def test_every_rewind_restores_the_node_it_continues_from(
+    monkeypatch, boot, rule, seed
+):
+    """The loaded snapshot must be exactly what playing to that node produces, also
+    after the archive has swapped a state for one with a shorter route."""
+    loads: list[tuple[int, bytes]] = []
+
+    class Recorder(LibbetEnv):
+        spent = 0
+
+        def step(self, action):
+            step = super().step(action)
+            self.spent += step.frames
+            return step
+
+        def load(self, state):
+            loads.append((self.spent, state))
+            super().load(state)
+
+    monkeypatch.setattr("rewind_tree.search.LibbetEnv", Recorder)
+    monkeypatch.setattr("rewind_tree.search.EXPLORE_MOVES", 10)  # rewind often
+    result = search(rule, floor=2, seed=seed, budget=2000)
+    assert len(loads) == result.rewinds > 0
+
+    checked = 0
+    ends = [spent for spent, _ in loads[1:]] + [result.frames]
+    for (spent, state), end in zip(loads, ends, strict=True):
+        after = [node for node in result.nodes if spent < node.spent <= end]
+        if not after:
+            continue  # only blocked moves were tried from this snapshot
+        env = boot(2, seed)
+        for action in result.inputs(after[0].parent):
+            env.step(action)
+        played = env.ram_hash()
+        env.load(state)
+        assert env.ram_hash() == played
+        checked += 1
+    assert checked
+
+
+@pytest.mark.parametrize(("rule", "best"), [("undo", 0), ("none", 1)])
+def test_a_point_made_by_the_fatal_move(monkeypatch, rule, best):
+    """It counts in normal play, which keeps the score, but not where the attempt
+    ends. On this floor, jumping left at once scores a point and falls."""
+
+    class JumpLeft:
+        def __init__(self, seed):
+            pass
+
+        def randrange(self, stop):
+            return ACTION_NAMES.index("jump left")
+
+    monkeypatch.setattr("rewind_tree.search.random.Random", JumpLeft)
+    result = search(rule, floor=2, seed=0, budget=1)
+    assert [(node.kind, node.score) for node in result.nodes] == [
+        ("start", 0),
+        ("fell", 1),
+    ]
+    assert result.best_score == best
+
+
+def test_an_unknown_rule_is_rejected():
+    with pytest.raises(ValueError, match="unknown rule"):
+        search("cheat")
+
+
+# --- Replaying a winning route ---------------------------------------------------
+
+
+# An archive route is replayed in test_export.py, which needs such a run anyway.
+@pytest.mark.parametrize(("rule", "seed"), [("none", 23), ("undo", 60)])
+def test_a_winning_route_replays_from_power_on(rule, seed):
+    result = search(rule, floor=1, seed=seed, budget=6500)
+    assert result.won
+    assert result.falls or result.rewinds
+    assert replay(result)
+    # And replay does compare something.
+    assert not replay(replace(result, final_hash="0" * 64))
+
+
+def test_a_lost_run_cannot_be_replayed(run):
+    assert not run("restart").won
+    with pytest.raises(ValueError, match="winning run"):
+        replay(run("restart"))

@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rewind-tree"
+version = "0.1.0"
+description = "Watch an AI search a handheld game by rewinding its mistakes, as a clickable tree of every attempt."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Samar Nathani" }]
+license = { file = "LICENSE" }
+dependencies = ["pyboy>=2.9,<3", "numpy>=2.0", "pillow>=11"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+rewind-tree = "rewind_tree.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+rewind_tree = ["*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]

@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Test and coverage artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Tool caches
+.ruff_cache/
+
+# Build artifacts
+build/
+dist/
+
+# Local temporary files
+*.tmp
+*.temp
+tmp/
+temp/
+
+# Local environment files
+.env
+.env.*
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Generated runs (rebuild with the CLI)
+runs/
+
+# Emulator side files
+*.ram
+*.state
+
+# Your own games and emulator cores stay on your PC. Only Libbet may be shared.
+/roms/*
+!/roms/README.md
+!/roms/libbet/
+*.gba
+*.nds
+*.gbc
+*.sav
+/cores/

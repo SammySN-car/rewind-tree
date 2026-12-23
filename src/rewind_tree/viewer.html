@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rewind tree</title>
+<style>
+/* The game draws everything in four greys: #fff #999 #555 #000. The page does the
+   same. The one extra colour, from the handheld's A and B buttons, always means
+   "you are here". */
+:root {
+  --paper: #fff; --ink: #000; --soft: #555; --faint: #999; --strip: #f1f1f1;
+  --dither-a: #d2d2d2; --dither-b: #e9e9e9;
+  --here: #a3195b; --on-here: #fff;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0d0d0d; --ink: #fff; --soft: #b0b0b0; --faint: #777; --strip: #1b1b1b;
+    --dither-a: #1f1f1f; --dither-b: #2d2d2d;
+    --here: #ff7fb4; --on-here: #000;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; color: var(--ink);
+  font: 13px/1.5 Verdana, "DejaVu Sans", Geneva, sans-serif;
+  background: repeating-conic-gradient(var(--dither-a) 0 25%, var(--dither-b) 0 50%)
+    0 0 / 4px 4px;
+}
+.app {
+  display: grid; gap: 10px; padding: 10px; min-height: 100dvh;
+  grid-template: auto auto minmax(300px, 1fr) auto auto / minmax(0, 1fr) 346px;
+  grid-template-areas: "intro panel" "facts panel" "stage panel" "time panel"
+    "credit panel";
+}
+@media (min-width: 821px) and (min-height: 640px) { .app { height: 100dvh; } }
+.app > * { min-width: 0; }
+.tile { background: var(--paper); border: 2px solid var(--ink); border-radius: 4px; }
+
+.intro { grid-area: intro; padding: 10px 14px 11px; }
+h1 { font-size: 19px; line-height: 1.25; margin: 0 0 4px; text-wrap: balance; }
+.intro p { margin: 0; max-width: 100ch; text-wrap: pretty; }
+
+/* The bar along the bottom of the game's screen. */
+.facts {
+  grid-area: facts; margin: 0; padding: 7px 14px 8px; display: flex; flex-wrap: wrap;
+  gap: 6px 26px; background: #555; color: #fff; border-radius: 4px;
+}
+.facts dt { font-size: 11px; }
+.facts dd { margin: 0; font-weight: bold; font-size: 15px; line-height: 1.3; }
+.facts small { display: block; font-size: 11px; font-weight: normal; line-height: 1.4; }
+.facts .rule { flex: 1 1 210px; max-width: 330px; }
+
+.stage { grid-area: stage; display: flex; flex-direction: column; overflow: hidden; }
+.view { position: relative; flex: 1; min-height: 0; }
+#tree {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  cursor: grab; touch-action: none; outline-offset: -4px;
+}
+#tree.pick { cursor: pointer; }
+#tree.drag { cursor: grabbing; }
+.key { display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 12px;
+  border-top: 2px solid var(--ink); }
+.zoom { display: flex; gap: 6px; flex: none; }
+.legend {
+  display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 0; flex: 1;
+  list-style: none; font-size: 11px;
+}
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend canvas { width: 20px; height: 20px; }
+
+button {
+  font: inherit; color: var(--ink); background: var(--paper); cursor: pointer;
+  border: 2px solid var(--ink); border-radius: 4px; padding: 5px 10px; min-height: 34px;
+}
+button:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+button:disabled { color: var(--soft); border-color: var(--faint); cursor: default; }
+button.main {
+  background: var(--here); border-color: var(--here); color: var(--on-here);
+  border-radius: 17px; padding: 5px 18px; font-weight: bold;
+}
+button.main:disabled { background: var(--faint); border-color: var(--faint); }
+button.main:hover:not(:disabled) { background: var(--ink); border-color: var(--ink);
+  color: var(--paper); }
+:focus-visible { outline: 3px solid var(--here); outline-offset: 2px; }
+
+.panel {
+  grid-area: panel; padding: 11px; overflow: auto; display: flex;
+  flex-direction: column; gap: 9px;
+}
+.panel h2 { font-size: 16px; line-height: 1.3; margin: 0; }
+.panel p { margin: 0; }
+.screen { width: 320px; max-width: 100%; margin: 0 auto; }
+.screen canvas {
+  display: block; width: 100%; aspect-ratio: 160 / 144; image-rendering: pixelated;
+  background: #999;
+}
+.walked { height: 6px; background: var(--strip); }
+.walked i { display: block; height: 100%; width: 100%; background: var(--here);
+  transform: scaleX(0); transform-origin: 0 0; }
+#state { font-weight: bold; display: flex; gap: 8px; align-items: flex-start; }
+#state canvas { width: 20px; height: 20px; flex: none; }
+.look, .words { display: contents; }
+.panel dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; }
+.panel dt { color: var(--soft); }
+.panel dd { margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row button.main { flex: 1; }
+.panel h3 { font-size: 13px; margin: 3px 0 5px; }
+.hint { color: var(--soft); font-size: 11px; }
+
+.time {
+  grid-area: time; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 14px; align-items: center; padding: 8px 14px;
+}
+.time button { grid-row: span 2; min-width: 150px; }
+.track { position: relative; padding-top: 11px; }
+#marks { position: absolute; top: 0; left: 0; width: 100%; height: 11px; }
+#when {
+  display: block; width: 100%; height: 20px; margin: 0; appearance: none;
+  -webkit-appearance: none; background: none; cursor: pointer;
+}
+#when::-webkit-slider-runnable-track { height: 6px; background: var(--faint); }
+#when::-moz-range-track { height: 6px; background: var(--faint); }
+#when::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 20px; margin-top: -7px;
+  background: var(--here); border: 2px solid var(--paper); border-radius: 4px;
+}
+#when::-moz-range-thumb {
+  width: 12px; height: 16px; background: var(--here); border: 2px solid var(--paper);
+  border-radius: 4px;
+}
+#so-far { font-variant-numeric: tabular-nums; }
+
+.credit { grid-area: credit; font-size: 11px; margin: 0; }
+.credit span { background: var(--paper); padding: 2px 8px; border-radius: 4px;
+  display: inline-block; }
+
+#peek {
+  position: absolute; pointer-events: none; padding: 5px; width: 174px; font-size: 11px;
+  z-index: 2;
+}
+#peek canvas { display: block; width: 160px; height: 144px; image-rendering: pixelated; }
+.quiet { position: fixed; top: 0; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); }
+
+/* Play sessions: a wider panel, with several screens for every step. */
+.app.play { grid-template-columns: minmax(0, 1fr) clamp(346px, 42vw, 528px); }
+.play .panel { position: relative; padding-bottom: 0; scrollbar-gutter: stable; }
+.play .look { display: flex; flex-direction: column; gap: 9px; }
+.play .screen { width: 480px; order: -2; }
+.play .screen canvas { aspect-ratio: auto; background: var(--strip); cursor: zoom-in; }
+.play.tall .look { flex-direction: row; gap: 12px; }
+.play.tall .screen { width: 256px; flex: 0 1 256px; margin: 0; }
+.play.tall .words { display: flex; flex-direction: column; gap: 7px; flex: 1 1 0;
+  min-width: 0; }
+.play.tall #strip { order: 0; }
+#note { border-left: 4px solid var(--ink); padding: 1px 0 2px 10px; }
+#note small, .pair small, #rewinds small { display: block; font-size: 11px;
+  color: var(--soft); }
+#strip { order: -1; }
+.cell-row { display: flex; align-items: center; gap: 6px; font-size: 11px;
+  margin-bottom: 6px; }
+.cell-row span { flex: 1; font-variant-numeric: tabular-nums; }
+.cell-row button { min-height: 28px; padding: 2px 9px; }
+.tall .cell-row { gap: 4px; }
+.tall .cell-row button { padding: 2px 7px; }
+.cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 4px; }
+.play.tall .cells { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); }
+.cells button { padding: 0; min-height: 0; border-color: var(--faint); line-height: 0; }
+.cells button:hover { border-color: var(--ink); }
+.cells button[aria-pressed=true] { border-color: var(--here);
+  box-shadow: 0 0 0 1px var(--here); }
+.cells canvas { width: 100%; border-radius: 2px; }
+#story { background: var(--strip); padding: 8px 10px 10px; border-radius: 4px; }
+#story h3 { margin-top: 0; }
+.pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; margin-top: 7px;
+  align-items: stretch; }
+.pair > span { align-self: center; font-size: 18px; }
+.pair button { text-align: left; padding: 6px; font-size: 12px; line-height: 1.4;
+  overflow-wrap: anywhere; display: flex; flex-direction: column; }
+.then { margin-top: 7px !important; }
+.then button { min-height: 0; padding: 3px 8px; text-align: left; width: 100%; }
+.pair button.on { border-color: var(--here); }
+.pair canvas { display: block; width: 100%; margin-bottom: 5px; }
+.pair button:hover small, #rewinds button:hover small { color: inherit; }
+#rewinds ol { list-style: none; margin: 0; padding: 0; max-height: 290px;
+  overflow: auto; border: 2px solid var(--ink); border-radius: 4px; }
+#rewinds li + li { border-top: 1px solid var(--faint); }
+#rewinds button { width: 100%; border: 0; border-radius: 0; text-align: left;
+  display: grid; grid-template-columns: 34px 1fr; padding: 5px 8px 6px; gap: 0 6px;
+  overflow-wrap: anywhere; line-height: 1.4; }
+#rewinds button:focus-visible { outline-offset: -3px; }
+#rewinds b { font-size: 15px; line-height: 1.25; }
+#rewinds button.on { box-shadow: inset 5px 0 0 var(--here); }
+#moves ol { list-style: none; margin: 0; padding: 0; }
+#moves button { width: 100%; border-color: transparent; text-align: left;
+  display: grid; grid-template-columns: 64px 1fr; gap: 8px; padding: 2px 6px;
+  min-height: 0; }
+#moves button span:first-child { color: inherit; opacity: 0.75; }
+#moves button.on { border-color: var(--here); }
+.play .bar { position: sticky; bottom: 0; background: var(--paper); z-index: 1;
+  margin: auto -11px 0; padding: 8px 11px; border-top: 2px solid var(--ink); }
+.play .bar button { padding: 5px 9px; flex: 1 1 auto; }
+.play #back, .play #on { flex: 0 0 38px; }
+.play #peek canvas { height: auto; }
+.play #peek span { display: block; margin-top: 3px; overflow-wrap: anywhere; }
+#big { background: var(--paper); color: var(--ink); border: 2px solid var(--ink);
+  border-radius: 4px; padding: 10px; max-width: 100vw; max-height: 100dvh; }
+#big::backdrop { background: rgb(0 0 0 / 0.7); }
+#big canvas { display: block; margin: 0 auto 8px; image-rendering: pixelated; }
+#big .row { align-items: center; }
+#big span { flex: 1; min-width: 110px; }
+
+@media (max-width: 1100px) {
+  .play.tall .look { flex-direction: column; }
+  .play.tall .screen { flex: none; margin: 0 auto; }
+  .play.tall .words { display: contents; }
+  .play.tall #strip { order: -1; }
+}
+@media (max-width: 820px) {
+  .app, .app.play {
+    gap: 8px; padding: 8px; grid-template: none / minmax(0, 1fr);
+    grid-template-areas: "intro" "stage" "time" "panel" "facts" "credit";
+  }
+  .view { flex: none; height: 42vh; min-height: 260px; }
+  h1 { font-size: 17px; }
+  .key { flex-wrap: wrap; }
+  .legend { flex: 1 1 100%; }
+  .time { padding: 8px 12px; }
+  .time button { grid-row: auto; }
+  .track { grid-column: 1 / -1; grid-row: 1; }
+  #so-far { font-size: 11px; }
+  button { min-height: 40px; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; }
+  .facts .rule { grid-column: 1 / -1; max-width: none; }
+  .play .panel { overflow: visible; }
+  .cells button { min-height: 0; }
+  .play .view { height: 36vh; }
+  .play .bar { gap: 5px; }
+  .play .bar button { font-size: 12px; padding: 5px 6px; }
+  .play #back, .play #on { flex-basis: 34px; }
+  #rewinds ol { max-height: none; }
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <header class="intro tile">
+    <h1 id="headline"></h1>
+    <p id="lead"></p>
+  </header>
+  <dl class="facts" id="facts"></dl>
+
+  <section class="stage tile" aria-label="Tree of attempts">
+    <div class="view" id="view">
+      <canvas id="tree" tabindex="0" role="application"></canvas>
+      <div id="peek" class="tile" hidden>
+        <canvas width="160" height="144"></canvas><span></span>
+      </div>
+    </div>
+    <div class="key">
+      <ul class="legend" id="legend"></ul>
+      <div class="zoom">
+        <button id="out" aria-label="Zoom out">−</button>
+        <button id="in" aria-label="Zoom in">+</button>
+        <button id="fit">Fit to view</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="time tile" aria-label="Timeline">
+    <button id="grow">Regrow the tree</button>
+    <div class="track">
+      <canvas id="marks" aria-hidden="true"></canvas>
+      <input type="range" id="when" min="0" step="1" aria-label="How much of the run to show">
+    </div>
+    <span id="so-far"></span>
+  </section>
+
+  <aside class="panel tile" id="panel">
+    <div class="look">
+      <div class="screen" id="screen-box">
+        <canvas id="screen" width="160" height="144" role="img"></canvas>
+        <div class="walked"><i id="walked"></i></div>
+      </div>
+      <div class="words">
+        <h2 id="name"></h2>
+        <p id="state"><canvas width="40" height="40" aria-hidden="true"></canvas><span></span></p>
+        <p id="note" hidden></p>
+        <div id="strip" hidden>
+          <div class="cell-row">
+            <button id="cell-back" aria-label="Previous screen">‹</button>
+            <span id="cell-name"></span>
+            <button id="cell-on" aria-label="Next screen">›</button>
+            <button id="enlarge">Enlarge</button>
+          </div>
+          <div class="cells" id="cells"></div>
+        </div>
+      </div>
+    </div>
+    <div class="row bar" id="bar">
+      <button class="main" id="play"></button>
+      <button id="play-on" hidden>Play on</button>
+      <button id="back" aria-label="Step before" title="Step before" hidden>‹</button>
+      <button id="on" aria-label="Step after" title="Step after" hidden>›</button>
+      <button id="next-rewind" data-to="mark" hidden>Next rewind</button>
+    </div>
+    <div id="story" hidden><h3></h3><p></p><div class="pair"></div><p class="then"></p></div>
+    <div id="rewinds" hidden><h3></h3><ol></ol></div>
+    <dl id="details"></dl>
+    <div id="ways"><h3></h3><div class="row"></div></div>
+    <div id="moves" hidden><h3>Buttons pressed, by screen</h3><ol></ol><p></p></div>
+    <div>
+      <h3>Go to</h3>
+      <div class="row" id="jumps"></div>
+    </div>
+    <p class="hint" id="hint"></p>
+  </aside>
+
+  <p class="credit"><span id="credit"></span></p>
+</main>
+<dialog id="big" aria-label="Enlarged screen">
+  <canvas role="img"></canvas>
+  <div class="row"><span></span>
+    <button aria-label="Previous screen" data-by="-1">‹</button>
+    <button aria-label="Next screen" data-by="1">›</button>
+    <button data-by="0">Close</button></div>
+</dialog>
+<div class="quiet" id="live" aria-live="polite"></div>
+
+<script type="application/json" id="data">__REWIND_TREE_DATA__</script>
+<script>
+"use strict";
+/* Two kinds of data come here: a search of Libbet (export.py) and a play session
+   (play_tree.py). The tree, camera, playback and panel are shared; everything that is
+   said about them, and what counts as a mark on the timeline, is in LIBBET and PLAY
+   further down. */
+const data = JSON.parse(document.getElementById("data").textContent);
+const nodes = data.nodes, last = nodes.length - 1;
+const play = data.kind === "play";
+const [SW, SH] = data.screen || [160, 144];  // pixels of one game screen
+const isMark = n => play ? n.rewind : n.kind === "fell";
+const onMain = i => play ? nodes[i].main : nodes[i].winning;
+const $ = id => document.getElementById(id);
+const canvas = $("tree"), ctx = canvas.getContext("2d");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const count = (n, one, many = one + "s") => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
+const capital = s => s[0].toUpperCase() + s.slice(1);
+function duration(frames) {
+  const s = frames / 60;
+  if (s < 10) return `${s.toFixed(1)} s`;
+  const whole = Math.round(s);
+  return whole < 60 ? `${whole} s` : `${Math.floor(whole / 60)} min ${whole % 60} s`;
+}
+function element(tag, text) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  return e;
+}
+
+/* ---- the tree itself: children, heights, forks, marks so far ---- */
+const kids = nodes.map(() => []);
+nodes.forEach((n, i) => { if (i) kids[n.parent].push(i); });
+const depth = new Int32Array(nodes.length), height = new Int32Array(nodes.length);
+const marksBy = new Int32Array(nodes.length);
+nodes.forEach((n, i) => {
+  if (!i) return;
+  depth[i] = depth[n.parent] + 1;
+  marksBy[i] = marksBy[i - 1] + isMark(n);
+});
+for (let i = last; i > 0; i--)
+  height[nodes[i].parent] = Math.max(height[nodes[i].parent], height[i] + 1);
+const deepest = depth.reduce((a, b) => Math.max(a, b), 0);
+function routeTo(i) {
+  const route = [];
+  for (; i >= 0; i = nodes[i].parent) route.push(i);
+  return route.reverse();
+}
+
+/* ---- layout ----
+   Each run of moves is a straight line; other attempts hang above or below it on the
+   nearest free lane, so no lines cross. Long trees are then cut into rows, read like
+   lines of text, because one run can be hundreds of moves long and two lanes tall. */
+const lane = new Int32Array(nodes.length);
+(function assignLanes() {
+  const main = kids.map(k => k.length ? k.reduce((a, b) =>
+    onMain(b) !== onMain(a) ? (onMain(b) ? b : a)
+      : height[b] > height[a] ? b : a) : -1);
+  const offset = new Int32Array(nodes.length), shape = new Map();
+  for (let head = last; head >= 0; head--) {
+    if (head && main[nodes[head].parent] === head) continue;
+    // Outermost lanes used at each step along this branch, relative to its own line.
+    const top = new Array(height[head] + 1).fill(Infinity);
+    const bottom = new Array(height[head] + 1).fill(-Infinity);
+    const line = [];
+    for (let i = head; i >= 0; i = main[i]) line.push(i);
+    for (let k = 0; k < line.length; k++) top[k] = bottom[k] = 0;
+    for (let k = line.length - 1; k >= 0; k--) {
+      const side = kids[line[k]].filter(c => c !== main[line[k]]);
+      // Short stubs sit closest, unless there are so many they would bury the long ones.
+      side.sort((a, b) => (height[a] - height[b]) * (side.length > 12 ? -1 : 1));
+      for (const c of side) {
+        const s = shape.get(c);
+        let down = 1, up = 1;
+        for (let j = 0; j < s.top.length; j++) {
+          down = Math.max(down, bottom[k + 1 + j] - s.top[j] + 1);
+          up = Math.max(up, s.bottom[j] - top[k + 1 + j] + 1);
+        }
+        const o = up < down ? -up : down;
+        offset[c] = o;
+        top[k] = Math.min(top[k], o);
+        bottom[k] = Math.max(bottom[k], o);
+        for (let j = 0; j < s.top.length; j++) {
+          top[k + 1 + j] = Math.min(top[k + 1 + j], s.top[j] + o);
+          bottom[k + 1 + j] = Math.max(bottom[k + 1 + j], s.bottom[j] + o);
+        }
+        shape.delete(c);
+      }
+    }
+    shape.set(head, { top, bottom });
+  }
+  for (let i = 1; i <= last; i++) lane[i] = lane[nodes[i].parent] + offset[i];
+})();
+
+const CELL = 26, GAP = 1.5, SIDE = 1.4;
+const X = new Float32Array(nodes.length), Y = new Float32Array(nodes.length);
+const order = Array.from(nodes.keys()).sort((a, b) => lane[a] - lane[b]);
+let plan;  // {wrap, rows: [{top, lanes}], w, h}
+
+function planFor(wrap) {
+  const rows = [], rank = new Int32Array(nodes.length), seen = [];
+  for (let r = 0; r <= Math.floor(deepest / wrap); r++) rows.push({ lanes: 0, top: 0 });
+  for (const i of order) {
+    const r = Math.floor(depth[i] / wrap);
+    if (seen[r] !== lane[i]) { seen[r] = lane[i]; rows[r].lanes++; }
+    rank[i] = rows[r].lanes - 1;
+  }
+  let y = GAP * CELL;
+  for (const row of rows) { row.top = y; y += (row.lanes - 1 + GAP + 0.5) * CELL; }
+  return { wrap, rows, rank, h: y - 0.5 * CELL,
+    w: (Math.min(wrap - 1, deepest) + 2 * SIDE) * CELL };
+}
+function layout() {
+  // Pick the row length that shows the whole tree largest. If that is still too small
+  // to click, use rows as wide as the view and let the page of rows run on downwards.
+  // One uncut row is easiest to follow, so cutting has to make things clearly larger.
+  let best, bestScale = 0;
+  for (let wrap = deepest + 1; wrap >= FEWEST || !best; wrap = Math.floor(wrap * 0.93)) {
+    const p = planFor(wrap), s = Math.min(view.w / p.w, view.h / p.h);
+    if (s > bestScale * (best && best.rows.length === 1 ? 1.3 : 1.04)) { best = p; bestScale = s; }
+    if (wrap < FEWEST) break;
+  }
+  if (bestScale * CELL < SMALLEST)
+    best = planFor(clamp(Math.floor(view.w / SMALLEST - 2 * SIDE + 1),
+      Math.min(FEWEST, deepest + 1), deepest + 1));
+  plan = best;
+  nodes.forEach((_, i) => {
+    X[i] = (SIDE + depth[i] % plan.wrap) * CELL;
+    Y[i] = plan.rows[Math.floor(depth[i] / plan.wrap)].top + plan.rank[i] * CELL;
+  });
+}
+
+/* ---- state ---- */
+// Least screen pixels between two moves in the opening view: fingers need more, and so
+// do the step numbers of a play session. FEWEST is the least number of moves in a row.
+const coarse = matchMedia("(pointer: coarse)").matches;
+const SMALLEST = play ? (coarse ? 32 : 28) : coarse ? 15 : 10;
+const FEWEST = play ? 8 : 12;
+const view = { w: 0, h: 0, dpr: 1 };
+const cam = { s: 1, x: 0, y: 0 };
+let camTo = null, touched = false;
+let now = last;       // newest node shown
+let picked = 0, route = [0], onRoute = new Set(route);
+let hover = -1;
+let playing = null;   // {kind: "grow"} or {kind: "route", route: [[node, screen]], at}
+let cell = 0;         // which of the step's screens is shown
+let colours;
+
+/* ---- pictures ---- */
+function loader(sources) {
+  const images = [];
+  return i => {
+    const shot = nodes[i].shot;
+    if (shot === null || shot === undefined || !sources[shot]) return null;
+    if (!images[shot]) {
+      images[shot] = new Image();
+      images[shot].src = sources[shot];
+    }
+    return images[shot];
+  };
+}
+const picture = loader(data.pictures);  // a step's screen, or a sheet of several
+const screensOf = i => nodes[i].screens || 1;
+function whenLoaded(image, act) {
+  if (image.complete && image.naturalWidth) act();
+  else image.addEventListener("load", act, { once: true });
+}
+function showPicture(target, i, k = screensOf(i) - 1) {
+  const image = picture(i), c = target.getContext("2d"), across = nodes[i].columns || 1;
+  const { width, height } = target, wanted = target.wanted = {};
+  if (!image) { c.clearRect(0, 0, width, height); return; }
+  whenLoaded(image, () => {
+    if (target.wanted === wanted) c.drawImage(image, k % across * SW,
+      Math.floor(k / across) * SH, SW, SH, 0, 0, width, height);
+  });
+}
+
+// What a close-up square shows. For Libbet, the part of the screen that holds the
+// floor: 16-pixel tiles and an 8-pixel wall, centred above the score bar. For a play
+// session, a small picture made for it: the last screen, or its upper half on the DS.
+const face = play ? loader(data.thumbs) : picture;
+const crop = (() => {
+  if (play) {
+    const w = 160, h = Math.round((SH > SW ? SH / 2 : SH) * w / SW), k = 23 / w;
+    return { x: 0, y: 0, w, h, half: 11.5, tall: h * k / 2, k };
+  }
+  const [across, down] = String(data.floor).split("x").map(Number);
+  const w = Math.min(160, 16 * across + 24) || 160, h = Math.min(128, 16 * down + 24) || 128;
+  const k = 21 / Math.max(w, h);
+  return { x: 80 - w / 2, y: 64 - h / 2, w, h, half: w * k / 2, tall: h * k / 2, k };
+})();
+function showFace(target, i) {
+  const image = face(i), c = target.getContext("2d");
+  target.width = crop.w; target.height = crop.h;
+  target.hidden = !image;
+  if (image) whenLoaded(image, () => c.drawImage(image, 0, 0));
+}
+
+/* ---- drawing ---- */
+function readColours() {
+  const css = getComputedStyle(document.documentElement);
+  colours = {};
+  for (const k of ["paper", "ink", "soft", "faint", "strip", "here"])
+    colours[k] = css.getPropertyValue("--" + k).trim();
+}
+// Shape carries the meaning; shade only helps. Drawn around 0,0, about 14 units wide.
+const NUMBERED = 8.6;  // half the width of a square that holds a step number
+function rewindBadge(c, x, y, size) {  // the two arrowheads of a tape deck's button
+  c.beginPath();
+  for (const at of [x - size, x]) {
+    c.moveTo(at, y); c.lineTo(at + size, y - size * 0.85);
+    c.lineTo(at + size, y + size * 0.85); c.closePath();
+  }
+  c.lineJoin = "round";
+  c.strokeStyle = colours.paper; c.lineWidth = size * 0.8; c.stroke();
+  c.fillStyle = colours.ink; c.fill();
+}
+function glyph(c, kind, label = "") {
+  c.lineJoin = "round";
+  c.lineCap = "butt";
+  const box = r => { c.beginPath(); c.roundRect(-r, -r, 2 * r, 2 * r, 1.6); };
+  if (kind === "fell") {
+    c.beginPath();
+    c.moveTo(-5.5, -5.5); c.lineTo(5.5, 5.5); c.moveTo(5.5, -5.5); c.lineTo(-5.5, 5.5);
+    c.lineCap = "square";
+    c.strokeStyle = colours.paper; c.lineWidth = 7; c.stroke();
+    c.strokeStyle = colours.ink; c.lineWidth = 3.4; c.stroke();
+  } else if (kind === "won") {
+    c.beginPath();
+    c.moveTo(-9, 9); c.lineTo(-9, -1); c.arc(0, -1, 9, Math.PI, 0); c.lineTo(9, 9);
+    c.closePath();
+    c.fillStyle = colours.ink; c.fill();
+    c.beginPath();
+    c.moveTo(-4.5, 9); c.lineTo(-4.5, 0); c.arc(0, 0, 4.5, Math.PI, 0); c.lineTo(4.5, 9);
+    c.fillStyle = colours.paper; c.fill();
+  } else if (kind === "start") {
+    box(9); c.fillStyle = colours.ink; c.fill();
+    c.beginPath(); c.arc(0, 0, 4.6, 0, 7); c.fillStyle = colours.paper; c.fill();
+  } else if (kind === "winning") {
+    box(7); c.fillStyle = colours.ink; c.fill();
+  } else if (kind === "main" || kind === "left") {
+    box(NUMBERED); c.fillStyle = kind === "main" ? colours.ink : colours.paper; c.fill();
+    if (kind === "left") { c.strokeStyle = colours.soft; c.lineWidth = 1.6; c.stroke(); }
+    c.font = `${String(label).length > 2 ? 7.2 : 8.4}px Verdana, "DejaVu Sans", Geneva, sans-serif`;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = kind === "main" ? colours.paper : colours.ink;
+    c.fillText(label, 0, 0.5);
+    c.textAlign = "start";
+  } else {
+    box(6); c.fillStyle = colours.paper; c.fill();
+    c.strokeStyle = colours.soft; c.lineWidth = 1.8; c.stroke();
+  }
+}
+// Whether the main route stands out. A search only knows its winning route at the end.
+const showsMain = () => play || data.won && now === last;
+const bold = i => onMain(i) && showsMain();
+function glyphKind(i) {
+  const n = nodes[i];
+  if (n.kind !== "moved") return n.kind;
+  if (play) return n.main ? "main" : "left";
+  return bold(i) ? "winning" : "moved";
+}
+function tracePath(i) {
+  const p = nodes[i].parent;
+  if (depth[i] % plan.wrap) {
+    ctx.moveTo(X[p], Y[p]);
+    if (Y[p] !== Y[i]) ctx.lineTo(X[p], Y[i]);
+    ctx.lineTo(X[i], Y[i]);
+  } else {  // the route carries on at the start of the next row
+    const from = kids[p].find(c => c <= now && lane[c] === lane[p]) ?? kids[p][0];
+    const edge = X[i] - 0.75 * CELL;
+    ctx.moveTo(X[p], Y[p]); ctx.lineTo(X[p] + 0.6 * CELL, Y[p]);
+    ctx.moveTo(edge, Y[from]); ctx.lineTo(edge, Y[i]); ctx.lineTo(X[i], Y[i]);
+  }
+}
+let frameAsked = false;
+function redraw() {
+  if (!frameAsked) { frameAsked = true; requestAnimationFrame(frame); }
+}
+function draw() {
+  const { s, x, y } = cam, d = view.dpr;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  ctx.fillStyle = colours.paper;
+  ctx.fillRect(0, 0, view.w, view.h);
+  ctx.setTransform(d * s, 0, 0, d * s, d * x, d * y);
+  const x0 = -x / s - CELL, x1 = (view.w - x) / s + CELL;
+  const y0 = -y / s - CELL, y1 = (view.h - y) / s + CELL;
+  const thin = w => Math.max(w, 1 / s);
+
+  const text = Math.max(10, 10 / s);
+  ctx.font = `${text}px Verdana, "DejaVu Sans", Geneva, sans-serif`;
+  ctx.textBaseline = "alphabetic";
+  plan.rows.forEach((row, r) => {
+    const h = (row.lanes - 1) * CELL;
+    if (row.top + h < y0 - CELL || row.top > y1 + CELL) return;
+    ctx.fillStyle = colours.strip;
+    ctx.fillRect(0.3 * CELL, row.top - 0.6 * CELL, plan.w - 0.6 * CELL, h + 1.2 * CELL);
+    if (plan.rows.length > 1 && s > 0.38) {
+      ctx.fillStyle = colours.soft;
+      ctx.fillText(r ? words.row(r * plan.wrap) : "start", 0.35 * CELL,
+        row.top - 0.72 * CELL);
+    }
+  });
+
+  const seen = [];
+  for (let i = 0; i <= now; i++) {
+    const p = Math.max(0, nodes[i].parent);
+    if (Math.max(X[i], X[p]) < x0 || Math.min(X[i], X[p]) > x1) continue;
+    if (Math.max(Y[i], Y[p]) < y0 || Math.min(Y[i], Y[p]) > y1) continue;
+    seen.push(i);
+  }
+  const strokes = (test, colour, width, dash = []) => {
+    ctx.strokeStyle = colour; ctx.lineWidth = thin(width); ctx.setLineDash(dash);
+    ctx.lineJoin = "round"; ctx.lineCap = "butt";
+    ctx.beginPath();
+    let pending = 0;
+    for (const i of seen) {
+      if (!i || !test(i)) continue;
+      tracePath(i);
+      if (++pending % 100 === 0) { ctx.stroke(); ctx.beginPath(); }  // long paths are slow
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  strokes(i => !bold(i) && nodes[i].kind !== "fell", colours.soft, 1.6);
+  strokes(i => nodes[i].kind === "fell", colours.soft, 1.6, [3, 2.5]);
+  strokes(bold, colours.ink, 6);
+  strokes(i => onRoute.has(i), colours.here, bold(picked) ? 2.4 : 3.4);
+
+  const walker = playing && playing.kind === "route" ? playing.route[playing.at][0] : picked;
+  const asPictures = s * CELL >= (play ? 62 : 74) && data.pictures.length;
+  for (const i of seen) {
+    ctx.save();
+    ctx.translate(X[i], Y[i]);
+    const image = asPictures && face(i);
+    let half = play ? NUMBERED : nodes[i].kind === "moved" ? 7 : 9, tall = half;
+    if (image) {
+      half = crop.half; tall = crop.tall;
+      const rim = bold(i) ? 1.5 : 0.5;
+      ctx.fillStyle = bold(i) ? colours.ink : colours.soft;
+      ctx.fillRect(-half - rim, -tall - rim, 2 * (half + rim), 2 * (tall + rim));
+      if (image.complete && image.naturalWidth) {
+        ctx.imageSmoothingEnabled = s * d * crop.k < 1;
+        ctx.drawImage(image, crop.x, crop.y, crop.w, crop.h,
+          -half, -tall, 2 * half, 2 * tall);
+      } else image.addEventListener("load", redraw, { once: true });
+      if (play || nodes[i].kind !== "moved") {
+        ctx.save(); ctx.translate(half - 1, -tall + 1); ctx.scale(0.36, 0.36);
+        glyph(ctx, glyphKind(i), nodes[i].step); ctx.restore();
+      }
+      half += rim; tall += rim;
+    } else glyph(ctx, glyphKind(i), s > 0.95 ? nodes[i].step : "");
+    if (i === walker || i === hover) {
+      const pad = image ? 0.6 : i === walker ? 3 : 2;
+      ctx.beginPath();
+      ctx.roundRect(-half - pad, -tall - pad, 2 * (half + pad), 2 * (tall + pad), 3);
+      ctx.strokeStyle = i === walker ? colours.here : colours.ink;
+      ctx.lineWidth = Math.max(i === walker ? 3 : 1.4, (i === walker ? 2.5 : 1.2) / s);
+      if (image) ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    if (nodes[i].rewind) rewindBadge(ctx, -half + 2, -tall - 1, image ? 2.6 : 4);
+    ctx.restore();
+  }
+}
+
+/* ---- camera ---- */
+function keepNear(c) {  // some of the tree always stays in view
+  const m = 60;
+  c.x = clamp(c.x, m - plan.w * c.s, view.w - m);
+  c.y = clamp(c.y, m - plan.h * c.s, view.h - m);
+  return c;
+}
+const fitScale = () => Math.min(view.w / plan.w, view.h / plan.h, play ? 3.4 : 2);
+function move(to, now) {
+  keepNear(to);
+  if (now || calm.matches) { Object.assign(cam, to); camTo = null; } else camTo = to;
+  redraw();
+}
+function fit(now) {
+  const s = fitScale();
+  move({ s, x: (view.w - plan.w * s) / 2, y: (view.h - plan.h * s) / 2 }, now);
+}
+function openingView() {
+  if (fitScale() * CELL >= SMALLEST) return fit(true);
+  const least = SMALLEST / CELL;
+  const s = Math.min(Math.max(1, least), Math.max(least, Math.min(1, view.w / plan.w)));
+  // Start at the beginning, on the lane the start sits on.
+  move({ s, x: Math.max(0, (view.w - plan.w * s) / 2),
+    y: Math.min(0, view.h / 2 - Y[0] * s) }, true);
+}
+function zoom(by, px = view.w / 2, py = view.h / 2, now = false) {
+  touched = true;
+  const from = camTo || cam;
+  const s = clamp(from.s * by, Math.min(fitScale(), 0.3), 9), k = s / from.s;
+  move({ s, x: px - (px - from.x) * k, y: py - (py - from.y) * k }, now);
+}
+function reveal(i) {
+  const c = { ...(camTo || cam) }, x = X[i] * c.s + c.x, y = Y[i] * c.s + c.y;
+  const m = Math.min(Math.max(44, 0.9 * CELL * c.s), view.w / 3, view.h / 3);
+  const inside = x >= m && x <= view.w - m && y >= m && y <= view.h - m;
+  // Fitting trees may sit closer to the edge than the margin: leave those alone.
+  const whole = c.x > -1 && c.y > -1 && c.x + plan.w * c.s <= view.w + 1
+    && c.y + plan.h * c.s <= view.h + 1;
+  if (inside || whole) return;
+  c.x += clamp(x, m, view.w - m) - x;
+  c.y += clamp(y, m, view.h - m) - y;
+  move(c);
+}
+
+/* ---- the frame loop: only runs while something moves ---- */
+let before = 0;
+function frame(t) {
+  frameAsked = false;
+  const dt = before ? Math.min(100, t - before) : 16;
+  before = t;
+  if (playing) advance(dt);
+  if (camTo) {
+    const k = 1 - Math.exp(-dt / 70);
+    let far = 0;
+    for (const a of ["s", "x", "y"]) {
+      const gap = camTo[a] - cam[a];
+      cam[a] += gap * k;
+      far = Math.max(far, Math.abs(gap) * (a === "s" ? 300 : 1));
+    }
+    if (far < 0.5) { Object.assign(cam, camTo); camTo = null; }
+  }
+  draw();
+  if (playing || camTo) redraw(); else before = 0;
+}
+function advance(dt) {
+  playing.wait += dt;
+  const steps = Math.floor(playing.wait / playing.step);
+  if (!steps) return;
+  playing.wait -= steps * playing.step;
+  if (playing.kind === "grow") {
+    showUntil(Math.min(last, now + steps * playing.jump));
+    if (now === last) stop();
+  } else {
+    const end = playing.route.length - 1;
+    if (playing.at === end) { stop(); return; }
+    playing.at = Math.min(end, playing.at + steps);
+    const [i, k] = playing.route[playing.at];
+    for (const ahead of playing.route.slice(playing.at, playing.at + 25)) picture(ahead[0]);
+    describe(i, k);
+    reveal(i);
+    if (playing.at === end) playing.wait = -700;  // rest on the last screen
+  }
+}
+
+/* ---- playing ---- */
+function stop() {
+  if (!playing) return;
+  const { kind, route, at } = playing;
+  playing = null;
+  // A play session is long, so stopping keeps the moment it was stopped at.
+  if (play && kind === "route") pick(route[at][0], true, route[at][1]);
+  else describe(picked, cell);
+  buttons();
+  redraw();
+}
+function playRoute(to = picked, from = 0) {
+  stop();
+  if (to !== picked) pick(to);
+  let path = routeTo(to);
+  path = path.slice(path.indexOf(from));
+  if (path.length < 2) return;
+  const route = path.flatMap(i => Array.from({ length: screensOf(i) }, (_, k) => [i, k]))
+    .filter(([i, k]) => !calm.matches || k === screensOf(i) - 1);
+  const pace = play ? clamp(60000 / route.length, 150, 500)
+    : clamp(16000 / route.length, 45, 420);
+  playing = { kind: "route", route, at: 0, wait: 0,
+    step: Math.max(calm.matches ? (play ? 1200 : 300) : 0, pace) };
+  describe(...route[0]);
+  reveal(from);
+  if (play) backToScreen();
+  buttons();
+  redraw();
+}
+function regrow() {
+  if (playing && playing.kind === "grow") return stop();
+  stop();
+  if (now === last) showUntil(0);
+  const seconds = clamp(last / (play ? 5 : 30), 5, 40);
+  const jump = calm.matches ? Math.max(1, Math.round(last / seconds / 3)) : 1;
+  playing = { kind: "grow", wait: 0, jump, step: seconds * 1000 / Math.max(1, last) * jump };
+  buttons();
+  redraw();
+}
+function showUntil(i) {
+  now = i;
+  $("when").value = i;
+  const text = words.soFar(i);
+  $("so-far").textContent = text;
+  $("when").setAttribute("aria-valuetext", text);
+  if (hover > now) unhover();
+  pick(i, true);
+}
+
+/* ---- the side panel ---- */
+const visibleKids = i => kids[i].filter(c => c <= now);
+function describe(i, k = screensOf(i) - 1) {
+  const n = nodes[i], walking = playing && playing.kind === "route";
+  cell = k;
+  if (data.pictures.length) {
+    showPicture($("screen"), i, k);
+    $("screen").setAttribute("aria-label", `Game screen. ${words.name(i)}. ${words.state(i)}`);
+  }
+  $("walked").style.transform =
+    `scaleX(${walking ? playing.at / (playing.route.length - 1) : 0})`;
+  $("name").textContent = words.name(i, walking);
+  $("state").lastElementChild.textContent = words.state(i);
+  stamp($("state").firstElementChild, glyphKind(i), n.step);
+  $("details").replaceChildren(...words.details(i).flatMap(([k, v]) =>
+    [element("dt", k), element("dd", v)]));
+  if (play) describeStep(i);
+}
+function stamp(target, kind, label) {
+  const c = target.getContext("2d");
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, target.width, target.height);
+  c.setTransform(2, 0, 0, 2, 20, 20);
+  if (kind === "rewind") rewindBadge(c, 0, 0, 7);
+  else glyph(c, kind, label);
+}
+function playTarget() {  // from the start, offer the route most worth watching
+  if (picked) return picked;
+  if (showsMain()) return play ? now : last;
+  let far = 0;
+  for (let i = 1; i <= now; i++) if (depth[i] > depth[far]) far = i;
+  return far;
+}
+function buttons() {
+  const walking = playing && playing.kind === "route";
+  $("play").textContent = walking ? "Stop" : words.playLabel();
+  $("play").disabled = !walking && !playTarget();
+  $("grow").textContent = playing && playing.kind === "grow" ? "Pause"
+    : now < last && now ? "Keep growing" : "Regrow the tree";
+  const at = visibleKids(picked), ways = $("ways");
+  ways.hidden = at.length < 2;
+  if (!ways.hidden) {
+    const few = at.length <= 8 ? at
+      : [...at].sort((a, b) => bold(b) - bold(a) || height[b] - height[a]).slice(0, 8);
+    ways.firstElementChild.textContent = few === at
+      ? `Went ${at.length} ways from here` : `Went ${at.length} ways from here. The longest:`;
+    ways.lastElementChild.replaceChildren(...few.map(c => {
+      const b = element("button", words.way(c));
+      b.onclick = () => choose(c);
+      return b;
+    }));
+  }
+  if (!play) return;
+  $("play-on").hidden = !walking && lineEnd(picked) === picked;
+  $("play-on").disabled = walking;
+  $("back").disabled = !picked;
+  $("on").disabled = step("ArrowRight") < 0;
+}
+function pick(i, quiet = false, k = undefined) {
+  picked = i;
+  route = routeTo(i);
+  onRoute = new Set(route);
+  if (!playing) camTo = null;
+  describe(i, k);
+  if (!(playing && playing.kind === "grow")) buttons();
+  if (!quiet) $("live").textContent = `${words.name(i)}. ${words.state(i)} ${words.spoken(i)}`;
+  reveal(i);
+  redraw();
+}
+function choose(i) {  // the visitor picked something: whatever was playing gives way
+  stop();
+  hint("");
+  pick(i);
+}
+function hint(text) { $("hint").textContent = text || words.hint; }
+
+/* ---- the panel's extra parts for play sessions ---- */
+const rewinds = [...nodes.keys()].filter(i => nodes[i].rewind);
+const shotsOf = i => nodes[i].shot === null ? 0 : screensOf(i);
+let described = -1;
+function button(act, ...parts) {
+  const b = document.createElement("button");
+  b.append(...parts);
+  b.onclick = act;
+  return b;
+}
+function lineEnd(i) {  // where this line of play ended: the last step that grew from i
+  if (nodes[i].main) return now;
+  while (visibleKids(i).length) i = visibleKids(i).at(-1);
+  return i;
+}
+// The rewind that explains a step: its own, or the one that left it behind.
+const rewindOf = i => nodes[i].rewind ? i : nodes[i].left_by;
+const listed = steps => steps.length === 1 ? `Step ${steps[0]} was`
+  : `Steps ${steps.slice(0, -1).join(", ")} and ${steps.at(-1)} were`;
+function describeStep(i) {
+  if (i !== described) {
+    described = i;
+    const n = nodes[i], shots = shotsOf(i);
+    $("note").hidden = !n.note;
+    $("note").replaceChildren(element("small", "The player’s note"), n.note);
+    $("cells").replaceChildren(...Array.from({ length: shots }, (_, k) => {
+      const c = document.createElement("canvas");
+      c.width = SW / 2; c.height = SH / 2;
+      showPicture(c, i, k);
+      const b = button(() => showCell(k), c);
+      b.setAttribute("aria-label", `Screen ${k + 1}`);
+      return b;
+    }));
+    $("cells").hidden = shots < 2;
+    tellStory(i);
+    const rows = shots ? n.moves : [n.moves.flat()];
+    $("moves").children[1].replaceChildren(...rows.map((made, k) => {
+      const li = document.createElement("li");
+      li.append(button(() => showCell(k), element("span", shots ? `Screen ${k + 1}` : ""),
+        element("span", made.join(", ") || "nothing more")));
+      return li;
+    }));
+    $("moves").lastElementChild.textContent = n.unmade.length
+      ? `Never pressed, because the step was cut short: ${n.unmade.join(", ")}.` : "";
+  }
+  const shots = shotsOf(i);
+  $("cell-name").textContent = shots ? `Screen ${cell + 1} of ${shots}` : "No picture was kept";
+  $("enlarge").disabled = !shots;
+  $("cell-back").disabled = cell < 1;
+  $("cell-on").disabled = cell >= shots - 1;
+  [...$("cells").children].forEach((b, k) => b.setAttribute("aria-pressed", k === cell));
+  [...$("moves").children[1].children].forEach((li, k) =>
+    li.firstElementChild.classList.toggle("on", shots > 1 && k === cell));
+  if ($("big").open) enlarge();
+}
+function tellStory(i) {
+  const r = rewindOf(i), box = $("story");
+  box.hidden = !r;
+  [...$("rewinds").querySelectorAll("button")].forEach((b, k) => {
+    const on = rewinds[k] === r;
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    const list = $("rewinds").lastElementChild, li = b.parentElement;
+    if (on) list.scrollTop = clamp(list.scrollTop,
+      li.offsetTop - list.offsetTop + li.offsetHeight - list.clientHeight,
+      li.offsetTop - list.offsetTop);
+  });
+  if (!r) return;
+  const before = r - 1, to = nodes[r].parent, behind = new Set(routeTo(to));
+  const dropped = routeTo(before).filter(j => !behind.has(j) && !nodes[j].main);
+  box.children[0].textContent = i === r ? "A rewind" : "Left behind by a rewind";
+  box.children[1].textContent = `After step ${nodes[before].step} the player went back to `
+    + `${to ? `step ${nodes[to].step}` : "the start"} and played step ${nodes[r].step} from there.`
+    + (dropped.length ? ` ${listed(dropped.map(j => nodes[j].step))} left behind.` : "");
+  box.children[2].replaceChildren(...[[before, "Before"], [r, "After"]].map(([j, when]) => {
+    const c = document.createElement("canvas");
+    showFace(c, j);
+    const b = button(() => visit(j), c, element("strong", `${when}: step ${nodes[j].step}`),
+      element("small", nodes[j].note || "No note."));
+    b.classList.toggle("on", j === i);
+    return b;
+  }));
+  box.children[2].firstElementChild.after(element("span", "→"));
+  const then = nodes[r + 1], goesOn = then && then.parent === r;
+  box.children[3].hidden = !goesOn;
+  if (goesOn) box.children[3].replaceChildren(button(() => visit(r + 1),
+    element("strong", `Then step ${then.step}: `), then.note || "no note"));
+}
+function showCell(k) {
+  const at = playing && playing.kind === "route" ? playing.route[playing.at][0] : picked;
+  if (playing) stop();
+  if (at !== picked) return;
+  describe(at, clamp(k, 0, Math.max(0, shotsOf(at) - 1)));
+}
+function visit(i) {  // like choose, for steps the slider may be hiding
+  if (i > now) { stop(); showUntil(last); }
+  choose(i);
+  backToScreen();
+}
+function backToScreen() {  // the buttons can sit far below the screen that they change
+  const panel = $("panel"), behavior = calm.matches ? "auto" : "smooth";
+  if (panel.scrollTop) panel.scrollTo({ top: 0, behavior });
+  else if ($("screen-box").getBoundingClientRect().top < 0)
+    panel.scrollIntoView({ block: "start", behavior });
+}
+function enlarge() {
+  if (!shotsOf(picked)) return;
+  const box = $("big"), c = box.firstElementChild;
+  const fits = Math.min((innerWidth - 32) / SW, (innerHeight - 96) / SH);
+  const k = fits < 2 ? fits : Math.floor(fits * 2) / 2;
+  c.width = SW; c.height = SH;
+  c.style.width = `${SW * k}px`;
+  showPicture(c, picked, cell);
+  c.setAttribute("aria-label", $("screen").getAttribute("aria-label"));
+  box.querySelector("span").textContent =
+    `${words.name(picked)}, screen ${cell + 1} of ${shotsOf(picked)}`;
+  for (const [by, id] of [[-1, "cell-back"], [1, "cell-on"]])
+    box.querySelector(`[data-by="${by}"]`).disabled = $(id).disabled;
+  if (!box.open) { if (playing) stop(); box.showModal(); }
+}
+function preparePlay() {
+  $("app").classList.add("play");
+  $("app").classList.toggle("tall", SH > SW);
+  $("screen").width = SW; $("screen").height = SH;
+  for (const id of ["strip", "play-on", "back", "on", "next-rewind", "moves"]) $(id).hidden = false;
+  $("panel").append($("bar"));
+  $("next-rewind").disabled = !rewinds.length;
+  $("rewinds").hidden = !rewinds.length;
+  $("rewinds").firstElementChild.textContent =
+    `${count(rewinds.length, "rewind")}, with the player’s notes`;
+  $("rewinds").lastElementChild.replaceChildren(...rewinds.map(r => {
+    const to = nodes[r].parent, li = document.createElement("li"), text = element("span", "");
+    text.append(nodes[r].note || "No note.", element("small",
+      `after step ${nodes[r - 1].step}, back to ${to ? `step ${nodes[to].step}` : "the start"}`));
+    li.append(button(() => visit(r), element("b", nodes[r].step), text));
+    return li;
+  }));
+  $("cell-back").onclick = () => showCell(cell - 1);
+  $("cell-on").onclick = () => showCell(cell + 1);
+  $("enlarge").onclick = $("screen").onclick = () => enlarge();
+  $("back").onclick = () => choose(nodes[picked].parent);
+  $("on").onclick = () => { const to = step("ArrowRight"); if (to >= 0) choose(to); };
+  $("play-on").onclick = () => playRoute(lineEnd(picked), picked);
+  $("big").onclick = e => {
+    if (e.target === $("big") || e.target.dataset.by === "0") $("big").close();
+    else if (e.target.dataset.by) showCell(cell + +e.target.dataset.by);
+  };
+}
+
+/* ---- pointer ---- */
+function nearest(px, py, reach) {
+  let best = -1, bestD = reach * reach;
+  for (let i = 0; i <= now; i++) {
+    const dx = X[i] * cam.s + cam.x - px, dy = Y[i] * cam.s + cam.y - py;
+    const d = dx * dx + dy * dy;
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+const reach = touch => Math.max(touch ? 22 : 12, 0.55 * CELL * cam.s);
+function unhover() {
+  if (hover < 0) return;
+  hover = -1;
+  $("peek").hidden = true;
+  canvas.classList.remove("pick");
+  redraw();
+}
+function peekAt(i) {
+  if (i === hover) return;
+  if (i < 0) return unhover();
+  hover = i;
+  canvas.classList.add("pick");
+  const box = $("peek");
+  if (play) showFace(box.firstElementChild, i);
+  else {
+    box.firstElementChild.hidden = !picture(i);
+    showPicture(box.firstElementChild, i);
+  }
+  box.lastElementChild.textContent = words.peek(i);
+  box.hidden = false;
+  const x = X[i] * cam.s + cam.x, y = Y[i] * cam.s + cam.y, off = 14 + 0.45 * CELL * cam.s;
+  const w = box.offsetWidth, h = box.offsetHeight;
+  box.style.left = `${x + off + w < view.w ? x + off : Math.max(4, x - off - w)}px`;
+  box.style.top = `${clamp(y - h / 2, 4, Math.max(4, view.h - h - 4))}px`;
+  redraw();
+}
+const fingers = new Map();
+let dragged = 0;
+const place = e => {
+  const r = canvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+};
+canvas.addEventListener("pointerdown", e => {
+  if (e.button) return;
+  canvas.setPointerCapture(e.pointerId);
+  if (!fingers.size) dragged = 0;
+  fingers.set(e.pointerId, place(e));
+  camTo = null;
+});
+canvas.addEventListener("pointermove", e => {
+  const at = place(e), from = fingers.get(e.pointerId);
+  if (!from) {
+    if (e.pointerType === "mouse") peekAt(nearest(at.x, at.y, reach(false)));
+    return;
+  }
+  dragged += Math.hypot(at.x - from.x, at.y - from.y);
+  if (dragged < 5 && fingers.size === 1) return;
+  unhover();
+  canvas.classList.add("drag");
+  touched = true;
+  const to = { ...cam };
+  if (fingers.size === 1) { to.x += at.x - from.x; to.y += at.y - from.y; }
+  else {
+    const other = [...fingers].find(([id]) => id !== e.pointerId)[1];
+    const k = Math.hypot(at.x - other.x, at.y - other.y)
+      / Math.max(1, Math.hypot(from.x - other.x, from.y - other.y));
+    to.s = clamp(cam.s * k, Math.min(fitScale(), 0.3), 9);
+    const by = to.s / cam.s;
+    to.x = other.x - (other.x - cam.x) * by + (at.x - from.x) / 2;
+    to.y = other.y - (other.y - cam.y) * by + (at.y - from.y) / 2;
+  }
+  fingers.set(e.pointerId, at);
+  move(to, true);
+});
+function lift(e) {
+  if (!fingers.delete(e.pointerId) || fingers.size) return;
+  canvas.classList.remove("drag");
+  if (e.type !== "pointerup" || dragged >= 5) return;
+  const at = place(e), i = nearest(at.x, at.y, reach(e.pointerType !== "mouse"));
+  if (i < 0) return;
+  choose(i);
+  // On a phone the screen sits below the tree: scroll to it, but keep the tapped square.
+  if (!matchMedia("(max-width: 820px)").matches) return;
+  const below = $("screen-box").getBoundingClientRect().bottom + 8 - innerHeight
+    + (play ? $("bar").offsetHeight : 0);
+  const room = canvas.getBoundingClientRect().top + at.y - 40;
+  if (below > 0 && room > 0) scrollBy(
+    { top: Math.min(below, room), behavior: calm.matches ? "auto" : "smooth" });
+}
+canvas.addEventListener("pointerup", lift);
+canvas.addEventListener("pointercancel", lift);
+canvas.addEventListener("pointerleave", unhover);
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  unhover();
+  const at = place(e), unit = e.deltaMode === 1 ? 30 : e.deltaMode === 2 ? 300 : 1;
+  camTo = null;
+  zoom(Math.exp(-clamp(e.deltaY * unit, -240, 240) * 0.0018), at.x, at.y, true);
+}, { passive: false });
+
+/* ---- keys and buttons ---- */
+function step(key) {
+  const p = nodes[picked].parent;
+  if (key === "ArrowLeft") return p >= 0 ? p : -1;
+  if (key === "ArrowRight") {
+    const next = visibleKids(picked);
+    return next.length ? next.reduce((a, b) => lane[a] === lane[picked] ? a : b) : -1;
+  }
+  if (p < 0) return -1;
+  const row = visibleKids(p).sort((a, b) => lane[a] - lane[b]);
+  return row[row.indexOf(picked) + (key === "ArrowUp" ? -1 : 1)] ?? -1;
+}
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target === $("when")) return;
+  if ($("big").open) {
+    const by = { ArrowLeft: -1, ",": -1, ArrowRight: 1, ".": 1 }[e.key];
+    if (by) { e.preventDefault(); showCell(cell + by); }
+    return;
+  }
+  if (e.key in words.noStep) {
+    e.preventDefault();
+    unhover();
+    const to = step(e.key);
+    if (to >= 0) choose(to);
+    else { hint(words.noStep[e.key]); $("live").textContent = words.noStep[e.key]; }
+  } else if (e.key === "Escape") { stop(); unhover(); }
+  else if (e.key === "+" || e.key === "=") zoom(1.4);
+  else if (e.key === "-") zoom(1 / 1.4);
+  else if (e.key === "0") fit();
+  else if (play && (e.key === "," || e.key === ".")) showCell(cell + (e.key === "." ? 1 : -1));
+  else if (play && e.key.toLowerCase() === "r") jump(e.shiftKey ? "mark-before" : "mark");
+  else if (e.key === " " && e.target === canvas) { e.preventDefault(); $("play").click(); }
+});
+$("in").onclick = () => zoom(1.6);
+$("out").onclick = () => zoom(1 / 1.6);
+$("fit").onclick = () => fit();
+$("grow").onclick = regrow;
+$("play").onclick = () =>
+  playing && playing.kind === "route" ? stop() : playRoute(playTarget());
+$("when").oninput = e => { stop(); showUntil(+e.target.value); };
+function jump(to) {
+  if (to === "end") { if (now < last) showUntil(last); return choose(last); }
+  if (to === "start") return choose(0);
+  if (play) {
+    if (!rewinds.length) return;
+    const from = playing && playing.kind === "route" ? playing.route[playing.at][0] : picked;
+    return visit(to === "mark" ? rewinds.find(r => r > from) ?? rewinds[0]
+      : rewinds.findLast(r => r < from) ?? rewinds.at(-1));
+  }
+  const fits = i => to === "mark" ? isMark(nodes[i]) : visibleKids(i).length > 1;
+  for (let k = 1; k <= now + 1; k++) {
+    const i = (picked + k) % (now + 1);
+    if (fits(i)) return choose(i);
+  }
+  hint(`No ${to === "mark" ? "fall" : to} so far.`);
+}
+$("panel").addEventListener("click", e => {
+  if (e.target.dataset.to) jump(e.target.dataset.to);
+});
+
+/* ---- words: a search of Libbet ---- */
+const fallsEnd = !nodes.some((n, i) => n.kind === "fell" && kids[i].length);
+const PLAIN_RULE = {
+  none: "It plays the normal way, without rewinding.",
+  restart: "After every fall it starts the floor again.",
+  undo: "After every fall it rewinds one move and tries again.",
+  archive: "It keeps a saved copy of each situation it reaches. After a fall, or a long "
+    + "stretch of moves, it rewinds to one of them, preferring those it has rarely tried.",
+};
+PLAIN_RULE["archive-progress"] = PLAIN_RULE.archive.replace(/\.$/, " and those with a higher score.");
+// The game moves Libbet to the entrance as soon as she drops, so a fall's own
+// position is the entrance. Work out the hole from where the move began.
+function holeOf(n) {
+  const [kind, way] = n.move.split(" "), from = nodes[n.parent];
+  const length = kind === "jump" ? 2 : 1;
+  const x = from.x + length * ((way === "right") - (way === "left"));
+  const y = from.y + length * ((way === "down") - (way === "up"));
+  return `trap door at column ${x + 1}, row ${y + 1}`;
+}
+const LIBBET = {
+  tree: "Tree of attempts. Right arrow: next move. Left arrow: previous move. Up and down "
+    + "arrows: other moves tried from the same place. Space: play the route to here.",
+  selected: "Selected move",
+  first: "Pick any square in the tree to see that moment.",
+  hint: coarse ? "Pinch to zoom. Close up, each square turns into its game screen."
+    : "Arrow keys walk along the tree. Space plays the route. "
+      + "Close up, each square turns into its game screen.",
+  noStep: {
+    ArrowLeft: "This is the start. Press the right arrow to go on.",
+    ArrowRight: "Nothing further was tried from here. Press the left arrow to go back.",
+    ArrowUp: "No other move was tried above this one.",
+    ArrowDown: "No other move was tried below this one.",
+  },
+  credit: "Libbet and the Magic Floor by Damian Yerrick, concept by Martin Korth (zlib licence)",
+  jumps: [["mark", "Next fall"], ["fork", "Next fork"],
+    ["end", data.won ? "The win" : "The last move"]],
+  title: () => `Rewind tree: ${data.rule}, floor ${data.floor}`,
+  headline: () => data.won
+    ? `An AI cleared this floor after ${count(data.falls, "fall")} and ${count(data.rewinds, "rewind")}`
+    : `An AI tried ${count(data.moves, "move")} on this floor and did not clear it`,
+  lead: () => `${data.game} is a small puzzle game: roll or jump from tile to `
+    + "tile, leave enough tracks to open the exit, and stay off the trap doors. This AI "
+    + `picks every move at random. ${PLAIN_RULE[data.rule] || ""} Each square below is one `
+    + (data.rewinds ? "move; each fork is a place it came back to." : "move."),
+  facts() {
+    const idle = data.moves - last;
+    return [
+      ["Rule", data.rule, capital(data.rule_help) + "."],
+      ["Floor", data.floor, "tiles"],
+      ["Moves tried", data.moves.toLocaleString("en"),
+        idle > 0 ? `${idle.toLocaleString("en")} did nothing` : ""],
+      ["Falls", data.falls], ["Rewinds", data.rewinds],
+      ["Best score", `${data.best_score} of ${data.max_score}`, "90% opens the exit"],
+      ["Result", data.won ? "Won" : "Not won", `in ${duration(data.frames)}`],
+    ];
+  },
+  legend() {
+    const items = [["start", "Start"], ["moved", "A move"]];
+    if (data.won) items.push(["winning", "On the winning route"], ["won", "Exit reached"]);
+    if (data.falls) items.push(["fell", fallsEnd ? "Fell: dead end" : "Fell"]);
+    return items;
+  },
+  row: move => `move ${move}`,
+  soFar: i => i === last
+    ? `The whole run: ${duration(data.frames)} of game time, ${count(marksBy[i], "fall")}.`
+    : `After ${duration(nodes[i].spent)} of game time: ${count(i, "square")} drawn, `
+      + `${count(marksBy[i], "fall")}.`,
+  name: (i, walking) => !i ? "Before the first move" : walking
+    ? `Move ${depth[i]} of ${playing.route.length - 1}: ${nodes[i].move}`
+    : `Move ${depth[i]}: ${nodes[i].move}`,
+  state(i) {
+    const n = nodes[i];
+    if (n.kind === "start") return "The start. Every attempt grows from here.";
+    if (n.kind === "won") return "Won: reached the exit.";
+    if (n.kind === "fell")
+      return kids[i].length ? "Fell through a trap door and landed back at the entrance."
+        : "Fell through a trap door. Dead end.";
+    if (i === last && !data.won) return "Still standing when the run ran out of time.";
+    if (!kids[i].length) return "Not a fall, but nothing further was tried from here.";
+    if (bold(i)) return "On the winning route.";
+    if (n.winning && data.won) return "Landed safely.";
+    return data.won ? "Landed safely. Not on the winning route." : "Landed safely.";
+  },
+  details(i) {
+    const n = nodes[i];
+    return [
+      ["Position", n.kind === "won" ? `through the exit above column ${n.x + 1}`
+        : n.kind === "fell" ? holeOf(n) : `column ${n.x + 1}, row ${n.y + 1}`],
+      ["Score", `${n.score} out of ${data.max_score}`],
+      ["On this route", `${duration(n.route_frames)} of play`],
+      ["In the whole run", i ? `${duration(n.spent)} in` : "the beginning"],
+      ["Wasted presses", n.blocked ? `${n.blocked} did nothing just before this` : "none"],
+    ];
+  },
+  spoken: i => `Score ${nodes[i].score} out of ${data.max_score}.`,
+  peek: i => `${LIBBET.name(i)}. `
+    + (nodes[i].kind === "fell" ? "Fell. " : nodes[i].kind === "won" ? "Won. " : "")
+    + `Score ${nodes[i].score}/${data.max_score}`,
+  playLabel: () => picked ? "Play this route"
+    : showsMain() ? "Play the winning route" : "Play the longest route",
+  way: c => capital(nodes[c].move)
+    + (nodes[c].kind === "fell" ? " ✕ fell" : bold(c) ? " (won in the end)" : ""),
+};
+
+/* ---- words: a play session ----
+   The log does not say who won what, so neither does this page: it says which steps were
+   left behind, and quotes the player's own notes. */
+const PLAY = {
+  tree: "Tree of steps. Right arrow: next step. Left arrow: previous step. Up and down "
+    + "arrows: other steps played from the same place. R: next rewind. Space: play the "
+    + "session up to here.",
+  selected: "Selected step",
+  first: "Pick any square in the tree, or a rewind from the list.",
+  hint: coarse ? "Pinch to zoom. Close up, each square turns into its game screen."
+    : "Arrow keys walk along the tree, comma and full stop go through a step’s screens, "
+      + "R finds the next rewind, Space plays up to here. Close up, each square turns "
+      + "into its game screen.",
+  noStep: {
+    ArrowLeft: "This is the start. Press the right arrow to go on.",
+    ArrowRight: "No step was played from here. Press the left arrow to go back.",
+    ArrowUp: "No other step from the same place is above this one.",
+    ArrowDown: "No other step from the same place is below this one.",
+  },
+  credit: "The game’s pictures belong to its owners: keep this file to yourself.",
+  jumps: [...(rewinds.length ? [["mark-before", "Previous rewind"]] : []),
+    ["start", "The start"], ["end", "The last step"]],
+  title: () => `Rewind tree: ${data.game}`,
+  headline: () => `${data.game}, played in ${count(nodes.length, "step")} with `
+    + count(rewinds.length, "rewind"),
+  lead: () => "Each numbered square is one step: a few button presses, and pictures of what "
+    + "they did. The thick line is the main route, from the start to the last step. "
+    + (rewinds.length ? "At a rewind the player loaded an earlier step and played on from "
+      + "there; the hollow squares are what was left behind." : "The player never went back."),
+  facts() {
+    const main = nodes.filter(n => n.main).length;
+    return [
+      ["Session", data.session],
+      ["Steps", nodes.length, `${main} on the main route`],
+      ["Rewinds", rewinds.length, `${count(nodes.length - main, "step")} left behind`],
+      ["Game time", duration(data.frames), nodes.length === main ? ""
+        : `${duration(nodes[last].route_frames)} on the main route`],
+    ];
+  },
+  legend: () => [["start", "Start"], ["main", "On the main route"],
+    ...(rewinds.length ? [["left", "Left behind"], ["rewind", "Played after a rewind"]] : [])],
+  row(at) {
+    const i = nodes.findIndex((n, i) => depth[i] === at && n.main);
+    return i < 0 ? "" : `${duration(nodes[i].route_frames)} in`;
+  },
+  soFar: i => `${i === last ? "The whole session" : `Up to step ${nodes[i].step}`}: `
+    + `${duration(nodes[i].spent)} of game time, ${count(marksBy[i], "rewind")}.`,
+  name: i => `Step ${nodes[i].step}`,
+  state(i) {
+    const n = nodes[i];
+    if (!i) return "The start of the session.";
+    if (i === last) return "The last step of the session.";
+    if (!n.main) return "Left behind: not on the main route.";
+    return n.rewind ? "On the main route, after a rewind." : "On the main route.";
+  },
+  details(i) {
+    const n = nodes[i], took = n.spent - (i ? nodes[i - 1].spent : 0), rows = [];
+    rows.push(["This step took", duration(took)], ["Game time so far", duration(n.route_frames)
+      + (n.spent === n.route_frames ? "" : `, or ${duration(n.spent)} with what was left behind`)]);
+    if (n.stopped) rows.push(["Cut short", n.stopped]);
+    // Before a game is loaded the log's position is all zeros.
+    if (n.map !== undefined && (n.map !== "0.0" || n.x || n.y))
+      rows.push(["Place", `map ${n.map}, x ${n.x}, y ${n.y}${n.battle ? ", in a battle" : ""}`]);
+    if (n.party && n.party.length) rows.push(["Party", n.party.map(p =>
+      `level ${p.level}, ${p.hp} of ${p.max} HP`).join("; ")]);
+    return rows;
+  },
+  spoken: i => nodes[i].note && `Note: ${nodes[i].note}`,
+  peek: i => `Step ${nodes[i].step}${nodes[i].rewind ? ", after a rewind" : ""}. ${nodes[i].note}`,
+  playLabel: () => picked ? "Play to here" : "Play the main route",
+  way: c => `Step ${nodes[c].step}${nodes[c].main ? "" : " (left behind)"}`,
+};
+const words = play ? PLAY : LIBBET;
+
+function introduce() {
+  $("headline").textContent = words.headline();
+  $("lead").textContent = words.lead();
+  $("facts").replaceChildren(...words.facts().map(([k, v, note], n) => {
+    const box = document.createElement("div"), dd = element("dd", v);
+    if (note) dd.append(element("small", note));
+    box.append(element("dt", k), dd);
+    if (!n && !play) box.className = "rule";
+    return box;
+  }));
+  document.title = words.title();
+  canvas.setAttribute("aria-label", words.tree);
+  $("panel").setAttribute("aria-label", words.selected);
+  $("credit").textContent = words.credit;
+  $("hint").textContent = words.first;
+  $("jumps").replaceChildren(...words.jumps.map(([to, label]) => {
+    const b = element("button", label);
+    b.dataset.to = to;
+    return b;
+  }));
+}
+function legend() {
+  $("legend").replaceChildren(...words.legend().map(([kind, label]) => {
+    const li = document.createElement("li"), c = document.createElement("canvas");
+    c.width = c.height = 40;
+    stamp(c, kind, "");
+    li.append(c, label);
+    return li;
+  }));
+  if (plan.rows.length > 1)
+    $("legend").append(element("li", "Rows read like text: the right end carries on below."));
+}
+function marks() {  // above the slider: a cross for a fall, or a tick if crowded, or a rewind
+  const c = $("marks"), w = c.clientWidth, d = view.dpr, g = c.getContext("2d");
+  c.width = w * d; c.height = 11 * d;
+  g.scale(d, d);
+  g.strokeStyle = colours.ink; g.lineWidth = 1.5;
+  nodes.forEach((n, i) => {
+    if (!isMark(n)) return;
+    const x = 8 + (w - 16) * i / last;
+    if (play) return rewindBadge(g, x, 5, 4);
+    g.beginPath();
+    if (data.falls * 9 > w) { g.moveTo(x, 1); g.lineTo(x, 9); g.stroke(); return; }
+    g.moveTo(x - 3, 2); g.lineTo(x + 3, 8); g.moveTo(x + 3, 2); g.lineTo(x - 3, 8);
+    g.stroke();
+  });
+}
+
+/* ---- begin ---- */
+let plannedFor = 0;
+function resize() {
+  const box = $("view").getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  Object.assign(view, { w: box.width, h: box.height, dpr: devicePixelRatio || 1 });
+  canvas.width = Math.round(view.w * view.dpr);
+  canvas.height = Math.round(view.h * view.dpr);
+  if (!plannedFor || Math.abs(view.w / plannedFor - 1) > 0.2) {
+    layout();
+    plannedFor = view.w;
+    touched = false;
+    legend();
+  }
+  if (!touched) openingView();
+  if (!touched && picked) reveal(picked);
+  marks();
+  draw();
+}
+readColours();
+introduce();
+if (play) preparePlay();
+$("screen-box").hidden = !data.pictures.length;
+$("when").max = last;
+resize();
+showUntil(last);
+pick(0, true);
+if (!touched) openingView();
+new ResizeObserver(resize).observe($("view"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  readColours(); legend(); marks(); described = -1; describe(picked, cell); redraw();
+});
+</script>
+</body>
+</html>
