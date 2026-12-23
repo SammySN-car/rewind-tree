@@ -28,6 +28,7 @@ import json
 import math
 import os
 import random
+import re
 import sys
 import tempfile
 from collections.abc import Callable
@@ -339,9 +340,10 @@ def judge(chose: int, options: dict[int, Odds], known: list[str]) -> str:
 
 
 def read_plan(text: str, known: list[str]) -> Plan:
-    slots = {name.lower().replace(" ", ""): slot for slot, name in enumerate(known)}
+    plain = lambda name: re.sub(r"[^a-z0-9]", "", name.lower())  # noqa: E731
+    slots = {plain(name): slot for slot, name in enumerate(known)}
     try:
-        return tuple(slots[word.lower()] for word in text.split())
+        return tuple(slots[plain(word)] for word in text.split())
     except KeyError as error:
         raise ValueError(f"no move {error}; choose from {', '.join(slots)}") from None
 

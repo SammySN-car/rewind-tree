@@ -83,6 +83,7 @@ def test_plans_are_described_in_words():
 
 def test_plans_are_read_from_words():
     assert coach.read_plan("Tackle growl LEECHSEED vinewhip", KNOWN) == (0, 1, 2, 3)
+    assert coach.read_plan("mudslap Mud-Slap", ["Tackle", "Mud-Slap"]) == (1, 1)
     for text in ("Ember", "Leech Seed"):
         with pytest.raises(ValueError, match="choose from tackle, growl, leechseed"):
             coach.read_plan(text, KNOWN)
