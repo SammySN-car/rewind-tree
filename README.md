@@ -139,7 +139,7 @@ that as a page you can step through.
 
 | Battle | Simple plan | Better plan |
 |---|---|---|
-| Emerald, May's Treecko with 7 of 25 HP left | Tackle every turn: 21% won | Solver: 46% won (it predicted 46%) |
+| Emerald, May's Treecko with 7 of 25 HP left | Tackle every turn: 21% won | Solver: 45% won; Mud-Slap first, then Tackle does as well |
 | Platinum, Barry's Piplup | Scratch every turn: 31% won | Leer first, then Scratch: 90 of 90 won |
 | FireRed, first rival | Tackle every turn: 80% won | None found: solver 82%, too close to call |
 

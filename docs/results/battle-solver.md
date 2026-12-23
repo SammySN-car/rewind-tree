@@ -18,7 +18,16 @@ level 5 with 19 HP. After about 900 practice fights, each plan played 400 new on
 An earlier run with other seeds gave 176/400 (44%) for the solver and 88/400 (22%) for
 Tackle. **The solver about doubles the chance of winning.** Most of that comes from one
 idea, which also works as a fixed plan: open with Mud-Slap, so that Treecko misses more.
-The solver's small lead over that plan could be luck.
+The solver has no lead over that plan that these fights can show.
+
+A third solution, from new practice, was then played 5,000 times: 2,254 wins, 45% (44% to
+46%). It had predicted 51%, so the solver can be too hopeful by several points. In 1,200
+fights of its own, "Mud-Slap, then Tackle" won 532 (44%).
+
+Those extra fights were played because one batch of 200 had won 58%, which looked like a
+fault. Playing the batch again gave the same 117 wins. Twelve new batches gave between 84
+and 98, no more spread than chance allows, and neighbouring fights were unrelated. So the
+error ranges hold, and that batch was very unusual luck.
 
 ## FireRed: the first rival battle
 
