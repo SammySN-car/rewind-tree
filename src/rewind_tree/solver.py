@@ -362,15 +362,13 @@ def check(turn: Turn) -> None:
         raise ValueError("status conditions are not supported")
 
 
-def _practise(job: tuple[bytes, int, Solution | None]) -> list[Note]:
+def _practise(job: tuple[bytes | Path, int, Solution | None]) -> list[Note]:
     """One fight with random moves. Each fight has its own favourites, so that long
     runs of one move are seen as well as mixtures. With a guide, two moves in three
     follow it, to learn more about the positions that good play reaches."""
     state, seed, guide = job
-    battle, dice = coaching._battle, random.Random(seed)
-    battle.machine.load(state)
-    battle.reseed(dice.getrandbits(32))
-    turn, notes = battle.advance(), []
+    battle, turn = coaching.begin(state, seed)
+    dice, notes = random.Random(f"moves {seed}"), []
     weights = [dice.random() ** 2 + 0.02 for _ in turn.me.moves]
     for _ in range(coaching.TURN_LIMIT):
         usable = [slot for slot, pp in enumerate(turn.me.pp) if pp]
@@ -388,6 +386,7 @@ def _practise(job: tuple[bytes, int, Solution | None]) -> list[Note]:
 def practise(
     coach: Coach, state: bytes, fights: int, guide: Solution | None = None
 ) -> list[Note]:
+    state = coach.share(state)
     jobs = [(state, next(coach.seeds), guide) for _ in range(fights)]
     return [n for notes in coach.pool.map(_practise, jobs, chunksize=4) for n in notes]
 
@@ -422,7 +421,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("step", type=int)
     parser.add_argument("--practice", type=int, default=600, help="practice fights")
     parser.add_argument("--fights", type=int, default=400, help="test fights per plan")
-    parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--workers", type=int, help="6, or 3 for DS games")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument(
         "--solution", type=Path, help="save the solution, for `coach review`"

@@ -32,6 +32,7 @@ class Layout:
     options_pointer: int
     random_seed: int
     party_count: int
+    main: int
     foe_party: int
     script_pointer: int
     choose_action: frozenset[int]
@@ -51,6 +52,7 @@ LAYOUTS = {
         options_pointer=0x0300500C,
         random_seed=0x03005000,
         party_count=0x02024029,
+        main=0x030030F0,
         foe_party=0x0202402C,
         script_pointer=0x02023D74,
         # The first rival battle, which Professor Oak narrates, has its own copies.
@@ -68,6 +70,7 @@ LAYOUTS = {
         options_pointer=0x03005D90,
         random_seed=0x03005D80,
         party_count=0x020244E9,
+        main=0x030022C0,
         foe_party=0x02024744,
         script_pointer=0x02024214,
         choose_action=frozenset({0x08057589}),
@@ -208,6 +211,9 @@ class Battle:
             self.machine.uint(self.layout.foe_party + 100 * i + 86, 2) for i in range(6)
         )
         return Turn(*mons, self._result(), left)
+
+    def in_battle(self) -> bool:
+        return bool(self.machine.uint(self.layout.main + 0x439, 1) & 2)
 
     def party_size(self) -> int:
         return self.machine.uint(self.layout.party_count, 1)

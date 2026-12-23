@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import io
 import itertools
 import json
@@ -42,9 +43,11 @@ import numpy as np
 from PIL import Image
 
 from .battle import Battle, Mon, Turn
-from .play import ROOT, in_battle, read_state
+from .battle_ds import DSBattle
+from .play import ROOT, read_state
 
 CORE = ROOT / "cores" / "mgba" / "mgba_libretro.dll"
+DS_CORE = ROOT / "cores" / "melondsds" / "melondsds_libretro.dll"
 TURN_LIMIT = 40
 FINALISTS = 3
 
@@ -129,22 +132,44 @@ def too_close(odds: list[Odds]) -> list[Odds]:
     return [o for o in odds if o is not best and difference(best, o, pairs)[0] <= 0]
 
 
-_battle: Battle | None = None
+def is_ds(rom: Path) -> bool:
+    return Path(rom).suffix.lower() == ".nds"
+
+
+def open_battle(rom: Path, folder: Path) -> Battle | DSBattle:
+    if is_ds(rom):
+        return DSBattle(DS_CORE, rom, folder)
+    return Battle(CORE, rom, folder)
+
+
+_battle: Battle | DSBattle | None = None
+_position: tuple[Path, bytes] | None = None
+
+
+def begin(state: bytes | Path, seed: int) -> tuple[Battle | DSBattle, Turn]:
+    """In a worker: load a position, with new luck, and go to its decision."""
+    global _position
+    if isinstance(state, Path):
+        if not _position or _position[0] != state:
+            _position = state, state.read_bytes()
+        state = _position[1]
+    _battle.machine.load(state)
+    if isinstance(_battle, DSBattle):
+        _battle.machine.draw(False)  # twice as fast; reviews are filmed elsewhere
+    _battle.reseed(random.Random(seed).getrandbits(32))
+    return _battle, _battle.advance()
 
 
 def _open(rom: str, folder: str) -> None:
     global _battle
     work = Path(folder) / str(os.getpid())
     work.mkdir(parents=True, exist_ok=True)
-    _battle = Battle(CORE, Path(rom), work)
+    _battle = open_battle(Path(rom), work)
 
 
-def _fight(job: tuple[bytes, Plan, int]) -> Fight:
+def _fight(job: tuple[bytes | Path, Plan, int]) -> Fight:
     state, plan, seed = job
-    battle = _battle
-    battle.machine.load(state)
-    battle.reseed(random.Random(seed).getrandbits(32))
-    turn = battle.advance()
+    battle, turn = begin(state, seed)
     for number in range(TURN_LIMIT):
         slot = pick(plan, turn, number)
         if not turn.me.pp[slot]:
@@ -163,10 +188,12 @@ def _fight(job: tuple[bytes, Plan, int]) -> Fight:
 class Coach:
     """Runs battles in parallel. Use as a context manager."""
 
-    def __init__(self, rom: Path, workers: int = 6, seed: int = 0) -> None:
+    def __init__(self, rom: Path, workers: int | None = None, seed: int = 0) -> None:
+        # Each DS worker needs about 600 MB of memory.
+        workers = workers or (3 if is_ds(rom) else 6)
         self._folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.seeds = itertools.count(seed * 1_000_000)
-        self.battle = Battle(CORE, rom, Path(self._folder.name))
+        self.battle = open_battle(rom, Path(self._folder.name))
         self.pool = ProcessPoolExecutor(
             workers, initializer=_open, initargs=(str(rom), self._folder.name)
         )
@@ -181,7 +208,7 @@ class Coach:
     def start(self, state: bytes) -> tuple[bytes, Turn]:
         """Go from a saved step to just before its battle's first decision."""
         self.battle.machine.load(state)
-        if not in_battle(self.battle.machine):
+        if not self.battle.in_battle():
             raise ValueError("no battle has begun at this step")
         if self.battle.party_size() != 1:
             raise ValueError("only battles with one Pokemon on our side are supported")
@@ -192,7 +219,17 @@ class Coach:
             raise ValueError("choose a step from before the battle's first question")
         return self.battle.undecided, turn
 
+    def share(self, state: bytes) -> bytes | Path:
+        """A DS position is 20 MB, so workers read it from a file instead."""
+        if len(state) < 2_000_000:
+            return state
+        path = Path(self._folder.name) / f"{hashlib.sha256(state).hexdigest()}.position"
+        if not path.exists():
+            path.write_bytes(state)
+        return path
+
     def play(self, state: bytes, plans: list[Plan], fights: int) -> list[Odds]:
+        state = self.share(state)
         jobs = [
             (state, plan, next(self.seeds)) for plan in plans for _ in range(fights)
         ]
@@ -245,6 +282,8 @@ class Coach:
         battle, story, before = self.battle, [], state
         battle.machine.load(state)
         battle.reseed(random.Random(f"review {luck}").getrandbits(32))
+        if isinstance(battle, DSBattle):
+            battle.machine.draw(True)
         turn = battle.advance()
         for number in range(TURN_LIMIT):
             slots = [slot for slot, pp in enumerate(turn.me.pp) if pp]
@@ -386,10 +425,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--opening", type=int, help="moves before the repeated one")
     parser.add_argument("--first", type=int, default=16, help="fights in round one")
     parser.add_argument(
-        "--fights", type=int, help="per finalist (200), or per move and turn (100)"
+        "--fights",
+        type=int,
+        help="per finalist (200), or per move and turn (100); fewer for DS games",
     )
     parser.add_argument("--luck", type=int, default=0, help="which run to review")
-    parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--workers", type=int, help="6, or 3 for DS games")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--page", type=Path, help="write a review as a web page")
     parser.add_argument("--out", type=Path, help="also write the results as JSON")
@@ -419,9 +460,10 @@ def main(argv: list[str] | None = None) -> int:
 def _plans(
     coach: Coach, state: bytes, known: list[str], args: argparse.Namespace
 ) -> dict:
-    opening, fights = args.opening, args.fights or 200
+    slow = isinstance(coach.battle, DSBattle)
+    opening, fights = args.opening, args.fights or (60 if slow else 200)
     if opening is None:  # the longest that keeps the field to 16 plans
-        opening = {1: 0, 2: 3}.get(len(known), 1)
+        opening = 0 if len(known) == 1 else 3 if len(known) == 2 and not slow else 1
     count = len(distinct_plans(len(known), opening))
     total = fights_needed(count, args.first, fights)
     print(f"{count} plans, {total:,} fights in all.", flush=True)
@@ -455,7 +497,7 @@ def _plans(
 def _review(
     coach: Coach, state: bytes, known: list[str], args: argparse.Namespace
 ) -> dict:
-    fights = args.fights or 100
+    fights = args.fights or (30 if isinstance(coach.battle, DSBattle) else 100)
     choices = read_plan(args.moves, known)
     if args.solution:
         from .solver import Solution  # which itself needs this module
@@ -510,7 +552,7 @@ def _review(
 
 
 def fight_data(
-    battle: Battle, story: list[dict], known: list[str], then: Plan | Policy
+    battle: Battle | DSBattle, story: list[dict], known: list[str], then: Plan | Policy
 ) -> dict:
     """The fight in the form that `fight_page` draws."""
 
