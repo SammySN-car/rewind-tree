@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import functools
 import json
 import os
@@ -238,11 +239,13 @@ def browser(tmp_path_factory):
     )
     page = None
     try:
-        ready, end = profile / "DevToolsActivePort", time.monotonic() + 40
-        while not (ready.is_file() and "\n" in ready.read_text()):
+        port, end = "", time.monotonic() + 40
+        while "\n" not in port:
             assert time.monotonic() < end, "Chrome did not start"
             time.sleep(0.1)
-        port = ready.read_text().split("\n")[0]
+            with contextlib.suppress(OSError):  # not there yet, or being written
+                port = (profile / "DevToolsActivePort").read_text()
+        port = port.split("\n")[0]
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/json") as answer:
             tabs = json.load(answer)
         page = Page(
