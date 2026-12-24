@@ -344,9 +344,8 @@ The solver is not always better: in the last battle it lost to repeating one mov
 team battles it also won 3 to 6 points less often than it promised. It does not understand
 healing, poison and similar conditions, or recoil, and warns or refuses when it notices them.
 
-Both
-learn the opponent from replays of the same battle, which somebody who meets it for the
-first time cannot do.
+The coach and the solver learn the opponent from replays of the same battle, which somebody
+who meets it for the first time cannot do.
 
 They support only some versions of five games, and the solver has been tested only in
 FireRed and Emerald. Details, error ranges and limits:
