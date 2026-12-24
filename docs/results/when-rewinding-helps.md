@@ -219,7 +219,8 @@ better. This is an explanation that fits *Libbet*. It was not tested elsewhere.
 - 40 floors cleared by learned players, picked at random, were played again from power-on
   in PyBoy, which shares no code with this project's emulator. All 40 were cleared.
 - The test seeds were in neither training nor validation of this study. Earlier studies,
-  with other networks, had used all 256 seeds that the game has.
+  with other networks, had used all 256 seeds that this project's way of starting the
+  game can give. The game itself takes 65,536.
 - All 18 comparisons were calculated a second way from the saved file. The averages are
   the same.
 - Nothing was changed in the plan's comparisons, players or numbers of networks after the

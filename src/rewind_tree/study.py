@@ -19,7 +19,9 @@ from . import BadInput
 from .env import FLOOR_NAMES
 from .search import RULES, open_env, pick_core, replay, search
 
-LAYOUTS = 256  # a floor size has no more: the game mixes in one byte of the wait
+# Layouts per floor size that this project's way of starting the game can give: the wait
+# changes one byte of the game's random seed. The game itself takes 65,536 seeds.
+LAYOUTS = 256
 RESAMPLES = 20_000
 Kind = TypeVar("Kind")
 # The comparisons made in docs/results/rewind-study.md, chosen before it was run.

@@ -190,6 +190,18 @@ The first takes about two minutes and gives a rough result: only the learned pla
 and without its falls and two hand-written ones, less play to learn from, and few
 floors. The second is the whole study and takes about half an hour with 3 processes.
 
+### Can it learn the hard trap doors too?
+
+Mostly. Some trap doors only show if you follow the moves that lead on from them. A network
+built to do that learned them by falling in, and cleared 99% of its games on new floors,
+against 86% to 89% for the network above. On the floors with such trap doors it was about
+90% against 21%.
+
+**But the idea of following the moves was ours, and with it no network is needed.** A
+simple rule with nine choices, fitted to the same falls, did slightly better still. We
+added that rule after an independent check pointed out it was missing.
+[Results and limits](docs/results/foresight.md).
+
 ### When does rewinding help a learner?
 
 Small networks learned *Libbet*'s rules from play, then played 233 new floors without

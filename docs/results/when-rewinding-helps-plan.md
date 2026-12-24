@@ -77,6 +77,10 @@ What is new is that nothing in *this* study was chosen by looking at its test se
 their sizes and kinds of trap doors were counted: 233 floors, 16 of them with a "deep" trap
 door, from which moves lead on but never back.
 
+> **Correction, added on 24 December 2026 after the results:** 256 is not a limit of the
+> game. It is how many seeds this project's way of starting it can give. The game itself
+> takes 65,536, so floors that no study had used could have been made.
+
 Every network plays all test floors of all four sizes, once.
 
 ## The model of the game
