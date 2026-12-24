@@ -422,6 +422,9 @@ standard library (MIT or Apache-2.0) and of
 [dlmalloc](https://github.com/rust-lang/dlmalloc-rs), its memory allocator (MIT or
 Apache-2.0).
 
+The browser page uses the typeface [Anybody](https://github.com/Etcetera-Type-Co/Anybody),
+under the [Open Font License](web/anybody-licence.txt).
+
 These are used but not included:
 
 - [PyBoy](https://github.com/Baekalfen/PyBoy) (LGPL-3.0), NumPy (BSD-3-Clause and

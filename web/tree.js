@@ -132,7 +132,8 @@ export class TreeView {
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     const style = getComputedStyle(canvas);
-    const [ink, faint, paper, here] = ["--ink", "--faint", "--paper", "--here"]
+    const [ink, faint, paper, here, back] = ["--ink", "--faint", "--raised", "--now",
+      "--back"]
       .map(name => style.getPropertyValue(name));
     const c = canvas.getContext("2d");
     c.setTransform(scale, 0, 0, scale, 0, 0);
@@ -158,11 +159,32 @@ export class TreeView {
       c.lineWidth = bold ? 3 : 1.5;
       c.stroke();
     }
+    // What a rewind has undone so far, from where it began to "you are here".
+    if (this.undone) {
+      c.beginPath();
+      for (let node = this.undone; node?.parent && node !== this.current; node = node.parent) {
+        const y = this.y(node.parent, node.lane), newRow = node.depth % this.perRow === 0;
+        c.moveTo(this.x(node.parent), this.y(node.parent));
+        c.lineTo(this.x(node.parent), y);
+        c.lineTo(newRow ? width : this.x(node), y);
+        if (newRow) c.moveTo(0, this.y(node));
+        c.lineTo(this.x(node), this.y(node));
+      }
+      c.strokeStyle = back;
+      c.lineWidth = 3;
+      c.stroke();
+    }
     for (const node of seen)
       mark(c, this.x(node), this.y(node), node.kind, route.has(node), {ink, faint, paper});
-    c.strokeStyle = here;
-    c.lineWidth = 3;
-    c.strokeRect(this.x(this.current) - 9, this.y(this.current) - 9, 18, 18);
+    const x = this.x(this.current), y = this.y(this.current), {kind} = this.current;
+    c.beginPath();
+    c.roundRect(x - 9, y - 9, 18, 18, 6);
+    c.fillStyle = here;
+    c.strokeStyle = ink;
+    c.lineWidth = 2;
+    c.fill();
+    c.stroke();
+    if (kind !== "moved") mark(c, x, y, kind, true, {ink: "#17201e", faint, paper: here});
   }
 }
 
@@ -170,23 +192,30 @@ export class TreeView {
 export function mark(c, x, y, kind, onRoute, {ink, faint, paper}) {
   c.save();
   c.translate(x, y);
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  const tile = half => {
+    c.beginPath();
+    c.roundRect(-half, -half, 2 * half, 2 * half, half / 2);
+    c.fill();
+  };
   c.strokeStyle = c.fillStyle = ink;
   if (kind === "fell") {
     c.fillStyle = paper;
-    c.fillRect(-6, -6, 12, 12);
+    tile(6);
     c.lineWidth = 3;
     c.beginPath();
     c.moveTo(-4, -4); c.lineTo(4, 4); c.moveTo(4, -4); c.lineTo(-4, 4);
     c.stroke();
   } else if (kind === "won") {
     c.fillStyle = paper;
-    c.fillRect(-7, -7, 14, 14);
+    tile(7);
     c.lineWidth = 4;
     c.beginPath();
     c.moveTo(-4, 6); c.lineTo(-4, -1); c.arc(0, -1, 4, Math.PI, 0); c.lineTo(4, 6);
     c.stroke();
   } else if (kind === "start") {
-    c.fillRect(-7, -7, 14, 14);
+    tile(7);
     c.fillStyle = paper;
     c.beginPath();
     c.arc(0, 0, 3.5, 0, 7);
@@ -195,8 +224,8 @@ export function mark(c, x, y, kind, onRoute, {ink, faint, paper}) {
     c.fillStyle = onRoute ? ink : paper;
     c.strokeStyle = onRoute ? ink : faint;
     c.lineWidth = 1.5;
-    c.fillRect(-4.5, -4.5, 9, 9);
-    c.strokeRect(-4.5, -4.5, 9, 9);
+    tile(4.5);
+    c.stroke();
   }
   c.restore();
 }

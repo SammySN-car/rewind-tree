@@ -19,7 +19,23 @@ python -m http.server --bind 127.0.0.1
 | `app.js` | Keys, touch, timing and words |
 | `sound.js` | Turns sound on and off, and sound backwards |
 | `speaker.js` | Plays the samples in the browser's sound thread |
+| `wake.js` | Shows the pictures that a rewind undoes, to the right of the screen |
+| `look.css` | Colours, type and controls |
+| `style.css` | Where things are on this page |
+| `anybody.woff2` | The typeface [Anybody](https://github.com/Etcetera-Type-Co/Anybody), under the [Open Font License](anybody-licence.txt) |
 | `rewind_gb.wasm` | `core/`, compiled; built from the core in this repository at the same commit |
+
+`look.css`, `wake.js`, `speaker.js` and the typeface are the same files as in the player
+for the games on your own computer (`src/rewind_tree/player/page/`). Each folder has its own
+copy, because each has to work alone; a test compares them.
+
+## The look
+
+Two colours carry meaning and nothing else is coloured: **yellow is now**, the moment you
+are at, and **blue is time running backwards**. While you or the AI rewind, the whole field
+around the game turns blue from right to left, the pictures that are undone leave the screen
+to the right, and the moves that are undone turn blue in the tree. If your system asks for
+less motion, only the colour changes. Light and dark follow your system.
 
 ## What the page adds to the game
 

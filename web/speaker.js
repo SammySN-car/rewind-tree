@@ -7,12 +7,13 @@ const ROOM = 1 << 15;
 const FADE = 0.9963;         // left of a jump after each sample, as in the Game Boy
 
 class Speaker extends AudioWorkletProcessor {
-  constructor() {
+  constructor({processorOptions}) {
     super();
+    this.wanted = processorOptions?.ready ?? READY;
     this.sides = [new Float32Array(ROOM), new Float32Array(ROOM)];
     this.written = this.read = 0;   // how many samples; they go round in `sides`
     this.playing = false;
-    this.usual = READY;             // samples ready, on average
+    this.usual = this.wanted;       // samples ready, on average
     this.last = [0, 0];
     this.bend = [0, 0];
     this.port.onmessage = ({data}) => this.take(data);
@@ -28,21 +29,21 @@ class Speaker extends AudioWorkletProcessor {
     for (let i = 0; i < samples.length; i++)
       this.sides[i % 2][(this.written + (i >> 1)) % ROOM] = samples[i] / 32768;
     this.written += samples.length / 2;
-    if (this.written - this.read > 4 * READY) {
-      this.read = this.written - READY;
+    if (this.written - this.read > 4 * this.wanted) {
+      this.read = this.written - this.wanted;
       this.jump = true;
     }
   }
 
   process(_, [out]) {
     const ready = this.written - this.read;
-    if (!this.playing && ready >= READY) {
+    if (!this.playing && ready >= this.wanted) {
       this.playing = this.jump = true;
       this.usual = ready;
     }
     // Clocks drift apart: go 0.3% faster or slower, which nobody hears.
     this.usual += (ready - this.usual) * 0.002;
-    const off = this.usual / READY - 1;
+    const off = this.usual / this.wanted - 1;
     const speed = Math.abs(off) < 0.3 ? 1 : 1 + 0.003 * Math.sign(off);
     for (let i = 0; i < out[0].length; i++) {
       const at = Math.floor(this.read), part = this.read - at;

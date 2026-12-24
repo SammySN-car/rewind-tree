@@ -5,6 +5,7 @@ import {BUTTON, FLOORS, FRAMES_PER_SECOND, Game, SCREEN, Timeline, addNode, firs
 import {newRun, search} from "./search.js";
 import {RATE, Sound, turnRound} from "./sound.js";
 import {TreeView, mark} from "./tree.js";
+import {Wake} from "./wake.js";
 
 const $ = id => document.getElementById(id);
 const BUDGET = [60_000, 60_000, 60_000, 100_000, 150_000, 150_000];  // frames, by floor
@@ -36,6 +37,7 @@ const view = new TreeView($("tree"), $("branches"), (chosen, how) => {
   jump(chosen);
   if (how === "click") $("screen").focus({preventScroll: true});
 });
+const wake = new Wake($("wake"), $("screen"));
 
 /* ---- words ---- */
 
@@ -104,6 +106,31 @@ function showPicture() {
   for (let i = 0; i < pixels.length; i++) pixels[i] = GREYS[picture[i]];
   paint.putImageData(image, 0, 0);
 }
+/* Time running backwards, whoever does it, turns the field blue. */
+function showDirection(now) {
+  const back = mode === "rewinding" || mode === "going-back", {timeline} = game;
+  if ($("badge").hidden === back) {
+    $("badge").hidden = !back;
+    $("game").classList.toggle("back", back);
+    view.undone = back ? node : null;
+    if (!back) wake.end(now);
+  }
+  if (back) {
+    wake.add($("screen"), timeline.time / FRAMES_PER_SECOND);
+    $("badge").style.setProperty("--pull", Math.min(1, speedUp / 300).toFixed(2));
+  }
+  wake.draw(now);
+}
+/* The largest picture that fits and makes every pixel of the game equally large, unless
+   that would leave much of the room empty. */
+function fit() {
+  const box = document.querySelector(".screen"), style = getComputedStyle(box);
+  const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const whole = Math.floor(room * devicePixelRatio / SCREEN[0]) * SCREEN[0] / devicePixelRatio;
+  if (whole > 0.79 * room) box.style.setProperty("--fit", `${whole}px`);
+  else box.style.removeProperty("--fit");
+}
+new ResizeObserver(fit).observe(document.querySelector(".screen"));
 
 /* ---- floors and moments ---- */
 
@@ -403,8 +430,8 @@ function tick(now) {
       if (mode === "watching") watchFrame(true);
     }
   }
-  $("badge").hidden = mode !== "rewinding" && mode !== "going-back";
   showPicture();
+  showDirection(now);
   showCounts();
   const {moved} = view;
   view.draw();
@@ -570,7 +597,7 @@ FLOORS.forEach((name, i) => $("floor").add(new Option(name, i, i === 2, i === 2)
 function legend() {
   const style = getComputedStyle(document.documentElement);
   const colours = Object.fromEntries(["ink", "faint", "paper"]
-    .map(name => [name, style.getPropertyValue(`--${name}`)]));
+    .map(name => [name, style.getPropertyValue(name === "paper" ? "--raised" : `--${name}`)]));
   for (const item of document.querySelectorAll("[data-mark]")) {
     const old = item.querySelector("canvas"), canvas = document.createElement("canvas");
     canvas.width = canvas.height = 40;

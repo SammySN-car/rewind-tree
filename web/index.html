@@ -6,12 +6,18 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Play a small Game Boy puzzle, run time backwards, and watch an AI do the same.">
 <title>Rewind Tree: play it, rewind it</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 0h8v8H0z'/%3E%3Cpath d='M1 3h6M3 3v3h4' stroke='%23fff' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='5' fill='%23ffc63d'/%3E%3Cpath d='M8 4v8L2.5 8zM13.5 4v8L8 8z' fill='%2317201e'/%3E%3C/svg%3E">
+<link rel="preload" href="anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg hidden aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 16 16"><path d="M8 3.2v9.6a.7.7 0 0 1-1.1.6L.7 8.6a.7.7 0 0 1 0-1.2l6.2-4.8A.7.7 0 0 1 8 3.2zm7.5 0v9.6a.7.7 0 0 1-1.1.6L8.2 8.6a.7.7 0 0 1 0-1.2l6.2-4.8a.7.7 0 0 1 1.1.6z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M7.3 3.6a.9.9 0 0 1 1.4 0l5 7a.9.9 0 0 1-.7 1.4H3a.9.9 0 0 1-.7-1.4z"/></symbol>
+</svg>
 <main class="app">
-  <header class="intro tile">
+  <header class="intro">
     <h1>Play a puzzle where every mistake can be undone</h1>
     <p>This is a Game Boy game, running in your browser. Roll or jump from tile to tile to
       leave tracks; at 90% the exit opens. You can only go to a tile of the same shade or
@@ -20,11 +26,13 @@
       id="watch-too" disabled>watch the AI</button> do the same.</p>
   </header>
 
-  <section class="game tile" id="game" aria-label="Game">
+  <section class="game field" id="game" aria-label="Game">
+    <canvas class="wake" id="wake" aria-hidden="true"></canvas>
     <div class="screen">
       <canvas id="screen" width="160" height="144" tabindex="0" role="application"
         aria-label="Libbet and the Magic Floor" aria-describedby="status keys"></canvas>
-      <div id="badge" aria-hidden="true" hidden>◀◀ Rewinding</div>
+      <div id="badge" class="badge" aria-hidden="true" hidden><svg class="i"><use
+        href="#i-back"/></svg>Rewinding</div>
     </div>
     <p id="status">Loading the emulator…</p>
     <p class="shades" id="shades">Same shade, or the next:
@@ -32,16 +40,21 @@
         ><i></i>→<i></i>→<i></i>→<i></i>→<i></i></span></p>
     <div class="pad" id="pad">
       <div class="cross">
-        <button disabled data-hold="up" aria-label="Up">▲</button>
-        <button disabled data-hold="left" aria-label="Left">◀</button>
-        <button disabled data-hold="right" aria-label="Right">▶</button>
-        <button disabled data-hold="down" aria-label="Down">▼</button>
+        <button class="button" disabled data-hold="up" aria-label="Up"><svg class="i"><use
+          href="#i-arrow"/></svg></button>
+        <button class="button" disabled data-hold="left" aria-label="Left"><svg class="i"><use
+          href="#i-arrow"/></svg></button>
+        <button class="button" disabled data-hold="right" aria-label="Right"><svg class="i"><use
+          href="#i-arrow"/></svg></button>
+        <button class="button" disabled data-hold="down" aria-label="Down"><svg class="i"><use
+          href="#i-arrow"/></svg></button>
       </div>
       <div class="actions">
-        <button disabled data-hold="a" aria-pressed="false">Jump</button>
-        <button disabled data-hold="rewind">◀◀ Hold to rewind</button>
-        <button id="restart" disabled>Back to start</button>
-        <button id="sound" disabled>Sound: off</button>
+        <button class="button" disabled data-hold="a" aria-pressed="false">Jump</button>
+        <button class="button back" disabled data-hold="rewind"><svg class="i"
+          aria-hidden="true"><use href="#i-back"/></svg>Hold to rewind</button>
+        <button class="button" id="restart" disabled>Back to start</button>
+        <button class="button" id="sound" disabled>Sound: off</button>
       </div>
     </div>
     <p class="hint" id="keys"><span class="for-keys"><kbd>←</kbd> <kbd>↑</kbd>
@@ -50,10 +63,10 @@
       jump over a tile.</span></p>
   </section>
 
-  <form class="ai tile" id="ai" aria-label="Watch the AI">
-    <button type="submit" class="main" id="watch" disabled>Watch the AI</button>
-    <label>After a fall, the AI will
-      <select id="rule" disabled>
+  <form class="ai" id="ai" aria-label="Watch the AI">
+    <button type="submit" class="button now" id="watch" disabled>Watch the AI</button>
+    <label class="rule">After a fall, the AI will
+      <select class="field-of" id="rule" disabled>
         <option value="undo">take back one move</option>
         <option value="undo-4">take back four moves</option>
         <option value="restart">start the floor again</option>
@@ -62,18 +75,18 @@
         <option value="none">carry on, as in the real game</option>
       </select></label>
     <label class="speed">Speed
-      <select id="speed" disabled>
+      <select class="field-of" id="speed" disabled>
         <option value="1">1×</option><option value="4" selected>4×</option>
         <option value="16">16×</option><option value="0">Fastest</option>
       </select></label>
-    <label>Floor <select id="floor" disabled></select></label>
-    <label>Layout <input id="seed" type="number" min="0" max="999" step="1"
+    <label>Floor <select class="field-of" id="floor" disabled></select></label>
+    <label>Layout <input class="field-of" id="seed" type="number" min="0" max="999" step="1"
       value="107" required disabled></label>
-    <button type="button" id="other" disabled>Another layout</button>
-    <button type="button" id="mine" hidden disabled>Back to your game</button>
+    <button type="button" class="button" id="other" disabled>Another layout</button>
+    <button type="button" class="button" id="mine" hidden disabled>Back to your game</button>
   </form>
 
-  <section class="stage tile" aria-label="Tree of attempts">
+  <section class="stage" aria-label="Tree of attempts">
     <div class="view">
       <canvas id="branches" aria-hidden="true"></canvas>
       <div id="tree" tabindex="0" role="application" aria-describedby="status"
@@ -102,14 +115,15 @@
     <div><dt>Memory to rewind it</dt><dd id="memory">0 KB</dd></div>
   </dl>
 
-  <p class="credit"><span>The AI only guesses at random and rewinds.
+  <p class="credit">The AI only guesses at random and rewinds.
     The game runs in this project's own Game Boy emulator, here in your browser; nothing is
     sent anywhere. <a href="https://github.com/SammySN-car/rewind-tree">Code and study</a>.
     <i>Libbet and the Magic Floor</i> by Damian Yerrick, concept by Martin Korth
-    (<a href="../roms/libbet/LICENSE.txt">zlib licence</a>).</span></p>
+    (<a href="../roms/libbet/LICENSE.txt">zlib licence</a>). Typeface
+    <a href="anybody-licence.txt">Anybody</a> (Open Font License).</p>
 </main>
 <div class="quiet" id="live" aria-live="polite"></div>
-<noscript><p class="tile">This page needs JavaScript to run the game.</p></noscript>
+<noscript><p>This page needs JavaScript to run the game.</p></noscript>
 <script type="module" src="app.js" onerror="document.getElementById('status').textContent =
   'A part of this page could not be loaded. Please reload it.'"></script>
 </body>

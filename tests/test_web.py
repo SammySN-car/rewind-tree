@@ -148,7 +148,7 @@ class Page:
 
     @property
     def status(self) -> str:
-        return self.js("document.querySelector('#status').textContent")
+        return self.js("document.querySelector('#status')?.textContent")
 
     def fact(self, name: str) -> str:
         return self.js(f"document.querySelector('#{name}').textContent")
@@ -232,16 +232,12 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-@pytest.fixture(scope="module")
-def browser(tmp_path_factory):
-    """A page in a new Chrome, and the address of the files, both only for tests."""
+@contextlib.contextmanager
+def tab(profile: Path):
+    """A page in a new Chrome that belongs only to the tests."""
     chrome = find_chrome()
     if not chrome:
         pytest.skip("Chrome is not installed; set CHROME to its path")
-    handler = functools.partial(Quiet, directory=str(ROOT))
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    profile = tmp_path_factory.mktemp("chrome")
     options = ["--headless=new", "--remote-debugging-port=0", "--no-first-run"]
     options += ["--no-default-browser-check", "--disable-extensions", "--disable-gpu"]
     options.append("--mute-audio")  # the page plays as always, but nobody hears it
@@ -266,7 +262,7 @@ def browser(tmp_path_factory):
         page = Page(
             next(tab for tab in tabs if tab["type"] == "page")["webSocketDebuggerUrl"]
         )
-        yield page, f"http://127.0.0.1:{server.server_port}/web/"
+        yield page
     finally:
         if page:
             page.socket.send(json.dumps({"id": 0, "method": "Browser.close"}))
@@ -274,6 +270,18 @@ def browser(tmp_path_factory):
             process.wait(10)
         except subprocess.TimeoutExpired:
             process.kill()
+
+
+@pytest.fixture(scope="module")
+def browser(tmp_path_factory):
+    """A page in a new Chrome, and the address of the files, both only for tests."""
+    handler = functools.partial(Quiet, directory=str(ROOT))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with tab(tmp_path_factory.mktemp("chrome")) as page:
+            yield page, f"http://127.0.0.1:{server.server_port}/web/"
+    finally:
         server.shutdown()
         server.server_close()
 
@@ -511,7 +519,7 @@ def test_you_are_here_is_right_when_somebody_interrupts_a_rewind(browser):
           const canvas = get("branches"), line = canvas.getContext("2d")
             .getImageData(0, 20, canvas.width, 1).data;
           for (let x = 0; x < canvas.width; x++)
-            if (line[4 * x] === 163 && line[4 * x + 1] === 25) return (x - 10) / 18;
+            if (line[4 * x] === 255 && line[4 * x + 1] === 198) return (x - 10) / 18;
         };
         get("rule").value = "undo-4";
         get("watch").click();
