@@ -40,8 +40,10 @@ games need commercial games, which are not supplied.
 
 ## Play it in your browser
 
-Play the game yourself, hold **R** to run time backwards, and watch the AI do the same.
-There is nothing to install except Python, which serves the page:
+**[Play it now](https://sammysn-car.github.io/rewind-tree/web/).** Play the game yourself, hold
+**R** to run time backwards, and watch the AI do the same.
+
+To run your own copy you need only Python, which serves the page:
 
 ```sh
 python -m http.server --bind 127.0.0.1
