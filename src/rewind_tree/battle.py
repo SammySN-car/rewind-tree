@@ -130,6 +130,7 @@ DOUBLE, TRAINER = 1, 8  # kinds of battle
 COMING = 0x5C  # inside the battle's own data: who each side sends out next
 # What can keep a Pokemon in: wrapped or held (conditions), rooted, and abilities.
 HELD, ROOTED = 7 << 13 | 1 << 26, 1 << 10
+SEEDED = 1 << 2  # by Leech Seed; kept in the same place as ROOTED
 SHADOW_TAG, ARENA_TRAP, MAGNET_PULL, LEVITATE = 23, 71, 42, 26
 FLYING, STEEL = 2, 8
 OUTCOMES = {1: "won", 2: "lost", 3: "draw", 4: "ran"}
@@ -159,6 +160,12 @@ class Mon:
     stages: tuple[int, ...]  # attack, defence, speed, sp. attack, sp. defence, ...
     status: int
     speed: int = 0  # before stages
+    seeded: bool = False  # by Leech Seed; only known while it is out
+
+    @property
+    def ails(self) -> bool:
+        """Is something wrong that lasts? The game announces when it begins."""
+        return bool(self.status or self.seeded)
 
 
 @dataclass(frozen=True)
@@ -209,6 +216,7 @@ def read_mon(machine: Machine, layout: Layout, index: int) -> Mon:
         stages=tuple(stage - 6 for stage in raw[0x19:0x20]),
         status=struct.unpack_from("<I", raw, 0x4C)[0],
         speed=half(0x06),
+        seeded=bool(machine.uint(layout.rooted + 4 * index) & SEEDED),
     )
 
 

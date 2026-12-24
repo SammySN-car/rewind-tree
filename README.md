@@ -340,7 +340,11 @@ luck.
 | Emerald, a Lass's two Pokémon against Mudkip and Wingull | Tackle first, then Water Gun: 75% won | Solver, which may switch: 90% won |
 | FireRed, a Camper's two Pokémon against Bulbasaur and Pidgey | Vine Whip every turn: 99% won | None: the solver does worse, 97% |
 
-The solver is not always better: in the last battle it lost to repeating one move. Both
+The solver is not always better: in the last battle it lost to repeating one move. In the two
+team battles it also won 3 to 6 points less often than it promised. It does not understand
+healing, poison and similar conditions, or recoil, and warns or refuses when it notices them.
+
+Both
 learn the opponent from replays of the same battle, which somebody who meets it for the
 first time cannot do.
 

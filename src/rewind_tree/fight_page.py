@@ -37,6 +37,7 @@ ENDINGS = {
     "draw": "a draw on turn {}",
     "unfinished": "not finished by turn {}",
 }
+OTHER_END = "over on turn {} without a winner"  # somebody ran, or a wild one was caught
 
 
 def write_html(data: dict, path: Path) -> Path:
@@ -61,8 +62,6 @@ def analyse(data: dict) -> dict:
     turns = data["turns"]
     if not turns:
         raise ValueError("a fight needs at least one turn")
-    if data["result"] not in ENDINGS:
-        raise ValueError(f"unknown result {data['result']!r}")
     for turn in turns:
         if not 0 <= turn["chose"] < len(turn["options"]):
             raise ValueError(f"turn {turn['turn']}: the chosen move is not an option")
@@ -75,7 +74,7 @@ def analyse(data: dict) -> dict:
     ]
     return {
         "heading": f"{data['title']}: "
-        + ENDINGS[data["result"]].format(turns[-1]["turn"]),
+        + ENDINGS.get(data["result"], OTHER_END).format(turns[-1]["turn"]),
         **_turning(data, choices, lucks),
         "turns": [
             {
@@ -208,7 +207,7 @@ def _luck(
             "won": "the fight was won",
             "lost": "the fight was lost",
             "draw": "the fight was a draw, which is not a win",
-        }[data["result"]]
+        }.get(data["result"], "the fight was over without a winner")
     else:
         # Not knowing which of several moves the policy meant, only a change that
         # holds for all of them counts: down to the best one or up to the worst.

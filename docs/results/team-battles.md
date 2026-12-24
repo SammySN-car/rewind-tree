@@ -44,7 +44,8 @@ range 6 to 24, allowing for three comparisons).
 An independent check then repeated the first two rows with the same solution, new seeds and 400
 fights each: 356 and 297 wins. Together that is 537 of 600 for the solver, 89.5% (86.8% to
 91.7%), against a promise of 93%, and 448 of 600 (75%) for the simple plan. So the lead is
-real, and the promise a few points too high.
+real, and the promise a few points too high. This check was made within this project, apart
+from the first test; it was not a review by outside people.
 
 **What this does not show.** The solver and the coach learn the opponent's whole team, how
 often it picks each move and how hard it hits, all from replays of this very battle. Someone
@@ -73,6 +74,43 @@ The solver promised 100%. In the seven fights it lost in that check it switched 
 each time, and in five of them Bulbasaur later lost its last 12 HP in a single turn, while
 the solver still promised 99% to 100%. That fits strong hits that are too rare to have come
 up often enough in practice.
+
+## Why the promise is too high
+
+**Emerald: mostly status conditions.** The 400 check fights were played again turn by
+turn. In 48 of them one of ours was poisoned, paralysed or put to sleep, each time in a turn
+in which it hit Shroomish with Tackle. The solver won 29 of those 48 (60%), and 327 of the
+other 352 (93%), which is what it had promised. The solver does not know that this can happen.
+
+**FireRed: probably rare strong hits.** No status condition came up. In five of the seven
+losses Bulbasaur lost its last 12 HP to one Scratch that usually does 4 to 6. Seven losses
+are too few to be sure.
+
+**A better model was tried and left out.** It treated a status condition and Leech Seed as part
+of the position, learned which moves heal their user, and shared what is known about strong hits
+between moves. It also practised a little more, from positions where a status condition
+begins. Both versions practised three times in each battle and then played the same 200
+new fights after each practice. Seeds and sizes were fixed beforehand. The run stopped after
+two of the three practices, when the computer ran low on memory, and was finished later with
+the planned seeds.
+
+| Battle | Version | Promised | Won | Won less than promised, in points (95% range) |
+|---|---|---|---|---|
+| Emerald | as published | 93.4% | 525/600 (87.5%) | 5.9 (3.3 to 8.6) |
+| Emerald | with the change | 93.1% | 536/600 (89.3%) | 3.8 (1.4 to 6.3) |
+| FireRed | as published | 99.4% | 579/600 (96.5%) | 2.9 (1.5 to 4.4) |
+| FireRed | with the change | 99.8% | 577/600 (96.2%) | 3.7 (2.2 to 5.3) |
+
+The change won 1.8 points more in Emerald (95% range -1.5 to 5.3) and 0.3 less in FireRed (-2.5
+to 1.8), so it may have done nothing. Its promise was closer in one battle and further off in
+the other: 0.7 points closer on average (-1.4 to 2.7). The rule written down beforehand asked for a
+smaller gap and a win rate that is not clearly lower, which this just meets. It is still left
+out: the difference can be chance, and it adds much code. The ranges cover luck in the test fights, not all luck in practice.
+
+These fights confirm the cause only in part. The published version won 71 of 100 fights
+with a status condition and 454 of 500 without (91%). The changed one learned to avoid
+status conditions (9 of 600 fights) and was still too hopeful by about as much. So **expect the
+solver to win 3 to 6 points less often than it says in battles like these.**
 
 ## A lost fight, answer by answer
 
@@ -131,9 +169,10 @@ the next opponent comes in.
   HP are refused; two Pokémon with about 50 HP each are near that limit. The coach has no
   such limit.
 - The solver does not understand healing or status conditions, such as Absorb, Leech Seed
-  or poison. It says in how many turns a draining move hit, somebody's HP rose, or a status
-  condition was there: 402 and 40 of 5,006 turns in Emerald. Leech Seed is only noticed when
-  HP rises.
+  or poison, nor recoil, moves out of turn and a few others. It says in how many turns such
+  things came up, as far as it can tell: in one Emerald practice of 5,006 turns, 402 had
+  healing or a draining move that hit, and 40 a status condition. The limits of the
+  [battle solver](battle-solver.md#limits) apply here too.
 - Stat changes are capped when there would be too many combinations, or more than 20 million
   positions, and it says so. That keeps the solver below 2 GB of memory. The Emerald
   battle has 8 million: solving it took 215 MB on top of what the program itself needs, and

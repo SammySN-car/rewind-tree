@@ -790,3 +790,34 @@ def test_a_missing_game_or_emulator_is_explained(tmp_path, monkeypatch):
         (tmp_path / name).touch()
         with pytest.raises(BadInput, match="Download .*_libretro.dll from"):
             coach.open_battle(tmp_path / name, tmp_path)
+
+
+def test_a_verdict_allows_for_the_number_of_comparisons():
+    """A gap that is clear between two plans may be luck among several."""
+    first, second = Odds((0,), 200, 120, 5.0), Odds((1,), 200, 98, 5.0)
+    others = [Odds((slot,), 200, 20, 5.0) for slot in (2, 3)]
+    assert "won clearly" in coach.verdict([first, second], KNOWN)
+    assert "Too close" in coach.verdict([first, second, *others], KNOWN)
+    both = {0: first, 1: second}
+    assert coach.judge(1, both, KNOWN) == "Tackle was better, by about 11 points."
+    many = both | dict(zip((2, 3), others, strict=True))
+    assert coach.judge(1, many, KNOWN) == "Too close to call."
+
+
+@pytest.mark.parametrize("moves", [1, 2, 3])
+def test_a_teams_openings_are_one_answer_long(capsys, moves):
+    """Whoever leads. With two moves it used to be three answers and 160 plans, and
+    with one move no opening switch was tried."""
+    made = fake_coach(
+        lambda state, plans, fights: [Odds(plan, fights, 1, 1.0) for plan in plans]
+    )
+    made.battle = None
+    turn = team_turn()
+    first = replace(turn.team[0], moves=(1, 2, 3, 4)[:moves], pp=(9,) * moves)
+    turn = replace(turn, me=first, team=(first, *turn.team[1:]))
+    args = argparse.Namespace(opening=None, first=2, fights=3)
+    coach._plans(made, b"", KNOWN[:moves], args, turn, NAMES)
+    said = capsys.readouterr().out
+    count = int(said.split(" plans,")[0].split()[-1])
+    assert count <= 24
+    assert "witch to" in said

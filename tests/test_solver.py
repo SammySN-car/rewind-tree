@@ -544,11 +544,9 @@ def absorbed(me, foe, move=71, slot=HIT, **changes):
 )
 def test_healing_and_status_are_counted(note, healed, ill):
     said = solver.not_understood([note, absorbed((20, 16), (18, 11), move=33)])
-    if healed or ill:
-        assert f"of 2 turns, {healed} had healing" in said
-        assert f"and {ill} a status condition" in said
-    else:
-        assert said == ""
+    assert ("of 2 turns, 1 had healing" in said) == bool(healed)
+    assert ("1 had a status condition" in said) == bool(ill)
+    assert bool(said) == bool(healed or ill)
 
 
 def test_our_own_draining_moves_and_switches_are_counted():
@@ -592,7 +590,15 @@ def test_status_that_begins_in_practice_gives_a_warning(
     notes[0] = replace(notes[0], after=after)
     made.folder = tmp_path / "again"
     solver.learn(made, b"", begin, 100, rounds=1)
-    assert "and 1 a status condition" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert "1 had a status condition" in said
+    assert said.count("Warning") == 1
+    # Practice went on, so the first count is out of date at the end.
+    made.folder = tmp_path / "longer"
+    solver.learn(made, b"", begin, 100, rounds=2)
+    first, *_, last = capsys.readouterr().out.splitlines()
+    assert "1 had a status condition" in first
+    assert "2 had a status condition" in last
 
 
 def test_moves_that_are_stronger_at_low_hp_are_told_apart():
@@ -653,7 +659,7 @@ def test_only_moves_and_switches_count_towards_the_turn_limit(team_model, monkey
     monkeypatch.setattr(coach, "begin", lambda _, seed: (game(seed), begin))
     longest = 0
     for seed in range(300):
-        notes = solver._practise((b"", seed, None))
+        notes, _ = solver._practise((b"", seed, None))
         moves = sum(note.before.ask == "move" for note in notes)
         assert moves == 6 or notes[-1].after.result
         longest = max(longest, len(notes))
@@ -673,3 +679,430 @@ def test_bad_arguments_are_explained(capsys, words, says):
     with pytest.raises(SystemExit):
         solver.main(words.split())
     assert says in capsys.readouterr().err
+
+
+def test_files_that_exist_are_never_replaced(capsys, tmp_path, monkeypatch):
+    """Making a solution takes many minutes, so losing one by a typing slip is worse
+    than having to choose another name. The refusal must come before any practice."""
+    monkeypatch.setattr(solver, "Coach", None)  # any practice would fail otherwise
+    kept = tmp_path / "kept.npy"
+    kept.write_text("precious")
+    for option in ("--solution", "--out"):
+        with pytest.raises(SystemExit):
+            solver.main(["any", "1", option, str(kept)])
+        assert "already exists; choose a new name" in capsys.readouterr().err
+    assert kept.read_text() == "precious"
+    new = str(tmp_path / "new.npy")
+    with pytest.raises(SystemExit):
+        solver.main(["any", "1", "--solution", new, "--out", new])
+    assert "need different names" in capsys.readouterr().err
+
+
+class NoGame:
+    """Stands in for `Coach`: practice and tests are fights of the made-up game."""
+
+    begin = replace(start(), me=replace(start().me, pp=(35, 0)))
+    stuck = False
+
+    def __init__(self, *_):
+        self.battle = self
+        self.layout = type("Layout", (), {"name": "made up"})
+        self.move_name = str
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def start(self, _):
+        return b"", self.begin
+
+    def play(self, _, plans, fights):
+        if self.stuck:
+            raise RuntimeError("the game is stuck")
+        self.tested.append(plans)
+        return [coach.Odds(plan, fights, 0, 0.0) for plan in plans]
+
+
+@pytest.fixture
+def no_game(monkeypatch, tmp_path):
+    dice = random.Random(21)
+    folder = tmp_path / "runs" / "play" / "any"
+    folder.mkdir(parents=True)
+    (folder / "log.jsonl").write_text('{"rom": "none.gba"}')
+
+    def practise(*_):
+        return [n for _ in range(200) for n in fight(dice, start(), lambda *_: HIT)]
+
+    monkeypatch.setattr(solver, "ROOT", tmp_path)
+    monkeypatch.setattr(solver, "read_state", lambda *_: b"")
+    monkeypatch.setattr(solver, "Coach", NoGame)
+    monkeypatch.setattr(solver, "practise", practise)
+    monkeypatch.setattr(NoGame, "tested", [], raising=False)
+    return NoGame
+
+
+def test_plans_with_an_empty_move_are_not_tested(no_game):
+    assert solver.main(["any", "1", "--fights", "1"]) == 0
+    (_, *plans), *_ = no_game.tested
+    assert plans == [(HIT,)]
+
+
+def test_a_game_that_gets_stuck_ends_in_a_message(no_game, monkeypatch, capsys):
+    monkeypatch.setattr(no_game, "stuck", True)
+    with pytest.raises(SystemExit):
+        solver.main(["any", "1", "--fights", "1"])
+    assert "the game is stuck" in capsys.readouterr().err
+
+
+def test_the_last_warning_counts_all_rounds(no_game, monkeypatch, capsys):
+    """It is printed before the first solve, and again at the end if it has changed."""
+    plain = [
+        n for s in range(40) for n in fight(random.Random(s), start(), lambda *_: 0)
+    ]
+    odd = changed((18, 14), 0, HIT, HIT, (20, 17))
+    before, after = (
+        replace(turn, foe=replace(turn.foe, moves=(36, 45)))
+        for turn in (odd.before, odd.after)
+    )
+    rounds = [[Note(before, HIT, after)] * n + plain for n in (1, 5, 5)]
+    monkeypatch.setattr(solver, "practise", lambda *_: rounds.pop(0))
+    solver.learn(no_game(), b"", no_game.begin, 9)
+    said = capsys.readouterr().out.splitlines()
+    assert [
+        line.split(" had")[0].split(", ")[-1] for line in said if "Warn" in line
+    ] == [
+        "1",
+        "11",
+    ]
+    assert said[0].startswith("Warning")
+    assert said[-1].startswith("Warning")
+
+
+# --- What moves do that is not plain damage ------------------------------------------
+
+
+def test_healing_stops_at_full_hp():
+    """Healing is damage below zero. Without a limit the foe's HP grew for ever, and
+    solving never ended."""
+    dice, begin, notes = random.Random(8), start(20, 18), []
+    for _ in range(300):
+        foe_hp, me_hp = dice.randint(3, 17), dice.randint(8, 19)
+        before = Turn(mon(me_hp, 20), mon(foe_hp, 18, speed=9))
+        heals = dice.random() < 0.5
+        foe = mon(min(18, foe_hp + heals * 3), 18, speed=9, pp=(35, 39))
+        foe = foe if heals else mon(foe_hp - 2, 18, speed=9, pp=(34, 40))
+        me = mon(me_hp - (0 if heals else 3), 20, pp=(34, 40))
+        notes.append(Note(before, HIT, Turn(me, foe)))
+    begin = replace(begin, me=replace(begin.me, pp=(35, 0)))
+    model = Model(begin, notes)
+    after = {state[1] for state in model.results((20, 18, ZERO, ZERO), HIT)}
+    assert max(after) == 18
+    assert max(state[1] for state in model.solve().table) == 18
+
+
+def changed(foe, foe_defence, slot, spent, me=(20, 20), pp=(34, 40)):
+    """One turn: the foe's HP before and after, what its defence did, our move, and
+    which of its moves it used."""
+    before = Turn(mon(me[0], 20), mon(foe[0], 18, speed=9))
+    stages = (0, foe_defence, *ZERO[2:])
+    left = tuple(n - (i == spent) for i, n in enumerate((35, 40)))
+    after = Turn(mon(me[1], 20, pp=pp), mon(foe[1], 18, stages, 9, left))
+    return Note(before, slot, after)
+
+
+def test_stat_changes_that_cancel_out_are_not_taken_for_nothing():
+    """Our Leer and their Harden in one turn leave the defence where it was."""
+    leer, harden = 1, 1
+    notes = [changed((18, 18), 0, leer, harden, pp=(35, 39))] * 60
+    notes += [changed((18, 18), -1, leer, HIT, (20, 17), (35, 39))] * 20
+    notes += [changed((18, 14), 1, HIT, harden)] * 20
+    model = Model(start(20, 18), notes)
+    where = solver.setting(ZERO, ZERO, 20, 20, True)
+    lower = (0, -1, *ZERO[2:])
+    assert [row[2:] for row in model.mine.spread(leer, where)] == [(ZERO, lower)]
+    higher = (0, 1, *ZERO[2:])
+    assert [row[2:] for row in model.theirs.spread(harden, where)] == [(higher, ZERO)]
+    # The other way round: our Harden and their Leer.
+
+    def mirrored(note):
+        turns = (note.before, note.after)
+        a, b = (replace(t, me=t.foe, foe=t.me, foe_left=t.me.hp) for t in turns)
+        slot = next(i for i in (0, 1) if a.me.pp[i] > b.me.pp[i])
+        return Note(a, slot, b)
+
+    turned = [mirrored(note) for note in notes]
+    model = Model(turned[0].before, turned)
+    assert [row[2:] for row in model.mine.spread(harden, where)] == [(higher, ZERO)]
+    assert [row[2:] for row in model.theirs.spread(leer, where)] == [(ZERO, lower)]
+
+
+def test_our_healing_stops_at_full_hp_too():
+    """Absorb gives back HP, which looks as if the other side's Growl did it."""
+    turn = changed((18, 14), 0, HIT, GROWL, (10, 13))
+    model = Model(start(18, 18), [turn] * 30)
+    assert {state[0] for state in model.results((18, 18, ZERO, ZERO), HIT)} == {20}
+
+
+def test_a_stat_move_counts_even_if_the_foe_always_touches_the_same_stat():
+    """The foe has one move: it hits and may harden. Our Leer is never seen alone."""
+    leer = 1
+    notes = [changed((18, 18), -1, leer, HIT, (20, 17), (35, 39))] * 70
+    notes += [changed((18, 18), 0, leer, HIT, (20, 17), (35, 39))] * 30
+    notes += [changed((18, 14), 1, HIT, HIT, (20, 17))] * 30
+    notes += [changed((18, 14), 0, HIT, HIT, (20, 17))] * 70
+    model = Model(start(20, 18), notes)
+    where = solver.setting(ZERO, ZERO, 20, 20, True)
+    lower = (0, -1, *ZERO[2:])
+    assert [row[2:] for row in model.mine.spread(leer, where)] == [(ZERO, lower)]
+    # A miss of ours leaves the foe's own change, and a bigger change a rest. Both show.
+    notes = [changed((18, 18), -1, leer, HIT, (20, 17), (35, 39))] * 80
+    notes += [changed((18, 18), 1, leer, HIT, (20, 17), (35, 39))] * 20
+    model = Model(start(20, 18), notes)
+    chances = {row[3]: row[0] for row in model.mine.spread(leer, where)}
+    assert chances == {lower: pytest.approx(0.8), ZERO: pytest.approx(0.2)}
+
+
+def test_a_hidden_change_still_explains_the_damage_after_it():
+    """Our Growl, then a hit of theirs that also raises its attack: the stage ends where
+    it was, but the hit was a weak one. The clear turns must be read first."""
+    up = (1, *ZERO[1:])
+
+    def turn(slot, foe_hp, stages, spent, hp):
+        left = tuple(n - (i == spent) for i, n in enumerate((35, 40)))
+        foe = mon(foe_hp, 18, stages, 9, left)
+        pp = tuple(n - (i == slot) for i, n in enumerate((35, 40)))
+        before = Turn(mon(20, 20), mon(18, 18, speed=9))
+        return Note(before, slot, Turn(mon(hp, 20, pp=pp), foe))
+
+    hidden = [turn(GROWL, 18, ZERO, HIT, 18)] * 20
+    clear = [turn(GROWL, 18, lowered(ZERO), GROWL, 20)] * 20
+    clear += [turn(HIT, 14, up, HIT, 16)] * 20
+    model = Model(start(20, 18), hidden + clear)
+    hits = {}
+    for (slot, where), seen in model.theirs.damage.items():
+        if slot == HIT:
+            hits[where[0]] = {hit for hit, _ in seen}
+    assert hits == {-1: {2}, 0: {4}}
+
+
+def test_healing_moves_of_ours_are_refused():
+    healer = replace(mon(9, 20), moves=(33, 105))
+    turn = Turn(healer, mon(9, 18, speed=9), None, 9)
+    with pytest.raises(ValueError, match="healing on our side"):
+        solver.check(turn)
+    solver.check(replace(turn, me=replace(healer, pp=(35, 0))))
+    team = team_start()
+    bench = replace(team.team[1], moves=(33, 105))
+    with pytest.raises(ValueError, match="healing on our side"):
+        solver.check_team(replace(team, team=(team.team[0], bench)))
+    # One that is not on the list shows in practice.
+    notes = [changed((18, 18), 0, 1, HIT, (10, 14), (35, 39))]
+    with pytest.raises(ValueError, match="healing on our side"):
+        Model(start(), notes)
+    seeded = replace(notes[0].after.foe, seeded=True)
+    Model(start(), [replace(notes[0], after=replace(notes[0].after, foe=seeded))])
+
+
+def test_no_pp_at_all_is_refused():
+    empty = mon(9, 20, pp=(0, 0))
+    with pytest.raises(ValueError, match="no PP"):
+        solver.check(Turn(empty, mon(9, 18, speed=9), None, 9))
+
+
+def test_moves_out_of_turn_give_a_warning():
+    """A slower foe with Quick Attack beat us to it. Our PP show that we never moved."""
+    beaten = changed((18, 18), 0, HIT, HIT, (3, 0), (35, 40))
+    assert "1 had a move out of turn" in solver.not_understood([beaten])
+    # A foe that is faster and faints without moving was overtaken as well.
+    note = changed((3, 0), 0, HIT, None)
+    assert solver.not_understood([note]) == ""
+    quick = replace(note.before.foe, speed=12)
+    note = Note(replace(note.before, foe=quick), HIT, note.after)
+    assert "1 had a move out of turn" in solver.not_understood([note])
+
+
+def test_moves_that_do_more_than_they_show_are_counted_by_number():
+    """Nothing in such a turn need give them away."""
+    said = {
+        36: "recoil",  # Take Down
+        98: "a move out of turn",  # Quick Attack
+        105: "healing",  # Recover
+        370: "lowers its own user",  # Close Combat
+    }
+    plain = changed((18, 14), 0, HIT, HIT, (20, 17))
+    assert solver.not_understood([plain]) == ""
+    a, b = plain.before, plain.after
+    for number, words in said.items():
+        moves = number, 45
+        ours = [replace(turn, me=replace(turn.me, moves=moves)) for turn in (a, b)]
+        theirs = [replace(turn, foe=replace(turn.foe, moves=moves)) for turn in (a, b)]
+        for before, after in (ours, theirs):
+            text = solver.not_understood([Note(before, HIT, after), plain])
+            assert (
+                f"of 2 turns, 1 had {words}" in text
+                or f"1 had a move that {words}" in text
+            )
+            # Its other move does not count.
+            assert solver.not_understood([Note(before, GROWL, before)]) == ""
+
+
+def test_hp_lost_without_an_attack_gives_a_warning():
+    """Recoil, Struggle, and moves like Rollout that spend PP only once."""
+    struggle = changed((18, 14), 0, HIT, None, (20, 8))
+    assert "1 had recoil, Struggle or another" in solver.not_understood([struggle])
+    hurt = replace(struggle.before.me, status=8)
+    poison = replace(struggle, before=replace(struggle.before, me=hurt))
+    assert "recoil" not in solver.not_understood([poison])
+    team = mon(9, 20), mon(16, 20)
+    foe = mon(18, 18, speed=9)
+    before = Turn(team[0], foe, team=team, foes=(foe,))
+    tired = replace(foe, hp=15, pp=(34, 40))  # it used Take Down on whoever came in
+    came = team[0], replace(team[1], hp=9)
+    after = replace(before, me=came[1], place=1, team=came, foe=tired, foes=(tired,))
+    said = solver.not_understood([Note(before, SWITCH + 1, after)])
+    assert "1 had recoil, Struggle or another" in said
+
+
+def test_a_foe_that_changes_its_moves_is_refused_in_words():
+    before = Turn(mon(20, 20), replace(mon(18, 18, speed=9), moves=(144,), pp=(10,)))
+    note = Note(before, HIT, Turn(mon(20, 20, pp=(34, 40)), mon(18, 18, speed=9)))
+    with pytest.raises(ValueError, match="moves changed"):
+        Model(before, [note])
+
+
+def test_an_empty_move_at_the_start_does_not_spoil_the_practice():
+    dice, begin = random.Random(9), start()
+    begin = replace(begin, me=replace(begin.me, pp=(35, 0)))
+    notes = [n for _ in range(200) for n in fight(dice, start(), lambda *_: HIT)]
+    solution = Model(begin, notes).solve()
+    assert solution.odds(begin)[GROWL] == 0.0
+    assert solution.choose(begin, 0) == HIT
+
+
+def test_a_seeded_pokemon_ails_too():
+    healthy = mon(9, 20)
+    assert not healthy.ails
+    assert replace(healthy, seeded=True).ails
+    assert replace(healthy, status=8).ails
+
+
+# --- Teams: foes, practice and the plans to beat -------------------------------------
+
+
+def test_a_foes_stages_stay_when_ours_changes(team_model):
+    """Growl weakens their attack for whoever comes in next, by choice or after a
+    faint."""
+    _, begin, model, solution, _ = team_model
+    scene, weak = solver.scene_of(begin), lowered(ZERO)
+    cached = {spot: np.nan_to_num(t).max(axis=0) for spot, t in solution.odds.items()}
+    value = {}
+    for spot, best in cached.items():
+        value[spot] = np.full(best.shape, 0.5 if spot[3] == ZERO else 0.9)
+    table = model._turn((scene, 0, ZERO, weak), value, {})
+    assert np.nanmin(table[4][:, 9:, 9:]) > 0.8
+    model._fainted((scene, 0, ZERO, weak), value)
+    assert value[scene, 0, ZERO, weak][0, 9, 9] == 0.9
+
+
+def test_a_move_never_used_on_the_other_one_does_not_spoil_the_practice(monkeypatch):
+    dice, begin = random.Random(15), team_start()
+    monkeypatch.setattr(solver, "SPOTS", 20)
+
+    def growled_at_the_second(note):
+        a, b = note.before, note.after
+        who = a.place if note.slot < SWITCH else note.slot - SWITCH
+        spent = b.foes[0].pp[GROWL] < a.foes[0].pp[GROWL]
+        return a.ask == "move" and who == 1 and a.foe_place == 0 and spent
+
+    notes = team_practise(dice, begin, 600)
+    model = TeamModel(begin, [n for n in notes if not growled_at_the_second(n)])
+    state = 14, 12, ZERO, ZERO
+    assert set(model._answers(0, 0, 0, state)) == {HIT, GROWL}
+    assert model._answers(0, 0, 1, state) == {HIT: 1.0}
+    model.solve()
+    asked, answers = [], model._answers
+
+    def answer(place, foe, target, state):
+        asked.append((place, target))
+        return answers(place, foe, target, state)
+
+    monkeypatch.setattr(model, "_answers", answer)
+
+    class Switcher:
+        def choose(self, turn, number):
+            return turn.choices()[-1]
+
+    model.play(Switcher(), random.Random(1))
+    assert asked[0] == (0, 1)  # who it will hit is the one that comes in
+
+
+def test_equal_speed_is_named_as_the_reason():
+    tied = team_start(ours=((14, 20, 8), (9, 16, 7)))
+    with pytest.raises(ValueError, match="same speed"):
+        solver.check_team(tied)
+    with pytest.raises(ValueError, match="same speed"):
+        solver.check(Turn(mon(9, 20), mon(9, 18), None, 9))
+    # Another pair is only found out in practice.
+    begin = team_start(ours=((14, 20, 10), (9, 16, 8)))
+    solver.check_team(begin)
+    model = TeamModel(begin, team_practise(random.Random(16), begin, 200))
+    with pytest.raises(ValueError, match="same speed"):
+        model.solve()
+
+
+def test_a_refused_answer_does_not_lose_the_practice(monkeypatch, capsys):
+    class Stubborn(TeamGame):
+        def use(self, choice):
+            if len(self.seen) == 3:
+                raise RuntimeError("move 1 was not accepted")
+            self.seen.append(choice)
+            return super().use(choice)
+
+    def begin_(_, seed):
+        game = Stubborn(random.Random(seed), team_start(ours=((20, 20, 10),)))
+        game.seen = []
+        return game, game.turn()
+
+    monkeypatch.setattr(coach, "begin", begin_)
+    notes, stuck = solver._practise((b"", 1, None))
+    assert (len(notes), stuck) == (3, 1)
+    made = coach.Coach.__new__(coach.Coach)
+    made.seeds, made.share = iter(range(9)), lambda state: state
+    made.pool = type("Pool", (), {"map": lambda _, f, jobs, chunksize: map(f, jobs)})()
+    assert len(solver.practise(made, b"", 2)) == 6
+    assert "2 practice fights got stuck" in capsys.readouterr().err
+
+
+def test_two_practice_moves_in_three_follow_the_guide(monkeypatch):
+    game = lambda seed: TeamGame(random.Random(seed), team_start())  # noqa: E731
+    monkeypatch.setattr(coach, "begin", lambda _, seed: (game(seed), team_start()))
+
+    class Growler:
+        def choose(self, turn, number):
+            return GROWL if turn.ask == "move" else turn.choices()[0]
+
+    def share(guide):
+        notes = [n for s in range(150) for n in solver._practise((b"", s, guide))[0]]
+        slots = [n.slot for n in notes if n.before.ask == "move"]
+        return slots.count(GROWL) / len(slots)
+
+    alone, guided = share(None), share(Growler())
+    assert guided > 2 / 3
+    assert guided == pytest.approx(2 / 3 + alone / 3, abs=0.12)
+
+
+def test_the_solver_is_compared_with_the_best_simple_plans(team_model):
+    _, begin, model, _, _ = team_model
+    chosen = solver._rivals(model, begin, NAMES)
+    usual = [(HIT, GROWL)] * 2
+    every = {
+        p: model.predict(p, 400, 2) for p in coach.team_plans(begin, NAMES, usual, 1)
+    }
+    best, repeat = list(chosen)[0], list(chosen)[-1]
+    assert not repeat.steps
+    assert every[best] > max(every.values()) - 0.08
+    plain = [chance for plan, chance in every.items() if not plan.steps]
+    assert every[repeat] > max(plain) - 0.08
+    assert min(plain) < max(plain) - 0.2

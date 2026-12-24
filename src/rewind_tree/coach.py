@@ -702,7 +702,9 @@ def _plans(
 ) -> dict:
     slow = isinstance(coach.battle, DSBattle)
     opening, fights = args.opening, args.fights or (60 if slow else 200)
-    if opening is None:  # the longest that keeps the field to 16 plans
+    if opening is None and names:
+        opening = 1  # one of ours may have a single move and still open with a switch
+    elif opening is None:  # the longest that keeps the field to 16 plans
         opening = 0 if len(known) == 1 else 3 if len(known) == 2 and not slow else 1
     numbers, field, first_odds = itertools.count(1), None, []
     if names:

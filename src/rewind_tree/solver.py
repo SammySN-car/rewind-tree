@@ -9,11 +9,12 @@
 3. Test: play the result in new real battles, against the best simple plans.
 
 The notes assume that a move's damage depends on the stat stages and on whether its
-user is below a third of its HP, and that nothing hurts at the end of a turn. The
-test in the real game shows whether that was good enough: the predicted win rates are
-printed beside the real ones. Battles that start with a status condition are refused,
-and so are duels between Pokemon of equal speed. Healing, and a status condition that
-begins during practice, are not understood either; how often they came up is printed.
+user is below a third of its HP. The test in the real game shows whether that was good
+enough: the predicted win rates are printed beside the real ones. Not understood are
+healing, a status condition or Leech Seed that begins during practice, recoil, moves
+out of turn and moves that weaken their own user. How often practice met them is
+printed, as far as it can be told. Refused are battles that start with a status
+condition, or between two Pokemon of equal speed, or with a healing move of ours.
 
 Up to two of ours that can still fight are supported, against any number of opponents
 that come out one after another (`TeamModel`). A third would multiply the positions by
@@ -29,6 +30,7 @@ import json
 import math
 import random
 import shutil
+import sys
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -38,7 +40,7 @@ import numpy as np
 
 from . import ROOT, new_file, whole, worker_count
 from . import coach as coaching
-from .battle import STAY, SWITCH, Turn
+from .battle import STAY, SWITCH, Mon, Turn
 from .coach import Coach, Names, Plan, TeamPlan
 from .play import read_state
 
@@ -51,9 +53,28 @@ ZERO: Stages = (0,) * 7
 SPEED = 2
 ENOUGH = 30  # samples before a finer description of the position is trusted
 WON, LOST = "won", "lost"
+HEALING = "healing on our side, by a move or a held item, is not supported"
+NO_PP = "one of ours has no PP left, which is not supported"
+SAME_SPEED = "two that meet have the same speed, which is not supported"
+# Moves that the solver misreads, by their numbers. What they do cannot always be told
+# apart from plain damage, so practice alone would not give them away.
 # Absorb, Mega Drain, Dream Eater, Leech Life, Giga Drain, Drain Punch and Horn Leech
 # heal their user by half of the damage.
 DRAINS = {71, 72, 138, 141, 202, 409, 532}
+# Recover, Soft-Boiled, Milk Drink, Rest, Morning Sun, Synthesis, Moonlight, Swallow,
+# Wish, Ingrain, Slack Off, Roost, Aqua Ring and Heal Order
+HEALS = {105, 135, 156, 208, 234, 235, 236, 256, 273, 275, 303, 355, 392, 456}
+# Take Down, Double-Edge, Submission, Struggle, Volt Tackle, Flare Blitz, Brave Bird,
+# Wood Hammer, Head Smash, Wild Charge and Head Charge
+RECOILS = {36, 38, 66, 165, 344, 394, 413, 452, 457, 528, 543}
+# First: Quick Attack, Protect, Mach Punch, Detect, Endure, Extreme Speed, Fake Out,
+# Sucker Punch, Vacuum Wave, Bullet Punch, Ice Shard, Shadow Sneak and Aqua Jet.
+# Last: Counter, Vital Throw, Mirror Coat, Focus Punch, Revenge and Avalanche.
+OUT_OF_TURN = {98, 182, 183, 197, 203, 245, 252, 389, 410, 418, 420, 425, 453}
+OUT_OF_TURN |= {68, 233, 243, 264, 279, 419}
+# Curse, Superpower, Overheat, Psycho Boost, Hammer Arm, Close Combat, Draco Meteor,
+# Leaf Storm, Shell Smash and V-create lower a stat of their own user.
+SELF_LOWERS = {174, 276, 315, 354, 359, 370, 434, 437, 504, 557}
 
 
 @dataclass(frozen=True)
@@ -76,12 +97,13 @@ def add(stages: Stages, change: Stages) -> Stages:
 
 
 def not_understood(notes: list[Note]) -> str:
-    """A warning about turns with healing or a status condition, if there were any.
+    """A warning about turns that the solver reads wrongly, if there were any: healing,
+    lasting trouble, recoil, moves out of turn and moves that weaken their user. Known
+    moves are counted by number, others only where the turn itself gives them away.
 
     Damage often hides the healing by a draining move, so such a move counts whenever
-    it hits, unless its user stayed at full HP. Leech Seed, which works at the end of a
-    turn, is only noticed when somebody's HP rises."""
-    healed = ill = 0
+    it hits, unless its user stayed at full HP."""
+    healed = ill = lost = early = weaker = 0
     for note in notes:
         a, b = note.before, note.after
         if a.ask != "move":
@@ -91,26 +113,62 @@ def not_understood(notes: list[Note]) -> str:
         foe = (a.foe, b.foes[a.foe_place] if b.foes else b.foe)
         gained = max(0, ours[1].max_hp - ours[0].max_hp)  # by a level up
         hp = ours[1].hp - gained if ours[1].hp else 0
-        used = [
-            i
-            for i, (x, y) in enumerate(zip(foe[0].pp, foe[1].pp, strict=True))
-            if x > y
-        ]
+        used = moves_used(*foe)
+        moves = {foe[0].moves[slot] for slot in used}
+        moves |= {ours[0].moves[note.slot]} if note.slot < SWITCH else set()
         drained = any(foe[0].moves[i] in DRAINS for i in used) and hp < ours[0].hp
         full = foe[0].hp == foe[0].max_hp == foe[1].hp
         rose = foe[1].hp > foe[0].hp or hp > ours[0].hp
         if note.slot < SWITCH and ours[0].moves[note.slot] in DRAINS:
             whole_hp = ours[0].hp == ours[0].max_hp == hp
             rose |= foe[1].hp < foe[0].hp and not whole_hp
-        healed += rose or drained and not full
-        ill += any(mon.status for mon in (ours[1], foe[1]))
-    if not healed and not ill:
+        healed += bool(rose or drained and not full or moves & HEALS)
+        trouble = [any(mon.ails for mon in side) for side in (ours, foe)]
+        ill += ours[1].ails or foe[1].ails
+        came = note.slot >= SWITCH
+        hurt = not used and hp < ours[0].hp and not trouble[0]
+        hurt |= came and foe[1].hp < foe[0].hp and not trouble[1]
+        lost += bool(hurt or moves & RECOILS)
+        # Without a known move, only seen when the first move of the turn was the last.
+        acted = came or ours[1].pp[note.slot] < ours[0].pp[note.slot]
+        lead = speed(ours[0].speed, ours[0].stages[SPEED]) - speed(
+            foe[0].speed, foe[0].stages[SPEED]
+        )
+        odd = lead > 0 and not ours[1].hp and not acted
+        odd |= lead < 0 and not foe[1].hp and not used
+        odd &= not came and not any(trouble)
+        early += bool(odd or moves & OUT_OF_TURN)
+        weaker += bool(moves & SELF_LOWERS)
+    parts = [
+        (healed, "healing or a draining move that hit"),
+        (ill, "a status condition or Leech Seed"),
+        (lost, "recoil, Struggle or another loss of HP that no attack explains"),
+        (early, "a move out of turn, such as Quick Attack"),
+        (weaker, "a move that lowers its own user's stats"),
+    ]
+    said = "; ".join(f"{count:,} had {what}" for count, what in parts if count)
+    if not said:
         return ""
     return (
-        f"Warning: of {len(notes):,} turns, {healed:,} had healing or a draining move "
-        f"that hit, and {ill:,} a status condition. The solver understands neither, so "
-        "the real chances may differ."
+        f"Warning: of {len(notes):,} turns, {said}. The solver understands none "
+        "of this, so the real chances may differ."
     )
+
+
+def heals_us(note: Note) -> bool:
+    """Did our HP rise in a turn in which we did no damage? A level up or Leech Seed on
+    the other side can do that too."""
+    a, b = note.before, note.after
+    gained = max(0, b.me.max_hp - a.me.max_hp)
+    return b.me.hp - gained > a.me.hp and b.foe.hp >= a.foe.hp and not b.foe.seeded
+
+
+def moves_used(before: Mon, after: Mon) -> list[int]:
+    """The slot of the move that the opponent used, if it used one."""
+    if before.moves != after.moves:
+        raise ValueError("the opponent's moves changed (Transform?): not supported")
+    pairs = enumerate(zip(before.pp, after.pp, strict=True))
+    return [slot for slot, (old, new) in pairs if old > new]
 
 
 def damage_chances(samples: list[tuple[int, int]]) -> dict[int, float]:
@@ -213,14 +271,21 @@ def setting(
 
 class Model:
     def __init__(self, start: Turn, notes: list[Note], pool: bool = False) -> None:
-        check(start)
+        if not pool:  # a team was checked as a whole
+            check(start)
         self.start = start
         self.mine, self.theirs = Moves(pool), Moves(pool)
         self.choices: dict = defaultdict(Counter)
-        self.slots = range(len(start.me.moves))
+        self.slots = [slot for slot, pp in enumerate(start.me.pp) if pp]
+        self.touched: dict = defaultdict(set)  # by side and move: the stats it changes
+        for note in notes:
+            if not pool and heals_us(note):
+                raise ValueError(HEALING)
+            if not note.after.result:
+                self._touch(note)
         # The game clears the stages when a battle ends, so what the last turn's moves
         # changed is unknown. Learn from the other turns first, then assume the usual.
-        for note in sorted(notes, key=lambda note: note.after.result is not None):
+        for note in sorted(notes, key=self._hides):
             self._learn(note)
         self._cache: dict = {}
 
@@ -228,7 +293,7 @@ class Model:
         """Do we move first?"""
         sure = self.lead(mine, theirs, self.start.me.speed)
         if sure == 0.5:
-            raise ValueError("both sides have the same speed, which is not supported")
+            raise ValueError(SAME_SPEED)
         return sure == 1
 
     def lead(self, mine: Stages, theirs: Stages, ours: int) -> float:
@@ -245,24 +310,53 @@ class Model:
         hp = thirds(me, self.start.me.max_hp), thirds(foe, self.start.foe.max_hp)
         return hp, mine, theirs
 
+    @staticmethod
+    def _changed(note: Note) -> tuple[tuple[Stages, Stages], tuple[Stages, Stages]]:
+        """The stat changes made by our move and by theirs, each as those of its user
+        and of its target. We raise our own stats and lower theirs; they do the
+        opposite."""
+        a, b = note.before, note.after
+        mine = tuple(y - x for x, y in zip(a.me.stages, b.me.stages, strict=True))
+        theirs = tuple(y - x for x, y in zip(a.foe.stages, b.foe.stages, strict=True))
+        up = lambda change: tuple(max(0, x) for x in change)  # noqa: E731
+        down = lambda change: tuple(min(0, x) for x in change)  # noqa: E731
+        return (up(mine), down(theirs)), (up(theirs), down(mine))
+
+    def _touch(self, note: Note) -> None:
+        ours, theirs = self._changed(note)
+        stats = lambda change: {i for i, x in enumerate(change) if x}  # noqa: E731
+        for slot in moves_used(note.before.foe, note.after.foe):
+            foe, me = map(stats, theirs)
+            self.touched["foe", slot] |= {("foe", i) for i in foe}
+            self.touched["foe", slot] |= {("me", i) for i in me}
+        if note.slot is not None:
+            me, foe = map(stats, ours)
+            self.touched["me", note.slot] |= {("foe", i) for i in foe}
+            self.touched["me", note.slot] |= {("me", i) for i in me}
+
+    def _hides(self, note: Note) -> bool:
+        """Are the stat changes of this turn not to be seen? The battle is over, or a
+        stat stayed where it was although other turns show that both moves change it:
+        Leer and Harden may have cancelled out."""
+        a, b = note.before, note.after
+        used = (moves_used(a.foe, b.foe) or [None])[0]
+        mons = {"me": (a.me, b.me), "foe": (a.foe, b.foe)}
+        return bool(b.result) or any(
+            mons[who][0].stages[stat] == mons[who][1].stages[stat]
+            for who, stat in self.touched["me", note.slot] & self.touched["foe", used]
+        )
+
     def _learn(self, note: Note) -> None:
         a, b = note.before, note.after
-        used = [
-            i for i, (x, y) in enumerate(zip(a.foe.pp, b.foe.pp, strict=True)) if x > y
-        ]
+        used = moves_used(a.foe, b.foe)
         # A level up after the last blow adds HP and must not look like healing.
         gained = max(0, b.me.max_hp - a.me.max_hp)
         taken, dealt = a.me.hp - (b.me.hp - gained), a.foe.hp - b.foe.hp
-        mine = tuple(y - x for x, y in zip(a.me.stages, b.me.stages, strict=True))
-        theirs = tuple(y - x for x, y in zip(a.foe.stages, b.foe.stages, strict=True))
-        # We raise our own stats and lower theirs; they do the opposite.
-        up = lambda change: tuple(max(0, x) for x in change)  # noqa: E731
-        down = lambda change: tuple(min(0, x) for x in change)  # noqa: E731
-        ours, their = (up(mine), down(theirs)), (up(theirs), down(mine))
+        ours, their = self._changed(note)
         state = a.me.hp, a.foe.hp, a.me.stages, a.foe.stages
         # A stage at its limit cannot move, which would look like a missed effect.
         limit = any(abs(x) == 6 for x in a.me.stages + a.foe.stages)
-        hidden = bool(b.result) or limit
+        hidden = self._hides(note) or limit
         lead = self.lead(a.me.stages, a.foe.stages, a.me.speed)
         if lead == 0.5 and note.slot is not None:
             if not self.mine.pool:
@@ -345,18 +439,21 @@ class Model:
 
     def _half(self, state: State, slot: int, we: bool):
         me, foe, mine, theirs = state
+        # Healing looks like damage below zero, and must not lead beyond full HP.
         tops = self.start.me.max_hp, self.start.foe.max_hp
         if we:
             where = setting(mine, theirs, me, tops[0], foe == tops[1])
             for p, hit, up, down in self.mine.spread(slot, where):
                 alive = foe > hit
-                after = me, foe - hit, add(mine, up), add(theirs, down)
+                left = min(tops[1], foe - hit)
+                after = me, left, add(mine, up), add(theirs, down)
                 yield (after if alive else WON), p
         else:
             where = setting(theirs, mine, foe, tops[1], me == tops[0])
             for p, hit, up, down in self.theirs.spread(slot, where):
                 alive = me > hit
-                after = me - hit, foe, add(mine, down), add(theirs, up)
+                left = min(tops[0], me - hit)
+                after = left, foe, add(mine, down), add(theirs, up)
                 yield (after if alive else LOST), p
 
     def solve(self, sweeps: int = 200) -> Solution:
@@ -379,8 +476,12 @@ class Model:
                 value[state] = best
             if change < 1e-9:
                 break
+        every = range(len(self.start.me.moves))
         table = {
-            state: tuple(self._worth(state, slot, value) for slot in self.slots)
+            state: tuple(
+                self._worth(state, slot, value) if slot in self.slots else 0.0
+                for slot in every
+            )
             for state in order
         }
         return Solution(table)
@@ -513,8 +614,7 @@ class TeamModel:
             )
             pairs[place, foe].append(pair)
             if came is not None:
-                left = zip(a.foe.pp, b.foes[foe].pp, strict=True)
-                used = [i for i, (x, y) in enumerate(left) if x > y]
+                used = moves_used(a.foe, b.foes[foe])
                 chosen += [(who, foe, state_of(a), used[0])] if used else []
         for key, seen in pairs.items():
             me, foe = (
@@ -541,8 +641,11 @@ class TeamModel:
 
     def _slots(self, place: int, foe: int) -> list[int]:
         """The moves that practice has shown."""
-        slots = sorted({slot for slot, _ in self._pair(place, foe).mine.damage})
+        pair = self._pair(place, foe)
+        slots = sorted({slot for slot, _ in pair.mine.damage})
         if not slots:
+            if pair.start.me.speed == pair.start.foe.speed:
+                raise ValueError(SAME_SPEED)
             raise ValueError("too little practice: no move could be judged")
         return slots
 
@@ -716,8 +819,21 @@ class TeamModel:
             out[tuple(rows)] = total
         return out
 
-    def _replies(self, spot: Spot) -> dict[int, np.ndarray]:
-        """How often the opponent picks each move, for every combination of HP."""
+    def _answers(
+        self, place: int, foe: int, target: int, state: State
+    ) -> dict[int, float]:
+        """How often the opponent picks each move here. `target` is who it will hit:
+        moves that were never used against that one are left out."""
+        known = {slot for slot, _ in self._pair(target, foe).theirs.damage}
+        if not known:
+            raise ValueError("too little practice: one of ours was never attacked")
+        seen = self._pair(place, foe).replies(state)
+        seen = {slot: chance for slot, chance in seen.items() if slot in known}
+        seen = seen or dict.fromkeys(sorted(known), 1.0)
+        return {slot: chance / sum(seen.values()) for slot, chance in seen.items()}
+
+    def _replies(self, spot: Spot, target: int) -> dict[int, np.ndarray]:
+        """The same for every combination of HP."""
         scene, place, mine, theirs = spot
         pair, axis = self._pair(place, scene[0][0]), self.ours.index(place)
         shape = self._shape(scene)
@@ -729,7 +845,8 @@ class TeamModel:
             at[-1] = slice((b - 1) * tops[1] // 3 + (b > 1), b * tops[1] // 3 + 1)
             top = pair.start.me.max_hp, pair.start.foe.max_hp
             here = a * top[0] // 3, b * top[1] // 3, mine, theirs
-            for reply, chance in pair.replies(here).items():
+            answers = self._answers(place, scene[0][0], target, here)
+            for reply, chance in answers.items():
                 out.setdefault(reply, np.zeros(shape))[tuple(at)] = chance
         return out
 
@@ -739,7 +856,7 @@ class TeamModel:
         pair, other = self._pair(place, scene[0][0]), self._other(place)
         out = np.full((5, *self._shape(scene)), np.nan)
         lead = pair.lead(mine, theirs, scene[1][place][2])
-        replies = self._replies(spot)
+        replies = self._replies(spot, place)
 
         def second(who: int, slot: int, we: bool) -> After:
             """The value before the second move of a turn, unless the first ended it.
@@ -769,6 +886,7 @@ class TeamModel:
                     total += chance * (1 - lead) * self._half(spot, reply, False, after)
             out[slot] = total
         if other is not None:
+            replies = self._replies(spot, other)
             out[4] = sum(
                 chance * second(other, reply, False)(ZERO, theirs)
                 for reply, chance in replies.items()
@@ -791,7 +909,9 @@ class TeamModel:
                 turn = replace(turn, ask="move")
                 continue
             pair = self._pair(turn.place, turn.foe_place)
-            seen = pair.replies((turn.me.hp, turn.foe.hp, mine, theirs))
+            target = turn.place if choice < SWITCH else choice - SWITCH
+            state = turn.me.hp, turn.foe.hp, mine, theirs
+            seen = self._answers(turn.place, turn.foe_place, target, state)
             reply = dice.choices(list(seen), seen.values())[0]
             order = [(choice, True), (reply, False)]
             if choice >= SWITCH:
@@ -1042,6 +1162,10 @@ def check_team(turn: Turn) -> None:
         )
     if any(mon.status for mon in (*able, *turn.foes)):
         raise ValueError("status conditions are not supported")
+    for mon in able:
+        check_moves(mon)
+    if turn.me.speed == turn.foe.speed:
+        raise ValueError(SAME_SPEED)
     size = max(foe.max_hp for foe in turn.foes) + 1
     for mon in able:
         size *= mon.max_hp + 1
@@ -1053,20 +1177,35 @@ def state_of(turn: Turn) -> State:
     return turn.me.hp, turn.foe.hp, turn.me.stages, turn.foe.stages
 
 
+def check_moves(mon: Mon) -> None:
+    """Refuse one of ours whose moves would make the result nonsense."""
+    if not any(mon.pp):
+        raise ValueError(NO_PP)
+    if any(move in HEALS and pp for move, pp in zip(mon.moves, mon.pp, strict=True)):
+        raise ValueError(HEALING)
+
+
 def check(turn: Turn) -> None:
     if turn.foe_left > turn.foe.hp:
         raise ValueError("the opponent has another Pokemon, which is not supported")
     if turn.me.status or turn.foe.status:
         raise ValueError("status conditions are not supported")
+    if turn.me.speed == turn.foe.speed:
+        raise ValueError(SAME_SPEED)
+    check_moves(turn.me)
 
 
-def _practise(job: tuple[bytes | Path, int, Solution | Stored | None]) -> list[Note]:
+def _practise(
+    job: tuple[bytes | Path, int, Solution | Stored | None],
+) -> tuple[list[Note], bool]:
     """One fight with random moves. Each fight has its own favourites, so that long
     runs of one move are seen as well as mixtures. With a guide, two moves in three
     follow it, to learn more about the positions that good play reaches.
 
     In a team battle switches are about as rare as a single move, because every one
-    gives the opponent a free turn."""
+    gives the opponent a free turn.
+
+    Also says whether the fight ended early because the game did not take an answer."""
     state, seed, guide = job
     battle, turn = coaching.begin(state, seed)
     start = turn
@@ -1086,10 +1225,13 @@ def _practise(job: tuple[bytes | Path, int, Solution | Stored | None]) -> list[N
         slot = dice.choices(usable, likes)[0]
         if guide and dice.random() < 2 / 3:
             slot = guide.choose(turn, 0)
-        after = battle.use(slot)
+        try:
+            after = battle.use(slot)
+        except RuntimeError:  # one odd fight should not lose all the others
+            return notes, True
         notes.append(Note(turn, slot, after))
         turn = after
-    return notes
+    return notes, False
 
 
 def practise(
@@ -1097,7 +1239,10 @@ def practise(
 ) -> list[Note]:
     state = coach.share(state)
     jobs = [(state, next(coach.seeds), guide) for _ in range(fights)]
-    return [n for notes in coach.pool.map(_practise, jobs, chunksize=4) for n in notes]
+    played = list(coach.pool.map(_practise, jobs, chunksize=4))
+    if stuck := sum(count for _, count in played):
+        print(f"Warning: {stuck} practice fights got stuck.", file=sys.stderr)
+    return [note for notes, _ in played for note in notes]
 
 
 def learn(
@@ -1109,9 +1254,10 @@ def learn(
     if is_team(start):
         return _learn_team(coach, state, start, fights, rounds, battle)
     notes: list[Note] = []
-    solution = None
+    solution, warned = None, ""
     for number in range(rounds):
         notes += practise(coach, state, fights // rounds, solution)
+        warned = warned or _warn(notes)  # before the work that it may spoil
         model = Model(start, notes)
         solution = replace(model.solve(), battle=battle)
         best = max(solution.odds(start))
@@ -1120,18 +1266,25 @@ def learn(
             f"{len(solution.table):,} positions solved, best chance {best:.0%}.",
             flush=True,
         )
-    if warning := not_understood(notes):
-        print(warning, flush=True)
+    _warn(notes, warned)
     return model, solution
+
+
+def _warn(notes: list[Note], said: str = "") -> str:
+    """Say what is not understood, unless just that was said before."""
+    if (warning := not_understood(notes)) and warning != said:
+        print(warning, flush=True)
+    return warning
 
 
 def _learn_team(
     coach: Coach, state: bytes, start: Turn, fights: int, rounds: int, battle: dict
 ) -> tuple[TeamModel, Stored]:
     notes: list[Note] = []
-    solution = None
+    solution, warned = None, ""
     for number in range(rounds):
         notes += practise(coach, state, fights // rounds, solution)
+        warned = warned or _warn(notes)  # before the work that it may spoil
         model = TeamModel(start, notes)
         tables = replace(model.solve(), battle=battle)
         solution = Stored(coach.folder / f"solution{number}.npy")
@@ -1151,8 +1304,7 @@ def _learn_team(
                 flush=True,
             )
         del tables  # before the next round makes its own
-    if warning := not_understood(notes):
-        print(warning, flush=True)
+    _warn(notes, warned)
     return model, solution
 
 
@@ -1176,6 +1328,15 @@ def _rivals(model: TeamModel, start: Turn, names: Names) -> dict[TeamPlan, float
     return {plan: close[plan] for plan in (best, repeat)}
 
 
+def unused_file(text: str) -> Path:
+    """An argparse type: a file to write that is not there yet. A solution takes many
+    minutes to make, so none is ever replaced."""
+    path = new_file(text)
+    if path.exists():
+        raise argparse.ArgumentTypeError(f"{text} already exists; choose a new name")
+    return path
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m rewind_tree.solver",
@@ -1191,10 +1352,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=worker_count, help="6, or 3 for DS games")
     parser.add_argument("--seed", type=whole(0), default=0)
     parser.add_argument(
-        "--solution", type=new_file, help="save the solution, for `coach review`"
+        "--solution", type=unused_file, help="save the solution, for `coach review`"
     )
-    parser.add_argument("--out", type=new_file, help="also write the results as JSON")
+    parser.add_argument(
+        "--out", type=unused_file, help="also write the results as JSON"
+    )
     args = parser.parse_args(argv)
+    if args.solution and args.out and args.solution.resolve() == args.out.resolve():
+        parser.error("--solution and --out need different names")
     folder = ROOT / "runs" / "play" / args.session
     try:
         with (folder / "log.jsonl").open(encoding="utf-8") as log:
@@ -1223,13 +1388,17 @@ def main(argv: list[str] | None = None) -> int:
                 opening = 3 if len(known) < 3 else 2
                 if args.solution:
                     solution.write(args.solution)
-                plans = coaching.distinct_plans(len(known), opening)
+                plans = [
+                    plan
+                    for plan in coaching.distinct_plans(len(known), opening)
+                    if set(plan) <= set(model.slots)
+                ]
                 guess = {plan: model.predict(plan) for plan in plans}
-                singles = max(((slot,) for slot in range(len(known))), key=guess.get)
+                singles = max(((slot,) for slot in model.slots), key=guess.get)
                 rivals = list(dict.fromkeys([max(plans, key=guess.get), singles]))
                 best = max(solution.odds(start))
             finals = coach.play(state, [solution, *rivals], args.fights)
-    except (OSError, ValueError) as error:
+    except (OSError, RuntimeError, ValueError) as error:
         parser.error(str(error))
     expected = [best, *(guess[plan] for plan in rivals)]
     print("\n| Plan | Predicted | Won | Win rate (95% range) | Unfinished |")

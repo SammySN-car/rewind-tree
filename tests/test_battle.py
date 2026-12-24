@@ -114,6 +114,21 @@ def test_undecided_leads_back_to_the_same_decision(battle, openings, step, plan)
         assert (turn.foe.species, turn.me.level) == (SANDSHREW, 11)
 
 
+def test_leech_seed_is_noticed_when_it_lands(battle, openings):
+    """It drains HP at the end of its first turn, so that shows whether it landed."""
+    state, turn = openings[CAMPER]
+    assert not turn.foe.seeded and not turn.me.seeded
+    seen = set()
+    for name in range(20):
+        seeded(battle, state, name)
+        after = battle.use(LEECH_SEED)
+        drained = after.foe.hp < turn.foe.hp
+        assert after.foe.seeded == after.foes[0].seeded == after.foe.ails == drained
+        assert not after.me.seeded
+        seen.add(drained)
+    assert seen == {True, False}
+
+
 def test_the_opponent_chooses_after_undecided_and_before_the_question(battle, openings):
     """A new seed changes the opponent's move from `undecided`, but not once the
     player is asked: by then the answer is in the saved position."""

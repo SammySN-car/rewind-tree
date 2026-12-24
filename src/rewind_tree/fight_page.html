@@ -281,7 +281,7 @@ const $ = id => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const count = (n, one) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
-const endWord = { won: "Won", lost: "Lost", draw: "Draw", unfinished: "Stopped" }[result];
+const endWord = { won: "Won", lost: "Lost", draw: "Draw", unfinished: "Stopped" }[result] ?? "No winner";
 const PER_TURN = 1900, HOLD = 1100;  // ms: a turn without a film; a film's last picture
 const stateAt = i => i < last ? turns[i] : data.end;
 const anyPictures = Boolean(data.screen);

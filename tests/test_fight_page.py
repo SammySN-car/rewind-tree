@@ -273,8 +273,6 @@ def test_every_picture_is_checked_not_only_the_first(tmp_path):
 def test_impossible_fights_are_refused():
     with pytest.raises(ValueError, match="at least one turn"):
         analyse(fight())
-    with pytest.raises(ValueError, match="unknown result"):
-        analyse(fight(("Bump", {"Bump": 5}), result="ran"))
     data = fight(("Bump", {"Bump": 5}))
     data["turns"][0]["chose"] = 1
     with pytest.raises(ValueError, match="turn 1: the chosen move"):
@@ -302,3 +300,16 @@ def test_a_choice_without_pp_is_shown_without_it(tmp_path):
     )
     code = fight_page.TEMPLATE.read_text(encoding="utf-8")
     assert 'option.pp === null ? "" :' in code
+
+
+@pytest.mark.parametrize("result", ["ran", "caught", "foe ran", "ended (6)"])
+def test_a_fight_can_end_without_a_winner(tmp_path, result):
+    """The page is written after minutes of simulated fights, so it must not fail."""
+    data = fight(("Bump", {"Bump": 50, "Glare": 40}), result=result)
+    found = analyse(data)
+    assert found["heading"] == "Rival battle: over on turn 1 without a winner"
+    assert (
+        "then the fight was over without a winner" in found["turns"][0]["luck"]["text"]
+    )
+    page = write_html(data, tmp_path / "a.html").read_text(encoding="utf-8")
+    assert '?? "No winner"' in page

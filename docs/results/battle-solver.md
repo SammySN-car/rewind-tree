@@ -4,7 +4,7 @@
 move does, and computes the best move for every position. It then plays new battles to
 check its own prediction.
 
-## Emerald: May's Treecko, with 7 HP left
+## Emerald: Mudkip with 7 HP left against May's Treecko
 
 Mudkip is level 7 with 7 of 25 HP, and knows Tackle, Growl and Mud-Slap. Treecko is
 level 5 with 19 HP. After about 900 practice fights, each plan played 400 new ones.
@@ -81,8 +81,26 @@ by opening with Leer. That was the right repair and not only better luck.
 ## Limits
 
 - This page is about one Pokémon on each side; for more, see
-  [team battles](team-battles.md). No status conditions, no items, and nothing that hurts at
-  the end of a turn, such as Leech Seed.
+  [team battles](team-battles.md). None of the battles above had a status condition, an item
+  or anything that hurts at the end of a turn, such as Leech Seed.
+- The solver misreads healing, status conditions, Leech Seed, recoil, Struggle, moves of more
+  than one turn, moves out of turn (such as Quick Attack) and moves that lower their own
+  user's stats (such as Close Combat). Flinching and abilities that lower a stat are not
+  looked for.
+- It warns about these before it solves anything, and again at the end if the count has
+  changed. The usual moves are known by number. Others, and Leech Seed in a DS game, show only
+  when a turn gives them away, so **no warning does not prove that all is well**.
+- If one of our moves and one of theirs change the same stat, their effects can be mixed up.
+  Where both can also be seen apart and change it by the same amount, as with Leer against a
+  foe with Harden and Tackle, this is sorted out. With different amounts, as with Screech
+  against Harden, the promise was up to 15 points too high in made-up duels. Against a foe
+  that does nothing but Harden, Leer would look useless.
+- Refused with a message: a battle that starts with a status condition, healing on our
+  side such as Recover or a berry, a Pokémon of ours without any PP, two Pokémon of equal speed, an opponent
+  whose moves change, as after Transform, and a solution file that already exists.
+- Several faults in reading the practice notes were corrected after these fights. The same
+  notes from both games (6,116 turns) give exactly the same tables and predictions as
+  before, so nothing above changes.
 - The best chance is the best according to the solver's notes. With too little practice it
   is too hopeful: after 90 practice fights it promised 54% against May and won 5 of 24.
 - The coach plays FireRed, Emerald, Platinum and SoulSilver (US versions) and Black (US
