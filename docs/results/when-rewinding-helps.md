@@ -263,6 +263,8 @@ difference, that the network is the limit, and that the open door is rarely seen
 The run took 49 minutes with 3 processes: 401 networks. Every network is one line of
 [the results](when-rewinding-helps.csv), with one letter per
 [floor](when-rewinding-helps-floors.csv): `W` cleared, `F` fell, `T` ran out of moves.
+The columns `presses`, `falls` and `wins` count the play a network learned from, not its
+test games.
 
 ```sh
 python -m rewind_tree.relearn --read docs/results/when-rewinding-helps.csv  # the tables
