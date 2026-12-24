@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Play a small Game Boy puzzle, run time backwards, and watch an AI do the same.">
+<title>Rewind Tree: play it, rewind it</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M0 0h8v8H0z'/%3E%3Cpath d='M1 3h6M3 3v3h4' stroke='%23fff' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="app">
+  <header class="intro tile">
+    <h1>Play a puzzle where every mistake can be undone</h1>
+    <p>Roll or jump from tile to tile and leave tracks. When you have left 90% of them, the
+      exit opens. Some tiles are trap doors. <b>Hold Rewind to run time backwards</b>, then try
+      something else: the old attempt stays in the tree as a branch.</p>
+  </header>
+
+  <section class="game tile" aria-label="Game">
+    <div class="screen">
+      <canvas id="screen" width="160" height="144" tabindex="0" role="application"
+        aria-label="Libbet and the Magic Floor" aria-describedby="status keys"></canvas>
+      <div id="badge" aria-hidden="true" hidden>◀◀ Rewinding</div>
+    </div>
+    <p id="status">Loading the emulator…</p>
+    <div class="pad">
+      <div class="cross">
+        <button data-hold="up" aria-label="Up">▲</button>
+        <button data-hold="left" aria-label="Left">◀</button>
+        <button data-hold="right" aria-label="Right">▶</button>
+        <button data-hold="down" aria-label="Down">▼</button>
+      </div>
+      <div class="actions">
+        <button data-hold="a" aria-pressed="false">Jump</button>
+        <button data-hold="rewind">◀◀ Rewind</button>
+        <button id="restart">Back to start</button>
+      </div>
+    </div>
+    <p class="hint" id="keys"><span class="for-keys"><kbd>←</kbd> <kbd>↑</kbd>
+      <kbd>→</kbd> <kbd>↓</kbd> roll · hold <kbd>X</kbd> with an arrow to jump · hold
+      <kbd>R</kbd> to rewind</span><span class="for-touch">Tap Jump, then a direction, to
+      jump over a tile.</span></p>
+  </section>
+
+  <form class="ai tile" id="ai" aria-label="Watch the AI">
+    <label>After a fall, the AI will
+      <select id="rule">
+        <option value="undo">take back one move</option>
+        <option value="undo-4">take back four moves</option>
+        <option value="restart">start the floor again</option>
+        <option value="archive-progress">go to a rarely tried, high-scoring moment</option>
+        <option value="archive">go to a rarely tried moment</option>
+        <option value="none">carry on, as in the real game</option>
+      </select></label>
+    <label>Speed
+      <select id="speed">
+        <option value="1">1×</option><option value="4" selected>4×</option>
+        <option value="16">16×</option><option value="0">Fastest</option>
+      </select></label>
+    <label>Floor <select id="floor"></select></label>
+    <label>Layout <input id="seed" type="number" min="0" max="999" step="1" value="8" required></label>
+    <button type="button" id="other">Another layout</button>
+    <button type="submit" class="main" id="watch" disabled>Watch the AI</button>
+  </form>
+
+  <section class="stage tile" aria-label="Tree of attempts">
+    <div class="view">
+      <canvas id="branches" aria-hidden="true"></canvas>
+      <div id="tree" tabindex="0" role="application" aria-describedby="status"
+        aria-label="Tree of attempts. Arrow keys move along it, Enter goes back to the game."
+        ><div></div></div>
+    </div>
+    <ul class="legend" id="legend">
+      <li data-mark="start">Start</li>
+      <li data-mark="moved">A move</li>
+      <li data-mark="moved" class="route">On the way here</li>
+      <li data-mark="fell">Fell</li>
+      <li data-mark="won">Exit reached</li>
+      <li class="here">You are here</li>
+      <li class="tip">Click a square to go back to that moment.</li>
+    </ul>
+  </section>
+
+  <dl class="facts" id="facts">
+    <div><dt>Moves tried</dt><dd id="moves">0</dd></div>
+    <div><dt>Falls</dt><dd id="falls">0</dd></div>
+    <div><dt>Rewinds</dt><dd id="rewinds">0</dd></div>
+    <div><dt>Best score</dt><dd id="best">0</dd></div>
+    <div><dt>Everything played</dt><dd id="played">0.0 s</dd></div>
+    <div><dt>Memory to rewind it</dt><dd id="memory">0 KB</dd></div>
+  </dl>
+
+  <p class="credit"><span>The AI only guesses at random and rewinds.
+    The game runs in this project's own Game Boy emulator, here in your browser; nothing is
+    sent anywhere. <a href="https://github.com/SammySN-car/rewind-tree">Code and study</a>.
+    <i>Libbet and the Magic Floor</i> by Damian Yerrick, concept by Martin Korth
+    (<a href="../roms/libbet/LICENSE.txt">zlib licence</a>).</span></p>
+</main>
+<div class="quiet" id="live" aria-live="polite"></div>
+<noscript><p class="tile">This page needs JavaScript to run the game.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
