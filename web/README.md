@@ -16,7 +16,9 @@ python -m http.server --bind 127.0.0.1
 | `search.js` | The rewind rules, and Python's random numbers |
 | `tree.js` | Draws the tree |
 | `app.js` | Keys, touch, timing and words |
-| `rewind_gb.wasm` | `core/`, compiled; built from commit `1e84760` |
+| `sound.js` | Turns sound on and off, and sound backwards |
+| `speaker.js` | Plays the samples in the browser's sound thread |
+| `rewind_gb.wasm` | `core/`, compiled; built from the core in this repository at the same commit |
 
 ## Going back in time
 
@@ -27,14 +29,31 @@ show a moment, the page loads the save before it and plays at most 30 frames.
 If you let go in the middle of a move, you go back to just before it. Otherwise it would
 only end the same way again.
 
-One hour of random play on a 6x6 floor, in Chrome on a busy PC:
+One hour of random play on a 6x6 floor, in Chrome on a PC:
 
 | | |
 |---|---|
-| History | 5.5 MB (complete states for every frame: 3.7 GB) |
-| Going back one frame | 0.6 ms in the middle, 2.1 ms at worst |
-| Going to any moment of the hour | 0.6 ms on average |
-| One frame of play | 0.03 ms, or 0.12 ms when drawn |
+| History | 6.4 MB (complete states for every frame: 3.7 GB) |
+| Going back one frame | 0.3 ms in the middle, 2.5 ms at worst |
+| The same with sound | 0.4 ms in the middle, 5.8 ms at worst |
+| Going to any moment of the hour | 0.3 ms on average, 3.8 ms at worst |
+| One frame of play | 0.02 ms, 0.08 ms when drawn, 0.18 ms with sound as well |
+
+## Sound
+
+Sound is off until you press **Sound**. You hear the game at normal speed. While you
+rewind, the same sound runs backwards, faster and higher as the rewind speeds up. There is
+silence while the AI plays faster than normal or shows a rewind, when the game stands
+still, and in a hidden tab.
+
+- The history keeps no sound. To rewind, the page plays 12 frames again with sound on, and
+  turns the samples round. The game cannot notice: a test compares its whole state after
+  every frame with that of a copy without sound.
+- Pictures come unevenly, so about 50 ms of sound is kept ready. In 38 seconds of the AI
+  at normal speed, every sample that was made came out once and in order, after a start of
+  44 ms that is smoothed. This was measured from the samples, not judged by ear.
+- The loudest sample was 28% of the maximum.
+- Browsers only allow this at an address with HTTPS or on your own computer.
 
 ## The same search as in Python
 
@@ -51,11 +70,11 @@ python web/build.py
 ```
 
 Do this after a change in `core/`. The file here was made with Rust 1.100.1 on Windows
-(83,861 bytes, SHA-256 `64f94fa86ef4fa04e73441f1fe299af634e6a04731d5823865c073b1446e09f3`).
+(101,009 bytes, SHA-256 `b9af937b01a177b2e51cb1da8c6fbc4fd65a54ba8d46482373d9abb286a23c5a`).
 Another system or version gives a file that differs in a few names but plays the same.
 
 ## Tests
 
 `pytest tests/test_web.py` drives the page in a real Chrome without a window: keyboard,
-mouse, touch, the AI, and going back to random frames. It is skipped if Chrome is not
-installed; `CHROME` can name another copy.
+mouse, touch, the AI, sound, and going back to random frames. The tests are silent. They
+are skipped if Chrome is not installed; `CHROME` can name another copy.

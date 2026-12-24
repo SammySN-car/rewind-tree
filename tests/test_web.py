@@ -204,6 +204,7 @@ def browser(tmp_path_factory):
     profile = tmp_path_factory.mktemp("chrome")
     options = ["--headless=new", "--remote-debugging-port=0", "--no-first-run"]
     options += ["--no-default-browser-check", "--disable-extensions", "--disable-gpu"]
+    options.append("--mute-audio")  # the page plays as always, but nobody hears it
     if os.environ.get("CI"):
         options.append("--no-sandbox")  # not allowed on some build machines
     process = subprocess.Popen(
@@ -244,10 +245,10 @@ def said(number: int, node: Node, best: int) -> str:
 
 @pytest.fixture(scope="module")
 def route():
-    """The first moves of a search on the floor the page opens with, one with a jump,
-    as (direction, jump, what the page should say)."""
-    result = search("undo", floor=2, seed=8, budget=6000, core="auto")
-    nodes = [result.nodes[index] for index in result.path(8)]
+    """The first moves of the AI's best route on the floor the page opens with, one with
+    a jump, as (direction, jump, what the page should say)."""
+    result = search("undo", floor=2, seed=107, core="auto")
+    nodes = [result.nodes[index] for index in result.path(len(result.nodes) - 1)[:8]]
     moves = [
         (*ACTIONS[node.inputs[-1]], said(number, node, result.max_score))
         for number, node in enumerate(nodes, 1)
@@ -403,7 +404,7 @@ def test_a_phone_can_play_with_touch(browser, route):
 def test_watching_the_ai_and_taking_over(browser):
     page, url = browser
     page.open(url)
-    expected = search("undo", floor=2, seed=8, core="auto")
+    expected = search("undo", floor=2, seed=107, core="auto")
     assert expected.won and expected.falls
     page.js("document.querySelector('#speed').value = '16'")
     page.js("document.querySelector('#watch').click()")
@@ -411,7 +412,7 @@ def test_watching_the_ai_and_taking_over(browser):
     page.tap("ArrowLeft")
     button = "document.querySelector('#watch').textContent"
     assert page.js(button) == "Let the AI go on"
-    page.wait("document.querySelector('#status').textContent.startsWith('Move')")
+    page.wait("/^(Move|You fell)/.test(document.querySelector('#status').textContent)")
 
     # What a visitor did in between must not change the rest of the search.
     page.js("document.querySelector('#restart').click()")
@@ -451,6 +452,243 @@ def test_the_ai_is_shown_rewinding_unless_less_motion_is_wanted(browser, motion)
     assert (shown > 0) == (motion == "no-preference")
 
 
+def test_you_are_here_is_right_when_somebody_interrupts_a_rewind(browser):
+    """The AI goes back from move 7 to move 3, and a key is pressed on the way."""
+    page, url = browser
+    light = [{"name": "prefers-color-scheme", "value": "light"}]
+    page("Emulation.setEmulatedMedia", features=light)
+    page.open(url)
+    before, after = page.js(
+        """const get = id => document.getElementById(id);
+        const frame = () => new Promise(done => requestAnimationFrame(done));
+        const here = () => {  // the move with a frame in the colour of "you are here"
+          const canvas = get("branches"), line = canvas.getContext("2d")
+            .getImageData(0, 20, canvas.width, 1).data;
+          for (let x = 0; x < canvas.width; x++)
+            if (line[4 * x] === 163 && line[4 * x + 1] === 25) return (x - 10) / 18;
+        };
+        get("rule").value = "undo-4";
+        get("watch").click();
+        while (get("badge").hidden) await frame();
+        await frame();
+        const before = here(), key = {code: "ArrowLeft", bubbles: true};
+        get("screen").dispatchEvent(new KeyboardEvent("keydown", key));
+        for (let i = 0; i < 3; i++) await frame();
+        const after = here();
+        get("screen").dispatchEvent(new KeyboardEvent("keyup", key));
+        return [before, after]"""
+    )
+    page("Emulation.setEmulatedMedia", features=[])
+    assert round(before) > 3 and round(after) == 3
+    assert page.problems == []
+
+
+def test_sound_never_changes_the_game(browser):
+    """The same buttons and rewinds, with sound switched on and off in between, lead to
+    the same states."""
+    page, url = browser
+    page.open(url)
+    loudest = page.js(
+        f"""{ENGINE}
+        const games = [0, 1].map(() => new Game(wasm, rom, 2, 107));
+        const [quiet, loud] = games.map(game => game.timeline);
+        let random = 1, loudest = 0;
+        const next = n => (random = random * 48271 % 2147483647) % n;
+        const compare = what => {{
+          const other = loud.machine.state();
+          if (!quiet.machine.state().every((word, i) => word === other[i]))
+            throw new Error(`another state after ${{what}}`);
+        }};
+        for (let round = 0; round < 12; round++) {{
+          for (let i = 0, held = 0; i < 150; i++) {{
+            if (i % 9 === 0) held = next(3) ? 0 : 1 << next(5);
+            quiet.play(held);
+            loud.play(held, false, round % 4 === 3 ? 0 : 48000);
+            const sound = loud.machine.samples();
+            if (i > 5) loudest = Math.max(loudest, ...sound);
+            compare("a frame");
+          }}
+          const time = next(quiet.time);
+          loud.soundSince(time, 48000, new Map());
+          for (const line of [quiet, loud]) line.goTo({{stretch: line.stretch, time}});
+          compare("a rewind");
+        }}
+        return loudest"""
+    )
+    assert loudest > 2000  # there was something to hear
+
+
+def test_rewinding_plays_what_was_heard_backwards(browser):
+    page, url = browser
+    page.open(url)
+    alike, turned, faster = page.js(
+        f"""{ENGINE}
+        const {{turnRound}} = await import("./sound.js");
+        const {{timeline}} = new Game(wasm, rom, 2, 107), heard = [];
+        for (let i = 0; i < 300; i++) {{
+          timeline.play(i % 60 < 3 ? 4 >> (i / 60 & 1) : 0, false, 48000);
+          heard.push(timeline.machine.samples());
+        }}
+        // Samples made later may begin at another point of the same wave.
+        const alike = (one, other) => Math.max(...[-2, 0, 2].map(shift => {{
+          let same = 0, a = 1, b = 1;
+          for (let i = 2; i < one.length - 4; i++) {{
+            const [x, y] = [one[i], other[i + shift]];
+            [same, a, b] = [same + x * y, a + x * x, b + y * y];
+          }}
+          return same / Math.sqrt(a * b);
+        }}));
+        const known = new Map();
+        let least = 1, loud = 0;
+        while (timeline.time > 100) {{  // two frames at a time, as on a slow screen
+          const time = timeline.time - 2;
+          const parts = timeline.soundSince(time, 48000, known);
+          for (const [i, part] of parts.entries()) {{
+            const then = heard[time + 1 - i];
+            if (Math.max(...then) < 1000) continue;
+            loud++;
+            least = Math.min(least, alike(part, then));
+          }}
+          timeline.goTo({{stretch: timeline.stretch, time}});
+        }}
+        if (loud < 20) throw new Error("too little to hear");
+        const parts = [[5, 6, 7, 8], [1, 2, 3, 4]].map(part => new Int16Array(part));
+        return [least, [...turnRound(parts, 2)], [...turnRound(parts, 1)]]"""
+    )
+    assert alike > 0.9
+    # Left stays left. Twice as fast, each sample is the mean of two, and quieter.
+    assert turned == [7, 8, 5, 6, 3, 4, 1, 2]
+    assert faster == [4, 4, 1, 2]
+
+
+def test_sound_comes_out_whole_although_frames_come_unevenly(browser):
+    """`speaker.js` on a clock of our own: three seconds of a tone, sent like frames on
+    a busy computer, then nothing, then a tone that starts at its loudest."""
+    page, url = browser
+    page.open(url)
+    result = page.js(
+        """const context = new OfflineAudioContext(2, 4.5 * 48000, 48000);
+        await context.audioWorklet.addModule("speaker.js");
+        const speaker = new AudioWorkletNode(context, "speaker",
+          {numberOfInputs: 0, outputChannelCount: [2]});
+        speaker.connect(context.destination);
+        const tone = i => Math.round(16000 * Math.cos(i * 0.05));
+        const sent = [];
+        const send = async (at, count, fresh) => {
+          await context.suspend(at);
+          const samples = new Int16Array(2 * count);
+          for (let i = 0; i < count; i++) {
+            samples[2 * i] = tone(sent.length);
+            samples[2 * i + 1] = -samples[2 * i];
+            sent.push(samples[2 * i]);
+          }
+          speaker.port.postMessage({samples, fresh});
+          await new Promise(done => setTimeout(done, 1));
+          context.resume();
+        };
+        const plan = [];
+        for (let i = 0; i < 180; i++)  // up to 25 ms late
+          plan.push(send((i + 1) / 60 + [0, 0.012, 0.003, 0.025][i % 4], 800, i === 0));
+        plan.push(send(3.6, 4800, true));
+        const sound = await context.startRendering();
+        await Promise.all(plan);
+        const [left, right] = [0, 1].map(side => sound.getChannelData(side));
+        const steps = left.map((value, i) => i ? Math.abs(value - left[i - 1]) : 0);
+        const begin = left.findIndex(value => value !== 0);
+        // The cut at the start fades within 100 ms. From then on every sample counts.
+        let from = begin, wrong = 0;
+        const off = (i, at) => Math.abs(left[at] - sent[i] / 32768);
+        let shift = 0, least = 9;
+        for (let s = begin - 5; s < begin + 5; s++)
+          if (off(9000, s + 9000) + off(9031, s + 9031) < least)
+            [shift, least] = [s, off(9000, s + 9000) + off(9031, s + 9031)];
+        for (let i = 4800; i < 180 * 800 - 2; i++) wrong += off(i, i + shift) > 1e-4;
+        const most = values => values.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+        const peak = (a, b) => most(left.slice(a * 48000, b * 48000));
+        return {wrong, begin: begin / 48000, step: most(steps),
+          silence: peak(3.2, 3.55), again: peak(3.65, 3.7), end: peak(3.9, 4.5),
+          sides: most(left.map((value, i) => value + right[i]))}"""
+    )
+    assert result["wrong"] == 0
+    assert 0.03 < result["begin"] < 0.1  # how late it is
+    # The tone itself moves by 0.0245 at most: more would be a click.
+    assert result["step"] < 0.027
+    assert result["silence"] < 1e-3 and result["end"] < 1e-3 < 0.4 < result["again"]
+    assert result["sides"] < 1e-6
+
+
+LISTEN = """
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (to === this.context.destination) {
+      window.output = new AnalyserNode(window.context = this.context);
+      connect.call(this, output);
+    }
+    return connect.call(this, to, ...rest);
+  };
+  window.loudest = async seconds => {
+    const wave = new Float32Array(2048), end = performance.now() + 1000 * seconds;
+    let loudest = 0;
+    while (performance.now() < end) {
+      await new Promise(done => setTimeout(done, 15));
+      output.getFloatTimeDomainData(wave);
+      loudest = Math.max(loudest, ...wave.map(Math.abs));
+    }
+    return loudest;
+  };"""
+
+
+def test_when_the_page_makes_a_sound(browser):
+    page, url = browser
+    script = page("Page.addScriptToEvaluateOnNewDocument", source=LISTEN)["identifier"]
+    page.open(url)
+    page("Page.removeScriptToEvaluateOnNewDocument", identifier=script)
+    page.tap("ArrowUp")
+    page.wait("document.querySelector('#status').textContent.startsWith('Move 1')")
+    assert page.fact("sound") == "Sound: off" and page.js("!window.context")
+
+    def switch() -> None:
+        page.js("document.querySelector('#sound').focus()")
+        enter = {"key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13}
+        page("Input.dispatchKeyEvent", type="keyDown", text="\r", **enter)
+        page("Input.dispatchKeyEvent", type="keyUp", **enter)
+
+    def loudest(seconds: float = 0.6) -> float:
+        time.sleep(0.25)  # what was still under way
+        return page.js(f"loudest({seconds})")
+
+    def ai(speed: str) -> None:
+        page.js(f"document.querySelector('#speed').value = '{speed}'")
+        page.js("document.querySelector('#watch').click()")
+
+    switch()
+    page.wait("window.context?.state === 'running'")
+    assert page.fact("sound") == "Sound: on"
+    assert loudest() < 1e-3  # nothing is being played
+    ai("1")
+    assert 0.02 < loudest(2) < 0.5
+    ai("1")  # pause
+    assert page.fact("watch") == "Let the AI go on" and loudest() < 1e-3
+    page.key("KeyR")
+    assert loudest(1.5) > 0.01
+    page.key("KeyR", "keyUp")
+    ai("4")
+    assert loudest(1.5) < 1e-3
+
+    page.js("document.querySelector('#speed').value = '1'")
+    hide = """Object.defineProperty(document, "hidden",
+          {value: %s, configurable: true});
+        document.dispatchEvent(new Event("visibilitychange"))"""
+    page.js(hide % "true")
+    page.wait("context.state === 'suspended'", 5)
+    page.js(hide % "false")
+    page.wait("context.state === 'running'", 5)
+    assert loudest(2) > 0.02
+    switch()
+    assert page.fact("sound") == "Sound: off" and loudest() < 1e-3
+    assert page.problems == []
+
+
 def test_everything_that_can_be_operated_has_a_name(browser):
     page, url = browser
     page.open(url)
@@ -461,5 +699,5 @@ def test_everything_that_can_be_operated_has_a_name(browser):
         for node in tree
         if not node["ignored"] and node["role"]["value"] in roles
     ]
-    assert len(named) >= 16
+    assert len(named) >= 17
     assert all(name for _, name in named), named

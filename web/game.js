@@ -29,6 +29,8 @@ class Machine {
     this.words = this.core.rgb_state_len(this.handle) / 4;
     this.stateAt = this.core.rgb_state(this.handle);
     this.incoming = pages(4 * this.words);
+    this.pages = pages;
+    this.rate = this.room = 0;
   }
   run(frames, held, draw) { this.core.rgb_run(this.handle, frames, held, draw); }
   peek(address) { return this.core.rgb_peek(this.handle, address); }
@@ -38,6 +40,20 @@ class Machine {
     new Uint32Array(this.core.memory.buffer, this.incoming, this.words).set(state);
     if (!this.core.rgb_load(this.handle, this.incoming, 4 * this.words))
       throw new Error("the emulator refused a saved moment");
+  }
+  /* Make sound from now on, or none with a rate of 0. The game never notices. */
+  listen(rate) {
+    if (rate !== this.rate) this.core.rgb_set_sound(this.handle, this.rate = rate);
+  }
+  /* The sound since the last call: whole numbers, left and right in turn. */
+  samples() {
+    const count = this.core.rgb_samples(this.handle, 0, 0);
+    if (count > this.room) {
+      this.samplesAt = this.pages(2 * count);
+      this.room = count;
+    }
+    if (count) this.core.rgb_samples(this.handle, this.samplesAt, count);
+    return new Int16Array(this.core.memory.buffer, this.samplesAt, count).slice();
   }
   /* One byte per pixel, 0 (lightest) to 3. */
   screen() {
@@ -70,6 +86,8 @@ class Stretch {
    the buttons are enough to get any frame back; the small saves twice a second only
    keep that quick. */
 export const SAVE_EVERY = 30;
+const saveBefore = time => Math.floor(time / SAVE_EVERY) * SAVE_EVERY;
+const SOUND_BLOCK = 12;      // frames whose sound is made together when going back
 export class Timeline {
   constructor(machine) {
     this.machine = machine;
@@ -81,8 +99,10 @@ export class Timeline {
 
   here() { return {stretch: this.stretch, time: this.time}; }
 
-  play(held, draw = false) {
+  /* Play a frame. With a `rate`, `machine.samples()` then has its sound. */
+  play(held, draw = false, rate = 0) {
     if (this.time < this.stretch.end) this.stretch = new Stretch(this.stretch, this.time);
+    this.machine.listen(rate);
     this.machine.run(1, held, draw);
     this.stretch.push(held);
     this.time++;
@@ -95,11 +115,44 @@ export class Timeline {
     while (stretch.parent && time <= stretch.start) stretch = stretch.parent;
     this.stretch = stretch;
     this.time = time;
+    this.machine.listen(0);
     // A picture needs the frame that leads to it, so start before this moment.
-    const from = Math.max(0, Math.floor((time - 1) / SAVE_EVERY) * SAVE_EVERY);
-    const held = new Uint8Array(time - from);
-    let t = time;
-    for (; t > from; t--) {
+    const held = this.#load(Math.max(0, saveBefore(time - 1)));
+    held.forEach((buttons, i) => this.machine.run(1, buttons, i === held.length - 1));
+    this.picture = time ? this.machine.screen() : this.firstPicture;
+  }
+
+  /* The sound of each frame after `time` up to now, last frame first. `known` keeps
+     what one rewind has made so far. This leaves the machine at another moment, so
+     `goTo` must follow. */
+  soundSince(time, rate, known) {
+    const frames = [];
+    for (let t = this.time; t > time; t--) {
+      if (!known.has(t)) this.#hear(t, rate, known);
+      frames.push(known.get(t));
+    }
+    return frames;
+  }
+  #hear(last, rate, known) {
+    // The speaker needs two frames to settle, as it does not know what was before.
+    const start = Math.max(0, last - SOUND_BLOCK), warm = Math.max(0, start - 2);
+    const from = saveBefore(warm), held = this.#load(from);
+    known.clear();
+    this.machine.listen(0);
+    for (let t = from + 1; t <= last; t++) {
+      if (t > warm) this.machine.listen(rate);
+      this.machine.run(1, held[t - from - 1], false);
+      const sound = this.machine.samples();
+      if (t > start) known.set(t, sound);
+    }
+  }
+
+  /* Load the save at `from`, which lies before now, and return the buttons of the
+     frames from there to now. */
+  #load(from) {
+    let {stretch} = this;
+    const held = new Uint8Array(this.time - from);
+    for (let t = this.time; t > from; t--) {
       while (t <= stretch.start) stretch = stretch.parent;
       held[t - from - 1] = stretch.held[t - stretch.start - 1];
     }
@@ -110,8 +163,7 @@ export class Timeline {
       for (let i = 0; i < at.length; i++) state[at[i]] = value[i];
     }
     this.machine.load(state);
-    held.forEach((buttons, i) => this.machine.run(1, buttons, i === held.length - 1));
-    this.picture = time ? this.machine.screen() : this.firstPicture;
+    return held;
   }
 
   #save() {

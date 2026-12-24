@@ -3,6 +3,7 @@
 import {BUTTON, FLOORS, FRAMES_PER_SECOND, Game, SCREEN, Timeline, addNode, firstNode}
   from "./game.js";
 import {newRun, search} from "./search.js";
+import {RATE, Sound, turnRound} from "./sound.js";
 import {TreeView, mark} from "./tree.js";
 
 const $ = id => document.getElementById(id);
@@ -23,9 +24,11 @@ let ai = null;             // the AI's search: {run, play, at, over}
 let backwards = null;      // the AI's rewind while it is shown: {to, times}
 let idle = 0, ready = 0, inHole = false;
 let shown = null, last = 0, due = 0, speedUp = 0;
+let reversible;            // sound made for the rewind under way, see `soundSince`
 const held = new Set();    // names from BUTTON, and "rewind"
 let jumpNext = false;      // Jump was tapped: the next direction jumps
 
+const sound = new Sound();
 const view = new TreeView($("tree"), $("branches"), (chosen, how) => {
   jump(chosen);
   if (how === "click") $("screen").focus({preventScroll: true});
@@ -87,7 +90,7 @@ function newFloor() {
   settle();
   mode = "still";
   view.show(root, root);
-  say(`A ${FLOORS[$("floor").value]} floor. Press an arrow key or button to roll.`);
+  say(`A ${FLOORS[$("floor").value]} floor. Press an arrow to roll, or watch the AI.`);
   showButtons();
 }
 
@@ -102,7 +105,11 @@ function settle() {
 function pauseAI() {
   if (mode !== "watching" && mode !== "going-back") return;
   // A rewind being shown is finished first, so that the search continues from there.
-  if (backwards) game.timeline.goTo(node = backwards.to);
+  if (backwards) {
+    game.timeline.goTo(node = backwards.to);
+    backwards = null;
+    view.show(root, node);
+  }
   ai.at = {...game.timeline.here(), node};
   mode = "still";
 }
@@ -127,10 +134,18 @@ function buttons() {
   return bits;
 }
 
+/* Play one frame, and let it be heard if it is `aloud` and sound is on. */
+function runFrame(buttons, draw, aloud) {
+  const {timeline} = game, rate = aloud && sound.heard ? RATE : 0;
+  const fresh = timeline.machine.rate !== rate;
+  timeline.play(buttons, draw, rate);
+  if (rate) sound.play(timeline.machine.samples(), fresh);
+}
+
 /* Play one frame and add a square to the tree when Libbet has come to rest. */
 function playFrame(draw) {
   const bits = buttons();
-  game.timeline.play(bits, draw);
+  runFrame(bits, draw, true);
   idle = bits ? 0 : idle + 1;
   if (game.left) {
     grow("won");
@@ -168,9 +183,13 @@ function goBackTo(time) {
 }
 /* It starts at normal speed and gets up to eight times faster, to cross minutes. */
 function rewindBy(frames) {
+  const {timeline} = game, fresh = speedUp === 0;
   speedUp += frames;
   const by = Math.round(frames * Math.min(8, 1 + speedUp / 90));
-  goBackTo(Math.max(0, game.timeline.time - by));
+  const to = Math.max(0, timeline.time - by);
+  if (sound.heard)
+    sound.play(turnRound(timeline.soundSince(to, RATE, reversible), frames), fresh);
+  goBackTo(to);
   if (game.timeline.time === 0) say("The start of the floor.", false);
 }
 function startRewind() {
@@ -178,6 +197,7 @@ function startRewind() {
   if (mode === "rewinding" || game.timeline.time === 0) return;
   settle();
   mode = "rewinding";
+  reversible = new Map();
   count.rewinds++;
   say("Rewinding. Let go to play on from that moment.", false);
   showButtons();
@@ -210,14 +230,14 @@ function watch() {
     mode = "watching";
   }
   if (mode === "watching") $("screen").scrollIntoView({block: "nearest"});
-  say(mode === "watching" ? "The AI is playing. Press an arrow key to take over."
+  say(mode === "watching" ? "The AI is playing. Press an arrow to take over."
     : "The AI is waiting. Play on from here, or let it go on.");
   view.show(root, node);
   showButtons();
 }
 
 /* Let the AI play one frame. Returns whether it goes on playing right away. */
-function watchFrame(draw) {
+function watchFrame(draw, aloud) {
   const {run} = ai, before = {falls: run.falls, moves: run.moves, best: run.best};
   const {value, done} = ai.play.next();
   count.falls += run.falls - before.falls;
@@ -228,7 +248,7 @@ function watchFrame(draw) {
       && newest.stretch === game.timeline.stretch) view.show(root, node = newest);
   if (done) return finish();
   if (typeof value === "number") {
-    game.timeline.play(value, draw);
+    runFrame(value, draw, aloud);
     return true;
   }
   count.rewinds++;
@@ -261,7 +281,7 @@ function goBackFrame() {
   game.timeline.goTo(to);
   view.show(root, node);
   mode = "watching";
-  say("The AI is playing. Press an arrow key to take over.", false);
+  say("The AI is playing. Press an arrow to take over.", false);
 }
 
 function finish() {
@@ -290,7 +310,7 @@ function tick(now) {
   else if (mode === "watching") {
     const speed = Number($("speed").value);
     if (speed) {
-      for (let i = 1, n = frames * speed; i <= n && watchFrame(i === n); i++);
+      for (let i = 1, n = frames * speed; i <= n && watchFrame(i === n, speed === 1); i++);
     } else {
       const end = performance.now() + 12;
       while (performance.now() < end && watchFrame(false));
@@ -302,6 +322,7 @@ function tick(now) {
   if (view.moved) {
     view.draw();
     showFacts();
+    $("empty").hidden = root.kids.length > 0;
   } else view.draw();
 }
 
@@ -399,6 +420,15 @@ $("ai").addEventListener("submit", event => {
   watch();
 });
 $("restart").addEventListener("click", () => game && jump(root));
+$("sound").addEventListener("click", async () => {
+  try {
+    await sound.toggle();
+    say(sound.on ? "Sound is on. The AI is only heard at speed 1×." : "Sound is off.");
+  } catch (error) {
+    say(`Sound does not work here (${error.message}).`);
+  }
+  $("sound").textContent = `Sound: ${sound.on ? "on" : "off"}`;
+});
 $("floor").addEventListener("change", newFloor);
 $("seed").addEventListener("change", newFloor);
 $("rule").addEventListener("change", () => {

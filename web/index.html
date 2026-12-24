@@ -13,9 +13,9 @@
 <main class="app">
   <header class="intro tile">
     <h1>Play a puzzle where every mistake can be undone</h1>
-    <p>Roll or jump from tile to tile and leave tracks. When you have left 90% of them, the
-      exit opens. Some tiles are trap doors. <b>Hold Rewind to run time backwards</b>, then try
-      something else: the old attempt stays in the tree as a branch.</p>
+    <p>This is a Game Boy game, running in your browser. Roll or jump over the tiles to leave
+      tracks; at 90% the exit opens. Some tiles are trap doors. <b>Hold Rewind to run time
+      backwards</b> and try something else, or <b>watch the AI</b> do the same.</p>
   </header>
 
   <section class="game tile" aria-label="Game">
@@ -34,8 +34,9 @@
       </div>
       <div class="actions">
         <button data-hold="a" aria-pressed="false">Jump</button>
-        <button data-hold="rewind">◀◀ Rewind</button>
+        <button data-hold="rewind">◀◀ Hold to rewind</button>
         <button id="restart">Back to start</button>
+        <button id="sound">Sound: off</button>
       </div>
     </div>
     <p class="hint" id="keys"><span class="for-keys"><kbd>←</kbd> <kbd>↑</kbd>
@@ -45,6 +46,7 @@
   </section>
 
   <form class="ai tile" id="ai" aria-label="Watch the AI">
+    <button type="submit" class="main" id="watch" disabled>Watch the AI</button>
     <label>After a fall, the AI will
       <select id="rule">
         <option value="undo">take back one move</option>
@@ -60,9 +62,8 @@
         <option value="16">16×</option><option value="0">Fastest</option>
       </select></label>
     <label>Floor <select id="floor"></select></label>
-    <label>Layout <input id="seed" type="number" min="0" max="999" step="1" value="8" required></label>
+    <label>Layout <input id="seed" type="number" min="0" max="999" step="1" value="107" required></label>
     <button type="button" id="other">Another layout</button>
-    <button type="submit" class="main" id="watch" disabled>Watch the AI</button>
   </form>
 
   <section class="stage tile" aria-label="Tree of attempts">
@@ -71,6 +72,8 @@
       <div id="tree" tabindex="0" role="application" aria-describedby="status"
         aria-label="Tree of attempts. Arrow keys move along it, Enter goes back to the game."
         ><div></div></div>
+      <p id="empty">Every move becomes a square here. Rewind and play on, and a new branch
+        begins: nothing you tried is lost.</p>
     </div>
     <ul class="legend" id="legend">
       <li data-mark="start">Start</li>
