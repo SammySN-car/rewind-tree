@@ -9,10 +9,14 @@
 - Download: <https://github.com/pinobatch/libbet/releases/download/v0.08/libbet.gb>
 - SHA-256: `3607412031c8287cf878299ce96e581e85b852dde703806343b95576fa3ff1a9`
 
+This is the only copy in the repository. `pyproject.toml` puts the game and its licence
+into the installed package as `rewind_tree/libbet/`.
+
 ## Not bundled: Big2Small
 
 Needed only for the Big2Small study and its tests, which skip without it. Save it as
-`big2small/big2small.gb`; git ignores it.
+`big2small/big2small.gb` here; git ignores it. If you installed the package without `-e`,
+save it as `roms/big2small/big2small.gb` in the folder you work in.
 
 - Author: Matthew D. Steele
 - Licence: GPL-3.0-or-later, so it is kept out of this MIT repository

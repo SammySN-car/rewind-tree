@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from rewind_tree import cli, study
+from rewind_tree import BadInput, cli, study
 from rewind_tree.rust_core import library_path
 from rewind_tree.search import RULES
 from rewind_tree.study import (
@@ -58,6 +58,11 @@ def test_only_floors_that_can_be_lost_and_won_are_studied():
     assert {0, 1, 7} <= chosen
     assert not {2, 16, 18} & chosen  # too many tracks lead only into holes
     assert not {3, 4, 5, 6} & chosen  # no holes, so nothing can go wrong
+
+
+def test_the_published_choice_of_layouts_is_kept():
+    """6x6 seed 115 is in the published study, although a trap door blocks its exit."""
+    assert fair_seeds(4, 1, first=115, core=CORE) == [115]
 
 
 def test_layouts_can_be_skipped_and_are_never_used_twice():
@@ -136,8 +141,21 @@ def test_sizes_are_compared_together_and_apart():
 
 
 def test_a_missing_run_is_an_error():
-    with pytest.raises(KeyError):
+    with pytest.raises(BadInput, match="no run of none on 4x4, seed 0"):
         compare(rows_for({"undo": [100] * 5})[1:])
+
+
+def test_two_runs_of_one_layout_are_never_mixed_up():
+    """The later one used to take the place of the earlier one without a word."""
+    rows = rows_for({"undo": [100] * 5})
+    assert compare(rows)
+    with pytest.raises(BadInput, match="limit of 1,000 frames and with 2,000"):
+        compare(rows + [replace(one, budget=2000) for one in rows])
+    with pytest.raises(BadInput, match="undo on 4x4, seed 3 is there twice"):
+        compare([*rows, next(r for r in rows if (r.rule, r.seed) == ("undo", 3))])
+    # Another floor size may have another limit, as in the published study.
+    larger = [replace(one, floor="6x4", budget=2000) for one in rows]
+    assert compare(rows + larger)
 
 
 def test_the_correction_is_holms():
@@ -179,8 +197,14 @@ def test_the_command_line_says_which_emulator_and_checks_routes(monkeypatch, cap
 def test_an_unbuilt_core_is_explained(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv("REWIND_GB_LIB", str(tmp_path / "nothing"))
     monkeypatch.setattr("rewind_tree.rust_core._library", None)
-    assert cli.main(["measure", "--core", "rust"]) == 1
+    assert cli.main(["measure", "--core", "rust"]) == 2
     assert "--core pyboy" in capsys.readouterr().err
+    # `compare` has no --core, so that advice would be no help there.
+    path = tmp_path / "study.csv"
+    write_csv(rows_for({"undo": [100] * 5}), path)
+    assert cli.main(["compare", str(path), "--confirm", "3"]) == 2
+    error = capsys.readouterr().err
+    assert "cargo build" in error and "--core" not in error
 
 
 def test_the_plan_names_only_known_rules():

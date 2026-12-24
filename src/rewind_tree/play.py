@@ -24,7 +24,9 @@ battle starts, so the remaining presses do not land in the battle menu.
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import os
 import re
 import sys
 import zlib
@@ -33,9 +35,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+from . import ROOT, BadInput, run_command
 from .libretro import BUTTONS, Machine
 
-ROOT = Path(__file__).resolve().parents[2]
 CORES = {
     ".gba": "mgba",
     ".gb": "mgba",
@@ -82,7 +84,7 @@ def parse(script: str) -> list[tuple]:
             buttons = tuple(match[1].split("+"))
             unknown = set(buttons) - set(BUTTONS)
             if unknown:
-                raise ValueError(f"unknown button in {word!r}")
+                raise BadInput(f"unknown button in {word!r}")
             if match[3]:
                 moves.append(("hold", buttons, int(match[3])))
             else:
@@ -90,7 +92,7 @@ def parse(script: str) -> list[tuple]:
                     match[2] or 1
                 )
         else:
-            raise ValueError(f"cannot read the move {word!r}")
+            raise BadInput(f"cannot read the move {word!r}")
     return moves
 
 
@@ -154,8 +156,18 @@ def _sheet(pictures: list[np.ndarray]) -> Image.Image:
     return sheet
 
 
+def write_file(path: Path, data: bytes) -> None:
+    """The whole file or none of it, also if the program is stopped half way."""
+    part = path.with_name(path.name + ".tmp")
+    part.write_bytes(data)
+    os.replace(part, path)
+
+
 def write_state(folder: Path, number: int, parent: int, state: bytes) -> None:
     """Save a step as its changes from the parent, or in full now and then."""
+    # A step that was interrupted before it was logged can have left either form.
+    for leftover in (f"{number}.state", f"{number}.delta"):
+        (folder / leftover).unlink(missing_ok=True)
     depth, at = 0, parent
     while at >= 0 and not (folder / f"{at}.state").exists():
         depth, at = depth + 1, _delta(folder, at)[0]
@@ -164,9 +176,9 @@ def write_state(folder: Path, number: int, parent: int, state: bytes) -> None:
         if len(before) == len(state):
             changes = np.frombuffer(before, np.uint8) ^ np.frombuffer(state, np.uint8)
             data = parent.to_bytes(4, "little") + zlib.compress(changes.tobytes(), 1)
-            (folder / f"{number}.delta").write_bytes(data)
+            write_file(folder / f"{number}.delta", data)
             return
-    (folder / f"{number}.state").write_bytes(zlib.compress(state, 1))
+    write_file(folder / f"{number}.state", zlib.compress(state, 1))
 
 
 def _delta(folder: Path, number: int) -> tuple[int, bytes]:
@@ -188,29 +200,50 @@ def read_state(folder: Path, number: int) -> bytes:
     return current.tobytes()
 
 
+def find_core(rom: Path) -> Path:
+    """The emulator core for this game, once both are known to be there."""
+    name = CORES.get(rom.suffix.lower())
+    if name is None:
+        known = ", ".join(CORES)
+        raise BadInput(f"cannot play {rom.name}: only {known} files are supported")
+    if not rom.is_file():
+        raise BadInput(f"there is no game at {rom}")
+    core = ROOT / "cores" / name / f"{name}_libretro.dll"
+    if not core.is_file():
+        raise BadInput(
+            f"the emulator core {core} is missing. Download {core.name} from "
+            "https://buildbot.libretro.com/nightly/windows/x86_64/latest/"
+        )
+    return core
+
+
 def play(
     folder: Path, script: str, start: int | None, rom: Path | None, note: str = ""
 ) -> dict:
     moves = parse(script)
     log = folder / "log.jsonl"
-    lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
-    steps = [json.loads(line) for line in lines]
+    logged = log.read_bytes().rstrip() if log.exists() else b""
+    try:
+        steps = [json.loads(line) for line in logged.splitlines()]
+    except ValueError as error:
+        raise BadInput(f"{log} is damaged: {error}") from None
     if steps:
         rom = Path(steps[0]["rom"])
         last = steps[-1]["step"]
         parent = last if start is None else start
         if parent not in {step["step"] for step in steps}:
-            raise ValueError(f"step {parent} does not exist; the last is {last}")
+            raise BadInput(f"step {parent} does not exist; the last is {last}")
     elif rom is None:
-        raise ValueError("a new session needs --rom")
+        raise BadInput("a new session needs --rom")
     else:
         rom, parent = rom.resolve(), -1
+    core = find_core(rom)
     work = folder / "core"
     work.mkdir(parents=True, exist_ok=True)
-    core = CORES[rom.suffix.lower()]
-    machine = Machine(
-        ROOT / "cores" / core / f"{core}_libretro.dll", rom, OPTIONS, work
-    )
+    try:
+        machine = Machine(core, rom, OPTIONS, work)
+    except RuntimeError as error:
+        raise BadInput(str(error)) from None
     machine.run(2)  # the core finishes setting itself up on its first frames
     if steps:
         machine.load(read_state(folder, parent))
@@ -242,7 +275,9 @@ def play(
 
     number = steps[-1]["step"] + 1 if steps else 0
     write_state(folder, number, parent, machine.save())
-    _sheet(pictures).save(folder / f"{number}.png")
+    sheet = io.BytesIO()
+    _sheet(pictures).save(sheet, "PNG")
+    write_file(folder / f"{number}.png", sheet.getvalue())
     step = {
         "step": number,
         "parent": parent,
@@ -254,8 +289,9 @@ def play(
     }
     if not steps:
         step["rom"] = str(rom)
-    with log.open("a", encoding="utf-8") as file:
-        file.write(json.dumps(step) + "\n")
+    # Only now does the step exist: files that the log does not name are ignored.
+    lines = [*logged.splitlines(), json.dumps(step).encode()]
+    write_file(log, b"\n".join(lines) + b"\n")
     return {**step, "picture": str((folder / f"{number}.png").resolve())}
 
 
@@ -283,14 +319,14 @@ def main(argv: list[str] | None = None) -> int:
     except FileExistsError:
         print(f"{folder} is in use; if not, delete {lock}", file=sys.stderr)
         return 3
-    try:
+
+    def step() -> None:
         print(json.dumps(play(folder, args.moves, args.start, args.rom, args.note)))
-    except ValueError as error:
-        print(error, file=sys.stderr)
-        return 2
+
+    try:
+        return run_command(step)
     finally:
         lock.unlink()
-    return 0
 
 
 if __name__ == "__main__":

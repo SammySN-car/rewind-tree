@@ -443,6 +443,63 @@ def test_floors_that_cannot_be_cleared_are_left_out(floor, seed, expected):
     env.close()
 
 
+def test_falls_are_left_out_of_the_no_mistakes_lessons_only(
+    monkeypatch, tmp_path, data
+):
+    """The study says that the falls taught the network where trap doors are."""
+    lessons = []
+
+    def teach(lesson, *_):
+        lessons.append(lesson)
+        return Net(5)
+
+    monkeypatch.setattr(learn, "learn_rules", teach)
+    for rule, got in data.items():
+        got.save(tmp_path / f"{rule}-{learn_study.FRAMES}.npz")
+    for name in ("no-mistakes", "rewinds", "restarts"):
+        learn_study._train((name, 0, tmp_path, learn_study.FULL))
+    without, undo, restart = (lesson.outcome for lesson in lessons)
+    assert FELL in undo and FELL in restart
+    assert without.tolist() == undo[undo != FELL].tolist()
+
+
+def test_a_small_study_runs_from_start_to_end(tmp_path):
+    size = learn_study.Size(
+        ("rewinds", "no-mistakes", "planner"),
+        repeats=2,
+        frames=2_000,
+        steps=30,
+        floors=(2,),
+        training=2,
+        playing=6,
+        checked=1,
+    )
+    rows = learn_study.run("validation", 2, tmp_path, size)
+    assert {row.player for row in rows} == set(size.players)
+    assert {row.repeat for row in rows} == {0, 1}
+    assert {row.seed for row in rows} <= set(learn_study.split()["validation"][:6])
+    report = learn_study.report(rows)
+    assert "`rewinds` against `planner`" in report and "expert" not in report
+
+
+def test_the_quick_study_says_that_it_is_rough(monkeypatch, tmp_path, capsys):
+    asked = []
+
+    def run(on, workers, folder, size):
+        asked.append((folder.name, size))
+        wins = np.ones((2, 5))
+        return rows("rewinds", wins) + rows("planner", wins)
+
+    monkeypatch.setattr(learn_study, "run", run)
+    out = ["--out", str(tmp_path / "games.csv")]
+    assert learn_study.main(["--quick", *out]) == 0
+    assert "ROUGH" in capsys.readouterr().out
+    assert learn_study.main(out) == 0
+    assert "ROUGH" not in capsys.readouterr().out
+    # The two keep their networks apart.
+    assert asked == [("learn-quick", learn_study.QUICK), ("learn", learn_study.FULL)]
+
+
 def test_only_a_real_win_is_confirmed_in_pyboy(env):
     game = play(env, learn.expert_player, 200, 0)
     assert game.won

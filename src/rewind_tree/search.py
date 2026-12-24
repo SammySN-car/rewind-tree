@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import random
 import time
+from collections import deque
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+from . import BadInput
 from .env import ACTIONS, LibbetEnv, Obs
 from .rust_core import RustLibbetEnv, library_path
 
@@ -25,6 +28,7 @@ RULE_HELP = {
     "strongly favouring those with the best scores",
 }
 EXPLORE_MOVES = 100  # moves tried after each archive rewind
+KEPT = 8  # rewinds in a row for which the undo rules keep states ready
 
 
 @dataclass
@@ -60,14 +64,19 @@ class Result:
     pictures: list[bytes] = field(repr=False)
 
     def path(self, node: int) -> list[int]:
-        steps = []
-        while node:
-            steps.append(node)
-            node = self.nodes[node].parent
-        return steps[::-1]
+        return path_to(self.nodes, node)
 
     def inputs(self, node: int) -> list[int]:
         return [press for step in self.path(node) for press in self.nodes[step].inputs]
+
+
+def path_to(nodes: list[Node], node: int) -> list[int]:
+    """The nodes from the start of the floor, which is left out, to `node`."""
+    steps = []
+    while node:
+        steps.append(node)
+        node = nodes[node].parent
+    return steps[::-1]
 
 
 @dataclass
@@ -88,9 +97,37 @@ def pick_core(core: str = "auto") -> str:
     return core
 
 
+def need_rust(what: str) -> None:
+    if not library_path().is_file():
+        raise BadInput(
+            f"{what} needs this project's Rust core, which is not built. Install Rust "
+            "from https://rustup.rs and run `cargo build --release` in the core/ "
+            "folder of the repository, or let REWIND_GB_LIB name a built library."
+        )
+
+
 def open_env(core: str, floor: int, seed: int, **options: bool) -> LibbetEnv:
+    if seed < 0:
+        raise BadInput(f"a seed cannot be below 0, as {seed} is")
     kind = RustLibbetEnv if pick_core(core) == "rust" else LibbetEnv
     return kind(floor, seed, **options)
+
+
+def play_again(
+    env: LibbetEnv, nodes: list[Node], node: int, keep: int
+) -> Iterator[tuple[int, bytes]]:
+    """The last `keep` states on the way to `node`, made by playing there again.
+
+    The game is exact, so they are the same bytes as when it was first played.
+    """
+    path = path_to(nodes, node)
+    env.load(env.start)
+    yield 0, env.start
+    for index, step in enumerate(path):
+        for action in nodes[step].inputs:
+            env.step(action)
+        if index >= len(path) - keep:
+            yield step, env.save()
 
 
 def search(
@@ -118,7 +155,8 @@ def search(
 
     archive = {cell(first): Entry(0, env.start, 0, 0)} if archiving else {}
     here, pending, pending_frames = 0, [], 0
-    trail = [(0, env.start)]  # for undo: every state from the start to here
+    # For the undo rules: the newest states on the way from the start to here.
+    trail = deque([(0, env.start)], maxlen=KEPT * UNDO.get(rule, 1))
     spent = moves = falls = rewinds = best = 0
     explored = 0
     won = False
@@ -170,8 +208,13 @@ def search(
                 if rule == "restart":
                     rewind_to(0, env.start)
                 elif rule in UNDO:
-                    # The fall itself is not on the trail and is the first move back.
-                    del trail[max(1, len(trail) + 1 - UNDO[rule]) :]
+                    target = here  # the fall itself is the first move back
+                    for _ in range(UNDO[rule]):
+                        target = max(0, nodes[target].parent)
+                    while trail and trail[-1][0] != target:
+                        trail.pop()
+                    if not trail:  # rare: many falls and hardly a move between them
+                        trail.extend(play_again(env, nodes, target, trail.maxlen))
                     rewind_to(*trail[-1])
             elif rule in UNDO:
                 trail.append((here, env.save()))

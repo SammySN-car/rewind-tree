@@ -3,17 +3,26 @@
 from __future__ import annotations
 
 import argparse
-import sys
 import time
 import webbrowser
 from pathlib import Path
 from statistics import median
 
+from . import BadInput, new_file, run_command, seed_number, whole, worker_count
 from .env import FLOOR_NAMES
 from .rust_core import NotBuilt
-from .search import CORES, RULE_HELP, RULES, open_env, pick_core, replay, search
+from .search import (
+    CORES,
+    RULE_HELP,
+    RULES,
+    need_rust,
+    open_env,
+    pick_core,
+    replay,
+    search,
+)
 from .study import (
-    TooFewLayouts,
+    LAYOUTS,
     compare,
     comparison_table,
     confirm_sample,
@@ -77,9 +86,12 @@ def _study(args: argparse.Namespace) -> int:
 
 def _compare(args: argparse.Namespace) -> int:
     rows = [row for path in args.files for row in read_csv(path)]
+    if args.confirm and any(row.core == "rust" for row in rows):
+        need_rust("--confirm repeats runs in the emulator that made them, and so")
+    found = compare(rows)
     print(summary(rows))
     print()
-    print(comparison_table(compare(rows)))
+    print(comparison_table(found))
     if not args.confirm:
         return 0
     checked = confirm_sample(rows, args.confirm, args.workers)
@@ -110,6 +122,13 @@ def _measure(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run(args: argparse.Namespace) -> int:
+    try:
+        return args.run(args)
+    except NotBuilt as error:
+        raise BadInput(f"{error}\nOr use --core pyboy.") from None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rewind-tree", description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -128,9 +147,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     tree.add_argument("--rule", choices=RULES, default="undo", help=rules)
     tree.add_argument("--floor", choices=FLOOR_NAMES, default="4x4")
-    tree.add_argument("--seed", type=int, default=0)
-    tree.add_argument("--frames", type=int, default=60_000, help="emulated frames")
-    tree.add_argument("--out", type=Path)
+    tree.add_argument("--seed", type=seed_number, default=0)
+    tree.add_argument("--frames", type=whole(1), default=60_000, help="emulated frames")
+    tree.add_argument("--out", type=new_file)
     tree.add_argument("--open", action="store_true", help="open it in the browser")
     tree.set_defaults(run=_tree)
 
@@ -138,11 +157,18 @@ def main(argv: list[str] | None = None) -> int:
         "study", parents=[core], help="compare every rewind rule"
     )
     study.add_argument("--floors", nargs="+", choices=FLOOR_NAMES, default=["4x4"])
-    study.add_argument("--seeds", type=int, default=10, help="layouts per floor size")
-    study.add_argument("--first-seed", type=int, default=0, help="skip earlier layouts")
-    study.add_argument("--frames", type=int, default=60_000)
-    study.add_argument("--workers", type=int, default=4)
-    study.add_argument("--out", type=Path, default=Path("runs/study.csv"))
+    study.add_argument(
+        "--seeds", type=whole(1), default=10, help="layouts per floor size"
+    )
+    study.add_argument(
+        "--first-seed",
+        type=whole(0, LAYOUTS - 1),
+        default=0,
+        help="skip earlier layouts",
+    )
+    study.add_argument("--frames", type=whole(1), default=60_000)
+    study.add_argument("--workers", type=worker_count, default=4)
+    study.add_argument("--out", type=new_file, default=Path("runs/study.csv"))
     study.set_defaults(run=_study)
 
     pairs = commands.add_parser(
@@ -151,12 +177,12 @@ def main(argv: list[str] | None = None) -> int:
     pairs.add_argument("files", nargs="+", type=Path)
     pairs.add_argument(
         "--confirm",
-        type=int,
+        type=whole(0),
         default=0,
         metavar="N",
         help="also repeat N random winning runs and play their routes in PyBoy",
     )
-    pairs.add_argument("--workers", type=int, default=4)
+    pairs.add_argument("--workers", type=worker_count, default=4)
     pairs.set_defaults(run=_compare)
 
     measure = commands.add_parser(
@@ -165,14 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     measure.set_defaults(run=_measure)
 
     args = parser.parse_args(argv)
-    try:
-        return args.run(args)
-    except NotBuilt as error:
-        print(f"{error}\nOr use --core pyboy.", file=sys.stderr)
-        return 1
-    except TooFewLayouts as error:
-        print(error, file=sys.stderr)
-        return 1
+    return run_command(lambda: _run(args))
 
 
 if __name__ == "__main__":

@@ -111,3 +111,6 @@ that has any" silent dead ends, but puzzles 23 and 27 were missed. The first cou
 printed with three decimals, and their share is so small that it showed as 0.000. They
 were then run with exactly the same settings and are included in the results. The list
 above is left as it was written.
+
+**The model was replaced after all runs were finished,** by one that gives the same
+results. See [the results](big2small.md#is-the-model-the-same-as-the-game).

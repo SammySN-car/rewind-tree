@@ -60,14 +60,31 @@ are nearly all the elephant pushing a pipe.
 ## Is the model the same as the game?
 
 One run can take 28 million moves, too many for the emulator, so runs were played in a
-Python model of the rules. It was written from the game's source and is separate from the
-code that drives the emulator.
+Python model of the rules, which is separate from the code that drives the emulator. That
+first model was written after reading the game's source. It passed two checks:
 
 - **16,000 random moves** over all 40 puzzles were made in both. The terrain, the animals'
   places and the kind of move agreed every time. The check is sensitive: leaving any one
   of nine terrain rules out of the model makes it disagree on at least four puzzles.
 - **All 744 winning routes** were played in the real game without rewinding. Every
   position on the way matched and every route solved the puzzle.
+
+**The model has since been replaced.** The one now in this repository was written from a
+description of the game and from experiments with it, by an author who had not seen the
+game's source or the first model. The memory addresses and the numbers that stand for each
+terrain still come from the source and its symbol file. The two models were compared
+before the first was removed:
+
+- **One mistake was found in the new model.** An animal that met both others in one slide
+  could pass through the second. This was wrong in 15 of the 141,432 moves of puzzle 34.
+  The real game was asked about ten of them, and the first model was right each time. It
+  was corrected in a few lines, by someone who had seen the first model.
+- **After that, both agreed on everything:** every move from all 12,935,878 positions of the
+  39 puzzles above, and from the first 3,000,000 of puzzle 36. That covers where each move
+  leads, the terrain, how many animals are on their food and whether the mouse is caught.
+- **The published results still hold.** With the new model the counts of all 39 puzzles are
+  the same, and so are all columns of 80 published runs that were played again. It also
+  agreed with the real game on 16,000 random moves.
 
 A winning route here is free of loops: 76 moves in the median and at most 171. It is made
 of moves the run really made, but is much shorter than the run.

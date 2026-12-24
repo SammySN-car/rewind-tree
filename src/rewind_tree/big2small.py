@@ -1,23 +1,19 @@
-"""Big2Small, a sliding-animal puzzle, as a rewindable environment and as a model.
+"""Big2Small, a sliding-animal puzzle, as a rewindable environment, and every position
+of its puzzles.
 
 Three animals slide until something stops them, and all three must stop on their
 food. Nothing tells you when a puzzle can no longer be solved, except that a mouse
 caught in a mousetrap is visibly gone.
 
-`Big2SmallEnv` plays the real game in PyBoy. `Rules` plays the same puzzles in plain
-Python and never touches the emulator, so each can be checked against the other.
+`Big2SmallEnv` plays the real game in PyBoy. `Rules`, in `big2small_rules`, plays the
+same puzzles in plain Python and never touches the emulator, so each can be checked
+against the other. `explore` finds every position with `Rules`.
 
-The game is GPL-3.0-or-later and is not part of this repository. Put the official
-v1.0.0 release at roms/big2small/big2small.gb. Puzzles are read from it at run time.
-
-The addresses come from the symbol file made by building the v1.0.0 source with
-RGBDS 0.4.2. That build differs from the release in one music note (stored twice)
-and the header checksum, so its symbols are valid for the release.
+See `big2small_rom` for the game itself and where the addresses come from.
 """
 
 from __future__ import annotations
 
-import hashlib
 import io
 import logging
 from array import array
@@ -27,13 +23,24 @@ from pathlib import Path
 import numpy as np
 from pyboy import PyBoy
 
-ROM = Path(__file__).resolve().parents[2] / "roms" / "big2small" / "big2small.gb"
-ROM_SHA256 = "59c096333f93c12c8eb25a5fcffa2be15001abcd5d20b9a82c2bc2dae7e625b2"
-ROM_URL = "https://github.com/mdsteele/big2small/releases/download/v1.0.0/big2small.gb"
-
-PUZZLES = 40
-PUZZLE_POINTERS = 0xE615  # file offset of DataX_Puzzles_puzz_ptr_arr (03:6615)
-PUZZLE_SIZE = 138
+from .big2small_rom import (
+    ACTIONS,
+    ANIMAL_AT,
+    ANIMALS,
+    CAUGHT,
+    COLUMNS,
+    DIRECTION_BITS,
+    DIRECTIONS,
+    MOUSE,
+    PUZZLE_SIZE,
+    PUZZLES,
+    ROM,
+    Key,
+    make_key,
+    read_rom,
+)
+from .big2small_rom import ROM_URL as ROM_URL  # for big2small_study
+from .big2small_rules import Rules
 
 # Work RAM
 PUZZLE_STATE = 0xC100  # Ram_PuzzleState_puzz: terrain, animals and settings
@@ -49,38 +56,7 @@ AT_REST = 0x21FE  # Main_PuzzleCommand: runs once per frame while waiting for in
 MOVE_BEGINS = 0x166B  # Main_AnimalMoving
 VICTORY = 0x2982  # Main_Victory
 
-# A cell is 16 * row + column. The bytes after each row of ten hold other data.
-ROWS, COLUMNS = 9, 10
-CELLS = tuple(16 * row + column for row in range(ROWS) for column in range(COLUMNS))
-ANIMALS = ("elephant", "goat", "mouse")
-ELEPHANT, GOAT, MOUSE = range(3)
-ANIMAL_AT = (0x0A, 0x1A, 0x2A)  # where each animal's cell is kept
-CAUGHT = 0x2B  # the mouse's "cell" once a trap has closed on it
-DIRECTIONS = ("up", "down", "right", "left")
-DIRECTION_BITS = (8, 4, 2, 1)
-
-ACTIONS = tuple((animal, way) for animal in range(3) for way in range(4))
-ACTION_NAMES = tuple(f"{ANIMALS[animal]} {DIRECTIONS[way]}" for animal, way in ACTIONS)
 STEP_LIMIT = 3_000
-
-Key = tuple[int, int, int, bytes]  # the three animals' cells, then the terrain
-
-
-def read_rom(path: Path = ROM) -> bytes:
-    data = Path(path).read_bytes()
-    if hashlib.sha256(data).hexdigest() != ROM_SHA256:
-        raise ValueError(f"{path} is not Big2Small v1.0.0; addresses would differ")
-    return data
-
-
-def make_key(puzzle_state: bytes) -> Key:
-    """Everything that decides what can happen next, and nothing else.
-
-    Left out: which animal is selected, which way animals face, and the move count.
-    """
-    elephant, goat, mouse = (puzzle_state[at] for at in ANIMAL_AT)
-    return elephant, goat, mouse, bytes(puzzle_state[cell] for cell in CELLS)
-
 
 # --- The real game ----------------------------------------------------------------
 
@@ -247,153 +223,6 @@ class Big2SmallEnv:
         return out.getvalue()
 
 
-# --- The rules, without the game ----------------------------------------------------
-
-# Terrain codes. Those from WATER up are water, then mouse holes, then walls.
-EMPTY, STUMP = 0, 8
-FOOD = (11, 12, 13)  # peanut, apple, cheese
-BUSH = 14
-TRAP = 15
-PIPE_WEST, PIPE_EAST = 16, 17  # the end of a pipe sticking out of a wall
-ARROWS = {18: 0, 19: 1, 20: 2, 21: 3}  # up, down, right, left
-# Which animal a teleporter takes, and which byte after its row says where to.
-TELEPORTERS = {
-    22: (ELEPHANT, 0x0F),
-    23: (GOAT, 0x0E),
-    24: (MOUSE, 0x0E),
-    25: (MOUSE, 0x0F),
-}
-WATER, MOUSE_HOLE, WALL = 26, 53, 56
-OFFSETS = (-16, 16, 1, -1)
-EAST, WEST = 2, 3
-
-
-class Rules:
-    """One puzzle's rules in plain Python, written from the game's source.
-
-    A state is one integer: the three animals' cells and the number of a terrain
-    layout, since only bushes, pipes and traps ever change the terrain.
-    """
-
-    def __init__(self, puzzle: int, rom: Path = ROM) -> None:
-        data = read_rom(rom)
-        at = PUZZLE_POINTERS + 2 * puzzle
-        begin = int.from_bytes(data[at : at + 2], "little")  # bank 1: same offset
-        layout = data[begin : begin + PUZZLE_SIZE]
-        self.puzzle = puzzle
-        self.layouts = [layout]
-        self.numbers = {layout: 0}
-        self.start = self._pack([layout[at] for at in ANIMAL_AT], 0)
-        par = layout[0x7A:0x7C]
-        self.par = int(f"{par[1]:02x}{par[0]:02x}")
-
-    @staticmethod
-    def _pack(cells: list[int], layout: int) -> int:
-        return cells[0] | cells[1] << 8 | cells[2] << 16 | layout << 24
-
-    def _changed(self, layout: int, *changes: tuple[int, int]) -> int:
-        new = bytearray(self.layouts[layout])
-        for cell, value in changes:
-            new[cell] = value
-        number = self.numbers.setdefault(bytes(new), len(self.layouts))
-        if number == len(self.layouts):
-            self.layouts.append(bytes(new))
-        return number
-
-    @staticmethod
-    def cells(state: int) -> list[int]:
-        return [state & 0xFF, state >> 8 & 0xFF, state >> 16 & 0xFF]
-
-    def key(self, state: int) -> Key:
-        terrain = self.layouts[state >> 24]
-        return (*self.cells(state), bytes(terrain[cell] for cell in CELLS))
-
-    def on_food(self, state: int) -> int:
-        """How many animals are on their own food. One that is not in this puzzle
-        counts, as in the game: its cell points at a byte holding its food."""
-        terrain = self.layouts[state >> 24]
-        return sum(
-            terrain[cell] == food
-            for cell, food in zip(self.cells(state), FOOD, strict=True)
-        )
-
-    @staticmethod
-    def _target(
-        terrain: bytes, cells: list[int], animal: int, cell: int, way: int
-    ) -> int | None:
-        """The cell the animal moves to next, or None if it is stopped."""
-        row, column = divmod(cell, 16)
-        leaping = False
-        while True:
-            if (0, ROWS - 1, COLUMNS - 1, 0)[way] == (row, row, column, column)[way]:
-                return None
-            cell += OFFSETS[way]
-            row, column = divmod(cell, 16)
-            kind = terrain[cell]
-            if kind >= WALL:
-                return None
-            if kind >= MOUSE_HOLE:
-                if animal != MOUSE:
-                    return None
-                break
-            if kind < WATER:
-                break
-            if animal != GOAT or leaping:  # only a goat leaps, over one cell
-                return None
-            leaping = True
-        must_be_free = cell
-        if kind in (PIPE_WEST, PIPE_EAST):
-            push = EAST if kind == PIPE_WEST else WEST
-            if animal != ELEPHANT or way != push:
-                return None
-            must_be_free = cell + 2 * OFFSETS[way]
-        elif kind == BUSH and animal != GOAT:
-            return None
-        return None if must_be_free in cells else cell
-
-    def move(self, state: int, action: int) -> tuple[int, str]:
-        """The state after a move, and what kind of move it was, as in `Step`."""
-        animal, way = ACTIONS[action]
-        cells, number = self.cells(state), state >> 24
-        if cells[animal] & 0x0F >= COLUMNS:
-            return state, "blocked"
-        kind = "blocked"
-        slid = set()
-        while True:
-            terrain = self.layouts[number]
-            cell = self._target(terrain, cells, animal, cells[animal], way)
-            if cell is None:
-                break
-            kind = "moved"
-            cells[animal] = cell
-            here = terrain[cell]
-            if here in (PIPE_WEST, PIPE_EAST):
-                other_end = PIPE_EAST if here == PIPE_WEST else PIPE_WEST
-                far = cell + 2 * OFFSETS[way]
-                number = self._changed(number, (cell, EMPTY), (far, other_end))
-            elif here in ARROWS:
-                way = ARROWS[here]
-            elif here in TELEPORTERS:
-                rider, column = TELEPORTERS[here]
-                exit_cell = terrain[cell & 0xF0 | column]
-                if rider == animal and exit_cell not in cells:
-                    cells[animal] = exit_cell
-            elif here == TRAP and animal == MOUSE:
-                cells[MOUSE] = CAUGHT
-                number = self._changed(number, (cell, EMPTY), (CAUGHT, 0))
-                return self._pack(cells, number), "caught"
-            elif here == BUSH:
-                number = self._changed(number, (cell, STUMP))
-            now = (cells[animal], way, number)
-            if now in slid:
-                raise RuntimeError("this move never ends")
-            slid.add(now)
-        after = self._pack(cells, number)
-        if kind == "moved" and self.on_food(after) == 3:
-            kind = "solved"
-        return after, kind
-
-
 # --- Every position of a puzzle -------------------------------------------------------
 
 
@@ -449,7 +278,7 @@ class Graph:
 def explore(puzzle: int, limit: int = 3_000_000, rom: Path = ROM) -> Graph:
     """Find every reachable position of a puzzle by breadth-first search.
 
-    Needs about 250 bytes and 70 microseconds a position.
+    Needs about 250 bytes and 50 microseconds a position.
     """
     rules = Rules(puzzle, rom)
     has_mouse = rules.cells(rules.start)[MOUSE] & 0x0F < COLUMNS

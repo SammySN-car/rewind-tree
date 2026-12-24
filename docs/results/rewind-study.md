@@ -70,6 +70,7 @@ test, not findings of the plan.
 
 - **One 6x6 layout, seed 115, cannot be cleared without falling:** a trap door lies in
   front of the exit. This was noticed later. No rule cleared it, so it changes no ranking.
+  `rewind-tree study` still chooses it, so that the plan's commands repeat this study.
 - **On 127 of the 242 layouts `undo` never fell**, so `none`, `restart` and every `undo`
   played them identically. On the other 115, `undo` cleared 93 and `restart` 12.
   Taking back 8 moves cost about 6 points of the budget there.
@@ -87,7 +88,9 @@ test, not findings of the plan.
 ## What it does not show
 
 - It says nothing about games where a mistake hurts only much later. There, going back
-  one move cannot help. *Big2Small* is being used for that question.
+  one move cannot help. *Big2Small* was used for that question: there taking back one
+  move solved nothing, and going to saved positions did
+  ([results](big2small.md)).
 - The player is random and does not learn. A rule that suits it may not suit a better
   player.
 - `none` plays an easier game, since a fall costs it no score. It shows what falling

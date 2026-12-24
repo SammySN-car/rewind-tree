@@ -77,6 +77,36 @@ jobs:
       - name: Smoke-test the CLI on the smallest floor
         run: rewind-tree tree --rule archive --floor 2x2
 
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Build the package and install it in a new environment
+        run: |
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheel" .
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install "$RUNNER_TEMP"/wheel/*.whl
+
+      - name: Use it from an empty folder
+        run: |
+          mkdir "$RUNNER_TEMP/empty"
+          cd "$RUNNER_TEMP/empty"
+          PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          rewind-tree tree --rule archive --floor 2x2
+          rewind-tree study --floors 2x7 --seeds 2 --frames 3000 --workers 2
+          rewind-tree compare runs/study.csv
+          rewind-tree measure
+          test -s runs/archive-2x2-0.html
+          # Nothing may be written beside the installed package.
+          test -z "$(find "$RUNNER_TEMP/venv" -name runs)"
+
   rust:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15

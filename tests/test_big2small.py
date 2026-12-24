@@ -12,7 +12,6 @@ import pytest
 from rewind_tree import big2small
 from rewind_tree import big2small_study as study
 from rewind_tree.big2small import (
-    ACTION_NAMES,
     ACTIONS,
     CAUGHT,
     ROM,
@@ -22,6 +21,7 @@ from rewind_tree.big2small import (
     explore,
     moves_to_go,
 )
+from rewind_tree.big2small_rom import ACTION_NAMES, CELLS
 
 needs_rom = pytest.mark.skipif(
     not ROM.exists(), reason="put Big2Small v1.0.0 in roms/big2small/big2small.gb"
@@ -56,18 +56,30 @@ def walks() -> list[tuple[int, list[tuple[int, Key, str]]]]:
     return recorded
 
 
-def disagreements(walks) -> list[tuple[int, int, str]]:
-    """Where the model first leaves each recorded walk."""
+def disagreements(
+    walks, taken_for: dict[int, int] | None = None
+) -> list[tuple[int, int, str]]:
+    """Where the model first leaves each recorded walk.
+
+    `taken_for` makes it take some terrain for another. Then only the animals' places
+    and the kind of move are compared.
+    """
+    compared = 3 if taken_for else 4
     wrong = []
     for puzzle, walk in walks:
         rules = Rules(puzzle)
+        if taken_for:
+            block = bytearray(rules.block)
+            for cell in CELLS:
+                block[cell] = taken_for.get(block[cell], block[cell])
+            rules = Rules.from_block(block)
         state = rules.start
         for index, (action, key, kind) in enumerate(walk):
             try:
                 state, expected = rules.move(state, action)
-            except (IndexError, RuntimeError):
+            except RuntimeError:
                 expected = "broken"
-            if (rules.key(state), expected) != (key, kind):
+            if (rules.key(state)[:compared], expected) != (key[:compared], kind):
                 wrong.append((puzzle, index, ACTION_NAMES[action]))
                 break
     return wrong
@@ -86,22 +98,24 @@ def test_the_model_agrees_with_the_game_on_every_move(walks):
 
 @needs_rom
 @pytest.mark.parametrize(
-    ("name", "wrong_value"),
+    "taken_for",
     [
-        ("ARROWS", {}),
-        ("TELEPORTERS", {}),
-        ("BUSH", -1),
-        ("TRAP", -1),
-        ("PIPE_WEST", -1),
-        ("PIPE_EAST", -1),
-        ("WATER", big2small.MOUSE_HOLE),  # nothing is water
-        ("MOUSE_HOLE", big2small.WALL),  # any animal fits through a mouse hole
-        ("WALL", big2small.WALL + 1),  # a rock is a mouse hole
+        pytest.param(dict.fromkeys(kinds, instead), id=name)
+        for name, kinds, instead in (
+            ("arrows are floor", range(18, 22), 0),
+            ("teleporters are floor", range(22, 26), 0),
+            ("bushes are floor", [14], 0),
+            ("traps are floor", [15], 0),
+            ("west ends of pipes are floor", [16], 0),
+            ("east ends of pipes are floor", [17], 0),
+            ("water is floor", range(26, 53), 0),
+            ("mouse holes are water", range(53, 56), 26),
+            ("rocks are mouse holes", [56], 53),
+        )
     ],
 )
-def test_the_walks_would_notice_a_missing_rule(walks, monkeypatch, name, wrong_value):
-    monkeypatch.setattr(big2small, name, wrong_value)
-    assert disagreements(walks)
+def test_the_walks_would_notice_a_missing_rule(walks, taken_for):
+    assert disagreements(walks, taken_for)
 
 
 @needs_rom
@@ -403,6 +417,30 @@ def test_results_survive_being_written_and_read(tmp_path):
     path = tmp_path / "runs.csv"
     study.write_csv([study.asdict(row)], path)
     assert study.read_csv(path) == [row]
+
+
+@needs_rom
+def test_the_study_only_writes_to_runs_unless_told(tmp_path, monkeypatch, capsys):
+    """It used to replace the published results, even with a part of the puzzles."""
+    published = study.PUBLISHED_CSV.parent
+    assert published not in (*study.RUNS_CSV.parents, *study.CENSUS_CSV.parents)
+    before = {path: path.read_bytes() for path in published.glob("big2small*.csv")}
+    monkeypatch.setattr(study, "RUNS_CSV", tmp_path / "runs.csv")
+    monkeypatch.setattr(study, "CENSUS_CSV", tmp_path / "census.csv")
+    few = ["--puzzles", "0", "--seeds", "1", "--workers", "1"]
+    for what in ("run", "census"):
+        assert study.main([what, *few]) == 0
+        assert str(tmp_path) in capsys.readouterr().out
+        assert (tmp_path / f"{what}{'s' * (what == 'run')}.csv").exists()
+    assert study.main(["summary"]) == 0
+    assert {path: path.read_bytes() for path in before} == before
+
+
+def test_a_missing_or_wrong_game_is_explained(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(study, "ROM", tmp_path / "big2small.gb")
+    for what in ("check", "census", "run"):
+        assert study.main([what]) == 2
+        assert big2small.ROM_URL in capsys.readouterr().err
 
 
 @needs_rom

@@ -1,9 +1,11 @@
 """Does a player that learned from rewinding play new floors well without it?
 
-    python -m rewind_tree.learn_study --on validation
-    python -m rewind_tree.learn_study --on test --out docs/results/learned-player.csv
+    python -m rewind_tree.learn_study --quick
+    python -m rewind_tree.learn_study --on test --out runs/learned-player.csv
 
-The plan is in docs/results/learned-player-plan.md.
+It needs the Rust core. The whole study takes about half an hour with 3 processes and
+the quick one about two minutes, with a rough result. The plan is in
+docs/results/learned-player-plan.md.
 """
 
 from __future__ import annotations
@@ -21,11 +23,12 @@ from statistics import median
 
 import numpy as np
 
-from . import learn
+from . import learn, new_file, run_command, worker_count
 from .env import EXIT_X, FLOOR_NAMES, HOLE, LibbetEnv
 from .learn import LOST, Net, Player
 from .rust_core import RustLibbetEnv
-from .study import LAYOUTS
+from .search import need_rust
+from .study import LAYOUTS, read_rows
 
 TRAINED_ON = (2, 3, 4)  # 4x4, 6x4 and 6x6
 NEVER_SEEN = 5  # 8x6
@@ -64,6 +67,42 @@ PAIRS = (
     ("rewinds", "planner"),
     ("rewinds", "expert"),
     ("rewinds-little", "restarts-little"),
+)
+
+
+@dataclass(frozen=True)
+class Size:
+    """How much of the study to do."""
+
+    players: tuple[str, ...] = PLAYERS
+    repeats: int | None = None  # None: as many as in REPEATS
+    frames: int | None = None  # None: as many as in LEARNED
+    steps: int = learn.Settings().steps  # of training
+    floors: tuple[int, ...] = (*TRAINED_ON, NEVER_SEEN)  # to play on
+    training: int | None = None  # seeds, of which not all are usable; None: all
+    playing: int | None = None  # the same
+    checked: int = 40  # won games to play again in PyBoy
+
+    def lesson(self, name: str) -> tuple[str, int, str]:
+        rule, frames, use = LEARNED[name]
+        return rule, self.frames or frames, use
+
+    def times(self, name: str) -> int:
+        return self.repeats or REPEATS[name]
+
+
+FULL = Size()
+QUICK = Size(
+    ("rewinds", "no-mistakes", "planner", "expert"),
+    repeats=2,
+    frames=15_000,
+    floors=TRAINED_ON,
+    playing=14,
+    checked=4,
+)
+ROUGH = (
+    "ROUGH RESULT: --quick trains 2 networks of a kind on little play and tries them "
+    "on few floors.\nThe published result is in docs/results/learned-player.md."
 )
 
 
@@ -123,14 +162,15 @@ def _gather(job: tuple[str, int, tuple[int, int]]) -> learn.Experience | None:
     return found
 
 
-def _train(job: tuple[str, int, Path]) -> None:
-    name, repeat, folder = job
-    rule, frames, use = LEARNED[name]
+def _train(job: tuple[str, int, Path, Size]) -> None:
+    name, repeat, folder, size = job
+    rule, frames, use = size.lesson(name)
     data = learn.Experience.load(folder / f"{rule}-{frames}.npz")
     if use == "no falls":
         data = data.keep(data.outcome != learn.FELL)
     teach = learn.learn_imitation if use == "routes" else learn.learn_rules
-    teach(data, repeat).save(folder / f"{name}-{repeat}.npz")
+    how = learn.Settings(steps=size.steps)
+    teach(data, repeat, how).save(folder / f"{name}-{repeat}.npz")
 
 
 def player(name: str, repeat: int, folder: Path) -> Player:
@@ -142,19 +182,21 @@ def player(name: str, repeat: int, folder: Path) -> Player:
     return learn.thinking_player(net)
 
 
-def _play(job: tuple[tuple[int, int], Path]) -> list[tuple[Row, tuple[int, ...]]]:
+def _play(
+    job: tuple[tuple[int, int], Path, Size],
+) -> list[tuple[Row, tuple[int, ...]]]:
     """Every player on one layout."""
-    (floor, seed), folder = job
+    (floor, seed), folder, size = job
     env = _open((floor, seed))
     if env is None:
         return []
     tiles = sum(tile != LOST for tile in env.start_obs.tiles)
     limit = MOVES_PER_TILE * tiles
     done = []
-    for name in PLAYERS:
+    for name in size.players:
         if name.endswith("-little") and floor == NEVER_SEEN:
             continue  # only to save time
-        for repeat in range(REPEATS[name]):
+        for repeat in range(size.times(name)):
             game = learn.play(env, player(name, repeat, folder), limit, repeat)
             row = Row(
                 name,
@@ -187,7 +229,7 @@ def same_in_pyboy(floor: int, seed: int, actions: tuple[int, ...]) -> bool:
     return same and kind == "won"
 
 
-def run(on: str, workers: int, folder: Path) -> list[Row]:
+def run(on: str, workers: int, folder: Path, size: Size = FULL) -> list[Row]:
     folder.mkdir(parents=True, exist_ok=True)
     # Without this every worker would start its own team of threads.
     os.environ |= {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
@@ -198,8 +240,10 @@ def run(on: str, workers: int, folder: Path) -> list[Row]:
         print(f"{spent:5.0f} s  {text}", file=sys.stderr, flush=True)
 
     with ProcessPoolExecutor(workers) as pool:
-        places = [(f, s) for f in TRAINED_ON for s in split()["training"]]
-        for rule, frames in dict.fromkeys(how[:2] for how in LEARNED.values()):
+        learners = [name for name in size.players if name in LEARNED]
+        seeds = split()["training"][: size.training]
+        places = [(f, s) for f in TRAINED_ON for s in seeds]
+        for rule, frames in dict.fromkeys(size.lesson(k)[:2] for k in learners):
             jobs = [(rule, frames, where) for where in places]
             parts = [part for part in pool.map(_gather, jobs, chunksize=8) if part]
             data = learn.join(parts)
@@ -208,15 +252,19 @@ def run(on: str, workers: int, folder: Path) -> list[Row]:
                 f"{rule}: {len(parts)} layouts, {data.frames:,} frames, "
                 f"{len(data):,} presses, {data.falls} falls, {data.wins} clears"
             )
-        jobs = [(name, k, folder) for name in LEARNED for k in range(REPEATS[name])]
+        jobs = [
+            (name, k, folder, size)
+            for name in learners
+            for k in range(size.times(name))
+        ]
         list(pool.map(_train, jobs))
         say(f"trained {len(jobs)} networks")
-        floors = (*TRAINED_ON, NEVER_SEEN)
-        jobs = [((f, s), folder) for f in floors for s in split()[on]]
+        seeds = split()[on][: size.playing]
+        jobs = [((f, s), folder, size) for f in size.floors for s in seeds]
         games = [game for part in pool.map(_play, jobs) for game in part]
         say(f"played {len(games)} games")
         won = [game for game in games if game[0].player == "rewinds" and game[0].won]
-        chosen = random.Random(0).sample(won, min(40, len(won)))
+        chosen = random.Random(0).sample(won, min(size.checked, len(won)))
         checks = pool.map(
             same_in_pyboy,
             [FLOOR_NAMES.index(row.floor) for row, _ in chosen],
@@ -240,12 +288,12 @@ def write_csv(rows: list[Row], path: Path) -> None:
 
 
 def read_csv(path: Path) -> list[Row]:
-    kinds = {"int": int, "str": str, "bool": "1".__eq__}
-    with path.open(newline="", encoding="utf-8") as file:
-        return [
-            Row(**{f.name: kinds[f.type](line[f.name]) for f in fields(Row)})
-            for line in csv.DictReader(file)
-        ]
+    kinds = {"int": int, "str": str, "bool": {"1": True, "0": False}.__getitem__}
+    return read_rows(
+        path,
+        Row,
+        lambda line: Row(**{f.name: kinds[f.type](line[f.name]) for f in fields(Row)}),
+    )
 
 
 def _table(rows: list[Row], name: str, measure: str) -> np.ndarray:
@@ -255,12 +303,10 @@ def _table(rows: list[Row], name: str, measure: str) -> np.ndarray:
         for r in rows
         if r.player == name
     }
+    repeats = sorted({repeat for _, _, repeat in values})
     # A missing game is an error: leaving its layout out could favour one player.
     return np.array(
-        [
-            [values[(*where, k)] for k in range(REPEATS[name])]
-            for where in _layouts(rows)
-        ]
+        [[values[(*where, k)] for k in repeats] for where in _layouts(rows)]
     )
 
 
@@ -287,7 +333,7 @@ def difference(
         if name is None:
             continue
         table = _table(rows, name, measure)
-        count = REPEATS[name]
+        count = table.shape[1]
         nets = rng.multinomial(count, [1 / count] * count, RESAMPLES) / count
         centre += sign * table.mean()
         drawn += sign * ((weight @ table) * nets).sum(axis=1)
@@ -326,7 +372,7 @@ def comparisons(rows: list[Row]) -> str:
     ]
     played = {row.player for row in rows}
     for first, second in PAIRS:
-        if first not in played:
+        if not {first, second} <= played:
             continue
         cells = []
         for measure in ("won", "used"):
@@ -345,6 +391,8 @@ def report(rows: list[Row]) -> str:
         ("8x6, a size it never trained on", ["8x6"]),
     ):
         chosen = [row for row in rows if row.floor in floors]
+        if not chosen:
+            continue
         count = len(_layouts(chosen))
         parts.append(f"## {title}: {count} layouts\n\n{summary(chosen)}")
         if title not in trained:
@@ -352,21 +400,40 @@ def report(rows: list[Row]) -> str:
     return "\n\n".join(parts)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m rewind_tree.learn_study",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--on", choices=("validation", "test"), default="validation")
-    parser.add_argument("--workers", type=int, default=3)
-    parser.add_argument("--folder", type=Path, default=Path("runs/learn"))
-    parser.add_argument("--out", type=Path, help="save every game as CSV")
+    parser.add_argument(
+        "--quick", action="store_true", help="a rough result in about two minutes"
+    )
+    parser.add_argument("--workers", type=worker_count, default=3)
+    parser.add_argument(
+        "--folder", type=Path, help="default: runs/learn, or runs/learn-quick"
+    )
+    parser.add_argument("--out", type=new_file, help="save every game as CSV")
     parser.add_argument("--read", type=Path, help="only report on a saved CSV")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    return run_command(lambda: _run(args))
+
+
+def _run(args: argparse.Namespace) -> None:
     if args.read:
-        rows = read_csv(args.read)
-    else:
-        rows = run(args.on, args.workers, args.folder)
-        write_csv(rows, args.out or args.folder / f"{args.on}.csv")
+        print(report(read_csv(args.read)))
+        return
+    need_rust("this study")
+    folder = args.folder or Path("runs/learn-quick" if args.quick else "runs/learn")
+    rows = run(args.on, args.workers, folder, QUICK if args.quick else FULL)
+    out = args.out or folder / f"{args.on}.csv"
+    write_csv(rows, out)
+    if args.quick:
+        print(f"{ROUGH}\n")
     print(report(rows))
+    print(f"\nEvery game: {out}")
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

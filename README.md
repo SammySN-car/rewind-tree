@@ -4,7 +4,12 @@ An AI plays a small puzzle game with random moves. When it makes a mistake it
 rewinds and tries again, and every attempt is drawn as a tree you can click
 through.
 
-![A tree of attempts beside the game screen for the selected move](docs/images/tree.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo.png">
+  <img src="docs/images/demo.gif" alt="An AI plays at random, falls through trap doors, rewinds each fall and clears the floor while its tree of attempts grows">
+</picture>
+
+*A short run, picked from 400 layouts. Moves are sped up and presses that did nothing are left out.*
 
 **Also here:** a [Game Boy emulator](#a-game-boy-emulator-built-for-rewinding) in Rust
 whose save states take 2 microseconds, and a [battle solver](#battle-coach-and-solver)
@@ -14,18 +19,53 @@ that works out the best move in a Pokémon battle by playing it hundreds of time
 [PyBoy](https://github.com/Baekalfen/PyBoy) if you have not built it. The clickable
 search tree supports only *Libbet and the Magic Floor*.
 
-## Try it
+## Play it in your browser
 
-Needs Python 3.10 or newer.
+Play the game yourself, hold **R** to run time backwards, and watch the AI do the same.
+There is nothing to install except Python, which serves the page. In this folder run
 
 ```sh
-python -m pip install -e ".[dev]"
+python -m http.server --bind 127.0.0.1
+```
+
+and open <http://localhost:8000/web/>. An hour of play needs about 5.5 MB to rewind to
+any frame. It was tested in Chrome only. [How it works](web/README.md).
+
+## Try it
+
+Needs Python 3.10 or newer. In a copy of this repository:
+
+```sh
+python -m pip install .
 rewind-tree tree --rule undo --floor 4x4 --seed 8 --open
 ```
 
-This writes one HTML file to `runs/` and opens it. Click a square to see the game
-at that moment, use the arrow keys to move along the tree, or press **Regrow the
-tree** to watch the search happen.
+This writes one HTML file to `runs/` in the current folder and opens it. Click a square
+to see the game at that moment, use the arrow keys to move along the tree, or press
+**Regrow the tree** to watch the search happen.
+
+![A tree of attempts beside the game screen for the selected move](docs/images/tree.png)
+
+To change the code, install it with `python -m pip install -e ".[dev]"` instead. Your
+changes then count at once, and the tools for the tests come with it.
+
+### Build the faster emulator
+
+`rewind-tree` works without this step, using PyBoy. With this project's own emulator whole
+searches run about ten times faster and give the same results, and
+[the player that learns](#can-it-learn-from-its-mistakes) needs it. Install
+[Rust](https://rustup.rs), then:
+
+```sh
+cd core
+cargo build --release
+```
+
+An installation with `-e` finds it by itself. After a plain `pip install .`, set
+`REWIND_GB_LIB` to the library that was built in `core/target/release/`: `rewind_gb.dll`
+on Windows, `librewind_gb.so` on Linux or `librewind_gb.dylib` on a Mac.
+
+### Commands
 
 | Command | What it does |
 |---|---|
@@ -61,7 +101,10 @@ same 242 floor layouts, with a limit of 60,000 frames on 4x4, 100,000 on 6x4 and
 | `archive-progress`: the same, favouring high scores | 48/52 | 77/90 | 79/100 | 53% |
 | `none`: control, falls allowed as in the real game | 51/52 | 83/90 | 91/100 | 36% |
 
-A run that did not clear the floor counts as the whole limit.
+A run that did not clear the floor counts as the whole limit. One of the 242 layouts, 6x6
+seed 115, was let in by mistake: a trap door lies in front of its exit, so no rule could
+clear it. That changes no ranking, and it is kept so that the published runs can be
+repeated.
 
 ![Playing time each rule needed compared with taking back one move](docs/images/rewind-study.svg)
 
@@ -83,10 +126,15 @@ power-on without rewinding and ended with identical memory. A random 60 were als
 in PyBoy, a separate emulator, and all 60 matched move for move. The
 [full results](docs/results/rewind-study.md) have the error ranges, limits and every run.
 
+To repeat the smallest of the three sizes:
+
 ```sh
 rewind-tree study --floors 4x4 --first-seed 34 --seeds 52 --frames 60000 --out runs/4x4.csv
 rewind-tree compare runs/4x4.csv --confirm 20
 ```
+
+With 4 processes the first command takes about 7 minutes with the Rust emulator and about
+half an hour with PyBoy.
 
 ### Can it learn from its mistakes?
 
@@ -105,9 +153,16 @@ practically as much (91%). A hand-written expert that works out the trap doors c
 every floor. The network learned what each move does; looking ahead was written by hand.
 [Results and limits](docs/results/learned-player.md).
 
+This needs [the Rust emulator](#build-the-faster-emulator):
+
 ```sh
+python -m rewind_tree.learn_study --quick
 python -m rewind_tree.learn_study --on test --out runs/learned-player.csv
 ```
+
+The first takes about two minutes and gives a rough result: only the learned player with
+and without its falls and two hand-written ones, less play to learn from, and few floors.
+The second is the whole study and takes about half an hour with 3 processes.
 
 ### When nothing announces a mistake
 
@@ -131,6 +186,13 @@ most puzzles.
 These runs were played in a Python model checked against the game, and all 744 winning
 routes were replayed in the real one. [Results and limits](docs/results/big2small.md).
 
+```sh
+python -m rewind_tree.big2small_study run --puzzles 38 --seeds 5
+```
+
+This needs the game, which is [a separate download](roms/README.md). It writes to `runs/`;
+without `--puzzles` and `--seeds` it takes a few hours.
+
 ## Play your own GBA and DS games step by step
 
 `rewind_tree.play` is meant for an AI agent, or a patient person. Each call presses
@@ -147,7 +209,9 @@ It needs the libretro cores for [mGBA](https://mgba.io) and
 [melonDS DS](https://github.com/JesseTG/melonds-ds), from the
 [libretro build server](https://buildbot.libretro.com/nightly/windows/x86_64/latest/),
 unzipped to `cores/mgba/` and `cores/melondsds/`. It has only been run on Windows.
-Games and cores are ignored by git; no commercial games are included.
+`cores/` and `runs/` are looked for in this repository, or in the current folder after a
+plain `pip install .`. Games and cores are ignored by git; no commercial games are
+included.
 
 To see a session as a clickable tree, with every rewind shown before and after:
 
@@ -195,8 +259,8 @@ single opponent without status conditions, and has been tested in FireRed and Em
 ## A Game Boy emulator built for rewinding
 
 `core/` is a small Game Boy emulator written from scratch in Rust. The whole machine is
-one flat block of memory, so saving is a plain copy. On one busy Windows 11 PC, with
-*Libbet*:
+one flat block of memory, so saving is a plain copy. Measured with `rewind-tree measure`
+on one busy Windows 11 PC, with *Libbet*:
 
 | | PyBoy | This core, from Python |
 |---|---|---|
@@ -205,12 +269,11 @@ one flat block of memory, so saving is a plain copy. On one busy Windows 11 PC, 
 | Size of a saved state | 153,532 bytes | 17,032 bytes |
 | Frames per second, not drawn | 4,992 | 33,848 |
 
-Whole searches run about ten times faster and give the same tree, move for move. Build it
-with a recent Rust, and `rewind-tree` will use it by itself:
-
-```sh
-cd core && cargo build --release
-```
+What else the PC is doing changes these numbers a lot: the same PyBoy ran at anything from
+2,800 to 10,500 frames per second
+([details](docs/report.md#pyboys-speed-measured-again)). Whole
+searches run about ten times faster and give the same tree, move for move.
+[How to build it](#build-the-faster-emulator).
 
 It passes the public blargg processor and timing tests and all 66 mooneye tests for the
 original Game Boy. It also runs Game Boy Color games. It matches the dmg-acid2 and
@@ -228,6 +291,7 @@ established emulator to play games.
 src/rewind_tree/   game wrapper, search rules, study runner, tree viewer, step
                    player, battle coach and solver, learned player
 core/              the Game Boy emulator, in Rust
+web/               the page: play, rewind and watch the AI
 tests/             checks against the game's own rules
 roms/              the bundled game, its licence and credits
 docs/              report, research notes and study results
@@ -244,7 +308,12 @@ ruff check .
 
 *Libbet and the Magic Floor* is by Damian Yerrick, from a concept by Martin Korth,
 and is included unmodified under the zlib licence; see [`roms/README.md`](roms/README.md).
-*Big2Small* is by Matthew D. Steele, under GPL-3.0-or-later. It is not included; its rules
-were written anew in Python after reading its source. PyBoy is a separate LGPL-3.0
-dependency. This project's own code is under the
+*Big2Small* is by Matthew D. Steele, under GPL-3.0-or-later. It is not included. The
+memory addresses and terrain numbers used here come from its source and symbol file. A
+first Python model of its rules, used for the published runs, was written after reading
+that source. It has been replaced by one written from a description and experiments by an
+author who had not seen the source, except for one small correction. Both give identical
+results.
+
+PyBoy is a separate LGPL-3.0 dependency. This project's own code is under the
 [MIT licence](LICENSE).

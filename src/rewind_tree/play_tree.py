@@ -14,13 +14,13 @@ import base64
 import io
 import json
 import re
-import sys
 import webbrowser
 from pathlib import Path, PureWindowsPath
 
 from PIL import Image
 
-from .play import ROOT, parse
+from . import ROOT, BadInput, new_file, run_command
+from .play import parse
 from .viewer import write_html
 
 SCREENS = ((256, 384), (240, 160), (160, 144))  # DS, GBA, Game Boy
@@ -41,7 +41,7 @@ def read_log(path: Path) -> list[dict]:
         try:
             entries.append(json.loads(line))
         except ValueError as error:
-            raise ValueError(f"{path.name}, line {number}: {error}") from None
+            raise BadInput(f"{path.name}, line {number}: {error}") from None
     steps: dict[int, dict] = {}
     skipped: dict[int, int] = {}
     for entry in entries:
@@ -50,13 +50,13 @@ def read_log(path: Path) -> list[dict]:
         else:
             steps[entry["step"]] = dict(entry)
     if not steps:
-        raise ValueError(f"{path} has no steps yet")
+        raise BadInput(f"{path} has no steps yet")
     seen: set[int] = set()
     for number, step in steps.items():
         while step["parent"] not in steps and step["parent"] in skipped:
             step["parent"] = skipped[step["parent"]]
         if (step["parent"] not in seen) if seen else (step["parent"] >= 0):
-            raise ValueError(
+            raise BadInput(
                 f"step {number} grew from step {step['parent']}, "
                 "which is not in the log before it"
             )
@@ -124,7 +124,7 @@ def read_sheet(path: Path) -> tuple[Image.Image, tuple[int, int]]:
     for wide, high in SCREENS:
         if sheet.width % wide == 0 and sheet.height % high == 0:
             return sheet, (wide, high)
-    raise ValueError(f"{path.name}: {sheet.width}x{sheet.height} fits no known game")
+    raise BadInput(f"{path.name}: {sheet.width}x{sheet.height} fits no known game")
 
 
 def _uri(picture: Image.Image, **options) -> str:
@@ -177,7 +177,7 @@ def to_dict(folder: Path) -> dict:
         if path.exists():
             sheet, found = read_sheet(path)
             if size and found != size:
-                raise ValueError(f"{path.name}: its screens differ in size from others")
+                raise BadInput(f"{path.name}: its screens differ in size from others")
             size, columns = found, sheet.width // found[0]
             # Older sheets end with one screen more than the moves asked for: the last
             # one again, a frame later.
@@ -224,21 +224,22 @@ def main(argv: list[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("session", help="the name used with rewind_tree.play")
-    parser.add_argument("--out", type=Path, help="default: tree.html in the session")
+    parser.add_argument(
+        "--out", type=new_file, help="default: tree.html in the session"
+    )
     parser.add_argument("--open", action="store_true", help="open it in the browser")
     args = parser.parse_args(argv)
     if not re.fullmatch(r"[\w-]+", args.session):
         parser.error("use only letters, digits, - and _ in a session name")
     folder = ROOT / "runs" / "play" / args.session
+    return run_command(lambda: _write(folder, args))
+
+
+def _write(folder: Path, args: argparse.Namespace) -> None:
     if not (folder / "log.jsonl").exists():
-        print(f"there is no play session in {folder}", file=sys.stderr)
-        return 2
+        raise BadInput(f"there is no play session in {folder}")
     path = args.out or folder / "tree.html"
-    try:
-        data = to_dict(folder)
-    except ValueError as error:
-        print(error, file=sys.stderr)
-        return 2
+    data = to_dict(folder)
     path.parent.mkdir(parents=True, exist_ok=True)
     write_html(data, path)
     nodes = data["nodes"]
@@ -250,7 +251,6 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Tree: {path.resolve()} ({path.stat().st_size / 1e6:.1f} MB)")
     if args.open:
         webbrowser.open(path.resolve().as_uri())
-    return 0
 
 
 if __name__ == "__main__":

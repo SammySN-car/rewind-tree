@@ -18,11 +18,17 @@ dev = ["pytest>=8.0", "ruff>=0.6"]
 [project.scripts]
 rewind-tree = "rewind_tree.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+# Libbet is kept once, in roms/libbet, and put inside the package when it is built.
+[tool.setuptools]
+packages = ["rewind_tree", "rewind_tree.libbet"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+"rewind_tree.libbet" = "roms/libbet"
 
 [tool.setuptools.package-data]
 rewind_tree = ["*.html"]
+"rewind_tree.libbet" = ["libbet.gb", "LICENSE.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

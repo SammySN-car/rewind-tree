@@ -5,20 +5,23 @@ from __future__ import annotations
 import csv
 import random
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, fields, replace
 from math import sqrt
 from pathlib import Path
 from statistics import mean, median
+from typing import TypeVar
 
 import numpy as np
 
+from . import BadInput
 from .env import FLOOR_NAMES
 from .search import RULES, open_env, pick_core, replay, search
 
 LAYOUTS = 256  # a floor size has no more: the game mixes in one byte of the wait
 RESAMPLES = 20_000
+Kind = TypeVar("Kind")
 # The comparisons made in docs/results/rewind-study.md, chosen before it was run.
 PAIRS = (
     ("undo", "restart"),
@@ -33,7 +36,7 @@ PAIRS = (
 )
 
 
-class TooFewLayouts(ValueError):
+class TooFewLayouts(BadInput):
     """The game does not have as many suitable layouts as were asked for."""
 
 
@@ -89,6 +92,12 @@ def fair_seeds(
     Without a hole nothing can go wrong, so "none", "restart" and "undo" would all
     play identically. On some other layouts too many tracks lead only into holes,
     and no rule that forbids falling could ever clear the floor.
+
+    Known fault: this counts tracks and does not look at the way out. 6x6 seed 115
+    passes although a trap door lies in front of its exit, so nobody can clear it
+    without falling. It is the only one among the 4x4, 6x4, 6x6 and 8x6 layouts. It
+    stays, so that the published commands keep choosing the published layouts;
+    learn_study.usable leaves it out.
     """
     found: list[int] = []
     for seed in range(first, LAYOUTS):
@@ -177,18 +186,51 @@ def write_csv(rows: list[Row], path: Path) -> None:
         writer.writerows(asdict(row) for row in rows)
 
 
+def read_rows(
+    path: Path, kind: type[Kind], make: Callable[[dict[str, str]], Kind]
+) -> list[Kind]:
+    """A results file. `make` turns one line into one row, a dataclass `kind`."""
+    try:
+        with path.open(newline="", encoding="utf-8") as file:
+            lines = csv.DictReader(file)
+            missing = {one.name for one in fields(kind)} - set(lines.fieldnames or ())
+            if missing:
+                raise BadInput(
+                    f"{path} is no results file of this command, or an older version "
+                    f"wrote it. It has no column {', '.join(sorted(missing))}."
+                )
+            rows = []
+            for line in lines:
+                try:
+                    if None in line.values():  # fewer values than columns
+                        raise ValueError
+                    rows.append(make(line))
+                except (KeyError, TypeError, ValueError):
+                    where = f"{path}, line {lines.line_num}"
+                    raise BadInput(f"{where}: cannot read these values") from None
+    except OSError as error:
+        raise BadInput(f"cannot read {path}: {error.strerror}") from None
+    except (UnicodeDecodeError, csv.Error):
+        raise BadInput(f"{path} is not a CSV file") from None
+    if not rows:
+        raise BadInput(f"{path} has no runs in it")
+    return rows
+
+
 def read_csv(path: Path) -> list[Row]:
-    kinds = {"int": int, "float": float, "str": str, "bool": "True".__eq__}
-    with path.open(newline="", encoding="utf-8") as file:
-        return [
-            Row(
-                **{
-                    field.name: kinds[field.type](line[field.name])
-                    for field in fields(Row)
-                }
-            )
-            for line in csv.DictReader(file)
-        ]
+    kinds = {
+        "int": int,
+        "float": float,
+        "str": str,
+        "bool": {"True": True, "False": False}.__getitem__,
+    }
+    return read_rows(
+        path,
+        Row,
+        lambda line: Row(
+            **{one.name: kinds[one.type](line[one.name]) for one in fields(Row)}
+        ),
+    )
 
 
 def _groups(rows: list[Row]) -> Iterator[tuple[str, list[Row]]]:
@@ -228,8 +270,15 @@ def summary(rows: list[Row]) -> str:
 def _compare(floor: str, rows: list[Row], first: str, second: str) -> Comparison:
     runs = {(row.rule, row.floor, row.seed): row for row in rows}
     layouts = list(dict.fromkeys((row.floor, row.seed) for row in rows))
-    # A missing run is an error: dropping its layout could favour one rule.
-    pairs = [(runs[(first, *where)], runs[(second, *where)]) for where in layouts]
+    try:
+        pairs = [(runs[(first, *where)], runs[(second, *where)]) for where in layouts]
+    except KeyError as missing:
+        # Leaving its layout out could favour one rule.
+        rule, size, seed = missing.args[0]
+        raise BadInput(
+            f"there is no run of {rule} on {size}, seed {seed}. "
+            "Every rule must have played every layout."
+        ) from None
     gaps = np.array([a.used - b.used for a, b in pairs])
     sizes = np.array([where[0] for where in layouts])
     rng = np.random.default_rng(0)
@@ -283,9 +332,33 @@ def correct(found: list[Comparison]) -> list[Comparison]:
     return done
 
 
+def check_runs(rows: list[Row]) -> None:
+    """Each rule may play a layout once, and a floor size needs one frame limit.
+
+    Otherwise one run would silently take the place of another.
+    """
+    budgets: dict[str, int] = {}
+    seen = set()
+    for row in rows:
+        budget = budgets.setdefault(row.floor, row.budget)
+        if budget != row.budget:
+            raise BadInput(
+                f"{row.floor} was played with a limit of {budget:,} frames and with "
+                f"{row.budget:,}. Compare one limit at a time."
+            )
+        run = row.rule, row.floor, row.seed
+        if run in seen:
+            raise BadInput(
+                f"{row.rule} on {row.floor}, seed {row.seed} is there twice. "
+                "Give every run once."
+            )
+        seen.add(run)
+
+
 def compare(rows: list[Row]) -> list[Comparison]:
     """Every planned pair, for all sizes together and then for each size. Those two
     sets answer different questions and are corrected separately."""
+    check_runs(rows)
     groups = list(_groups(rows))
     found = {
         floor: [_compare(floor, group, *pair) for pair in PAIRS]

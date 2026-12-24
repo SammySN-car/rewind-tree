@@ -38,7 +38,7 @@ Speed does not settle the question, because the available figures measure differ
 
 | Source | Figure | Conditions | How to use it |
 |---|---|---|---|
-| Local run **[MEASURED]** | About 10,500 frames/s without rendering; about 10,400 with | PyBoy 2.9.1, Python 3.13, Libbet gameplay, Windows 11, one process, no sound, one informal run | Best guide to the prototype on this PC |
+| Local run **[MEASURED]** | About 10,500 frames/s without rendering; about 10,400 with | PyBoy 2.9.1, Python 3.13, Libbet gameplay, Windows 11, one process, no sound, one informal run | Not reached again: [about 5,000 on a busy PC](#pyboys-speed-measured-again) |
 | [PyBoy README](https://github.com/Baekalfen/PyBoy) | 1,014x real time without rendering; 625x with | Hardware not stated; not stated whether the less accurate `fast_mode` was on | About 60,000 fps on paper. A ceiling, not a plan |
 | [Pokémon Red paper](https://arxiv.org/abs/2502.19920) | About 9,403 steps/s | PyBoy in an RL environment, Ryzen 7 2700X, random actions; one step appears to be one frame | Best published guide to PyBoy in real use |
 | [Boytacean benchmarks](https://github.com/joamag/boytacean/blob/master/doc/benchmarks.md) | 6,720–8,223 fps | v0.13.1, Ryzen 5 5600X, Windows 11, one instance, no audio | Best guide to a Rust core on Windows |
@@ -47,6 +47,20 @@ Speed does not settle the question, because the available figures measure differ
 | [gbxcule](https://github.com/bkase/gbxcule) | 17,200 steps/s against 5,366 for PyBoy + PufferLib | GPU, 16,384 environments, 24 frames per step, DGX Spark | Not relevant to an ordinary PC |
 
 Two conclusions follow. PyBoy is fast enough to prototype on, and a Rust rewrite alone does not buy a dramatic speedup. **No published save/restore timing was found for any Game Boy emulator**, although every rewind depends on it, so it was measured locally. In PyBoy, saving to a memory buffer took about 9.5 ms and loading about 2.9 ms (medians of 500 repetitions), for a state of 153,532 bytes **[MEASURED]**. One save therefore costs about as much time as emulating 100 frames, and one load about 30.
+
+### PyBoy's speed, measured again
+
+The README of this repository gives half the speed for the same PyBoy version on the same PC: 4,992 frames/s, 21 ms to save and 5.9 ms to load. A third measurement gave 5,325 frames/s and 20.9 ms. So the possible causes were tried one at a time, on 24 December 2026, while the PC was busy with other programs **[MEASURED]**:
+
+| Setting | Median frames/s | Best |
+|---|---|---|
+| As `rewind-tree measure` runs it | 3,814 | 4,668 |
+| Without the project's hook into the game | 3,912 | 4,996 |
+| Drawing the picture | 3,868 | 4,602 |
+| One frame per call instead of 1,000 | 3,864 | 4,668 |
+| Emulating the sound | 2,795 | 3,097 |
+
+Only sound matters, and all the measurements above were made without it. What does matter is the load on the PC. In this one run the same save took between 14 and more than 28 ms, and frames/s changed almost as much from one minute to the next. The PC has fast and slow processor cores, and on a busy PC it was not even clear which were faster. Speed and save time also differ by the same factor, 2.1 and 2.2, which points to the PC and not to a setting. So other work on the PC can explain the gap, but this is **not proven**: 10,500 frames/s could not be reached again, because the PC was never idle. Take about 5,000 frames/s as the speed to plan with, and compare only numbers that were measured side by side. The conclusions here do not depend on it: one save still costs as much time as about 100 frames.
 
 That strengthens the case for a custom core with cheap snapshots, and means the prototype should not save more often than it needs to. The NES project publishes about 1.8 µs to save and 1.1 µs to restore ([benchmarks](https://github.com/mstits/neural-entertainment-system)). Its machine, emulator and state size all differ, so this shows what a small in-process snapshot can achieve, not a like-for-like ratio.
 
@@ -96,7 +110,7 @@ All hours are **human working time for one developer, without counting on an AI 
 
 | Stage | Build | Human hours | Go if | Otherwise |
 |---|---|---|---|---|
-| 0. Measure | PyBoy on Windows: frames/s, save/load time and state size (all now measured), replay check | 3–5 | 100 of 100 replays give identical RAM; over 2,000 frames/s per process (met: about 10,500 **[MEASURED]**) | Try boytacean's Python library |
+| 0. Measure | PyBoy on Windows: frames/s, save/load time and state size (all now measured), replay check | 3–5 | 100 of 100 replays give identical RAM; over 2,000 frames/s per process (met: about 5,000 to 10,500 **[MEASURED]**) | Try boytacean's Python library |
 | 1. Prototype | Archive search on Libbet under the "no falls" rule, two baselines, a crude tree picture | 12–20 | A floor of 4×4 or larger that contains a trap door is cleared without a fall on 8 of 10 seeds, more often than by random play without rewinding under the same rule, **and you want to keep watching** | Redesign the cell once, then try Big2Small; if still dull, build a plain emulator |
 | 2. Rust core | CPU, timer, interrupts, joypad, MBC1/MBC5, scanline video, window | 45–85 | SM83, Blargg CPU tests and dmg-acid2 pass; all three games playable | At 100 hours without dmg-acid2, fork boytacean |
 | 3. Rewind engine | Snapshots, player rewind, headless parallel runner, Mooneye timing, idle skipping | 40–90 | Restored runs hash identically; snapshot costs under 5% of frame time; Libbet solutions replay in a second emulator | Fix before any AI result is trusted |
@@ -111,7 +125,7 @@ Stages 0–6 total about **170–340 hours, or roughly 4–10 months at 8–10 h
 
 **Stage 1 should not be judged on Libbet's first floor.** It is a 2×2 tutorial, so clearing it says almost nothing about the search. The test uses larger floors with trap doors, because without one there is nothing to fall into and the "no falls" rule changes nothing.
 
-**Search is affordable.** At an assumed 20,000–40,000 frames/s across eight processes, 58 million frames take under an hour **[EST]**. One process reached about 10,500 **[MEASURED]**; eight at once have not been timed, and frequent saves would lower the rate. That shows cost, not likely success, because Atari and Game Boy frames are not equally hard. **Training a dependable policy is where the project can sink.** The original Go-Explore needed 16 GPUs for 2.4 days to turn its Montezuma routes into a robust policy ([appendix A.8](https://arxiv.org/pdf/1901.10995)). The NES project tried a similar backward method twice on a level it had already learned another way. From a cold start, the policy cleared it only 2% of the time when always taking its top-choice action, though 50–63% when its actions were sampled ([README](https://github.com/mstits/neural-entertainment-system)). Hence stage 7 is last and capped.
+**Search is affordable.** At an assumed 20,000–40,000 frames/s across eight processes, 58 million frames take under an hour **[EST]**. One process reached about 5,000 to 10,500 **[MEASURED]**; eight at once have not been timed, and frequent saves would lower the rate. That shows cost, not likely success, because Atari and Game Boy frames are not equally hard. **Training a dependable policy is where the project can sink.** The original Go-Explore needed 16 GPUs for 2.4 days to turn its Montezuma routes into a robust policy ([appendix A.8](https://arxiv.org/pdf/1901.10995)). The NES project tried a similar backward method twice on a level it had already learned another way. From a cold start, the policy cleared it only 2% of the time when always taking its top-choice action, though 50–63% when its actions were sampled ([README](https://github.com/mstits/neural-entertainment-system)). Hence stage 7 is last and capped.
 
 **The study needs fair rules set in advance.** Give every method the same number of emulator frames and at least 10 seeds. Compare against random play with no rewinding, restarts from the latest checkpoint only, and an archive with uniform choice. Then replay the results with "sticky actions", where each input has a 25% chance of being replaced by the previous one. In one Atari test, that cut a memorised-sequence method from 6,909 to 308 points while a learned agent lost only about a tenth of its score ([Machado et al.](https://arxiv.org/pdf/1709.06009)). Label three claims separately: search found a route, a policy trained using rewinds, and a policy that plays from a cold start with none. Only the third means "it learned the game".
 

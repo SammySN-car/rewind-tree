@@ -26,20 +26,25 @@ from statistics import median
 
 import numpy as np
 
+from . import ROOT, BadInput, new_file, run_command, whole, worker_count
 from .big2small import (
     ACTIONS,
     PUZZLES,
+    ROM,
+    ROM_URL,
     Big2SmallEnv,
     Graph,
     Rules,
     TooManyPositions,
     explore,
+    read_rom,
 )
+from .study import read_rows
 
-ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "runs" / "big2small"  # ignored by git
-RUNS_CSV = ROOT / "docs" / "results" / "big2small.csv"
-CENSUS_CSV = ROOT / "docs" / "results" / "big2small-census.csv"
+RUNS_CSV = CACHE / "runs.csv"
+CENSUS_CSV = CACHE / "census.csv"
+PUBLISHED_CSV = ROOT / "docs" / "results" / "big2small.csv"  # only ever read
 
 SILENT = (23, 38, 35, 26, 27, 31, 39)  # some dead ends are not announced
 VISIBLE = (32, 29)  # only the mousetrap's, which are
@@ -415,18 +420,16 @@ def write_csv(rows: list[dict[str, object]], path: Path) -> None:
 
 
 def read_csv(path: Path) -> list[Row]:
-    with path.open(newline="", encoding="utf-8") as file:
-        return [
-            Row(
-                **{
-                    name: value
-                    if name in ("rule", "player")
-                    else json.loads(value.lower())
-                    for name, value in line.items()
-                }
-            )
-            for line in csv.DictReader(file)
-        ]
+    return read_rows(
+        path,
+        Row,
+        lambda line: Row(
+            **{
+                name: value if name in ("rule", "player") else json.loads(value.lower())
+                for name, value in line.items()
+            }
+        ),
+    )
 
 
 # --- Summary --------------------------------------------------------------------------
@@ -480,19 +483,36 @@ def summary(rows: list[Row]) -> str:
     return "\n".join(lines)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        prog="python -m rewind_tree.big2small_study",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("what", choices=("check", "census", "run", "summary"))
-    parser.add_argument("--puzzles", type=int, nargs="+")
-    parser.add_argument("--seeds", type=int)
-    parser.add_argument("--workers", type=int, default=3)
-    parser.add_argument("--out", type=Path)
-    options = parser.parse_args()
+    parser.add_argument("--puzzles", type=whole(0, PUZZLES - 1), nargs="+")
+    parser.add_argument("--seeds", type=whole(1), help="runs of every setting")
+    parser.add_argument("--workers", type=worker_count, default=3)
+    parser.add_argument(
+        "--out",
+        type=new_file,
+        help="where run and census write (default: runs/big2small/), or the file that "
+        "summary reads (default: the published runs)",
+    )
+    options = parser.parse_args(argv)
+    return run_command(lambda: _run(options))
+
+
+def _run(options: argparse.Namespace) -> None:
     if options.what == "summary":
-        print(summary(read_csv(options.out or RUNS_CSV)))
+        print(summary(read_csv(options.out or PUBLISHED_CSV)))
         return
+    if not ROM.is_file():
+        raise BadInput(f"Big2Small is not at {ROM}. Download it from {ROM_URL}")
+    try:
+        read_rom()
+    except ValueError as error:
+        raise BadInput(str(error)) from None
     if options.what == "check":
         with ProcessPoolExecutor(options.workers) as pool:
             results = list(pool.map(check, options.puzzles or range(PUZZLES)))
@@ -503,6 +523,7 @@ def main() -> None:
         out, puzzles = options.out or CENSUS_CSV, options.puzzles or range(PUZZLES)
         with ProcessPoolExecutor(options.workers) as pool:
             write_csv(list(pool.map(census_row, puzzles)), out)
+        print(f"Every puzzle: {out}")
         return
     out = options.out or RUNS_CSV
     puzzles = options.puzzles or (*SAFE, *VISIBLE, *SILENT)
@@ -516,7 +537,8 @@ def main() -> None:
             rows += pool.map(run_one, jobs(puzzle, seeds))
             write_csv([asdict(row) for row in rows], out)
             print(f"puzzle {puzzle} done", flush=True)
+    print(f"Every run: {out}")
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

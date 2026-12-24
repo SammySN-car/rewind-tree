@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import hashlib
+import random
+from collections import deque
 from dataclasses import replace
 
 import pytest
 
+from rewind_tree import BadInput
+from rewind_tree import search as searching
 from rewind_tree.env import ACTION_NAMES, LibbetEnv, Obs, Step
 from rewind_tree.rust_core import NotBuilt, library_path
 from rewind_tree.search import RULES, UNDO, Result, pick_core, replay, search
@@ -158,6 +163,166 @@ def test_undo_takes_back_as_many_moves_as_it_says(monkeypatch, rule, back):
     assert bool(reached_start) == (back == 8)
 
 
+def rewound_to(monkeypatch, *arguments, **options) -> tuple[Result, list[str], int]:
+    """A search, what it held each time it went on after a rewind, and the most states
+    that it kept for the undo rules at any time."""
+    held: list[str] = []
+    loaded: list[bytes] = []
+    trails: list[Trail] = []
+    open_env = searching.open_env
+
+    class Trail(deque):
+        most = 0
+
+        def __init__(self, *arguments, **options):
+            super().__init__(*arguments, **options)
+            trails.append(self)
+
+        def append(self, item):
+            super().append(item)
+            self.most = max(self.most, len(self))
+
+    class Player(random.Random):
+        def randrange(self, *arguments):  # called before every move
+            if loaded:
+                held.append(hashlib.sha256(loaded[-1]).hexdigest())
+                loaded.clear()
+            return super().randrange(*arguments)
+
+    def open_and_watch(*arguments, **options):
+        env = open_env(*arguments, **options)
+        load = env.load
+
+        def watched(state):
+            loaded.append(state)
+            load(state)
+
+        env.load = watched
+        return env
+
+    with monkeypatch.context() as patch:
+        patch.setattr(searching, "deque", Trail)
+        patch.setattr(searching.random, "Random", Player)
+        patch.setattr(searching, "open_env", open_and_watch)
+        result = search(*arguments, **options)
+    return outcome(result), held, max(trail.most for trail in trails)
+
+
+@pytest.mark.parametrize("core", ["pyboy", pytest.param("rust", marks=built)])
+@pytest.mark.parametrize(("rule", "seed"), [("undo-2", 7), ("undo-8", 131)])
+def test_few_states_are_kept_and_the_rest_are_made_again_exactly(
+    monkeypatch, rule, seed, core
+):
+    """Falls soon after each other can lead back further than the states that are
+    kept. Those are then played again, and must be the very same bytes."""
+    assert searching.KEPT * max(UNDO.values()) <= 64
+    made_again = []
+    play_again = searching.play_again
+
+    def counted(env, nodes, node, keep):
+        made_again.append(node)
+        return play_again(env, nodes, node, keep)
+
+    monkeypatch.setattr(searching, "play_again", counted)
+    where = {"floor": 3, "seed": seed, "budget": 4000, "core": core}
+    monkeypatch.setattr(searching, "KEPT", 10_000)
+    everything = rewound_to(monkeypatch, rule, **where)
+    assert everything[2] > 20 and not made_again
+    monkeypatch.setattr(searching, "KEPT", 1)
+    few = rewound_to(monkeypatch, rule, **where)
+    assert few[2] <= UNDO[rule] and any(made_again)
+    assert few[:2] == everything[:2]
+
+
+class Corridor:
+    """Stands in for the game: every move goes one tile on, nothing ever goes wrong,
+    and the score is the tile's number, up to 3."""
+
+    def __init__(self, *_, **__):
+        self.here = 0
+        self.start_obs, self.start = self.observe(), b"0"
+
+    def observe(self):
+        return Obs(self.here, 0, min(self.here, 3), 9, False, bytes(64))
+
+    def step(self, action):
+        self.here += 1
+        return Step(self.observe(), 1, "moved")
+
+    def save(self):
+        return str(self.here).encode()
+
+    def load(self, state):
+        self.here = int(state)
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize("rule", ["archive", "archive-progress"])
+def test_archives_favour_what_was_seldom_tried(monkeypatch, rule):
+    """After each rewind the player goes 20 tiles on, so the tiles near the start are
+    passed far more often than those near the end."""
+    chosen = []
+
+    class Watched(random.Random):
+        def choices(self, entries, weights):
+            chosen.append([(entry.seen, entry.score) for entry in entries])
+            chosen[-1] = list(zip(chosen[-1], weights, strict=True))
+            return super().choices(entries, weights)
+
+    monkeypatch.setattr(searching, "LibbetEnv", Corridor)
+    monkeypatch.setattr(searching, "EXPLORE_MOVES", 20)
+    monkeypatch.setattr(searching.random, "Random", Watched)
+    search(rule, budget=2_000)
+    assert len(chosen) == 100
+    compared = 0
+    for entries in chosen:
+        for (seen, score), weight in entries:
+            for (more, other), less in entries:
+                if more > seen and score == other:
+                    assert less < weight
+                    compared += 1
+                if seen == more and score > other and rule == "archive-progress":
+                    assert less < weight
+    assert compared
+
+
+def test_the_archive_takes_the_shorter_way_to_the_same_place(monkeypatch):
+    """The first way to tile 1 takes 9 frames and a later one takes 2."""
+
+    class TwoWays(Corridor):
+        entered = 0
+
+        def step(self, action):
+            self.here += 1
+            if self.here == 1:
+                TwoWays.entered += 1
+            frames = 9 if self.here == 1 and TwoWays.entered == 1 else 2
+            self.way = TwoWays.entered
+            return Step(self.observe(), frames, "moved")
+
+        def save(self):
+            return f"{self.here} {self.way}".encode()
+
+        def load(self, state):
+            loads.append(state.decode())
+            self.here = int(state.split()[0])
+
+    loads: list[str] = []
+    monkeypatch.setattr(searching, "LibbetEnv", TwoWays)
+    monkeypatch.setattr(searching, "EXPLORE_MOVES", 1)
+    result = search("archive", budget=400)
+    ways = [load.split()[1] for load in loads if load.startswith("1 ")]
+    assert "1" in ways and "2" in ways
+    # Once the shorter way was found, only that one is used.
+    assert set(ways[ways.index("2") :]) == {"2"}
+    shorter = ways.index("2")
+    resumed = [node for node in result.nodes if node.depth == 2]
+    assert {result.nodes[node.parent].route_frames for node in resumed[:shorter]} == {9}
+    assert {result.nodes[node.parent].route_frames for node in resumed[shorter:]} == {2}
+
+
 @pytest.mark.parametrize("rule", ["undo", "undo-4", "archive", "archive-progress"])
 def test_every_branch_can_be_played_without_rewinding(run, boot, rule):
     """The tree is only honest if following its inputs from the start of the floor
@@ -246,6 +411,13 @@ def test_a_point_made_by_the_fatal_move(monkeypatch, rule, best):
         ("fell", 1),
     ]
     assert result.best_score == best
+
+
+@pytest.mark.parametrize("core", ["pyboy", "rust"])
+def test_a_seed_below_zero_is_refused(core):
+    """The Rust core would run for hours: it cannot wait less than no time."""
+    with pytest.raises(BadInput, match="-600"):
+        search("undo", seed=-600, core=core)
 
 
 def test_an_unknown_rule_is_rejected():

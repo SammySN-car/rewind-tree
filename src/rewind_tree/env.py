@@ -15,7 +15,16 @@ from pathlib import Path
 
 from pyboy import PyBoy
 
-ROM = Path(__file__).resolve().parents[2] / "roms" / "libbet" / "libbet.gb"
+
+def bundled_rom(package: Path) -> Path:
+    """Libbet is in roms/ in the repository, and inside the package once installed."""
+    installed = package / "libbet" / "libbet.gb"
+    if installed.is_file():
+        return installed
+    return package.parents[1] / "roms" / "libbet" / "libbet.gb"
+
+
+ROM = bundled_rom(Path(__file__).resolve().parent)
 ROM_SHA256 = "3607412031c8287cf878299ce96e581e85b852dde703806343b95576fa3ff1a9"
 
 FLOOR_MAP = 0xC4A8  # 8x8 bytes, one per tile
