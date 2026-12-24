@@ -80,8 +80,9 @@ by opening with Leer. That was the right repair and not only better luck.
 
 ## Limits
 
-- One Pokémon on each side, no status conditions, no items or switching, and nothing that
-  hurts at the end of a turn, such as Leech Seed.
+- This page is about one Pokémon on each side; for more, see
+  [team battles](team-battles.md). No status conditions, no items, and nothing that hurts at
+  the end of a turn, such as Leech Seed.
 - The best chance is the best according to the solver's notes. With too little practice it
   is too hopeful: after 90 practice fights it promised 54% against May and won 5 of 24.
 - The coach plays FireRed, Emerald, Platinum and SoulSilver (US versions) and Black (US

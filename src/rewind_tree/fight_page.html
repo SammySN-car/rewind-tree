@@ -474,7 +474,7 @@ function showPanel() {
       make("p", "", name, make("b", "", shown.chance)), bar,
       make("p", "small", make("span", "", `95% range: ${shown.range}`),
         make("span", "", `${option.wins} of ${option.fights} won`
-          + (option.unfinished ? `, ${option.unfinished} unfinished` : "") + ` · ${option.pp} PP`)));
+          + (option.unfinished ? `, ${option.unfinished} unfinished` : "") + (option.pp === null ? "" : ` · ${option.pp} PP`))));
   }));
   panel.replaceChildren(make("h2", "", `Turn ${turn.turn} of ${turns[last - 1].turn}`),
     make("h3", "", turn.options.length > 1 ? "Chance of winning with each move" : "Chance of winning"),

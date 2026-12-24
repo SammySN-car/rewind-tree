@@ -1,9 +1,9 @@
 """The looping picture in the README: an AI falls, rewinds and clears a floor.
 
-`python -m rewind_tree.demo` makes `docs/images/demo.gif`, and `demo.png` for people
-who want no motion. Ordinary moves are cut short and presses that did nothing are left
-out; every fall is shown in full, and then backwards. The published files were made with
-the Rust core.
+`python -m rewind_tree.demo` makes `runs/demo.gif`, and `demo.png` for people who want
+no motion. The published pair is in `docs/images`; use `--out` to replace it. Ordinary
+moves are cut short and presses that did nothing are left out; every fall is shown in
+full, and then backwards. The published files were made with the Rust core.
 """
 
 from __future__ import annotations
@@ -14,10 +14,11 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .env import ROM, LibbetEnv
+from . import ROOT, new_file
+from .env import LibbetEnv
 from .search import Node, Result, open_env, search
 
-OUT = ROM.parents[2] / "docs" / "images" / "demo.gif"
+OUT = ROOT / "docs" / "images" / "demo.gif"  # the published one
 FLOOR, SEED = 2, 138  # a short run with five falls, picked out of 400
 
 BLACK, WHITE, LIGHT, DARK, HERE = range(5)  # the colours used, by number
@@ -188,10 +189,14 @@ def make(out: Path, floor: int = FLOOR, seed: int = SEED, core: str = "auto") ->
     )
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--out", type=new_file, default=ROOT / "runs" / "demo.gif")
     parser.add_argument("--floor", type=int, default=FLOOR)
     parser.add_argument("--seed", type=int, default=SEED)
-    options = parser.parse_args()
+    options = parser.parse_args(argv)
     make(options.out, options.floor, options.seed)
+
+
+if __name__ == "__main__":
+    main()

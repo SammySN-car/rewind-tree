@@ -1,11 +1,17 @@
-"""Find out which plan wins a FireRed battle, by playing it many times.
+"""Find out which plan wins a Pokemon battle, by playing it many times.
 
     python -m rewind_tree.coach plans SESSION STEP
     python -m rewind_tree.coach review SESSION STEP "Growl Tackle Tackle"
+    python -m rewind_tree.coach review SESSION STEP "Growl Wingull WaterGun"
 
 SESSION and STEP name a step saved by `rewind_tree.play` after a battle has begun but
 before its first question. A plan is a list of moves; its last move is repeated until
-the battle ends. Only battles with one Pokemon on our side are supported.
+the battle ends.
+
+In FireRed and Emerald our side may have several Pokemon. A plan then has a few opening
+answers, such as a move or a switch, and one usual move for each Pokemon, repeated from
+then on. For a review, write one word for each question the game asked: a move, the
+name of the Pokemon that came in, or Stay when an offer to switch was declined.
 
 `plans` tries every opening of a few moves, keeps the better half again and again,
 then plays the finalists in new battles that played no part in choosing them.
@@ -34,7 +40,7 @@ import sys
 import tempfile
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from statistics import NormalDist
 from typing import Protocol
@@ -42,13 +48,12 @@ from typing import Protocol
 import numpy as np
 from PIL import Image
 
-from .battle import Battle, Mon, Turn
+from . import ROOT, new_file, whole, worker_count
+from .battle import STAY, SWITCH, Battle, Mon, Turn
 from .battle_ds import DSBattle
-from .play import ROOT, read_state
+from .play import find_core, read_state
 
-CORE = ROOT / "cores" / "mgba" / "mgba_libretro.dll"
-DS_CORE = ROOT / "cores" / "melondsds" / "melondsds_libretro.dll"
-TURN_LIMIT = 40
+TURN_LIMIT = 40  # choices of a move or a switch; the game's other questions are extra
 FINALISTS = 3
 
 Plan = tuple[int, ...]
@@ -68,7 +73,59 @@ class First:
     then: Policy
 
     def choose(self, turn: Turn, number: int) -> int:
-        return self.then.choose(turn, number) if number else self.slot
+        return self.then.choose(turn, number - 1) if number else self.slot
+
+
+Names = tuple[tuple[str, tuple[str, ...]], ...]  # each of our Pokemon, and its moves
+
+
+@dataclass(frozen=True)
+class TeamPlan:
+    """A fixed plan for several Pokemon: one opening step for each question the game
+    asks, then each Pokemon repeats its usual move.
+
+    A step is (place, slot) for a move of the Pokemon in that place, or (place, None)
+    to send it out. A step that does not fit the question is skipped: the usual move is
+    used, an offer to switch is declined, and after a faint the first Pokemon that can
+    fight comes in."""
+
+    steps: tuple[tuple[int, int | None], ...]
+    usual: tuple[int, ...]  # by place
+    names: Names = field(default=(), compare=False, repr=False)
+
+    def choose(self, turn: Turn, number: int) -> int:
+        able = turn.choices()
+        if number < len(self.steps):
+            place, slot = self.steps[number]
+            here = turn.ask == "move" and place == turn.place
+            step = SWITCH + place if slot is None else slot if here else None
+            if step in able:
+                return step
+        if turn.ask == "offer":
+            return STAY
+        usual = self.usual[turn.place]
+        if turn.ask == "send" or able and usual not in able:
+            return able[0]
+        return usual
+
+    def __str__(self) -> str:
+        words = []
+        for step, group in itertools.groupby(self.steps):
+            (place, slot), count = step, len(list(group))
+            name, moves = self.names[place]
+            word = f"switch to {name}" if slot is None else moves[slot]
+            words.append(word + (f" x{count}" if count > 1 else ""))
+        usual = " and ".join(
+            f"{moves[slot]} with {name}"
+            for slot, (name, moves) in zip(self.usual, self.names, strict=True)
+            if moves
+        )
+        text = f"{', '.join(words)}, then {usual}" if words else usual
+        return text[0].upper() + text[1:]
+
+
+def is_team(turn: Turn) -> bool:
+    return sum(mon.hp > 0 for mon in turn.team) > 1
 
 
 def pick(plan: Plan | Policy, turn: Turn, number: int) -> int:
@@ -82,7 +139,7 @@ class Fight:
     plan: Plan
     result: str
     turns: int
-    hp: int  # ours, without what a level up on the final turn added
+    hp: int  # our team's, without what a level up on the final turn added
     foe_hp: int  # left in the opponent's whole team
 
 
@@ -138,8 +195,8 @@ def is_ds(rom: Path) -> bool:
 
 def open_battle(rom: Path, folder: Path) -> Battle | DSBattle:
     if is_ds(rom):
-        return DSBattle(DS_CORE, rom, folder)
-    return Battle(CORE, rom, folder)
+        return DSBattle(find_core(rom), rom, folder)
+    return Battle(find_core(rom), rom, folder)
 
 
 _battle: Battle | DSBattle | None = None
@@ -167,22 +224,35 @@ def _open(rom: str, folder: str) -> None:
     _battle = open_battle(Path(rom), work)
 
 
+def our_hp(turn: Turn, before: Turn | None = None) -> int:
+    """HP left in our whole team, without what level ups since `before` added."""
+    ours, start = (t.team or (t.me,) for t in (turn, before or turn))
+    return sum(
+        mon.hp - max(0, mon.max_hp - old.max_hp)
+        for mon, old in zip(ours, start, strict=True)
+    )
+
+
 def _fight(job: tuple[bytes | Path, Plan, int]) -> Fight:
     state, plan, seed = job
     battle, turn = begin(state, seed)
-    for number in range(TURN_LIMIT):
+    turns = 0
+    for number in itertools.count():
+        if turn.ask == "move" and turns == TURN_LIMIT:
+            break
         slot = pick(plan, turn, number)
-        if not turn.me.pp[slot]:
-            return Fight(plan, "no PP", number, turn.me.hp, turn.foe_left)
+        if slot < STAY and not turn.me.pp[slot]:
+            return Fight(plan, "no PP", turns, our_hp(turn), turn.foe_left)
+        turns += turn.ask == "move"
         try:
             after = battle.use(slot)
         except RuntimeError:  # one odd fight should not lose all the others
-            return Fight(plan, "stuck", number, turn.me.hp, turn.foe_left)
+            return Fight(plan, "stuck", turns - 1, our_hp(turn), turn.foe_left)
         if after.result:
-            hp = after.me.hp - max(0, after.me.max_hp - turn.me.max_hp)
-            return Fight(plan, after.result, number + 1, hp, after.foe_left)
+            hp = our_hp(after, turn)
+            return Fight(plan, after.result, turns, hp, after.foe_left)
         turn = after
-    return Fight(plan, "too long", TURN_LIMIT, turn.me.hp, turn.foe_left)
+    return Fight(plan, "too long", TURN_LIMIT, our_hp(turn), turn.foe_left)
 
 
 class Coach:
@@ -192,6 +262,7 @@ class Coach:
         # Each DS worker needs about 600 MB of memory.
         workers = workers or (3 if is_ds(rom) else 6)
         self._folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.folder = Path(self._folder.name)
         self.seeds = itertools.count(seed * 1_000_000)
         self.battle = open_battle(rom, Path(self._folder.name))
         self.pool = ProcessPoolExecutor(
@@ -210,10 +281,12 @@ class Coach:
         self.battle.machine.load(state)
         if not self.battle.in_battle():
             raise ValueError("no battle has begun at this step")
-        if self.battle.party_size() != 1:
-            raise ValueError("only battles with one Pokemon on our side are supported")
+        if isinstance(self.battle, DSBattle) and self.battle.party_size() != 1:
+            raise ValueError("DS battles need exactly one Pokemon on our side")
         self.battle.quick()
         self.battle.settle()
+        if isinstance(self.battle, Battle) and self.battle.double():
+            raise ValueError("double battles are not supported")
         turn = self.battle.advance(remember=True)
         if turn.result or not self.battle.undecided:
             raise ValueError("choose a step from before the battle's first question")
@@ -256,10 +329,12 @@ class Coach:
         first: int,
         final: int,
         report: Callable[[list[Odds]], None] = lambda odds: None,
+        field: list[Plan | Policy] | None = None,
     ) -> tuple[list[list[Odds]], list[Odds]]:
         """Halve the field until three plans are left, doubling the fights each
-        round, then judge those three on fresh battles only."""
-        field = distinct_plans(moves, opening)
+        round, then judge those three on fresh battles only. Without a `field`, it is
+        every plan with this many moves and this long an opening."""
+        field = field or distinct_plans(moves, opening)
         rounds, fights = [], first
         while len(field) > FINALISTS:
             odds = sorted(self.play(state, field, fights), key=_rank, reverse=True)
@@ -270,10 +345,38 @@ class Coach:
         finals = self.play(state, field, final)
         return rounds, sorted(finals, key=_rank, reverse=True)
 
+    def usual_moves(
+        self,
+        state: bytes,
+        turn: Turn,
+        names: Names,
+        fights: int,
+        report: Callable[[list[Odds]], None] = lambda odds: None,
+    ) -> list[tuple[int, ...]]:
+        """The two most promising moves to repeat, for each of our Pokemon. Trying
+        every combination for a whole team would take too long."""
+        keep = [(0,)] * len(turn.team)
+        order = sorted(range(len(turn.team)), key=lambda place: place != turn.place)
+        for place in order:
+            mon = turn.team[place]
+            slots = [slot for slot, pp in enumerate(mon.pp) if pp]
+            if not mon.hp or not slots:
+                continue
+            others = [slots[0] for slots in keep]
+            lead = () if place == turn.place else ((place, None),)
+            plans = [
+                TeamPlan(lead, (*others[:place], slot, *others[place + 1 :]), names)
+                for slot in slots
+            ]
+            odds = sorted(self.play(state, plans, fights), key=_rank, reverse=True)
+            report(odds)
+            keep[place] = tuple(entry.plan.usual[place] for entry in odds[:2])
+        return keep
+
     def review(
         self,
         state: bytes,
-        choices: Plan,
+        choices: Plan | Policy,
         then: Plan | Policy,
         fights: int,
         luck: int = 0,
@@ -285,12 +388,24 @@ class Coach:
         if isinstance(battle, DSBattle):
             battle.machine.draw(True)
         turn = battle.advance()
-        for number in range(TURN_LIMIT):
-            slots = [slot for slot, pp in enumerate(turn.me.pp) if pp]
+        turns = 0
+        for number in itertools.count():
+            if turn.ask == "move" and turns == TURN_LIMIT:
+                break
+            turns += turn.ask == "move"
+            slot = pick(choices, turn, number)
+            if slot < STAY and not turn.me.pp[slot]:
+                # The simulated fights end here too, and count as unfinished.
+                name = battle.move_name(turn.me.moves[slot])
+                message = f"{name} has no PP left at question {number + 1}"
+                if not story:
+                    raise ValueError(message)
+                print(f"{message}, so the review stops there.")
+                break
+            slots = list(turn.choices())
             fixed = isinstance(then, tuple)
             plans = [(slot, *then) if fixed else First(slot, then) for slot in slots]
             odds = self.play(before, plans, fights)
-            slot = choices[min(number, len(choices) - 1)]
             battle.machine.film()
             after = battle.use(slot, remember=True)
             film = battle.machine.cut()
@@ -337,6 +452,119 @@ def distinct_plans(moves: int, opening: int) -> list[Plan]:
     return sorted(plans, key=lambda plan: (len(plan), plan))
 
 
+def openings(turn: Turn, most: int) -> list[tuple[tuple[int, int | None], ...]]:
+    """Every way to begin with at most so many moves and switches. Two switches in a
+    row are left out: the second could have been the first."""
+    out: list[tuple[tuple[int, int | None], ...]] = [()]
+    grown = [((), turn.place)]
+    for _ in range(most):
+        longer = []
+        for steps, place in grown:
+            if not steps or steps[-1][1] is not None:
+                longer += [
+                    ((*steps, (other, None)), other)
+                    for other, mon in enumerate(turn.team)
+                    if mon.hp and other != place
+                ]
+            pp = turn.team[place].pp
+            longer += [
+                ((*steps, (place, slot)), place) for slot, left in enumerate(pp) if left
+            ]
+        out += [steps for steps, _ in longer]
+        grown = longer
+    return out
+
+
+def team_plans(
+    turn: Turn, names: Names, usual: list[tuple[int, ...]], opening: int
+) -> list[TeamPlan]:
+    """Every opening with every usual move, leaving out openings whose last move is
+    the usual one anyway."""
+    return [
+        TeamPlan(steps, moves, names)
+        for steps in openings(turn, opening)
+        for moves in itertools.product(*usual)
+        if not steps or steps[-1][1] != moves[steps[-1][0]]
+    ]
+
+
+def team_names(battle: Battle, turn: Turn) -> Names:
+    """What to call our Pokemon and their moves. A second one of a kind gets a 2."""
+    seen: dict[str, int] = {}
+    names = []
+    for mon in turn.team:
+        name = battle.species_name(mon.species)
+        seen[name] = seen.get(name, 0) + 1
+        name += f" {seen[name]}" if seen[name] > 1 else ""
+        names.append((name, tuple(battle.move_name(move) for move in mon.moves)))
+    return tuple(names)
+
+
+def list_moves(names: Names) -> str:
+    return "; ".join(f"{name}: {', '.join(moves)}" for name, moves in names)
+
+
+def answers(battle: Battle, turn: Turn, names: Names) -> dict[int, str]:
+    """Every possible answer to the game's question, in words."""
+    verb = "Send out" if turn.ask == "send" else "Switch to"
+    return {
+        choice: f"{verb} {names[choice - SWITCH][0]}"
+        if choice >= SWITCH
+        else f"Stay with {names[turn.place][0]}"
+        if choice == STAY
+        else battle.move_name(turn.me.moves[choice])
+        for choice in turn.choices()
+    }
+
+
+def plain(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+class Script:
+    """The answers that were given in a battle to review: the typed words in turn, then
+    the last move again as long as it can be used, then `after`."""
+
+    def __init__(
+        self, text: str, battle: Battle, names: Names, after: Policy | None = None
+    ) -> None:
+        self.words, self.battle, self.names = text.split(), battle, names
+        self.after, self.last = after, ""
+
+    def choose(self, turn: Turn, number: int) -> int:
+        short = {
+            plain(words.removeprefix("Switch to ").removeprefix("Send out ")): choice
+            for choice, words in answers(self.battle, turn, self.names).items()
+        }
+        if STAY in short.values():
+            short["stay"] = STAY
+        if self.words and plain(self.words[0]) in short:
+            word = plain(self.words.pop(0))
+            self.last = word if short[word] < STAY else ""
+            return short[word]
+        if turn.ask != "move":
+            return turn.choices()[0]
+        if self.words:
+            raise ValueError(
+                f"no answer {self.words[0]!r} to question {number + 1}; "
+                f"choose from {', '.join(short)}"
+            )
+        return short[self.last] if self.last in short else self.after.choose(turn, 0)
+
+
+def read_usual(text: str, turn: Turn, names: Names) -> TeamPlan:
+    """A plan written as "Mudkip:WaterGun Wingull:Growl". Others use their first."""
+    usual = [0] * len(names)
+    for word in text.split():
+        who, _, move = map(plain, word.partition(":"))
+        place = next((i for i, (name, _) in enumerate(names) if plain(name) == who), -1)
+        moves = [plain(name) for name in names[place][1]] if place >= 0 else []
+        if move not in moves:
+            raise ValueError(f"cannot read {word!r}; write a plan as Pokemon:Move")
+        usual[place] = moves.index(move)
+    return TeamPlan((), tuple(usual), names)
+
+
 def describe(plan: Plan | Policy, known: list[str]) -> str:
     if not isinstance(plan, tuple):
         return str(plan)
@@ -379,7 +607,9 @@ def verdict(odds: list[Odds], known: list[str]) -> str:
     return f'"{describe(best.plan, known)}" won clearly more often than the others.'
 
 
-def judge(chose: int, options: dict[int, Odds], known: list[str]) -> str:
+def judge(
+    chose: int, options: dict[int, Odds], known: list[str] | dict[int, str]
+) -> str:
     """Was the chosen move a mistake, as far as these fights can tell?"""
     best = max(options.values(), key=_rank)
     if len(options) == 1:
@@ -398,7 +628,6 @@ def judge(chose: int, options: dict[int, Odds], known: list[str]) -> str:
 
 
 def read_plan(text: str, known: list[str]) -> Plan:
-    plain = lambda name: re.sub(r"[^a-z0-9]", "", name.lower())  # noqa: E731
     slots = {plain(name): slot for slot, name in enumerate(known)}
     try:
         return tuple(slots[plain(word)] for word in text.split())
@@ -414,7 +643,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("task", choices=["plans", "review"])
     parser.add_argument("session")
-    parser.add_argument("step", type=int)
+    parser.add_argument("step", type=whole(0))
     parser.add_argument("moves", nargs="?", default="", help="for review")
     parser.add_argument("--then", default="", help="plan assumed after each choice")
     parser.add_argument(
@@ -422,18 +651,22 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="assume good play after each choice: a file from rewind_tree.solver",
     )
-    parser.add_argument("--opening", type=int, help="moves before the repeated one")
-    parser.add_argument("--first", type=int, default=16, help="fights in round one")
+    parser.add_argument(
+        "--opening", type=whole(0), help="moves before the repeated one"
+    )
+    parser.add_argument(
+        "--first", type=whole(1), default=16, help="fights in round one"
+    )
     parser.add_argument(
         "--fights",
-        type=int,
+        type=whole(1),
         help="per finalist (200), or per move and turn (100); fewer for DS games",
     )
     parser.add_argument("--luck", type=int, default=0, help="which run to review")
-    parser.add_argument("--workers", type=int, help="6, or 3 for DS games")
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--page", type=Path, help="write a review as a web page")
-    parser.add_argument("--out", type=Path, help="also write the results as JSON")
+    parser.add_argument("--workers", type=worker_count, help="6, or 3 for DS games")
+    parser.add_argument("--seed", type=whole(0), default=0)
+    parser.add_argument("--page", type=new_file, help="write a review as a web page")
+    parser.add_argument("--out", type=new_file, help="also write the results as JSON")
     args = parser.parse_args(argv)
     if args.task == "review" and not args.moves.strip():
         parser.error('review needs the moves that were played, such as "Growl Tackle"')
@@ -445,10 +678,12 @@ def main(argv: list[str] | None = None) -> int:
         with Coach(rom, args.workers, args.seed) as coach:
             state, turn = coach.start(saved_step)
             known = [coach.battle.move_name(move) for move in turn.me.moves]
-            hp = f"Our HP {turn.me.hp}, theirs {turn.foe_left}."
-            print(f"{hp} Moves: {', '.join(known)}", flush=True)
+            hp = f"Our HP {our_hp(turn)}, theirs {turn.foe_left}."
+            names = team_names(coach.battle, turn) if is_team(turn) else ()
+            moves = list_moves(names) if names else ", ".join(known)
+            print(f"{hp} Moves: {moves}", flush=True)
             run = _plans if args.task == "plans" else _review
-            saved = run(coach, state, known, args)
+            saved = run(coach, state, known, args, turn, names)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     if args.out:
@@ -458,16 +693,30 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _plans(
-    coach: Coach, state: bytes, known: list[str], args: argparse.Namespace
+    coach: Coach,
+    state: bytes,
+    known: list[str],
+    args: argparse.Namespace,
+    turn: Turn,
+    names: Names,
 ) -> dict:
     slow = isinstance(coach.battle, DSBattle)
     opening, fights = args.opening, args.fights or (60 if slow else 200)
     if opening is None:  # the longest that keeps the field to 16 plans
         opening = 0 if len(known) == 1 else 3 if len(known) == 2 and not slow else 1
-    count = len(distinct_plans(len(known), opening))
+    numbers, field, first_odds = itertools.count(1), None, []
+    if names:
+
+        def report(odds: list[Odds]) -> None:
+            first_odds.append(odds)
+            print(f"\nWhich move to repeat\n{table(odds, known)}", flush=True)
+
+        usual = coach.usual_moves(state, turn, names, args.first, report)
+        field = team_plans(turn, names, usual, opening)
+    count = len(field or distinct_plans(len(known), opening))
     total = fights_needed(count, args.first, fights)
+    total += sum(entry.fights for odds in first_odds for entry in odds)
     print(f"{count} plans, {total:,} fights in all.", flush=True)
-    numbers = itertools.count(1)
     rounds, finals = coach.search(
         state,
         len(known),
@@ -477,6 +726,7 @@ def _plans(
         lambda odds: print(
             f"\nRound {next(numbers)}\n{table(odds, known)}", flush=True
         ),
+        field,
     )
     print(
         f"\nFinal, on new battles\n{table(finals, known)}\n\n{verdict(finals, known)}"
@@ -486,23 +736,38 @@ def _plans(
             "Unfinished fights ran out of PP, passed "
             f"{TURN_LIMIT} turns or got stuck. They count as not won."
         )
+
+    def saved(odds: Odds) -> dict:
+        return asdict(odds) | ({"plan": str(odds.plan)} if names else {})
+
     return {
-        "moves": known,
-        "rounds": [[asdict(entry) for entry in odds] for odds in rounds],
-        "finals": [asdict(entry) for entry in finals],
+        "moves": dict(names) or known,
+        "rounds": [[saved(entry) for entry in odds] for odds in first_odds + rounds],
+        "finals": [saved(entry) for entry in finals],
         "verdict": verdict(finals, known),
     }
 
 
 def _review(
-    coach: Coach, state: bytes, known: list[str], args: argparse.Namespace
+    coach: Coach,
+    state: bytes,
+    known: list[str],
+    args: argparse.Namespace,
+    turn: Turn,
+    names: Names,
 ) -> dict:
     fights = args.fights or (30 if isinstance(coach.battle, DSBattle) else 100)
-    choices = read_plan(args.moves, known)
+    choices = () if names else read_plan(args.moves, known)
     if args.solution:
-        from .solver import Solution  # which itself needs this module
+        from .solver import read_solution  # which itself needs this module
 
-        then = Solution.read(args.solution)
+        then = read_solution(args.solution, coach.battle.layout.name, turn)
+    elif names and args.then:
+        then = read_usual(args.then, turn, names)
+    elif names:
+        usual = coach.usual_moves(state, turn, names, args.first)
+        field = team_plans(turn, names, usual, 0)
+        then = coach.search(state, 0, 0, args.first, fights, field=field)[1][0].plan
     elif args.then:
         then = read_plan(args.then, known)
     else:
@@ -512,9 +777,14 @@ def _review(
         f"Chances assume {describe(then, known)} after each choice. "
         f"{fights} fights per move and turn; 95% ranges in brackets."
     )
+    if names:
+        choices = Script(args.moves, coach.battle, names, then)
     story = coach.review(state, choices, then, fights, args.luck)
+    single, unit = known, "Question" if names else "Turn"
     for entry in story:
-        parts = []
+        before, parts = entry["before"], []
+        known = answers(coach.battle, before, names) if names else single
+        entry["known"] = known
         for slot, odds in entry["odds"].items():
             low, high = odds.interval
             part = f"{known[slot]} {odds.rate:.0%} ({low:.0%} to {high:.0%})"
@@ -523,7 +793,8 @@ def _review(
             parts.append(part)
         entry["judgement"] = judge(entry["chose"], entry["odds"], known)
         print(
-            f"Turn {entry['turn']}: HP {entry['hp']} against {entry['foe_hp']}. "
+            f"{unit} {entry['turn']}: HP {_hp(before, names)} against "
+            f"{entry['foe_hp']}. "
             f"{', '.join(parts)}. Chose {known[entry['chose']]}. {entry['judgement']}"
             + (f" {entry['result'].capitalize()}." if entry["result"] else "")
         )
@@ -541,20 +812,28 @@ def _review(
             }
             for slot, odds in entry["odds"].items()
         }
-        for key in ("before", "after", "film"):
+        for key in ("before", "after", "film", "known"):
             del entry[key]
     return {
-        "moves": known,
+        "moves": dict(names) or single,
         "then": describe(then, known),
         "fights": fights,
         "turns": story,
     }
 
 
+def _hp(turn: Turn, names: Names) -> str:
+    if not names:
+        return str(turn.me.hp)
+    each = [f"{n} {mon.hp}" for (n, _), mon in zip(names, turn.team, strict=True)]
+    return ", ".join(each)
+
+
 def fight_data(
     battle: Battle | DSBattle, story: list[dict], known: list[str], then: Plan | Policy
 ) -> dict:
-    """The fight in the form that `fight_page` draws."""
+    """The fight in the form that `fight_page` draws. `known` is used where an entry
+    of the story does not bring its own names for the choices."""
 
     def side(mon: Mon) -> dict:
         name = battle.species_name(mon.species)
@@ -568,20 +847,22 @@ def fight_data(
     turns = []
     for entry in story:
         before, after = entry["before"], entry["after"]
-        slots = list(entry["odds"])
+        slots, names = list(entry["odds"]), entry.get("known", known)
         # What the assumed plan would play here, if it goes by the position alone.
         by_position = not isinstance(then, tuple) or len(then) == 1
+        if isinstance(then, TeamPlan):
+            by_position = not then.steps
         follows = pick(then, before, 0) if by_position else None
         turns.append(
             ({"follows": slots.index(follows)} if follows in slots else {})
             | {
                 "turn": entry["turn"],
-                "me": side(before.me),
+                "me": side(before.me) | team_hp(before),
                 "foe": side(before.foe) | {"team_hp": before.foe_left},
                 "options": [
                     {
-                        "move": known[slot],
-                        "pp": before.me.pp[slot],
+                        "move": names[slot],
+                        "pp": before.me.pp[slot] if slot < STAY else None,
                         "wins": odds.wins,
                         "fights": odds.fights,
                         "unfinished": odds.unfinished,
@@ -592,7 +873,9 @@ def fight_data(
                 ],
                 "chose": slots.index(entry["chose"]),
                 "judgement": entry["judgement"],
-                "events": events(before, after),
+                "events": team_events(before, after, battle.species_name)
+                if is_team(before) or before.place != after.place
+                else events(before, after),
                 "pictures": pictures(entry["film"]),
             }
         )
@@ -601,12 +884,12 @@ def fight_data(
         "game": f"Pokemon {battle.layout.name}",
         "title": f"{turns[0]['me']['name']} against {turns[0]['foe']['name']}",
         "policy": describe(then, known),
-        "solved": not isinstance(then, tuple),
+        "solved": not isinstance(then, tuple | TeamPlan),
         "fights": turns[0]["options"][0]["fights"],
         "result": last.result or "unfinished",
         "turns": turns,
         "end": {
-            "me": side(last.me),
+            "me": side(last.me) | team_hp(last),
             "foe": side(last.foe) | {"team_hp": last.foe_left},
             "pictures": [],
         },
@@ -623,6 +906,34 @@ def events(before: Turn, after: Turn) -> list[str]:
     if after.me.level > before.me.level:
         out.append(f"We grew to level {after.me.level}.")
     return out
+
+
+def team_hp(turn: Turn) -> dict:
+    return {"team_hp": our_hp(turn)} if len(turn.team) > 1 else {}
+
+
+def team_events(before: Turn, after: Turn, name: Callable[[int], str]) -> list[str]:
+    """The same for several Pokemon."""
+    out = []
+    for old, new in zip(before.team, after.team, strict=True):
+        who, lost = name(new.species), old.hp - our_hp(_only(new), _only(old))
+        if lost > 0:
+            out.append(f"{who} lost {lost} HP{'' if new.hp else ' and fainted'}.")
+        if new.level > old.level:
+            out.append(f"{who} grew to level {new.level}.")
+    out = out or ["We lost no HP."]
+    if after.place != before.place:
+        out.append(f"{name(after.me.species)} came in.")
+    hurt = before.foe_left - after.foe_left
+    out.append(f"The foe lost {hurt} HP." if hurt > 0 else "The foe lost no HP.")
+    if after.foe_place != before.foe_place:
+        verb = "is about to send out" if after.ask == "offer" else "sent out"
+        out.append(f"The foe {verb} {name(after.foe.species)}.")
+    return out
+
+
+def _only(mon: Mon) -> Turn:
+    return Turn(mon, mon)
 
 
 def pictures(film: list[np.ndarray], most: int = 14) -> list[str]:

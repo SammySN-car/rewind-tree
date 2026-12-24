@@ -277,7 +277,7 @@ Emulation is cheap enough for one-level search overnight on a normal PC. Trainin
 - A small-scale example: PokeRL (2026) used four parallel environments on one CPU and GPU for several hundred thousand steps, covering only early tasks — [arXiv 2604.10812](https://arxiv.org/pdf/2604.10812)
 
 ### Local measurement
-- **[MEASURED]** PyBoy 2.9.1, Python 3.13, one process, no sound, Windows 11: about 10,500 frames/s in Libbet gameplay without rendering and about 10,400 with. `save_state` to a memory buffer took about 9.5 ms and `load_state` about 2.9 ms (medians of 500 repetitions). One state is 153,532 bytes.
+- **[MEASURED]** PyBoy 2.9.1, Python 3.13, one process, no sound, Windows 11: about 10,500 frames/s in Libbet gameplay without rendering and about 10,400 with. `save_state` to a memory buffer took about 9.5 ms and `load_state` about 2.9 ms (medians of 500 repetitions). One state is 153,532 bytes. Later runs were about half as fast: see [PyBoy's speed, measured again](../report.md#pyboys-speed-measured-again).
 - One save therefore costs about as much time as emulating 100 frames, and one load about 30 (calculated).
 
 ### Inferences
@@ -303,7 +303,7 @@ The local single-process figure is close to the 9,403 frames/s assumed here, but
 
 - The bottleneck is CPU emulation, not the GPU, for small networks. Free cloud GPU sessions usually come with few CPU cores, so keep search on the PC and use the cloud for cloning and network training from saved data.
 - Memory: size ≈ number of cells × bytes per state. One PyBoy state is 153,532 bytes **[MEASURED]**, so 50,000 cells need ~7.7 GB uncompressed. Compress states, or store them only for some cells and replay short action lists for the rest.
-- Do not rely on the 1,014× claim: it is more than six times the 9,403 frames/s measured in the paper, and nearly six times the 10,500 frames/s measured locally.
+- Do not rely on the 1,014× claim: it is more than six times the 9,403 frames/s measured in the paper, and nearly six times the 10,500 frames/s measured locally (about 5,000 in [later runs](../report.md#pyboys-speed-measured-again)).
 
 ### Gaps
 - No published timing for PyBoy save_state/load_state was found. It matters because every return needs a load. It has since been measured locally (see "Local measurement" above), in one informal run on one PC.

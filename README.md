@@ -28,8 +28,9 @@ There is nothing to install except Python, which serves the page. In this folder
 python -m http.server --bind 127.0.0.1
 ```
 
-and open <http://localhost:8000/web/>. An hour of play needs about 5.5 MB to rewind to
-any frame. It was tested in Chrome only. [How it works](web/README.md).
+and open <http://localhost:8000/web/>. An hour of play needs about 6.4 MB to rewind to
+any frame. Sound is off until you turn it on, and also runs backwards when you rewind. The
+page was tested in Chrome only. [How it works](web/README.md).
 
 ## Try it
 
@@ -249,12 +250,16 @@ that as a page you can step through.
 | Emerald, May's Treecko with 7 of 25 HP left | Tackle every turn: 21% won | Solver: 46% won; Mud-Slap first, then Tackle does as well |
 | Platinum, Barry's Piplup | Scratch every turn: 31% won | Leer first, then Scratch: 90 of 90 won |
 | FireRed, first rival | Tackle every turn: 80% won | None found: solver 82%, too close to call |
+| Emerald, a Lass's two Pokémon against Mudkip and Wingull | Tackle first, then Water Gun: 75% won | Solver, which may switch: 90% won |
+| FireRed, a Camper's two Pokémon against Bulbasaur and Pidgey | Vine Whip every turn: 99% won | None: the solver does worse, 97% |
 
 Details, error ranges and mistakes made on the way: [solver](docs/results/battle-solver.md),
-[coach](docs/results/battle-coach.md), [Pokémon Black](docs/results/pokemon-black.md). The
-coach supports the US versions of FireRed, Emerald, Platinum and SoulSilver, and Pokémon
-Black (US and Europe), with one Pokémon on your side. The solver also needs a
-single opponent without status conditions, and has been tested in FireRed and Emerald.
+[coach](docs/results/battle-coach.md), [team battles](docs/results/team-battles.md),
+[Pokémon Black](docs/results/pokemon-black.md). The coach supports the US versions of
+FireRed, Emerald, Platinum and SoulSilver, and Pokémon Black (US and Europe). In FireRed and
+Emerald your side may have several Pokémon, and plans may switch; DS battles need exactly
+one. The solver handles up to two of yours that can fight, against opponents that come out
+one at a time, without status conditions. It has been tested in FireRed and Emerald.
 
 ## A Game Boy emulator built for rewinding
 

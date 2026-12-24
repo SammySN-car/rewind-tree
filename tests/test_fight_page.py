@@ -288,3 +288,17 @@ def test_luck_follows_the_move_a_solved_plan_would_make():
     data["turns"][1]["follows"] = 1
     luck = analyse(data)["turns"][0]["luck"]
     assert luck["change"] == pytest.approx(0.4)
+
+
+def test_a_choice_without_pp_is_shown_without_it(tmp_path):
+    """A switch has no PP; the page must not write "null PP"."""
+    data = fight(("Bump", {"Bump": 50, "Switch to Gullet": 90}))
+    data["turns"][0]["options"][1]["pp"] = None
+    data["turns"][0]["me"] = {**data["turns"][0]["me"], "team_hp": 21}
+    _, written = saved(data, tmp_path)
+    assert written["turns"][0]["options"][1]["pp"] is None
+    assert (
+        "Switch to Gullet did better" in written["found"]["turns"][0]["choice"]["text"]
+    )
+    code = fight_page.TEMPLATE.read_text(encoding="utf-8")
+    assert 'option.pp === null ? "" :' in code

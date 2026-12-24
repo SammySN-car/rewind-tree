@@ -120,12 +120,12 @@ There are plenty of Rust Game Boy emulators and at least two ML-focused fast one
 - Gearboy (C++): GPL-3.0, 1,251 stars, has an embedded MCP server for AI tools. — [repo](https://github.com/drhelius/Gearboy)
 
 ### Inferences
-- PyBoy is fast enough for a solo project, though not at its headline rate. The README's 1,014x real time is about 60,000 frames/s per instance; a local run of Libbet with PyBoy 2.9.1 reached about 10,500 without rendering **[MEASURED]**. EmuRust gained only 1.4x over PyBoy at equal core count.
+- PyBoy is fast enough for a solo project, though not at its headline rate. The README's 1,014x real time is about 60,000 frames/s per instance; a local run of Libbet with PyBoy 2.9.1 reached about 10,500 without rendering **[MEASURED]**, but only about 5,000 in [later runs](../report.md#pyboys-speed-measured-again). EmuRust gained only 1.4x over PyBoy at equal core count.
 - Writing a Rust core is justified for learning value, WebAssembly delivery, or cheap snapshots and forks, not raw speed. Reusing boytacean (Apache-2.0) or SameBoy (Expat) would save most of the work.
 - New Rust Game Boy emulators appear almost daily, many of them AI-assisted; one by itself will not stand out.
 
 ### Gaps
-- I found no published benchmark of save/restore/fork speed for Game Boy emulators, which is the metric that matters here. The nearest published one is the NES project's. PyBoy has since been measured locally at about 9.5 ms to save and 2.9 ms to load a 153,532-byte state **[MEASURED]**. The two come from different machines, emulators and state sizes, so they are not a like-for-like comparison.
+- I found no published benchmark of save/restore/fork speed for Game Boy emulators, which is the metric that matters here. The nearest published one is the NES project's. PyBoy has since been measured locally at about 9.5 ms to save and 2.9 ms to load a 153,532-byte state **[MEASURED]**, and at about twice that in [later runs](../report.md#pyboys-speed-measured-again). The two come from different machines, emulators and state sizes, so they are not a like-for-like comparison.
 - EmuRust's step definition (frame skip) was not confirmed, so do not compare its steps/s with gbxcule's.
 
 ## 4. Does anything already visualise the branching rewind tree of an AI's attempts, or let a human and AI share a rewind timeline?

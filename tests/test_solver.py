@@ -1,13 +1,25 @@
 """The battle solver, against a made-up battle whose true odds are known."""
 
+import json
+import pickle
 import random
 from dataclasses import replace
 
+import numpy as np
 import pytest
 
-from rewind_tree import solver
-from rewind_tree.battle import Mon, Turn
-from rewind_tree.solver import Model, Note, Solution, damage_chances, state_of
+from rewind_tree import coach, solver
+from rewind_tree.battle import STAY, SWITCH, Mon, Turn
+from rewind_tree.coach import TeamPlan
+from rewind_tree.solver import (
+    Model,
+    Note,
+    Solution,
+    TeamModel,
+    TeamSolution,
+    damage_chances,
+    state_of,
+)
 
 ZERO = (0,) * 7
 HIT, GROWL = 0, 1
@@ -182,3 +194,482 @@ def test_a_solution_can_be_saved(tmp_path):
     }
     Solution(table).write(tmp_path / "new" / "solution.json")
     assert Solution.read(tmp_path / "new" / "solution.json") == Solution(table)
+    battle = solver.battle_of("Test", start(9, 9))
+    named = tmp_path / "named.json"
+    Solution(table, battle).write(named)
+    assert solver.read_solution(named, "Test", start(9, 9)) == Solution(table)
+
+
+# --- Several Pokemon -----------------------------------------------------------------
+
+
+def fighter(species, hp, max_hp, speed, moves=2, level=5):
+    return Mon(
+        species, level, hp, max_hp, (33, 45)[:moves], (35, 40)[:moves], ZERO, 0, speed
+    )
+
+
+def team_start(ours=((14, 20, 10), (9, 16, 7)), theirs=((12, 8), (16, 9))):
+    team = tuple(fighter(i + 1, *stats) for i, stats in enumerate(ours))
+    foes = tuple(fighter(i + 11, hp, hp, speed) for i, (hp, speed) in enumerate(theirs))
+    left = sum(foe.hp for foe in foes)
+    return Turn(team[0], foes[0], None, left, "move", 0, 0, team, foes)
+
+
+# Damage of a hit: our Pokemon against theirs. The second of ours is made for the
+# second of theirs, so that switching is worth learning.
+OURS = {(0, 0): (4, 5), (0, 1): (1, 2), (1, 0): (2, 3), (1, 1): (5, 6)}
+THEIRS = {(0, 0): (4, 7), (0, 1): (9, 12), (1, 0): (6, 9), (1, 1): (3, 4)}
+
+
+class TeamGame:
+    """A made-up battle with the games' rules for several Pokemon: a switch gives the
+    opponent a free move that it chose before, a faint sends out the next one, and we
+    may switch for free before the opponent's next one comes in. Beating the first
+    opponent makes whoever did it grow a level."""
+
+    def __init__(self, dice, turn, offers=True, rage=0):
+        self.dice, self.offers, self.rage = dice, offers, rage
+        self.team, self.foes = list(turn.team), list(turn.foes)
+        self.place, self.foe, self.ask = turn.place, turn.foe_place, turn.ask
+
+    def turn(self, result=None):
+        return Turn(
+            self.team[self.place],
+            self.foes[self.foe],
+            result,
+            sum(foe.hp for foe in self.foes),
+            self.ask,
+            self.place,
+            self.foe,
+            tuple(self.team),
+            tuple(self.foes),
+        )
+
+    def hits(self, side, move):
+        ours = side == "ours"
+        users, targets = (self.team, self.foes) if ours else (self.foes, self.team)
+        user, target = (self.place, self.foe) if ours else (self.foe, self.place)
+        a, b = users[user], targets[target]
+        users[user] = replace(a, pp=tuple(n - (i == move) for i, n in enumerate(a.pp)))
+        if move == GROWL:
+            targets[target] = replace(b, stages=lowered(b.stages))
+            return
+        low, high = (OURS if ours else THEIRS)[self.place, self.foe]
+        damage = 0 if self.dice.random() < 0.1 else self.dice.choice((low, low, high))
+        if damage:
+            damage = max(1, damage + a.stages[0] // 2)
+            damage += self.rage * (ours and a.hp * 3 <= a.max_hp)
+        targets[target] = replace(b, hp=max(0, b.hp - damage))
+
+    def come(self, place):
+        self.team[self.place] = replace(self.team[self.place], stages=ZERO)
+        self.place = place
+
+    def use(self, choice):
+        if self.ask != "move":
+            if choice != STAY:
+                self.come(choice - SWITCH)
+            self.ask = "move"
+            return self.turn()
+        reply = GROWL if self.dice.random() < 0.25 else HIT
+        ours, theirs = self.team[self.place], self.foes[self.foe]
+        order = [("ours", choice), ("theirs", reply)]
+        if choice >= SWITCH:
+            self.come(choice - SWITCH)
+            order = order[1:]
+        elif ours.speed < theirs.speed + (self.dice.random() < 0.5):
+            order.reverse()
+        for side, move in order:
+            self.hits(side, move)
+            if not self.foes[self.foe].hp:
+                return self.beaten()
+            if not self.team[self.place].hp:
+                self.ask = "send"
+                return self.turn(None if any(m.hp for m in self.team) else "lost")
+        return self.turn()
+
+    def beaten(self):
+        if self.foe == len(self.foes) - 1:
+            return self.turn("won")
+        mon = self.team[self.place]
+        self.team[self.place] = replace(
+            mon, level=6, hp=mon.hp + 2, max_hp=mon.max_hp + 2, speed=mon.speed + 1
+        )
+        self.foe += 1
+        if self.offers and all(mon.hp for mon in self.team):
+            self.ask = "offer"
+        return self.turn()
+
+
+def team_fight(dice, turn, choose, offers=True, rage=0):
+    game, notes = TeamGame(dice, turn, offers, rage), []
+    while not turn.result and len(notes) < 40:
+        choice = choose(turn, len(notes))
+        after = game.use(choice)
+        notes.append(Note(turn, choice, after))
+        turn = after
+    return notes
+
+
+def team_wins(dice, turn, choose, fights=2000, offers=True):
+    fights_won = (
+        team_fight(dice, turn, choose, offers)[-1].after.result == "won"
+        for _ in range(fights)
+    )
+    return sum(fights_won) / fights
+
+
+def team_practise(dice, turn, fights=3000, offers=True):
+    def choose(turn, number):
+        options = turn.choices()
+        return dice.choices(options, [1 if c < STAY else 0.4 for c in options])[0]
+
+    return [n for _ in range(fights) for n in team_fight(dice, turn, choose, offers)]
+
+
+NAMES = ("First", ("Hit", "Growl")), ("Second", ("Hit", "Growl"))
+
+
+@pytest.fixture(scope="module", params=[True, False], ids=["offers", "no offers"])
+def team_model(request):
+    dice, begin = random.Random(11), team_start()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(solver, "SPOTS", 40)  # fewer stat changes, to be quick
+        model = TeamModel(begin, team_practise(dice, begin, offers=request.param))
+        solution = model.solve()
+    assert 0 < model.cap < 6
+    return dice, begin, model, solution, request.param
+
+
+def test_team_predictions_match_the_true_odds(team_model):
+    dice, begin, model, solution, offers = team_model
+    promised = max(solution.chances(begin).values())
+    truth = team_wins(dice, begin, solution.choose, offers=offers)
+    assert promised == pytest.approx(truth, abs=0.05)
+    assert model.predict(solution, 1000) == pytest.approx(truth, abs=0.06)
+    for steps in ((), ((0, GROWL),), ((1, None),)):
+        plan = TeamPlan(steps, (HIT, HIT), NAMES)
+        fixed = team_wins(dice, begin, plan.choose, offers=offers)
+        assert model.predict(plan, 1500) == pytest.approx(fixed, abs=0.05)
+        assert truth > fixed + 0.2
+
+
+def test_the_team_solution_switches_when_that_wins(team_model):
+    """The second of ours is needed against their second, and weak against the first."""
+    dice, begin, _, solution, offers = team_model
+    wrong = replace(begin, me=begin.team[1], place=1)
+    assert solution.choose(wrong, 0) == SWITCH
+    chances = solution.chances(wrong)
+    assert set(chances) == {HIT, GROWL, SWITCH}
+    table = solution.odds[solver.scene_of(wrong), 1, ZERO, ZERO]
+    assert np.isnan(table[4][0]).all()  # not possible once the other has fainted
+    assert not np.isnan(table[4][1:, 1:, 1:]).any()
+    truth = team_wins(dice, wrong, solution.choose, offers=offers)
+    assert chances[SWITCH] == pytest.approx(truth, abs=0.05)
+    stay = TeamPlan((), (HIT, HIT), NAMES)
+    assert truth > team_wins(dice, wrong, stay.choose, offers=offers) + 0.2
+
+
+def test_the_team_solution_answers_the_other_questions(team_model):
+    _, begin, _, solution, offers = team_model
+    foes = replace(begin.foes[0], hp=0), begin.foes[1]
+    grown = replace(begin.team[0], level=6, hp=12, max_hp=22, speed=11)
+    team = grown, begin.team[1]
+    turn = replace(begin, me=grown, foe=foes[1], foe_place=1, foes=foes, team=team)
+    fainted = replace(grown, hp=0)
+    sent = replace(turn, me=fainted, team=(fainted, begin.team[1]), ask="send")
+    assert set(solution.chances(sent)) == {SWITCH + 1}
+    if offers:
+        asked = replace(turn, ask="offer")
+        assert set(solution.chances(asked)) == {STAY, SWITCH + 1}
+        # Coming in for free is worth more than giving the opponent a move.
+        assert solution.chances(asked)[SWITCH + 1] > solution.chances(turn)[SWITCH + 1]
+
+
+def test_between_two_opponents_levels_and_free_switches_count(team_model):
+    """Such an offer is worth little against the last opponent, where fainting lets the
+    other one in for free as well. So this looks at that step alone."""
+    _, begin, model, _, offers = team_model
+    scene, spots = solver.scene_of(begin), {}
+    (after,) = model._follows(scene, 0, True)
+    assert after[1][0] == (6, 22, 11)
+    for spot in ((scene, 0, ZERO, ZERO), (after, 0, ZERO, ZERO)):
+        spots[spot] = np.zeros(model._shape(spot[0]))
+    ours = np.arange(23) / 100  # staying is worth 1% per HP, and switching always 15%
+    spots[after, 0, ZERO, ZERO][:] = ours[:, None, None]
+    spots[after, 1, ZERO, ZERO] = np.full(model._shape(after), 0.15)
+    model._beaten((scene, 0, ZERO, ZERO), spots)
+    worth = spots[scene, 0, ZERO, ZERO][..., 0]
+    assert worth[18, 9] == pytest.approx(0.20)  # the level up added 2 HP
+    assert worth[5, 9] == pytest.approx(0.15 if offers else 0.07)
+    assert worth[5, 0] == pytest.approx(0.07)  # nobody is there to come in
+
+
+def test_one_of_ours_against_two_is_solved_too(monkeypatch):
+    dice = random.Random(2)
+    begin = team_start(ours=((19, 20, 10),), theirs=((12, 8), (2, 9)))
+    monkeypatch.setattr(solver, "SPOTS", 40)
+    model = TeamModel(begin, team_practise(dice, begin))
+    solution = model.solve()
+    promised = max(solution.chances(begin).values())
+    truth = team_wins(dice, begin, solution.choose)
+    assert 0.1 < truth < 0.9, truth
+    assert promised == pytest.approx(truth, abs=0.05)
+
+
+def test_equal_speed_after_a_level_up_is_a_coin_toss(monkeypatch):
+    dice, begin = random.Random(3), team_start(theirs=((12, 8), (16, 11)))
+    monkeypatch.setattr(solver, "SPOTS", 40)
+    model = TeamModel(begin, team_practise(dice, begin))
+    assert model.pairs[0, 1].lead(ZERO, ZERO, 11) == 0.5
+    solution = model.solve()
+    # Both can win with one hit, so whoever moves first does.
+    foes = replace(begin.foes[0], hp=0), replace(begin.foes[1], hp=1)
+    me = replace(begin.team[0], level=6, hp=1, max_hp=22, speed=11)
+    team = me, replace(begin.team[1], hp=0)
+    last = replace(begin, me=me, foe=foes[1], foe_place=1, team=team, foes=foes)
+    last = replace(last, foe_left=1)
+    truth = team_wins(dice, last, solution.choose)
+    assert solution.chances(last)[HIT] == pytest.approx(truth, abs=0.05)
+    duel = replace(last, team=(me,), foes=(foes[1],), foe_place=0)
+    with pytest.raises(ValueError, match="same speed"):
+        Model(duel, [Note(duel, HIT, duel)])
+
+
+def test_a_team_solution_can_be_saved_and_handed_to_workers(team_model, tmp_path):
+    _, begin, _, solution, _ = team_model
+    path = tmp_path / "new" / "solution.npy"
+    solution = replace(solution, battle=solver.battle_of("Test", begin))
+    solution.write(path)
+    again = TeamSolution.read(path)
+    assert again.chances(begin) == solution.chances(begin)
+    for spot, table in solution.odds.items():
+        assert table.dtype == np.float16
+        np.testing.assert_array_equal(again.odds[spot], table)
+        assert isinstance(again.odds[spot], np.memmap)  # one copy for all workers
+    stored = solver.read_solution(path, "Test", begin)
+    assert stored.choose(begin, 0) == solution.choose(begin, 0)
+    assert len(pickle.dumps(stored)) < 2000
+
+
+def test_team_battles_outside_the_assumptions_are_refused():
+    begin = team_start(ours=((14, 20, 10), (9, 16, 7), (5, 9, 5)))
+    with pytest.raises(ValueError, match="more than two"):
+        solver.check_team(begin)
+    solver.check_team(team_start(ours=((14, 20, 10), (9, 16, 7), (0, 9, 5))))
+    with pytest.raises(ValueError, match="too many to solve"):
+        solver.check_team(team_start(ours=((120, 120, 10), (90, 90, 7))))
+    hurt = replace(team_start().foes[1], status=8)
+    with pytest.raises(ValueError, match="status"):
+        solver.check_team(replace(begin, team=begin.team[:2], foes=(hurt,)))
+
+
+# --- What a solution must not hide ---------------------------------------------------
+
+
+def test_a_solution_is_refused_in_any_other_battle(team_model, tmp_path):
+    _, begin, _, solution, _ = team_model
+    path = tmp_path / "team.npy"
+    replace(solution, battle=solver.battle_of("Test", begin)).write(path)
+    solver.read_solution(path, "Test", begin)
+    stronger = replace(begin.team[0], hp=15)
+    others = {
+        "game": ("Else", begin),
+        "HP": ("Test", replace(begin, team=(stronger, begin.team[1]))),
+        "foes": ("Test", replace(begin, foes=begin.foes[::-1])),
+        "one of ours": ("Test", start(9, 9)),
+    }
+    for game, turn in others.values():
+        with pytest.raises(ValueError, match="made for another battle: Test, no. 1"):
+            solver.read_solution(path, game, turn)
+    single = tmp_path / "single.json"
+    Solution({}, solver.battle_of("Test", start(9, 9))).write(single)
+    with pytest.raises(ValueError, match="made for another battle"):
+        solver.read_solution(single, "Test", begin)
+
+
+def test_solutions_from_older_versions_are_not_trusted_blindly(tmp_path, capsys):
+    path, table = tmp_path / "old.json", {state_of(start(9, 9)): (0.25, 0.5)}
+    rows = [[list(state), list(odds)] for state, odds in table.items()]
+    path.write_text(json.dumps(rows))
+    assert solver.read_solution(path, "Test", start(9, 9)) == Solution(table)
+    assert "does not say which battle" in capsys.readouterr().out
+    for turn in (start(8, 9), team_start()):
+        with pytest.raises(ValueError, match="another battle"):
+            solver.read_solution(path, "Test", turn)
+    np.savez(tmp_path / "old.npz", about="[]")
+    with pytest.raises(ValueError, match="older version"):
+        solver.read_solution(tmp_path / "old.npz", "Test", team_start())
+    path.write_text("Growl Tackle")
+    with pytest.raises(ValueError, match="is not a solution"):
+        solver.read_solution(path, "Test", start(9, 9))
+
+
+def test_memory_is_limited_by_all_positions(team_model, monkeypatch):
+    _, _, model, solution, _ = team_model
+    monkeypatch.setattr(solver, "SPOTS", 40)
+    cap, size = model.cap, sum(table[0].size for table in solution.odds.values())
+    monkeypatch.setattr(solver, "POSITIONS", size - 1)
+    smaller = model.solve()
+    assert sum(table[0].size for table in smaller.odds.values()) < size
+    assert model.cap < cap
+    monkeypatch.setattr(solver, "POSITIONS", 1000)
+    with pytest.raises(ValueError, match="positions are too many"):
+        model.solve()
+    model.cap = cap
+
+
+def absorbed(me, foe, move=71, slot=HIT, **changes):
+    """A note in which the opponent used one move, from HP before to HP after."""
+    foe_mon = replace(mon(foe[0], 18), moves=(move, 45))
+    before = Turn(mon(me[0], 20), foe_mon)
+    spent = replace(foe_mon, hp=foe[1], pp=(34, 40))
+    after = Turn(replace(mon(me[1], 20), **changes), spent)
+    return Note(before, slot, after)
+
+
+@pytest.mark.parametrize(
+    "note, healed, ill",
+    [
+        (absorbed((20, 16), (18, 11)), 1, 0),  # hidden: our hit was larger
+        (absorbed((20, 16), (9, 11)), 1, 0),
+        (absorbed((20, 20), (18, 11)), 0, 0),  # it missed
+        (absorbed((20, 16), (18, 18)), 0, 0),  # nothing to heal
+        (absorbed((20, 16), (18, 11), move=33), 0, 0),
+        (absorbed((9, 7), (4, 0), move=33, max_hp=22, level=6), 0, 0),
+        (absorbed((9, 11), (18, 11), move=33), 1, 0),
+        (absorbed((20, 16), (18, 11), move=33, status=8), 0, 1),
+    ],
+)
+def test_healing_and_status_are_counted(note, healed, ill):
+    said = solver.not_understood([note, absorbed((20, 16), (18, 11), move=33)])
+    if healed or ill:
+        assert f"of 2 turns, {healed} had healing" in said
+        assert f"and {ill} a status condition" in said
+    else:
+        assert said == ""
+
+
+def test_our_own_draining_moves_and_switches_are_counted():
+    team = replace(mon(9, 20), moves=(71, 45)), mon(16, 20)
+    foe = replace(mon(18, 18), moves=(71, 45))
+    before = Turn(team[0], foe, team=team, foes=(foe,))
+    hurt = replace(foe, hp=14)
+    after = replace(before, foe=hurt, foes=(hurt,))
+    assert "1 had healing" in solver.not_understood([Note(before, HIT, after)])
+    # Ours came in, and Absorb hit it.
+    foe = replace(foe, hp=10)
+    before = replace(before, foe=foe, foes=(foe,))
+    full = replace(foe, hp=12, pp=(34, 40))
+    came = team[0], replace(team[1], hp=12)
+    after = replace(before, me=came[1], place=1, team=came, foe=full, foes=(full,))
+    assert "1 had healing" in solver.not_understood([Note(before, SWITCH + 1, after)])
+
+
+@pytest.mark.parametrize("several", [False, True])
+def test_status_that_begins_in_practice_gives_a_warning(
+    several, monkeypatch, capsys, tmp_path
+):
+    """Only the start used to be checked, so a poisoned duel looked fine."""
+    dice, begin = random.Random(4), team_start() if several else start(6, 6)
+    monkeypatch.setattr(solver, "SPOTS", 10)
+    notes = team_practise(dice, begin, 200) if several else practise(dice, begin, 100)
+    made = coach.Coach.__new__(coach.Coach)
+    made.folder = tmp_path
+    layout = type("Layout", (), {"name": "Test"})
+    made.battle = type("Battle", (), {"layout": layout})
+    monkeypatch.setattr(solver, "practise", lambda *_: notes)
+    _, solution = solver.learn(made, b"", begin, 100, rounds=1)
+    assert "Warning" not in capsys.readouterr().out
+    if several:
+        solution = TeamSolution.read(solution.path)
+    assert solution.battle == solver.battle_of("Test", begin)
+    sick = replace(notes[0].after.me, status=8)
+    after = replace(notes[0].after, me=sick)
+    if several:
+        after = replace(after, team=(sick, *after.team[1:]))
+    notes[0] = replace(notes[0], after=after)
+    made.folder = tmp_path / "again"
+    solver.learn(made, b"", begin, 100, rounds=1)
+    assert "and 1 a status condition" in capsys.readouterr().out
+
+
+def test_moves_that_are_stronger_at_low_hp_are_told_apart():
+    """Overgrow, Torrent and Blaze: here a hit does 6 more below a third of the HP."""
+    dice, begin = random.Random(5), team_start()
+
+    def choose(turn, number):
+        return dice.choice(turn.choices())
+
+    notes = [n for _ in range(1500) for n in team_fight(dice, begin, choose, rage=6)]
+    model = TeamModel(begin, notes)
+    for hp, usual in ((6, 0.9 * (4 + 4 + 5) / 3 + 0.9 * 6), (7, 0.9 * 13 / 3)):
+        where = solver.setting(ZERO, ZERO, hp, 20, False)
+        spread = model.pairs[0, 0].mine.spread(HIT, where)
+        assert sum(p * hit for p, hit, _, _ in spread) == pytest.approx(usual, abs=0.5)
+    # And the whole calculation uses it.
+    model.cap = 1
+    scene = solver.scene_of(begin)
+    spot = scene, 0, ZERO, ZERO
+    foe_hp = np.arange(13) * np.ones((21, 17, 1))
+    left = model._half(spot, HIT, True, lambda *_: foe_hp)[:, 9, 12]
+    assert left[7] - left[6] == pytest.approx(0.9 * 6, abs=0.8)
+
+
+def test_a_duel_knows_moves_that_are_stronger_at_low_hp():
+    ours, foe = mon(20, 20), mon(18, 18, speed=9)
+    notes = []
+    for hp, hit in [(20, 4), (6, 9)] * 40:
+        before = Turn(replace(ours, hp=hp), foe)
+        notes.append(Note(before, HIT, replace(before, foe=replace(foe, hp=18 - hit))))
+    model = Model(Turn(ours, foe), notes)
+    after = {
+        hp: next(iter(model._half((hp, 18, ZERO, ZERO), HIT, True)))[0][1]
+        for hp in (20, 7, 6, 1)
+    }
+    assert after == {20: 14, 7: 14, 6: 9, 1: 9}
+
+
+def test_only_moves_and_switches_count_towards_the_turn_limit(team_model, monkeypatch):
+    _, begin, model, _, _ = team_model
+    monkeypatch.setattr(coach, "TURN_LIMIT", 6)
+    asked = []
+
+    class Growler:
+        def choose(self, turn, number):
+            asked.append(turn.ask)
+            return GROWL if turn.ask == "move" else turn.choices()[0]
+
+    dice, seen = random.Random(6), set()
+    for _ in range(300):
+        asked.clear()
+        if model.play(Growler(), dice) == "too long":
+            assert asked.count("move") == 6
+            seen.add(len(asked) > 6)
+    assert seen == {True, False}
+    # Practice fights follow the same rule.
+    game = lambda seed: TeamGame(random.Random(seed), begin)  # noqa: E731
+    monkeypatch.setattr(coach, "begin", lambda _, seed: (game(seed), begin))
+    longest = 0
+    for seed in range(300):
+        notes = solver._practise((b"", seed, None))
+        moves = sum(note.before.ask == "move" for note in notes)
+        assert moves == 6 or notes[-1].after.result
+        longest = max(longest, len(notes))
+    assert longest > 6
+
+
+@pytest.mark.parametrize(
+    "words, says",
+    [
+        ("any 1 --workers 0", "--workers: must be"),
+        ("any 1 --practice 2", "--practice: must be at least 3"),
+        ("any 1 --out .", "--out: . is a folder"),
+        ("any 1 --solution .", "--solution: . is a folder"),
+    ],
+)
+def test_bad_arguments_are_explained(capsys, words, says):
+    with pytest.raises(SystemExit):
+        solver.main(words.split())
+    assert says in capsys.readouterr().err

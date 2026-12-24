@@ -172,7 +172,7 @@ DMG state is about 17 KiB plus cartridge RAM (0–128 KiB). Kept as one flat, po
 
 This is about 10 GB/s per core into cold memory. At 8,000 fps a frame takes 125 µs, so snapshotting every frame costs roughly 1–4%. Treat it as an order-of-magnitude check, and repeat it with Criterion in Rust.
 
-**PyBoy save/load time [MEASURED locally, not published].** PyBoy 2.9.1, Python 3.13, Windows 11, one informal run of 500 repetitions: `save_state` to a memory buffer took about 9.5 ms and `load_state` about 2.9 ms (medians), for a state of 153,532 bytes. At the 10,500 frames/s measured in the same setup (section 5), one save costs about as much time as emulating 100 frames, and one load about 30.
+**PyBoy save/load time [MEASURED locally, not published].** PyBoy 2.9.1, Python 3.13, Windows 11, one informal run of 500 repetitions: `save_state` to a memory buffer took about 9.5 ms and `load_state` about 2.9 ms (medians), for a state of 153,532 bytes. At the 10,500 frames/s measured in the same setup (section 5), one save costs about as much time as emulating 100 frames, and one load about 30. Later runs were about half as fast: see [PyBoy's speed, measured again](../report.md#pyboys-speed-measured-again).
 
 This strengthens the case for the flat struct below. The nearest published figures are the NES project's 1.8 µs to save and 1.1 µs to restore — [repo](https://github.com/mstits/neural-entertainment-system). Those come from a different machine, emulator and state size, so do not quote a ratio between the two.
 
@@ -203,7 +203,7 @@ This strengthens the case for the flat struct below. The nearest published figur
 ## 5. What headless speeds do existing emulators report?
 
 ### Takeaway
-Published single-core figures range from about 1,600 fps (simple Rust, M1) through 6,000–8,000 fps (Boytacean on a Windows Ryzen 5600X) to 16,000–22,000 fps (M5 Pro), with PyBoy claiming about 60,000 fps with rendering off. A local PyBoy run on Windows 11 reached about 10,500 fps **[MEASURED]**. No GPU Game Boy emulator with credible published throughput was found.
+Published single-core figures range from about 1,600 fps (simple Rust, M1) through 6,000–8,000 fps (Boytacean on a Windows Ryzen 5600X) to 16,000–22,000 fps (M5 Pro), with PyBoy claiming about 60,000 fps with rendering off. A local PyBoy run on Windows 11 reached about 10,500 fps **[MEASURED]**, but only about 5,000 in [later runs](../report.md#pyboys-speed-measured-again). No GPU Game Boy emulator with credible published throughput was found.
 
 ### Cited Findings
 
@@ -227,12 +227,12 @@ Published single-core figures range from about 1,600 fps (simple Rust, M1) throu
 - GitHub search found only zero-star Game Boy GPU projects, e.g. [dmitryduka/gameboy-on-gpu](https://github.com/dmitryduka/gameboy-on-gpu) (last push 2022) and [jaash-attic/gpuboy](https://github.com/jaash-attic/gpuboy) (WebGPU, 2026).
 
 ### Local measurement
-- **[MEASURED]** PyBoy 2.9.1, Python 3.13, Windows 11, one process, no sound, Libbet gameplay, one informal run: about 10,500 frames/s without rendering and about 10,400 with. This is close to the Pokémon Red paper's rate and far below the README's, but the hardware and games differ.
+- **[MEASURED]** PyBoy 2.9.1, Python 3.13, Windows 11, one process, no sound, Libbet gameplay, one informal run: about 10,500 frames/s without rendering and about 10,400 with. This is close to the Pokémon Red paper's rate and far below the README's, but the hardware and games differ. Later runs were about half as fast: see [PyBoy's speed, measured again](../report.md#pyboys-speed-measured-again).
 
 ### Inferences
 - Planning range for a new Rust core on a modern x86 laptop, no audio: **3,000–8,000 fps per core** for a straightforward design, and **10,000–25,000** after HALT skipping and lazy PPU updates. These are estimates; the nearest published anchor for a Rust core is Boytacean on Windows (6,700–8,200).
 - Snapshots and emulation are CPU-bound and independent, so one instance per Rayon worker should scale close to physical core count. Efficiency cores and laptop power limits will reduce this. Restoring from cold memory at ~10 GB/s per core can become the shared bottleneck if each task runs only a few frames.
-- EmuRust's modest 1.4x gain over PyBoy suggests a Rust rewrite alone is not a large win over PyBoy. The case for a custom core is cheap in-process snapshots (PyBoy's save took about 9.5 ms locally, see section 4), no per-instance processes, and control of determinism.
+- EmuRust's modest 1.4x gain over PyBoy suggests a Rust rewrite alone is not a large win over PyBoy. The case for a custom core is cheap in-process snapshots (PyBoy's save took about 9.5 ms locally, see section 4, and [about 21 ms later](../report.md#pyboys-speed-measured-again)), no per-instance processes, and control of determinism.
 - PyBoy's x1,014 is far above other published figures. Its README recommends `fast_mode` ("less accurate emulation, in exchange for performance") right beside the table, and does not say whether the table used it.
 - A GPU port is high-risk: branches differ between instances, and each needs at least 17 KiB of state plus ROM access. Not recommended for a first version.
 

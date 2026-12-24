@@ -14,6 +14,7 @@ from rewind_tree import battle as battles
 from rewind_tree import coach
 from rewind_tree.play import ROOT, read_state
 
+CORE = ROOT / "cores" / "mgba" / "mgba_libretro.dll"
 SESSION = ROOT / "runs" / "play" / "firered"
 RIVAL, CAMPER = 11, 88  # steps just before a one-Pokemon and a two-Pokemon trainer
 TACKLE, GROWL, LEECH_SEED, VINE_WHIP = range(4)
@@ -22,7 +23,7 @@ GEODUDE, SANDSHREW = 74, 27
 
 def recorded_rom():
     """The session's ROM, or why the tests cannot run."""
-    if not coach.CORE.exists():
+    if not CORE.exists():
         return None, "the mGBA core is not downloaded"
     try:
         lines = (SESSION / "log.jsonl").read_text(encoding="utf-8").splitlines()
@@ -45,7 +46,7 @@ pytestmark = pytest.mark.skipif(ROM is None, reason=MISSING)
 
 @pytest.fixture(scope="module")
 def battle(tmp_path_factory):
-    return battles.Battle(coach.CORE, ROM, tmp_path_factory.mktemp("core"))
+    return battles.Battle(CORE, ROM, tmp_path_factory.mktemp("core"))
 
 
 @pytest.fixture(scope="module")
@@ -241,10 +242,6 @@ def quiet_coach(battle):
 def test_battles_that_cannot_be_judged_are_refused(battle, quiet_coach):
     with pytest.raises(ValueError, match="no battle has begun"):
         quiet_coach.start(read_state(SESSION, 90))
-    battle.machine.load(read_state(SESSION, RIVAL))
-    battle.machine.write(battle.layout.party_count, b"\2")
-    with pytest.raises(ValueError, match="one Pokemon on our side"):
-        quiet_coach.start(battle.machine.save())
     state, turn = quiet_coach.start(read_state(SESSION, RIVAL))
     battle.machine.load(state)
     battle.advance()
@@ -298,3 +295,199 @@ def test_filming_does_not_change_the_game(battle, openings):
     assert plain[:2] == filmed[:2]
     assert plain[2] == [] and len(filmed[2]) > 5
     assert filmed[2][0].shape == (160, 240, 3)
+
+
+# --- Several Pokemon -----------------------------------------------------------------
+
+# Recorded battles with two Pokemon on our side: the session, its ROM's name, a step
+# against a trainer with two Pokemon, one of ours that hits hard, and its weak helper.
+TEAMS = {
+    "Emerald": ("emerald", 98, "0.19", ("Mudkip", "Wingull"), ("Lotad", "Shroomish")),
+    "FireRed": (
+        "teams-firered",
+        120,
+        "6.2",
+        ("Bulbasaur", "Pidgey"),
+        ("Geodude", "Sandshrew"),
+    ),
+}
+FIRST, SECOND = battles.SWITCH, battles.SWITCH + 1
+
+
+def recorded_team(session, step, place):
+    folder = ROOT / "runs" / "play" / session
+    try:
+        lines = (folder / "log.jsonl").read_text(encoding="utf-8").splitlines()
+        steps = {entry["step"]: entry for entry in map(json.loads, lines)}
+        rom = battles.Path(steps[0]["rom"])
+        if not rom.exists() or (steps[step]["map"], steps[step]["battle"]) != (
+            place,
+            True,
+        ):
+            pytest.skip("this is a different session, or its ROM is not here")
+        return rom, read_state(folder, step)
+    except (OSError, KeyError, IndexError):
+        pytest.skip(f"there is no recorded session {session}")
+
+
+@pytest.fixture(scope="module", params=TEAMS)
+def team(request, tmp_path_factory):
+    """The battle, its position before the first decision, that decision, and names.
+    The core can only run one game at a time, so the tests above have to come first."""
+    session, step, place, ours, theirs = TEAMS[request.param]
+    rom, saved = recorded_team(session, step, place)
+    battle = battles.Battle(CORE, rom, tmp_path_factory.mktemp("core"))
+    battle.machine.load(saved)
+    battle.quick()
+    battle.settle()
+    turn = battle.advance(remember=True)
+    return battle, battle.undecided, turn, (ours, theirs)
+
+
+def until(battle, state, ask, answer, names=range(12)):
+    """Fight with one answer until the game asks a certain question."""
+    for name in names:
+        turn, before = seeded(battle, state, name), state
+        while not turn.result:
+            if turn.ask == ask:
+                return turn, before
+            choice = answer if answer in turn.choices() else turn.choices()[0]
+            turn, before = battle.use(choice, remember=True), battle.undecided
+    raise AssertionError(f"no fight came to the question {ask!r}")
+
+
+def test_the_whole_team_is_read_though_it_is_scrambled(team):
+    battle, _, turn, (ours, theirs) = team
+    assert tuple(battle.species_name(mon.species) for mon in turn.team) == ours
+    assert tuple(battle.species_name(mon.species) for mon in turn.foes) == theirs
+    for address, out in (
+        (battle.layout.party, turn.me),
+        (battle.layout.foe_party, turn.foe),
+    ):
+        assert battles.read_party(battle.machine, address)[0] == out
+    assert turn.foe_left == sum(foe.hp for foe in turn.foes)
+    assert (turn.ask, turn.place, turn.foe_place) == ("move", 0, 0)
+    assert SECOND in turn.choices() and FIRST not in turn.choices()
+
+
+def test_a_switch_brings_the_right_one_in_and_costs_a_turn(team):
+    battle, state, start, _ = team
+    for name in range(12):
+        seeded(battle, state, name)
+        turn = battle.use(SECOND)
+        if turn.ask == "move":
+            break
+    used = sum(start.foes[0].pp) - sum(turn.foes[0].pp)
+    assert (turn.place, used) == (1, 1)
+    assert turn.me.species == start.team[1].species
+    # The menu now shows them in another order.
+    back = battle.use(FIRST)
+    assert back.me.species == start.team[0].species or back.ask == "send"
+
+
+def test_after_a_faint_the_game_asks_who_comes_in(team):
+    battle, state, start, _ = team
+    turn, _ = until(battle, state, "send", SECOND)
+    assert (turn.place, turn.me.hp, turn.choices()) == (1, 0, (FIRST,))
+    with pytest.raises(RuntimeError, match="not a possible answer"):
+        battle.use(0)
+    after = battle.use(FIRST)
+    assert (after.ask, after.place) == ("move", 0)
+    assert after.me.species == start.team[0].species
+    assert SECOND not in after.choices()
+
+
+def offered(battle, state, start):
+    moves = [i for i, move in enumerate(start.me.moves) if move != 45]
+    for move in reversed(moves):
+        try:
+            return until(battle, state, "offer", move, range(4))
+        except AssertionError:
+            continue
+    raise AssertionError("no switch was ever offered")
+
+
+def test_an_offer_to_switch_can_be_declined_or_taken(team):
+    battle, state, start, (_, theirs) = team
+    turn, _ = offered(battle, state, start)
+    asked = battle.machine.save()
+    assert battle.species_name(turn.foe.species) == theirs[1]
+    assert turn.foe.hp == turn.foe.max_hp == turn.foe_left
+    assert turn.choices() == (battles.STAY, SECOND)
+    stayed = battle.use(battles.STAY)
+    assert (stayed.ask, stayed.place, stayed.foe_place) == ("move", 0, 1)
+    battle.machine.load(asked)
+    switched = battle.use(SECOND)
+    assert (switched.ask, switched.place, switched.foe_place) == ("move", 1, 1)
+    for after in (stayed, switched):  # it is free: the opponent has not moved yet
+        assert after.foe == turn.foe
+        assert after.team[1].hp == turn.team[1].hp
+
+
+@pytest.mark.parametrize("event", ["switch", "send", "offer", "offer taken"])
+def test_the_opponent_chooses_again_after_every_kind_of_event(team, event):
+    battle, state, start, _ = team
+    if event == "switch":
+        for name in range(12):
+            seeded(battle, state, name)
+            turn = battle.use(SECOND, remember=True)
+            if turn.ask == "move":
+                break
+    elif event == "send":
+        turn, before = until(battle, state, "send", SECOND)
+        asked = battle.machine.save()
+        assert {seeded(battle, before, name) for name in range(3)} == {turn}
+        battle.machine.load(asked)
+        turn = battle.use(FIRST, remember=True)
+    else:
+        turn, before = offered(battle, state, start)
+        asked = battle.machine.save()
+        assert {seeded(battle, before, name) for name in range(3)} == {turn}
+        battle.machine.load(asked)
+        turn = battle.use(SECOND if "taken" in event else battles.STAY, remember=True)
+    before, chosen = battle.undecided, set()
+    for name in range(24):
+        assert seeded(battle, before, name) == turn
+        after = battle.use(turn.choices()[0]).foes[turn.foe_place].pp
+        chosen |= {
+            i for i, (x, y) in enumerate(zip(turn.foe.pp, after, strict=True)) if x > y
+        }
+        if len(chosen) > 1:
+            return
+    raise AssertionError("the opponent's move was already fixed")
+
+
+def test_a_pokemon_that_is_held_cannot_switch(team):
+    """The condition is written into memory here; no recorded battle has it."""
+    battle, state, start, _ = team
+    seeded(battle, state, 0)
+    battle.machine.write(battle.layout.mons + 0x50, (3 << 13).to_bytes(4, "little"))
+    turn = battle.look()
+    assert turn.trapped
+    assert turn.choices() == start.choices()[:-1]
+    with pytest.raises(RuntimeError, match="not a possible answer"):
+        battle.use(SECOND)
+
+
+def test_in_the_wild_the_next_one_comes_in_instead_of_running_away(team):
+    battle, _, start, (ours, _) = team
+    if ours[0] != "Mudkip":
+        pytest.skip("only the Emerald session has a wild battle with two Pokemon")
+    _, saved = recorded_team("emerald", 91, "24.11")
+    battle.machine.load(saved)
+    battle.quick()
+    battle.advance(remember=True)
+    turn, _ = until(battle, battle.undecided, "send", SECOND)
+    assert turn.result is None
+    assert battle.use(FIRST).place == 0
+
+
+def test_a_double_battle_is_refused(team):
+    battle, _, _, (ours, _) = team
+    if ours[0] != "Mudkip":
+        pytest.skip("only the Emerald session has a double battle")
+    _, saved = recorded_team("emerald", 102, "0.19")
+    made = coach.Coach.__new__(coach.Coach)
+    made.battle = battle
+    with pytest.raises(ValueError, match="double battles"):
+        made.start(saved)

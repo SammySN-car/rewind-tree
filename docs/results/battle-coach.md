@@ -55,6 +55,7 @@ twice the usual damage. This fight was picked because it was a loss.
 
 ## Limits
 
-- One Pokémon on our side, FireRed (US) revision 0 only, and no items or switching.
+- This page is about one Pokémon on our side in FireRed (US) revision 0. For several, see
+  [team battles](team-battles.md). No items.
 - A plan is a fixed list of moves. It does not react to HP or to what the opponent does.
 - The results are for this Bulbasaur's stats. Another one could differ.

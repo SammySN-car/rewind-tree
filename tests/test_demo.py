@@ -56,3 +56,12 @@ def test_each_move_has_its_own_place_in_the_tree(film):
     assert (places > 8).all() and (places < np.array(demo.SIZE) - 8).all()
     x, y = places[-1]
     assert film[1][-1][0].getpixel((int(x) + 8, int(y))) == demo.HERE
+
+
+def test_a_new_picture_does_not_replace_the_published_one(monkeypatch):
+    made = []
+    monkeypatch.setattr(demo, "make", lambda out, *_: made.append(out))
+    demo.main([])
+    demo.main(["--out", "other.gif"])
+    assert made[0].parts[-2:] == ("runs", "demo.gif")
+    assert made[1].name == "other.gif"
