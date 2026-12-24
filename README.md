@@ -190,6 +190,21 @@ The first takes about two minutes and gives a rough result: only the learned pla
 and without its falls and two hand-written ones, less play to learn from, and few
 floors. The second is the whole study and takes about half an hour with 3 processes.
 
+### When does rewinding help a learner?
+
+Small networks learned *Libbet*'s rules from play, then played 233 new floors without
+rewinding.
+
+- **Taking back mistakes** helped somewhat after random play: 2 to 7 points with much
+  play on one floor size, and no clear gain with 40,000 frames on floors of all sizes.
+  Making every restart expensive never measurably hurt.
+- **Practising** with what it had learned so far helped a lot when there was little play:
+  89% of new floors cleared, against 39% after random play. Most of that lead is one
+  rule. The random players opened the exit but had not learned to walk out; told that
+  rule, they cleared 85% to 90% too. With four times the play, random play caught up.
+
+[Results and limits](docs/results/when-rewinding-helps.md).
+
 ### When nothing announces a mistake
 
 *Big2Small* is a puzzle game where a position can be lost without any sign: 7 of the 39

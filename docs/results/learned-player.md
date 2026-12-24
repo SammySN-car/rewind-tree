@@ -109,7 +109,9 @@ how large the difference is on the rest:
 
 **Where it still fails.** The last line is its weak spot. Seeing such a trap door takes
 two or more steps of reasoning, there are few of them to learn from, and the network
-only sees the 7x7 tiles around the place a move leads to.
+only sees the 7x7 tiles around the place a move leads to. Later tests point to the small
+number: larger networks, and networks that see the whole floor, did not do better on new
+floors of this kind.
 
 **Why rewinding did not help more.** With the same playing time, taking moves back gave
 1,423 falls and 90 cleared floors to learn from, against 960 and 76. Both seem to be
@@ -147,10 +149,13 @@ floors in ten rather than exactly 93%. 24 of 24 winning games were the same in P
   `expert` use it, but it may have influenced the design of the network, for example how
   far it sees.
 - It says nothing about other games. In *Libbet* a mistake is announced at once, and
-  starting again is cheap. Where getting back to a hard place takes long, rewinding
-  should be worth more; that was not tested.
-- The search and the learning were done once each way, one after the other. Letting the
-  learned player search again and learn from its new mistakes was not tried.
+  starting again is cheap. A [later study](when-rewinding-helps.md) charged for every
+  return to the entrance. That did not measurably hurt the learner, but the gap between
+  rewinding and starting again depended on how much play there was to learn from.
+- The search and the learning were done once each way, one after the other. The
+  [later study](when-rewinding-helps.md) let the learned player play again and learn from
+  that. With little play this cleared far more floors, mostly because it learned how to
+  leave. With as much play as here it cleared no more.
 
 ## Checks
 

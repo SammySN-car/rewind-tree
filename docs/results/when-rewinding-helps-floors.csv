@@ -1,0 +1,234 @@
+size,seed,danger
+4x4,0,dead ends
+4x4,7,dead ends
+4x4,8,dead ends
+4x4,11,none
+4x4,27,none
+4x4,43,none
+4x4,48,none
+4x4,51,none
+4x4,88,none
+4x4,110,none
+4x4,112,none
+4x4,115,none
+4x4,126,none
+4x4,133,dead ends
+4x4,138,dead ends
+4x4,146,none
+4x4,154,none
+4x4,161,none
+4x4,174,dead ends
+4x4,179,dead ends
+4x4,182,dead ends
+4x4,184,none
+4x4,192,none
+4x4,201,none
+4x4,206,none
+4x4,216,none
+4x4,223,none
+4x4,241,none
+4x4,255,none
+6x4,0,dead ends
+6x4,2,dead ends
+6x4,3,dead ends
+6x4,8,none
+6x4,11,none
+6x4,44,dead ends
+6x4,48,none
+6x4,51,none
+6x4,56,dead ends
+6x4,58,none
+6x4,59,dead ends
+6x4,65,none
+6x4,74,dead ends
+6x4,75,deep
+6x4,81,dead ends
+6x4,85,none
+6x4,88,dead ends
+6x4,95,dead ends
+6x4,97,dead ends
+6x4,100,dead ends
+6x4,103,none
+6x4,108,dead ends
+6x4,114,none
+6x4,115,none
+6x4,117,dead ends
+6x4,124,dead ends
+6x4,128,dead ends
+6x4,130,dead ends
+6x4,138,deep
+6x4,141,none
+6x4,142,dead ends
+6x4,145,none
+6x4,154,none
+6x4,164,none
+6x4,174,dead ends
+6x4,179,none
+6x4,182,none
+6x4,192,dead ends
+6x4,194,none
+6x4,201,dead ends
+6x4,213,none
+6x4,216,none
+6x4,231,dead ends
+6x4,236,none
+6x4,243,deep
+6x4,247,dead ends
+6x4,251,dead ends
+6x4,253,dead ends
+6x6,0,none
+6x6,2,deep
+6x6,6,none
+6x6,8,dead ends
+6x6,11,deep
+6x6,16,dead ends
+6x6,22,dead ends
+6x6,24,dead ends
+6x6,25,none
+6x6,26,dead ends
+6x6,27,none
+6x6,30,none
+6x6,44,deep
+6x6,47,dead ends
+6x6,55,none
+6x6,56,none
+6x6,58,dead ends
+6x6,59,dead ends
+6x6,75,dead ends
+6x6,81,dead ends
+6x6,85,dead ends
+6x6,88,none
+6x6,94,deep
+6x6,100,none
+6x6,103,none
+6x6,106,dead ends
+6x6,110,none
+6x6,112,dead ends
+6x6,114,dead ends
+6x6,117,none
+6x6,120,none
+6x6,122,dead ends
+6x6,124,none
+6x6,125,none
+6x6,127,none
+6x6,129,dead ends
+6x6,130,none
+6x6,131,dead ends
+6x6,133,dead ends
+6x6,135,dead ends
+6x6,142,dead ends
+6x6,145,dead ends
+6x6,150,dead ends
+6x6,155,none
+6x6,161,none
+6x6,166,dead ends
+6x6,171,none
+6x6,174,none
+6x6,178,dead ends
+6x6,179,none
+6x6,181,dead ends
+6x6,182,none
+6x6,184,dead ends
+6x6,192,none
+6x6,194,none
+6x6,195,none
+6x6,196,dead ends
+6x6,200,none
+6x6,201,dead ends
+6x6,204,dead ends
+6x6,205,deep
+6x6,206,none
+6x6,209,none
+6x6,210,dead ends
+6x6,213,dead ends
+6x6,215,deep
+6x6,218,dead ends
+6x6,223,none
+6x6,228,dead ends
+6x6,237,dead ends
+6x6,246,none
+6x6,247,deep
+6x6,251,dead ends
+6x6,252,dead ends
+6x6,255,dead ends
+8x6,0,dead ends
+8x6,2,dead ends
+8x6,3,none
+8x6,6,dead ends
+8x6,8,none
+8x6,11,none
+8x6,16,dead ends
+8x6,22,none
+8x6,24,dead ends
+8x6,26,none
+8x6,41,none
+8x6,44,none
+8x6,51,none
+8x6,53,deep
+8x6,55,dead ends
+8x6,56,dead ends
+8x6,58,dead ends
+8x6,59,dead ends
+8x6,62,none
+8x6,65,dead ends
+8x6,68,deep
+8x6,72,dead ends
+8x6,75,none
+8x6,77,dead ends
+8x6,78,dead ends
+8x6,81,dead ends
+8x6,85,dead ends
+8x6,93,none
+8x6,97,dead ends
+8x6,99,dead ends
+8x6,100,dead ends
+8x6,103,dead ends
+8x6,110,none
+8x6,112,none
+8x6,115,dead ends
+8x6,120,dead ends
+8x6,122,dead ends
+8x6,126,dead ends
+8x6,127,deep
+8x6,129,none
+8x6,130,dead ends
+8x6,135,none
+8x6,138,dead ends
+8x6,140,dead ends
+8x6,145,deep
+8x6,146,none
+8x6,150,none
+8x6,151,none
+8x6,154,none
+8x6,164,dead ends
+8x6,166,none
+8x6,173,none
+8x6,179,dead ends
+8x6,181,none
+8x6,182,dead ends
+8x6,184,dead ends
+8x6,185,none
+8x6,192,none
+8x6,195,dead ends
+8x6,199,dead ends
+8x6,200,dead ends
+8x6,201,none
+8x6,204,dead ends
+8x6,206,dead ends
+8x6,208,dead ends
+8x6,209,dead ends
+8x6,210,none
+8x6,213,dead ends
+8x6,215,none
+8x6,216,dead ends
+8x6,218,none
+8x6,219,none
+8x6,228,deep
+8x6,231,dead ends
+8x6,236,dead ends
+8x6,241,none
+8x6,244,deep
+8x6,246,none
+8x6,251,dead ends
+8x6,252,dead ends
+8x6,253,dead ends

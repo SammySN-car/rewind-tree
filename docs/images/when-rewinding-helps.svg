@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Does taking back a mistake help a player that learns?</title>
+<desc id="d">4x4, take back the move: 51%; 4x4, start the floor again: 49%; 4x4, back to the first floor of the game: 50%; 6x4, take back the move: 67%; 6x4, start the floor again: 62%; 6x4, back to the first floor of the game: 63%; 6x6, take back the move: 73%; 6x6, start the floor again: 66%; 6x6, back to the first floor of the game: 65%; 8x6, take back the move: 65%; 8x6, start the floor again: 60%; 8x6, back to the first floor of the game: 61%; random, 10k, take back the move: 39%; random, 10k, start the floor again: 28%; random, 10k, back to the first floor of the game: 41%; practice, 10k, take back the move: 89%; practice, 10k, start the floor again: 88%; practice, 10k, back to the first floor of the game: 87%; random, 40k, take back the move: 88%; random, 40k, start the floor again: 90%; random, 40k, back to the first floor of the game: 90%; practice, 40k, take back the move: 88%; practice, 40k, start the floor again: 88%; practice, 40k, back to the first floor of the game: 90%</desc>
+<rect width="760" height="400" fill="#ffffff"/>
+<text x="20.0" y="28.0" font-size="17" fill="#191919" font-weight="600">Does taking back a mistake help a player that learns?</text>
+<text x="20.0" y="48.0" font-size="13" fill="#666666">Share of 233 new floors cleared after learning. Lines are 95% intervals, numbers are for taking back the move.</text>
+<path d="M56 340.0H748" stroke="#e7e7e7"/>
+<text x="48.0" y="344.0" font-size="12" fill="#666666" text-anchor="end">0%</text>
+<path d="M56 285.5H748" stroke="#e7e7e7"/>
+<text x="48.0" y="289.5" font-size="12" fill="#666666" text-anchor="end">25%</text>
+<path d="M56 231.0H748" stroke="#e7e7e7"/>
+<text x="48.0" y="235.0" font-size="12" fill="#666666" text-anchor="end">50%</text>
+<path d="M56 176.5H748" stroke="#e7e7e7"/>
+<text x="48.0" y="180.5" font-size="12" fill="#666666" text-anchor="end">75%</text>
+<path d="M56 122.0H748" stroke="#e7e7e7"/>
+<text x="48.0" y="126.0" font-size="12" fill="#666666" text-anchor="end">100%</text>
+<text x="106.0" y="360.0" font-size="12.5" fill="#191919" text-anchor="middle">4x4</text>
+<path d="M85.0 247.0V209.6" stroke="#257de0" stroke-width="2"/><circle cx="85.0" cy="228.2" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="77.0" y="232.2" font-size="11.5" fill="#191919" text-anchor="end">51%</text>
+<path d="M106.0 250.0V217.1" stroke="#f47230" stroke-width="2"/><circle cx="106.0" cy="233.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M127.0 247.2V216.5" stroke="#00b894" stroke-width="2"/><circle cx="127.0" cy="231.8" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="190.0" y="360.0" font-size="12.5" fill="#191919" text-anchor="middle">6x4</text>
+<path d="M169.0 205.7V181.6" stroke="#257de0" stroke-width="2"/><circle cx="169.0" cy="193.5" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="161.0" y="197.5" font-size="11.5" fill="#191919" text-anchor="end">67%</text>
+<path d="M190.0 218.3V192.3" stroke="#f47230" stroke-width="2"/><circle cx="190.0" cy="205.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M211.0 214.7V190.9" stroke="#00b894" stroke-width="2"/><circle cx="211.0" cy="202.7" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="274.0" y="360.0" font-size="12.5" fill="#191919" text-anchor="middle">6x6</text>
+<path d="M253.0 192.7V171.0" stroke="#257de0" stroke-width="2"/><circle cx="253.0" cy="181.6" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="245.0" y="185.6" font-size="11.5" fill="#191919" text-anchor="end">73%</text>
+<path d="M274.0 208.2V185.4" stroke="#f47230" stroke-width="2"/><circle cx="274.0" cy="196.7" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M295.0 209.7V187.7" stroke="#00b894" stroke-width="2"/><circle cx="295.0" cy="198.6" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="358.0" y="360.0" font-size="12.5" fill="#191919" text-anchor="middle">8x6</text>
+<path d="M337.0 211.7V187.1" stroke="#257de0" stroke-width="2"/><circle cx="337.0" cy="199.3" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="329.0" y="203.3" font-size="11.5" fill="#191919" text-anchor="end">65%</text>
+<path d="M358.0 218.0V198.3" stroke="#f47230" stroke-width="2"/><circle cx="358.0" cy="208.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M379.0 219.8V195.6" stroke="#00b894" stroke-width="2"/><circle cx="379.0" cy="207.5" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="458.0" y="360.0" font-size="12.5" fill="#191919" text-anchor="middle">random, 10k</text>
+<path d="M437.0 273.4V235.0" stroke="#257de0" stroke-width="2"/><circle cx="437.0" cy="254.3" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="429.0" y="258.3" font-size="11.5" fill="#191919" text-anchor="end">39%</text>
+<path d="M458.0 299.3V259.0" stroke="#f47230" stroke-width="2"/><circle cx="458.0" cy="279.7" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M479.0 271.1V231.5" stroke="#00b894" stroke-width="2"/><circle cx="479.0" cy="251.0" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="542.0" y="360.0" font-size="12.5" fill="#191919" text-anchor="middle">practice, 10k</text>
+<path d="M521.0 154.1V138.4" stroke="#257de0" stroke-width="2"/><circle cx="521.0" cy="146.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="513.0" y="150.0" font-size="11.5" fill="#191919" text-anchor="end">89%</text>
+<path d="M542.0 157.1V140.6" stroke="#f47230" stroke-width="2"/><circle cx="542.0" cy="148.5" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M563.0 159.8V142.2" stroke="#00b894" stroke-width="2"/><circle cx="563.0" cy="150.7" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="626.0" y="360.0" font-size="12.5" fill="#191919" text-anchor="middle">random, 40k</text>
+<path d="M605.0 156.7V140.0" stroke="#257de0" stroke-width="2"/><circle cx="605.0" cy="148.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="597.0" y="152.0" font-size="11.5" fill="#191919" text-anchor="end">88%</text>
+<path d="M626.0 152.3V137.5" stroke="#f47230" stroke-width="2"/><circle cx="626.0" cy="144.6" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M647.0 151.4V136.0" stroke="#00b894" stroke-width="2"/><circle cx="647.0" cy="143.4" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="710.0" y="360.0" font-size="12.5" fill="#191919" text-anchor="middle">practice, 40k</text>
+<path d="M689.0 156.2V139.8" stroke="#257de0" stroke-width="2"/><circle cx="689.0" cy="147.7" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="681.0" y="151.7" font-size="11.5" fill="#191919" text-anchor="end">88%</text>
+<path d="M710.0 157.8V140.8" stroke="#f47230" stroke-width="2"/><circle cx="710.0" cy="149.0" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M731.0 152.8V137.0" stroke="#00b894" stroke-width="2"/><circle cx="731.0" cy="144.6" r="5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="61" cy="70" r="5" fill="#257de0"/>
+<text x="72.0" y="74.5" font-size="12.5" fill="#666666">take back the move</text>
+<circle cx="227" cy="70" r="5" fill="#f47230"/>
+<text x="238.0" y="74.5" font-size="12.5" fill="#666666">start the floor again</text>
+<circle cx="414" cy="70" r="5" fill="#00b894"/>
+<text x="425.0" y="74.5" font-size="12.5" fill="#666666">back to the first floor of the game</text>
+<path d="M404 92V386" stroke="#e7e7e7"/>
+<text x="224.0" y="104.0" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">random play on 24 floors of one size</text>
+<text x="584.0" y="104.0" font-size="12.5" fill="#191919" text-anchor="middle" font-weight="600">play on about 200 floors of all sizes</text>
+<text x="224.0" y="380.0" font-size="12" fill="#666666" text-anchor="middle">size learned on (160k frames a floor)</text>
+<text x="584.0" y="380.0" font-size="12" fill="#666666" text-anchor="middle">who gathered the experience, frames a floor</text>
+</svg>
