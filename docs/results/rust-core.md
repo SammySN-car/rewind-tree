@@ -4,7 +4,8 @@
 in the middle of a line looked wrong, and it had no Game Boy Color and no sound. Now it
 has all three.
 All programs named here come from
-[game-boy-test-roms v7.0](https://github.com/c-sp/game-boy-test-roms/releases/tag/v7.0).
+[game-boy-test-roms v7.0](https://github.com/c-sp/game-boy-test-roms/releases/tag/v7.0)
+([licences](#where-the-test-programs-come-from)).
 
 ## How lines are drawn now
 
@@ -177,6 +178,51 @@ earlier builds are refused.
 
 Six Libbet searches with different rules gave exactly the same trees with the old build
 and with this one, and a whole search compared with PyBoy did too.
+
+### Against PyBoy
+
+`rewind-tree measure` on one busy Windows 11 PC, single runs with Libbet:
+
+| | PyBoy | This core, from Python |
+|---|---|---|
+| Save | 17 ms | 0.002 ms |
+| Load | 4.5 ms | 0.002 ms |
+| Size of a saved state | 153,532 bytes | 17,096 bytes |
+| Frames per second, not drawn | 5,423 | 55,913 |
+
+Seven more runs of the same command on this core gave 33,000 to 46,000 frames per second
+and 0.001 to 0.004 ms for a save, so read these as rough sizes. The 2 µs here and the
+0.9 µs in the table before it therefore do not contradict each other. `measure` times 200
+single saves with the clock, each followed by a load. The paired comparison above
+repeats a save thousands of times in a row and counts processor cycles, which other
+programs disturb less.
+
+Whole searches gain more than frames do, probably because rewinding saves often. All
+eight rules on three 4x4 layouts, 24 searches, took 18 seconds with this core and 304
+with PyBoy, about 17 times as long, with the same results. The two ran one after the
+other, once, on a busy PC, and replaying the winning routes is not counted:
+
+```sh
+rewind-tree study --floors 4x4 --first-seed 34 --seeds 3 --workers 1 --out runs/rust.csv
+rewind-tree study --floors 4x4 --first-seed 34 --seeds 3 --workers 1 --core pyboy --out runs/pyboy.csv
+```
+
+## Where the test programs come from
+
+None of them is in this repository. The tests use a downloaded copy of the collection,
+and only file names, expected results and checksums are kept in `core/tests/`. The
+licences below were noted in the [research](../research/emulator_and_rewind.md).
+
+| Programs | Licence |
+|---|---|
+| [mooneye](https://github.com/Gekkio/mooneye-test-suite) | MIT |
+| [mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests) | MIT |
+| [dmg-acid2](https://github.com/mattcurrie/dmg-acid2) | MIT |
+| [gbmicrotest](https://github.com/aappleby/GBMicrotest) | MIT |
+| [same-suite](https://github.com/LIJI32/SameSuite) | X11, much like MIT |
+| [rtc3test](https://github.com/aaaaaa123456789/rtc3test) | Unlicense |
+| [blargg](https://github.com/retrio/gb-test-roms) | none stated |
+| gambatte, age, cgb-acid2, cgb-acid-hell | not checked; see [the collection](https://github.com/c-sp/game-boy-test-roms) |
 
 ## Known limits
 

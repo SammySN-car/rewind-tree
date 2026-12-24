@@ -169,3 +169,6 @@ take 30 to 45 minutes.
 The sentence about where trap doors are was not exact. They are the tiles that Libbet
 could not both get to and come back from, so some are tiles she can never enter. Among
 the tiles she can enter, the sentence is right. No player, setting or measure changed.
+
+The command above would now overwrite the published games. To repeat the study, give
+`--out` a file in `runs/` instead.

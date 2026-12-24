@@ -4,62 +4,80 @@ An AI plays a small puzzle game with random moves. When it makes a mistake it
 rewinds and tries again, and every attempt is drawn as a tree you can click
 through.
 
+An emulator is a program that runs console games. A save state is a copy of the whole
+machine at one moment, and loading one is the "rewind".
+
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo.png">
   <img src="docs/images/demo.gif" alt="An AI plays at random, falls through trap doors, rewinds each fall and clears the floor while its tree of attempts grows">
 </picture>
 
-*A short run, picked from 400 layouts. Moves are sped up and presses that did nothing are left out.*
+*A short run, picked from 400 layouts. Moves are sped up and presses that did nothing
+are left out.*
 
 **Also here:** a [Game Boy emulator](#a-game-boy-emulator-built-for-rewinding) in Rust
 whose save states take 2 microseconds, and a [battle solver](#battle-coach-and-solver)
-that works out the best move in a Pokémon battle by playing it hundreds of times.
+that estimates the best move in a Pokémon battle by playing it hundreds of times.
 
 **Status:** prototype. The search uses this project's own emulator, or
 [PyBoy](https://github.com/Baekalfen/PyBoy) if you have not built it. The clickable
 search tree supports only *Libbet and the Magic Floor*.
 
+## Get a copy
+
+```sh
+git clone https://github.com/SammySN-car/rewind-tree.git
+cd rewind-tree
+```
+
+Run every command below in this folder. *Libbet* is included. The parts about GBA and DS
+games need commercial games, which are not supplied.
+
 ## Play it in your browser
 
 Play the game yourself, hold **R** to run time backwards, and watch the AI do the same.
-There is nothing to install except Python, which serves the page. In this folder run
+There is nothing to install except Python, which serves the page:
 
 ```sh
 python -m http.server --bind 127.0.0.1
 ```
 
-and open <http://localhost:8000/web/>. An hour of play needs about 6.4 MB to rewind to
-any frame. Sound is off until you turn it on, and also runs backwards when you rewind. The
-page was tested in Chrome only. [How it works](web/README.md).
+Then open <http://localhost:8000/web/>. An hour of play needs about 6.4 MB to rewind to
+any frame. Sound is off until you turn it on, and also runs backwards when you rewind.
+The page was tested in Chrome only. [How it works](web/README.md).
 
 ## Try it
 
-Needs Python 3.10 or newer. In a copy of this repository:
+Needs Python 3.10 or newer.
 
 ```sh
 python -m pip install .
 rewind-tree tree --rule undo --floor 4x4 --seed 8 --open
 ```
 
-This writes one HTML file to `runs/` in the current folder and opens it. Click a square
-to see the game at that moment, use the arrow keys to move along the tree, or press
-**Regrow the tree** to watch the search happen.
+`--seed` picks the layout, which is one arrangement of tiles. The command writes one
+HTML file to `runs/` in the current folder and opens it. Click a square to see the game
+at that moment, use the arrow keys to move along the tree, or press **Regrow the tree**
+to watch the search happen.
 
 ![A tree of attempts beside the game screen for the selected move](docs/images/tree.png)
+
+*This picture shows a run with another rule, so yours will look different.*
 
 To change the code, install it with `python -m pip install -e ".[dev]"` instead. Your
 changes then count at once, and the tools for the tests come with it.
 
 ### Build the faster emulator
 
-`rewind-tree` works without this step, using PyBoy. With this project's own emulator whole
-searches run about ten times faster and give the same results, and
-[the player that learns](#can-it-learn-from-its-mistakes) needs it. Install
-[Rust](https://rustup.rs), then:
+`rewind-tree` works without this step, using PyBoy. This project's own emulator gives
+the same results and was [17 times faster](docs/results/rust-core.md#against-pyboy) in
+one test of whole searches. [The player that learns](#can-it-learn-from-its-mistakes)
+needs it. Install [Rust](https://rustup.rs), then:
 
 ```sh
 cd core
 cargo build --release
+cd ..
 ```
 
 An installation with `-e` finds it by itself. After a plain `pip install .`, set
@@ -88,8 +106,8 @@ so nothing can go badly wrong. To make mistakes count, this project adds a rule:
 ## Which way of rewinding works best?
 
 Every rule picks its moves at random, so only the rewinding differs. Each played the
-same 242 floor layouts, with a limit of 60,000 frames on 4x4, 100,000 on 6x4 and
-150,000 on 6x6.
+same 242 layouts, with a limit of 60,000 frames on 4x4 tiles, 100,000 on 6x4 and 150,000
+on 6x6. A frame is one picture of the game, about 1/60 second.
 
 | After a fall | 4x4 cleared | 6x4 cleared | 6x6 cleared | Average share of the limit used |
 |---|---|---|---|---|
@@ -102,16 +120,21 @@ same 242 floor layouts, with a limit of 60,000 frames on 4x4, 100,000 on 6x4 and
 | `archive-progress`: the same, favouring high scores | 48/52 | 77/90 | 79/100 | 53% |
 | `none`: control, falls allowed as in the real game | 51/52 | 83/90 | 91/100 | 36% |
 
-A run that did not clear the floor counts as the whole limit. One of the 242 layouts, 6x6
-seed 115, was let in by mistake: a trap door lies in front of its exit, so no rule could
-clear it. That changes no ranking, and it is kept so that the published runs can be
-repeated.
+A run that did not clear the floor counts as the whole limit. One of the 242 layouts,
+6x6 seed 115, was let in by mistake: a trap door lies in front of its exit, so no rule
+could clear it. That changes no ranking, and it is kept so that the published runs can
+be repeated.
 
 ![Playing time each rule needed compared with taking back one move](docs/images/rewind-study.svg)
 
 **What it shows.** Taking back one move beat starting again: it cleared 212 layouts
 against 131. It was also faster than both archives. How far you rewind mattered little:
 two moves back did as well as one, and four or eight cost slightly more time.
+
+The archives also jumped after every 100 moves without a fall, which interrupted good
+runs. In an extra run without that, on the 142 layouts of 4x4 and 6x4, `archive` cleared
+95 instead of 29 and `archive-progress` 125 as before, both fewer than `undo` (130).
+That run was not in the plan.
 
 **What changed.** An earlier study with 10 layouts per size called `undo` and
 `archive-progress` a tie. With 242 layouts, `undo` needs less time. Whether it also
@@ -124,8 +147,8 @@ and does not learn; the player in the next section does.
 **How it was checked.** The [plan](docs/results/rewind-study-plan.md) was written before
 the runs, on layouts not used before. All 1,427 winning routes were replayed from
 power-on without rewinding and ended with identical memory. A random 60 were also played
-in PyBoy, a separate emulator, and all 60 matched move for move. The
-[full results](docs/results/rewind-study.md) have the error ranges, limits and every run.
+in PyBoy, a separate emulator, and all 60 matched move for move. The [full
+results](docs/results/rewind-study.md) have the error ranges, limits and every run.
 
 To repeat the smallest of the three sizes:
 
@@ -134,8 +157,10 @@ rewind-tree study --floors 4x4 --first-seed 34 --seeds 52 --frames 60000 --out r
 rewind-tree compare runs/4x4.csv --confirm 20
 ```
 
-With 4 processes the first command takes about 7 minutes with the Rust emulator and about
-half an hour with PyBoy.
+With 4 processes the first command takes about 3 minutes with the Rust emulator, longer
+on a busy PC, and about half an hour with PyBoy. The first figure comes from the times
+saved in the published CSV and leaves out replaying the winning routes. The second is
+scaled up from a test with 3 of the 52 layouts.
 
 ### Can it learn from its mistakes?
 
@@ -146,8 +171,8 @@ other floors.
 ![Share of new floors each player cleared](docs/images/learned-player.svg)
 
 The game hides its trap doors, but the tile shades give them away. The network learned
-this by falling in. With the falls left out of its lessons it cleared 51%, no better than
-a hand-written player that knows the rules but not the trap doors.
+this by falling in. With the falls left out of its lessons it cleared 51%, no better
+than a hand-written player that knows the rules but not the trap doors.
 
 **Rewinding was not what helped.** Starting the floor again after each fall taught it
 practically as much (91%). A hand-written expert that works out the trap doors cleared
@@ -162,8 +187,8 @@ python -m rewind_tree.learn_study --on test --out runs/learned-player.csv
 ```
 
 The first takes about two minutes and gives a rough result: only the learned player with
-and without its falls and two hand-written ones, less play to learn from, and few floors.
-The second is the whole study and takes about half an hour with 3 processes.
+and without its falls and two hand-written ones, less play to learn from, and few
+floors. The second is the whole study and takes about half an hour with 3 processes.
 
 ### When nothing announces a mistake
 
@@ -191,10 +216,13 @@ routes were replayed in the real one. [Results and limits](docs/results/big2smal
 python -m rewind_tree.big2small_study run --puzzles 38 --seeds 5
 ```
 
-This needs the game, which is [a separate download](roms/README.md). It writes to `runs/`;
-without `--puzzles` and `--seeds` it takes a few hours.
+This needs the game, which is [a separate download](roms/README.md). It writes to
+`runs/`; without `--puzzles` and `--seeds` it takes a few hours.
 
 ## Play your own GBA and DS games step by step
+
+**You need your own copy of a commercial game; none is supplied.** Everything about
+*Libbet* above works without one.
 
 `rewind_tree.play` is meant for an AI agent, or a patient person. Each call presses
 some buttons, saves a screenshot and a numbered step, and can start from any earlier
@@ -206,13 +234,13 @@ python -m rewind_tree.play mygame "up#3 a"
 python -m rewind_tree.play mygame --from 0 "left#2 a"
 ```
 
-It needs the libretro cores for [mGBA](https://mgba.io) and
-[melonDS DS](https://github.com/JesseTG/melonds-ds), from the
-[libretro build server](https://buildbot.libretro.com/nightly/windows/x86_64/latest/),
-unzipped to `cores/mgba/` and `cores/melondsds/`. It has only been run on Windows.
-`cores/` and `runs/` are looked for in this repository, or in the current folder after a
-plain `pip install .`. Games and cores are ignored by git; no commercial games are
-included.
+It needs two libretro cores, which are emulators packed as libraries:
+[mGBA](https://mgba.io) for GBA and [melonDS DS](https://github.com/JesseTG/melonds-ds)
+for DS. Get them from the [libretro build
+server](https://buildbot.libretro.com/nightly/windows/x86_64/latest/) and unzip them to
+`cores/mgba/` and `cores/melondsds/`. It has only been run on Windows. `cores/` and
+`runs/` are looked for in this repository, or in the current folder after a plain `pip
+install .`. Git ignores games and cores.
 
 To see a session as a clickable tree, with every rewind shown before and after:
 
@@ -229,9 +257,11 @@ Five agents used it to play the start of five Pokémon games:
 
 ## Battle coach and solver
 
+**This also needs your own copy of the game, and the cores from the section above.**
+
 The coach plays a saved Pokémon battle hundreds of times in the real game to find a good
-plan. The solver goes further: it practises, learns what every move does, and computes the
-best move for every position. Then it plays new battles to check its own prediction.
+plan. The solver practises, learns what every move does, and estimates the best move for
+every position. Then it plays new battles to check its own prediction.
 
 ```sh
 python -m rewind_tree.coach plans mygame 11
@@ -241,31 +271,31 @@ python -m rewind_tree.coach review mygame 11 "Growl Tackle" \
 ```
 
 `11` is a step saved by `rewind_tree.play` after a battle began but before its first
-question. `review` goes through one fight, gives the chance of winning with each move at
-every turn, and says whether a swing came from the choice or from luck. `--page` draws
-that as a page you can step through.
+question. `review` goes through one fight and says whether it turned on a choice or on
+luck.
 
 | Battle | Simple plan | Better plan |
 |---|---|---|
-| Emerald, May's Treecko with 7 of 25 HP left | Tackle every turn: 21% won | Solver: 46% won; Mud-Slap first, then Tackle does as well |
+| Emerald, our Mudkip (7 of 25 HP left) against May's Treecko | Tackle every turn: 21% won | Solver: 46% won; Mud-Slap first, then Tackle does as well |
 | Platinum, Barry's Piplup | Scratch every turn: 31% won | Leer first, then Scratch: 90 of 90 won |
 | FireRed, first rival | Tackle every turn: 80% won | None found: solver 82%, too close to call |
 | Emerald, a Lass's two Pokémon against Mudkip and Wingull | Tackle first, then Water Gun: 75% won | Solver, which may switch: 90% won |
 | FireRed, a Camper's two Pokémon against Bulbasaur and Pidgey | Vine Whip every turn: 99% won | None: the solver does worse, 97% |
 
-Details, error ranges and mistakes made on the way: [solver](docs/results/battle-solver.md),
-[coach](docs/results/battle-coach.md), [team battles](docs/results/team-battles.md),
-[Pokémon Black](docs/results/pokemon-black.md). The coach supports the US versions of
-FireRed, Emerald, Platinum and SoulSilver, and Pokémon Black (US and Europe). In FireRed and
-Emerald your side may have several Pokémon, and plans may switch; DS battles need exactly
-one. The solver handles up to two of yours that can fight, against opponents that come out
-one at a time, without status conditions. It has been tested in FireRed and Emerald.
+The solver is not always better: in the last battle it lost to repeating one move. Both
+learn the opponent from replays of the same battle, which somebody who meets it for the
+first time cannot do.
+
+They support only some versions of five games, and the solver has been tested only in
+FireRed and Emerald. Details, error ranges and limits:
+[solver](docs/results/battle-solver.md), [coach](docs/results/battle-coach.md), [team
+battles](docs/results/team-battles.md), [Pokémon Black](docs/results/pokemon-black.md).
 
 ## A Game Boy emulator built for rewinding
 
 `core/` is a small Game Boy emulator written from scratch in Rust. The whole machine is
 one flat block of memory, so saving is a plain copy. Measured with `rewind-tree measure`
-on one busy Windows 11 PC, with *Libbet*:
+on one busy Windows 11 PC, single runs with *Libbet*:
 
 | | PyBoy | This core, from Python |
 |---|---|---|
@@ -274,22 +304,17 @@ on one busy Windows 11 PC, with *Libbet*:
 | Size of a saved state | 153,532 bytes | 17,096 bytes |
 | Frames per second, not drawn | 5,423 | 55,913 |
 
-What else the PC is doing changes these numbers a lot: the same PyBoy ran at anything from
-2,800 to 10,500 frames per second
-([details](docs/report.md#pyboys-speed-measured-again)). Whole
-searches run about ten times faster and give the same tree, move for move.
-[How to build it](#build-the-faster-emulator).
+These numbers move a lot on a busy PC: without sound, the same PyBoy ran at anything
+from 3,800 to 10,500 frames per second
+([details](docs/report.md#pyboys-speed-measured-again)). [How to build
+it](#build-the-faster-emulator).
 
-It passes the public blargg processor and timing tests and all 66 mooneye tests for the
-original Game Boy. It also runs Game Boy Color games. It matches the dmg-acid2 and
-cgb-acid2 pictures, and all 51 mealybug pictures for the two models it copies, which
-change the screen in the middle of a line. It was adjusted with the mealybug pictures, so
-those are no independent proof.
-
-It has sound, which is off unless you ask for it (`Machine.sound()`), and passes blargg's
-sound and sprite memory tests. It still gets some rare timing wrong, more often on the
-Color. [Scores, speed and limits](docs/results/rust-core.md). Use an
-established emulator to play games.
+It also runs Game Boy Color games and has sound, which is off unless you ask for it. It
+passes many public test programs, among them all 87 mooneye tests for the original Game
+Boy (66 for picture and processor, 21 for cartridges). It was adjusted to match one set
+of test pictures, so those are no independent proof. It still gets some rare timing
+wrong, more often on the Color. [Scores, speed and limits](docs/results/rust-core.md).
+Use an established emulator to play games.
 
 ## Project layout
 
@@ -312,14 +337,26 @@ ruff check .
 
 ## Credits and licence
 
-*Libbet and the Magic Floor* is by Damian Yerrick, from a concept by Martin Korth,
-and is included unmodified under the zlib licence; see [`roms/README.md`](roms/README.md).
+*Libbet and the Magic Floor* is by Damian Yerrick, from a concept by Martin Korth, and
+is included unmodified under the zlib licence; see [`roms/README.md`](roms/README.md).
 *Big2Small* is by Matthew D. Steele, under GPL-3.0-or-later. It is not included. The
 memory addresses and terrain numbers used here come from its source and symbol file. A
 first Python model of its rules, used for the published runs, was written after reading
-that source. It has been replaced by one written from a description and experiments by an
-author who had not seen the source, except for one small correction. Both give identical
-results.
+that source. It has been replaced by one written from a description and experiments by
+an author who had not seen the source, except for one small correction. Both give
+identical results.
 
-PyBoy is a separate LGPL-3.0 dependency. This project's own code is under the
-[MIT licence](LICENSE).
+These are used but not included:
+
+- [PyBoy](https://github.com/Baekalfen/PyBoy) (LGPL-3.0), NumPy (BSD-3-Clause and
+  others) and Pillow (MIT-CMU), which `pip` installs.
+- The emulator cores [mGBA](https://mgba.io) (MPL-2.0) and
+  [melonDS DS](https://github.com/JesseTG/melonds-ds) (licence on its page).
+- The [test programs](docs/results/rust-core.md#where-the-test-programs-come-from) for
+  the Rust emulator.
+
+Memory addresses and structures for FireRed, Emerald, Platinum and SoulSilver come from
+the [pret](https://github.com/pret) decompilations, projects that rebuild the source of
+these games. No files from the games are included.
+
+This project's own code is under the [MIT licence](LICENSE).

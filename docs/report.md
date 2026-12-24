@@ -50,7 +50,7 @@ Two conclusions follow. PyBoy is fast enough to prototype on, and a Rust rewrite
 
 ### PyBoy's speed, measured again
 
-The README of this repository gives half the speed for the same PyBoy version on the same PC: 4,992 frames/s, 21 ms to save and 5.9 ms to load. A third measurement gave 5,325 frames/s and 20.9 ms. So the possible causes were tried one at a time, on 24 December 2026, while the PC was busy with other programs **[MEASURED]**:
+An earlier version of this repository's README gave half the speed for the same PyBoy version on the same PC: 4,992 frames/s, 21 ms to save and 5.9 ms to load. A third measurement gave 5,325 frames/s and 20.9 ms. So the possible causes were tried one at a time, on 24 December 2026, while the PC was busy with other programs **[MEASURED]**:
 
 | Setting | Median frames/s | Best |
 |---|---|---|

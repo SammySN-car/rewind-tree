@@ -1,7 +1,8 @@
 # The page: play it, rewind it, watch the AI
 
 The Rust emulator from `core/`, compiled to WebAssembly, running *Libbet and the Magic
-Floor* in the browser. There is nothing to install and nothing is sent anywhere.
+Floor* in the browser. Only Python is needed, to serve the page, and nothing is sent
+anywhere.
 
 Browsers do not load these files from a folder, so start a small server in the
 **repository's** main folder and open <http://localhost:8000/web/>:

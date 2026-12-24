@@ -173,20 +173,21 @@ not help the other rules. With a purely random player the picture is the same:
   them as well. The separate effect of dead ends is only the trapping described above.
 - **It is not proof that `undo` or `restart` can never solve these puzzles,** only that
   they did not within the budget.
-- **The settings favour the archives somewhat.** Their patience of 3 was picked in a pilot
-  on other puzzles. For the other rules no tested value solved a puzzle from its
+- **The settings favour the archives somewhat.** Their patience of 3 was picked in a
+  pilot on other puzzles. For the other rules no tested value solved a puzzle from its
   start, there or on puzzle 38.
 - **`oracle` is not an upper bound for every rule.** It is one for `undo` only, and the
   archives beat it.
 - **There are only seven puzzles with silent dead ends,** all by one designer, and the
-  three largest had 10 runs per rule. Nobody solved puzzle 39.
-- **A plain systematic search beats them all on most of these puzzles.** Trying every move
-  of every position once, nearest first, finds the solution within 22% to 38% of the
-  budget on all 11 puzzles, including 39. `archive-progress` was faster on average only
-  on puzzles 34 and 31. Like the archives, it needs every position to be saved.
-- **Moves are counted, not time.** Rewinding is free here. In the emulator, on *Libbet*, one
-  save cost about as much as 100 frames, and the archives rewind every three moves and save every
-  new position.
+  three largest had 10 runs per rule. No rule solved puzzle 39.
+- **A plain systematic search beats them all on most of these puzzles.** Trying every
+  move of every position once, nearest first, finds the solution within 22% to 38% of
+  the budget on all 11 puzzles, including 39. `archive-progress` was faster on average
+  only on puzzles 34 and 31. Like the archives, it needs every position to be saved.
+- **Moves are counted, not time.** Rewinding is free here. In PyBoy, on *Libbet*, one
+  save cost about as much as 100 frames, and the archives rewind every three moves and
+  save every new position. In this project's own emulator a save costs far less than a
+  frame.
 
 ## Repeat it
 

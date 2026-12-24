@@ -115,5 +115,6 @@ test, not findings of the plan.
 The study was planned for 20 to 30 minutes and took 38, on a PC that was busy with other
 work: 121 million frames in 1,936 runs with 4 processes. Every run is in
 [4x4](rewind-study-4x4.csv), [6x4](rewind-study-6x4.csv) and
-[6x6](rewind-study-6x6.csv). The plan lists the commands. Without the Rust emulator they
-give the same results, only more slowly.
+[6x6](rewind-study-6x6.csv). The plan lists the commands; change `--out` to a file in
+`runs/`, or they overwrite these files. Without the Rust emulator they give the same
+results, only more slowly.
