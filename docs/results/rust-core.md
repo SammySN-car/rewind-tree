@@ -122,6 +122,11 @@ one, the sound simply goes on from there. Tests compare whole states with and wi
 listener, and check the pitch, level and sides of a plain tone. The result was not
 compared with a recording of a real Game Boy.
 
+A steady level fills at most half of the range of a sample. The capacitors can add as
+much again when the level jumps from one end to the other, so nothing is ever cut off. In
+random play of about 80 seconds the highest sample was 10,503 in Libbet and 19,163 in
+Big2Small, of 32,767. A player can make the sound louder if it takes care of such peaks.
+
 ## Cartridge clock
 
 The clock of MBC3 cartridges used to change impossible times, such as 63 seconds, into
@@ -161,9 +166,12 @@ sound. The cause was not found. Other scenes differ by -3% to +4%.
 
 Saving takes -1% to +8% and loading -1% to +11% longer than with the old build.
 
-With sound at 48,000 samples per second a frame of Libbet takes about 240 µs instead of
-15 µs, and one of Big2Small about 100 µs instead of 5 µs. That is more than 4,000 frames
-per second, but searches should leave sound off.
+Sound is far more expensive than the game itself. At 48,000 samples per second a frame
+that is not drawn took 100 to 430 µs in random play of Libbet and Big2Small (medians 350
+and 180 µs) instead of 2 to 50 µs, on a busy PC. The cost depends on which channels play
+and at what pitch, not on the screen: both title screens took about 330 µs. A program
+that switches the sound unit off gets it for about 10 µs. That is still more than 2,000
+frames per second, but searches should leave sound off.
 
 | Libbet, driven from Python | Original | Color |
 |---|---|---|
@@ -175,6 +183,20 @@ per second, but searches should leave sound off.
 A state of an original Game Boy grew from 16,960 to 17,096 bytes, 64 of them for sound. One
 of a Color has 49,992 bytes. Both come on top of the cartridge's own RAM. States saved by
 earlier builds are refused.
+
+### The same game, however it is run
+
+A search only makes sense if a frame has the same result every time. These things may not
+change it: drawing all, some or no frames, running many frames at once or one by one,
+making sound, and going back to a saved state. `cargo test` runs 100 random programs in
+all these ways, half of them on each model, and compares the whole state after each part. The programs
+sleep, stop, change speed and write to any hardware register. For this page 2,500 such
+programs were run, without a difference.
+
+This test was added after a review found a fault that the older tests had missed. After
+the STOP instruction with a button held, the core skipped lines if nothing was drawn, and
+the program woke up at another time than with drawing. Libbet and Big2Small gave the same
+results before and after the repair.
 
 Six Libbet searches with different rules gave exactly the same trees with the old build
 and with this one, and a whole search compared with PyBoy did too.

@@ -253,10 +253,7 @@ fn random_programs_neither_crash_the_core_nor_break_replays() {
         rom[0x150..].fill_with(&mut random);
         // Undefined opcodes would end most programs at once.
         for byte in &mut rom[0x150..] {
-            if matches!(
-                byte,
-                0xD3 | 0xDB | 0xDD | 0xE3 | 0xE4 | 0xEB..=0xED | 0xF4 | 0xFC | 0xFD
-            ) {
+            if is_undefined(*byte) {
                 *byte = 0xE0;
             }
         }
@@ -271,6 +268,13 @@ fn random_programs_neither_crash_the_core_nor_break_replays() {
         play(&mut machine, 20);
         assert!(machine.save() == first, "round {round}");
     }
+}
+
+fn is_undefined(opcode: u8) -> bool {
+    matches!(
+        opcode,
+        0xD3 | 0xDB | 0xDD | 0xE3 | 0xE4 | 0xEB..=0xED | 0xF4 | 0xFC | 0xFD
+    )
 }
 
 fn rounds() -> usize {
@@ -762,12 +766,12 @@ fn a_square_wave_has_its_pitch_level_and_sides() {
     assert!(right.iter().all(|&sample| sample == 0));
     let rises = left.windows(2).filter(|pair| pair[0] < 0 && pair[1] >= 0);
     assert!(rises.count().abs_diff(437) <= 1);
-    // One of four channels swings over a quarter of the range, 16384. The capacitor
+    // One of four channels swings over an eighth of the range, 8192. The capacitor
     // takes a fifth of a level away during each half of the wave, which makes the
-    // steps between the halves 2 / (1 + 0.82) times as large and so 18018.
+    // steps between the halves 2 / (1 + 0.82) times as large and so 9009.
     let late = &left[24_000..];
     let swing = *late.iter().max().unwrap() as i32 - *late.iter().min().unwrap() as i32;
-    assert!((17_900..18_150).contains(&swing), "{swing}");
+    assert!((8_950..9_075).contains(&swing), "{swing}");
 
     machine.clear_samples();
     assert!(machine.samples().is_empty());
@@ -880,5 +884,164 @@ fn noise_follows_its_shift_register() {
             highs += high as u32;
         }
         assert!((800..1_200).contains(&highs), "{highs}");
+    }
+}
+
+// --- The game must not notice how it is run ---
+
+/// A stopped processor wakes one event after a button goes down, so with a button held
+/// it must not jump over events.
+#[test]
+fn waking_from_stop_does_not_depend_on_drawing() {
+    // stop; ldh a,[LY]; ld [C000],a; loop
+    let program = [0x10, 0x00, 0xF0, 0x44, 0xEA, 0x00, 0xC0, 0x18, 0xFE];
+    let (original, color) = boot_both(&program, &[]);
+    for mut machine in [original, color] {
+        (0..3).for_each(|_| machine.run_frame());
+        machine.set_buttons(button::A);
+        let run = |draw: [bool; 4]| {
+            let mut machine = machine.clone();
+            for draw in draw {
+                machine.draw = draw;
+                machine.run_frame();
+            }
+            (machine.peek(0xC000), machine.save())
+        };
+        let (line, state) = run([false; 4]);
+        assert_eq!(line, 145);
+        for draw in [[true; 4], [false, false, false, true]] {
+            assert!(run(draw) == (line, state.clone()));
+        }
+    }
+}
+
+/// Programs that sleep, stop, change speed and write to hardware registers at random
+/// must reach the same states whether all, some or no frames are drawn, with and without
+/// sound, and when a fresh machine takes over from a saved state.
+#[test]
+fn random_programs_do_not_notice_how_they_are_run() {
+    let mut seed = 11u32;
+    let mut random = move |below: u32| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        ((seed >> 12) % below) as u8
+    };
+    let (mut stops, mut sleeps) = (0, 0);
+    let rounds = rounds() / 2;
+    for round in 0..rounds {
+        let mut program = Vec::new();
+        while program.len() < 120 {
+            match random(16) {
+                0 => program.extend([0x10, 0x00]),                          // stop
+                1 => program.extend([0xFB, 0x76, 0x00]),                    // ei; halt; nop
+                2 => program.extend([0x76, 0x00]),                          // halt; nop
+                3 => program.extend([0x3E, 0x01, 0xE0, 0x4D, 0x10, 0x00]),  // other speed
+                4 => program.extend([0xF0, 0x44, 0xEA, random(256), 0xC0]), // keep LY
+                5 => program.extend([0x3E, random(32), 0xE0, 0xFF]),        // interrupts
+                6 => program.extend([0x3E, 0x81 | random(128), 0xE0, 0x40]), // screen
+                7 => program.extend([0x3E, random(8) << 3, 0xE0, 0x41]),    // STAT
+                8 => program.extend([0x3E, random(154), 0xE0, 0x45]),       // LYC
+                9 => program.extend([0x3E, 4 | random(4), 0xE0, 0x07]),     // timer
+                10 => program.extend([random(256), random(256)]),
+                // Any register, also of the sound unit and the Color.
+                _ => program.extend([0x3E, random(256), 0xE0, random(0x78)]),
+            }
+        }
+        for byte in &mut program {
+            if is_undefined(*byte) {
+                *byte = 0;
+            }
+        }
+        program.extend([0xC3, 0x50, 0x01]); // jp 0150
+        let mut rom = cartridge(0x1B, 3, &program);
+        // Interrupts return, as falling into the start again would grow the stack.
+        for vector in (0x40..=0x60).step_by(8) {
+            rom[vector] = 0xD9;
+        }
+        rom[0x143] = 0x80;
+        let rom: Arc<[u8]> = rom.into();
+        let model = [Model::Original, Model::Color][round % 2];
+        let start = || Machine::new_as(rom.clone(), model).expect("a supported cartridge");
+        let mut plain = start();
+        let mut others = [(); 5].map(|_| start());
+        others[1].exact = true;
+        others[3].set_sound(8_000);
+
+        for part in 0..8 {
+            let frames = 1 + random(4);
+            let buttons = [0, 1 << random(8)][random(2) as usize];
+            let picked = random(16);
+            let before = plain.time();
+            let run = |machine: &mut Machine, drawn: u8| {
+                machine.set_buttons(buttons);
+                for frame in 0..frames {
+                    machine.draw = drawn >> frame & 1 != 0;
+                    machine.run_frame();
+                }
+                machine.save()
+            };
+            let last = 1 << (frames - 1);
+            let expected = run(&mut plain, 0);
+            assert!(plain.time() > before);
+            for (way, drawn) in [15, picked, last, picked, last].into_iter().enumerate() {
+                let machine = &mut others[way];
+                let state = run(machine, drawn);
+                // The exact way to draw can leave a half drawn line in the state.
+                let same = if machine.exact {
+                    let memory = |machine: &Machine| -> Vec<u8> {
+                        (0xC000..0xE000).map(|at| machine.peek(at)).collect()
+                    };
+                    machine.time() == plain.time() && memory(machine) == memory(&plain)
+                } else {
+                    state == expected
+                };
+                assert!(same, "round {round}, part {part}, way {way}: another state");
+                if way == 4 {
+                    *machine = start();
+                    machine.load(&state).expect("our own state");
+                }
+            }
+        }
+        stops += program.windows(2).any(|pair| pair == [0x10, 0x00]) as usize;
+        sleeps += program.contains(&0x76) as usize;
+    }
+    assert!(stops * 2 > rounds && sleeps * 2 > rounds);
+}
+
+/// The capacitors hold a steady level back, so a jump from one end to the other starts
+/// at the middle and goes twice as far as the level itself. That must still fit.
+#[test]
+fn the_loudest_sound_is_not_cut_off() {
+    for model in [Model::Original, Model::Color] {
+        let mut machine = quiet(model);
+        machine.poke(0xFF04, 0);
+        (0xFF30..0xFF40).for_each(|port| machine.poke(port, 0xFF));
+        // Full volume and slow waves, so all four are high when their lengths are over.
+        for (port, value) in [
+            (0x11, 0xC0 | (64 - 2)),
+            (0x12, 0xF0),
+            (0x16, 0xC0 | (64 - 2)),
+            (0x17, 0xF0),
+            (0x1A, 0x80),
+            (0x1B, 254),
+            (0x1C, 0x20),
+            (0x20, 64 - 2),
+            (0x21, 0xF0),
+            (0x22, 0x70),
+            (0x14, 0xC0),
+            (0x19, 0xC0),
+            (0x1E, 0xC0),
+            (0x23, 0xC0),
+        ] {
+            machine.poke(0xFF00 | port, value);
+        }
+        machine.set_sound(192_000);
+        run_for(&mut machine, 24_000);
+        assert_eq!(machine.peek(0xFF26) & 15, 15);
+        run_for(&mut machine, 1_000);
+        assert_eq!(machine.peek(0xFF26) & 15, 0);
+        let loudest = machine.samples().iter().map(|sample| sample.unsigned_abs());
+        let loudest = loudest.max().unwrap();
+        // A steady level alone takes half of the range.
+        assert!((20_000..32_767).contains(&loudest), "{model:?}: {loudest}");
     }
 }

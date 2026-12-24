@@ -520,7 +520,8 @@ pub struct Speaker {
     samples: Vec<i16>,
 }
 
-/// The largest level: four channels of 15 at volume 8.
+/// The largest level: four channels of 15 at volume 8. The capacitors can add as much
+/// again, so a level alone gets half of a sample's range and nothing is ever cut off.
 const LOUDEST: f32 = 480.0;
 /// Seconds of sound kept if nobody fetches it.
 const LONGEST_SECONDS: usize = 60;
@@ -587,7 +588,7 @@ impl Speaker {
             let out = level - self.held[side];
             self.held[side] = level - out * self.keep;
             if !full {
-                self.samples.push((out * 32_767.0) as i16);
+                self.samples.push((out * 16_383.0) as i16);
             }
         }
         self.done = 0;

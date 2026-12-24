@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import copy
 import os
+import pickle
 import random
 from pathlib import Path
 
@@ -196,6 +198,38 @@ def test_sound_can_be_fetched_and_changes_nothing():
         game.sound(0)
         game.run(10)
         assert len(game.samples()) == 0
+
+
+@built
+def test_a_machine_cannot_be_copied():
+    """Closing both copies would free the same memory twice."""
+    with Machine(ROM) as game:
+        for duplicate in (copy.copy, copy.deepcopy, pickle.dumps):
+            with pytest.raises(TypeError, match="cannot be copied"):
+                duplicate(game)
+        game.run(1)
+
+
+@built
+def test_numbers_out_of_range_are_refused():
+    """The library takes 32 and 16 bits, and `ctypes` would cut off the rest."""
+    with Machine(ROM) as game:
+        start = game.save()
+        for frames in (-1, 2**32):
+            with pytest.raises(ValueError, match="cannot run"):
+                game.run(frames)
+            with pytest.raises(ValueError, match="cannot run"):
+                game.run_to(0x150, frames)
+        for address in (-1, 0x10000, 0x1C000):
+            with pytest.raises(IndexError, match="no memory"):
+                game[address]
+            with pytest.raises(ValueError, match="no memory"):
+                game.run_to(address)
+            with pytest.raises(ValueError, match="no memory"):
+                game.write(address, b"x")
+        game.run(0)
+        assert game.save() == start
+        assert game[0xFFFF] == game.read(0xFFFF, 1)[0]
 
 
 @built

@@ -78,8 +78,10 @@ impl Machine {
             return true;
         }
         if s.cpu_state & (LOCKED | STOPPED | HALTED) != 0 {
-            // Nothing can wake the CPU before the next event, so jump to it.
-            if s.int_flag & s.int_enable == 0 {
+            // Nothing can wake the CPU before the next event, so jump to it. A button
+            // ends STOP right after that event, so then no event may be left out.
+            let wakes = s.cpu_state & STOPPED != 0 && s.buttons != 0;
+            if s.int_flag & s.int_enable == 0 && !wakes {
                 self.skip_lines();
             }
             let s = &mut self.state.core;

@@ -12,6 +12,7 @@ import io
 import os
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 import numpy as np
 from PIL import Image
@@ -27,6 +28,7 @@ BUTTONS = {
 }
 WIDTH, HEIGHT = 160, 144
 SHADES = np.array([255, 170, 85, 0], np.uint8)
+MOST_FRAMES = 2**32 - 1  # what fits in the number the library takes
 
 _library: C.CDLL | None = None
 
@@ -98,6 +100,11 @@ def _load_library() -> C.CDLL:
     return lib
 
 
+def _check_frames(frames: int) -> None:
+    if not 0 <= frames <= MOST_FRAMES:
+        raise ValueError(f"cannot run {frames} frames")
+
+
 class Machine:
     """One running game. The same inputs always give the same run.
 
@@ -144,6 +151,10 @@ class Machine:
     def __del__(self) -> None:
         self.close()
 
+    def __reduce__(self) -> NoReturn:
+        # Two objects with one handle would free it twice. This also stops `copy`.
+        raise TypeError("a Machine cannot be copied or pickled. Load its `save()`")
+
     def _open(self) -> int:
         if not self._handle:
             raise ValueError("this machine is closed")
@@ -157,10 +168,14 @@ class Machine:
         held = 0
         for button in buttons:
             held |= BUTTONS[button]
+        _check_frames(frames)
         self._lib.rgb_run(self._open(), frames, held, draw)
 
     def run_to(self, address: int, frames: int = 600) -> bool:
         """Run until the instruction at `address` is next, or give up."""
+        _check_frames(frames)
+        if not 0 <= address <= 0xFFFF:
+            raise ValueError(f"no memory is mapped at {address:#x}")
         return self._lib.rgb_run_to(self._open(), address, frames)
 
     def save(self) -> bytes:
@@ -191,6 +206,8 @@ class Machine:
 
     def __getitem__(self, address: int) -> int:
         """One byte, much cheaper than `read`."""
+        if not 0 <= address <= 0xFFFF:
+            raise IndexError(f"no memory is mapped at {address:#x}")
         return self._lib.rgb_peek(self._open(), address)
 
     def picture(self) -> np.ndarray:

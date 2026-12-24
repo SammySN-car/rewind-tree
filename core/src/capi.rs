@@ -21,7 +21,7 @@ pub unsafe extern "C" fn rgb_new(
     error_len: usize,
 ) -> *mut Machine {
     // SAFETY: the caller passes a readable buffer of this length.
-    let rom = unsafe { slice::from_raw_parts(rom, rom_len) };
+    let rom = unsafe { rom_bytes(rom, rom_len) };
     // SAFETY: the caller passes a writable buffer of this length.
     unsafe { hand_over(Machine::new(rom.into()), error, error_len) }
 }
@@ -37,9 +37,18 @@ pub unsafe extern "C" fn rgb_new_on(
 ) -> *mut Machine {
     let model = if color { Model::Color } else { Model::Original };
     // SAFETY: the caller passes a readable buffer of this length.
-    let rom = unsafe { slice::from_raw_parts(rom, rom_len) };
+    let rom = unsafe { rom_bytes(rom, rom_len) };
     // SAFETY: the caller passes a writable buffer of this length.
     unsafe { hand_over(Machine::new_as(rom.into(), model), error, error_len) }
+}
+
+/// A null pointer counts as an empty ROM, which is then refused with a message.
+unsafe fn rom_bytes<'a>(rom: *const u8, len: usize) -> &'a [u8] {
+    if rom.is_null() {
+        return &[];
+    }
+    // SAFETY: the caller passes a readable buffer of this length.
+    unsafe { slice::from_raw_parts(rom, len) }
 }
 
 unsafe fn hand_over(
@@ -144,6 +153,9 @@ pub unsafe extern "C" fn rgb_load(machine: *mut Machine, saved: *const u8, len: 
 /// Copy memory as the game's program sees it, wrapping at 0xFFFF.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rgb_read(machine: *const Machine, address: u16, out: *mut u8, len: usize) {
+    if len == 0 {
+        return; // A slice may not be made of a null pointer, not even an empty one.
+    }
     // SAFETY: a valid handle and a writable buffer of this length.
     let (machine, out) = unsafe { (&*machine, slice::from_raw_parts_mut(out, len)) };
     for (offset, byte) in out.iter_mut().enumerate() {
@@ -244,6 +256,25 @@ mod tests {
     fn state(machine: *mut Machine) -> Vec<u8> {
         // SAFETY: a valid handle, whose state is this long.
         unsafe { slice::from_raw_parts(rgb_state(machine), rgb_state_len(machine)).to_vec() }
+    }
+
+    #[test]
+    fn null_pointers_without_a_length_are_fine() {
+        // SAFETY: nothing is read or written through these null pointers.
+        unsafe {
+            for len in [0, 0x8000] {
+                assert!(rgb_new(ptr::null(), len, ptr::null_mut(), 0).is_null());
+                assert!(rgb_new_on(ptr::null(), len, true, ptr::null_mut(), 0).is_null());
+            }
+            let rom = busy_rom(1);
+            let machine = rgb_new(rom.as_ptr(), rom.len(), ptr::null_mut(), 0);
+            rgb_read(machine, 0, ptr::null_mut(), 0);
+            assert!(!rgb_load(machine, ptr::null(), 0));
+            assert_eq!(rgb_serial(machine, ptr::null_mut(), 0), 0);
+            assert_eq!(rgb_samples(machine, ptr::null_mut(), 0), 0);
+            rgb_free(machine);
+            rgb_free(ptr::null_mut());
+        }
     }
 
     /// A damaged state is refused or runs somehow, but never crashes or hangs.
