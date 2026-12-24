@@ -847,6 +847,12 @@ def _pair(asked: Compared) -> tuple[Kind, Kind]:
     return kind_of(asked.first, asked.frames), kind_of(asked.second, asked.frames)
 
 
+def _share(values: tuple[float, float, float]) -> str:
+    """With one decimal, and 100% only for a perfect result."""
+    shown = [v if v > 1 - 1e-9 else min(v, 0.999) for v in values]
+    return "{:.1f}% ({:.1f} to {:.1f})".format(*(100 * v for v in shown))
+
+
 def report(results: Results) -> str:
     level = 1 - 0.05 / len(PLANNED)
     lines = []
@@ -892,7 +898,7 @@ def report(results: Results) -> str:
             f"`{kind.player}`",
             f"{kind.frames:,}" if kind.frames else "-",
             f"{np.mean([row.falls for row in rows]):,.0f}",
-            relearn._share(results.interval(table)),
+            _share(results.interval(table)),
             f"{each.min()} to {each.max()}",
             f"{letters.count('F') / len(letters):.1%}",
             f"{letters.count('T') / len(letters):.1%}",
@@ -1052,10 +1058,12 @@ def _command(args: argparse.Namespace) -> None:
             return
         run(args.on, args.workers, args.out, args.networks, tuple(args.only))
     path = args.read or args.out
-    for file in (path, relearn.floors_file(path)):
-        if not file.is_file():
-            raise BadInput(f"there is no file {file}")
     rows = relearn.read_csv(Row, path)
+    if all(row.study != "foresight" for row in rows):
+        raise BadInput(
+            f"{path} is no results file of this command. It has no players of this "
+            "study."
+        )
     results = Results(rows, relearn.read_csv(Floor, relearn.floors_file(path)))
     print(report(results))
     if args.chart:

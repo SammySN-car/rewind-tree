@@ -21,7 +21,11 @@ TARGET = "wasm32-unknown-unknown"
 def build(core: Path, out: Path) -> None:
     command = ["cargo", "rustc", "--release", "--lib", "--crate-type", "cdylib"]
     command += ["--locked", "--target", TARGET, "--", "-C", "strip=symbols"]
-    subprocess.run(command, cwd=core, check=True)
+    if subprocess.run(command, cwd=core).returncode:
+        raise SystemExit(
+            "The build failed, see above. If the target is not installed, run: "
+            f"rustup target add {TARGET}"
+        )
     target = Path(os.environ.get("CARGO_TARGET_DIR") or core / "target")
     shutil.copyfile(target / TARGET / "release" / "rewind_gb.wasm", out)
     data = out.read_bytes()

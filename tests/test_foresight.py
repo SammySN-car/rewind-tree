@@ -445,6 +445,16 @@ def test_only_some_kinds_can_be_run():
     )
 
 
+@pytest.mark.parametrize(
+    ("won", "of", "expected"),
+    [(1801, 1808, "99.6%"), (9999, 10000, "99.9%"), (1808, 1808, "100.0%")],
+)
+def test_only_a_perfect_result_is_shown_as_100_percent(won, of, expected):
+    share = foresight._share((won / of,) * 3)
+    assert share.startswith(expected + " (")
+    assert ("100" in share) == (won == of)
+
+
 def test_the_report_and_the_chart_show_the_numbers():
     results = made_up()
     text = foresight.report(results)
@@ -452,7 +462,7 @@ def test_the_report_and_the_chart_show_the_numbers():
         assert f"| `{asked.first}` against `{asked.second}` | {asked.frames:,}" in text
     steps = results.cleared(foresight.kind_of("steps"))
     share = results.interval(steps)
-    assert relearn._share(share) in text
+    assert foresight._share(share) in text
     deep = results.interval(steps, where="deep")[0]
     picture = foresight.chart(results)
     assert ElementTree.fromstring(picture).tag.endswith("svg")

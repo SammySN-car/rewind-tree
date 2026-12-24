@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from . import ROOT, new_file
+from . import ROOT, new_file, run_command
 from .env import LibbetEnv
 from .search import Node, Result, open_env, search
 
@@ -189,14 +189,14 @@ def make(out: Path, floor: int = FLOOR, seed: int = SEED, core: str = "auto") ->
     )
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=new_file, default=ROOT / "runs" / "demo.gif")
     parser.add_argument("--floor", type=int, default=FLOOR)
     parser.add_argument("--seed", type=int, default=SEED)
     options = parser.parse_args(argv)
-    make(options.out, options.floor, options.seed)
+    return run_command(lambda: make(options.out, options.floor, options.seed))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

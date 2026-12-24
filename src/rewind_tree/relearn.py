@@ -20,7 +20,7 @@ import sys
 import time
 from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
 import numpy as np
@@ -41,7 +41,7 @@ from .env import (
 from .learn import ARROW, FALL, LEFT, PLAIN, REFUSED, Experience, Net, View, Worth
 from .rust_core import RustLibbetEnv
 from .search import need_rust
-from .study import LAYOUTS
+from .study import LAYOUTS, read_rows
 
 # --- The rules of the game, without the emulator ------------------------------
 
@@ -681,12 +681,14 @@ def write_csv(rows: Iterable, path: Path) -> None:
 
 
 def read_csv(kind: type, path: Path) -> list:
-    numbers = {name for name, given in kind.__annotations__.items() if given == "int"}
-    with path.open(newline="", encoding="utf-8") as file:
-        return [
-            kind(**{k: int(v) if k in numbers else v for k, v in line.items()})
-            for line in csv.DictReader(file)
-        ]
+    kinds = {"int": int, "str": str}
+    return read_rows(
+        path,
+        kind,
+        lambda line: kind(
+            **{f.name: kinds[f.type](line[f.name]) for f in fields(kind)}
+        ),
+    )
 
 
 DRAWS = 20_000
@@ -989,10 +991,12 @@ def _command(args: argparse.Namespace) -> None:
             return
         run(args.on, args.workers, args.out)
     path = args.read or args.out
-    for file in (path, floors_file(path)):
-        if not file.is_file():
-            raise BadInput(f"there is no file {file}")
     results = Results(read_csv(Row, path), read_csv(Floor, floors_file(path)))
+    if not {k for asked in planned() for k in asked.first} <= set(results.rows):
+        raise BadInput(
+            f"{path} is no results file of this command, or its run was stopped "
+            "early. It lacks players that the plan compares."
+        )
     print(report(results))
     if args.chart:
         args.chart.write_text(chart(results), encoding="utf-8", newline="\n")

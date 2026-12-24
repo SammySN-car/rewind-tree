@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import argparse
 import sys
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 
 __version__ = "0.1.0"
+
+# PyBoy's screen library says this on every start. It is no problem of the user's.
+warnings.filterwarnings("ignore", "Using SDL2 binaries from pysdl2-dll", UserWarning)
 
 
 def working_folder(package: Path) -> Path:

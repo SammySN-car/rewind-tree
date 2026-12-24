@@ -11,7 +11,16 @@ from pathlib import Path
 import pytest
 
 import rewind_tree
-from rewind_tree import big2small_study, cli, learn_study, play_tree, working_folder
+from rewind_tree import (
+    big2small_study,
+    cli,
+    demo,
+    foresight,
+    learn_study,
+    play_tree,
+    relearn,
+    working_folder,
+)
 from rewind_tree.env import ROM
 
 MAINS = {
@@ -19,6 +28,9 @@ MAINS = {
     "learn_study": learn_study.main,
     "big2small_study": big2small_study.main,
     "play_tree": play_tree.main,
+    "relearn": relearn.main,
+    "foresight": foresight.main,
+    "demo": demo.main,
 }
 PACKAGE = Path(rewind_tree.__file__).parent
 RESULTS = PACKAGE.parents[1] / "docs" / "results"
@@ -66,7 +78,13 @@ def test_bad_input_is_explained_in_a_line(capsys, command, says):
 
 @pytest.mark.parametrize(
     "command",
-    ["rewind-tree compare", "learn_study --read", "big2small_study summary --out"],
+    [
+        "rewind-tree compare",
+        "learn_study --read",
+        "big2small_study summary --out",
+        "relearn --read",
+        "foresight --read",
+    ],
 )
 def test_a_file_that_holds_no_such_results_is_explained(capsys, tmp_path, command):
     def said(text: bytes) -> str:
@@ -83,16 +101,88 @@ def test_a_file_that_holds_no_such_results_is_explained(capsys, tmp_path, comman
         "rewind-tree compare": "rewind-study-4x4.csv",
         "learn_study --read": "learned-player.csv",
         "big2small_study summary --out": "big2small.csv",
+        "relearn --read": "when-rewinding-helps.csv",
+        "foresight --read": "foresight.csv",
     }
     header, first = (RESULTS / names[command]).read_bytes().splitlines()[:2]
     assert "has no runs in it" in said(header)
     assert "line 2: cannot read these values" in said(header + b"\n" + first[:9])
 
 
+@pytest.mark.parametrize(
+    ("command", "name"),
+    [("relearn", "foresight.csv"), ("foresight", "when-rewinding-helps.csv")],
+)
+def test_results_of_the_other_study_are_refused(capsys, command, name):
+    """These two have the same columns, so only the players tell them apart."""
+    said = errors(capsys, f"{command} --read {RESULTS / name}")
+    assert f"{name} is no results file of this command" in said
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "rewind-tree tree",
+        "rewind-tree study",
+        "rewind-tree measure",
+        "demo",
+        "learn_study",
+        "relearn",
+        "foresight",
+    ],
+)
+def test_a_library_that_cannot_be_used_is_not_ignored(
+    capsys, monkeypatch, tmp_path, command
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("rewind_tree.rust_core._library", None)
+    for name in ("nothing.dll", "folder", "README.md"):
+        monkeypatch.setenv("REWIND_GB_LIB", name)
+        if name == "folder":
+            (tmp_path / name).mkdir()
+        if name == "README.md":
+            (tmp_path / name).write_text("no library")
+        assert f"REWIND_GB_LIB names {name}, which" in errors(capsys, command)
+
+
+def test_a_seed_above_the_last_layout_says_what_it_plays(capsys, tmp_path):
+    def said(seed: int) -> str:
+        out = tmp_path / "tree.html"
+        small = ["--floor", "2x2", "--core", "pyboy", "--out", str(out)]
+        assert cli.main(["tree", "--seed", str(seed), *small]) == 0
+        return capsys.readouterr().out
+
+    assert "Layout:" not in said(255)
+    assert "seed 264 has the layout of seed 8" in said(264)
+
+
 def test_the_learned_player_needs_the_rust_core(capsys, monkeypatch, tmp_path):
     monkeypatch.setenv("REWIND_GB_LIB", str(tmp_path / "nothing"))
+    monkeypatch.setattr("rewind_tree.rust_core._library", None)
     assert "cargo build" in errors(capsys, f"learn_study --folder {tmp_path / 'new'}")
     assert not (tmp_path / "new").exists()
+
+
+# --- Starting ---------------------------------------------------------------------
+
+
+def start(*arguments: str) -> subprocess.CompletedProcess:
+    # The variable is set in this process once PyBoy is loaded, and hides the warning.
+    settings = {k: v for k, v in os.environ.items() if k != "PYSDL2_DLL_PATH"}
+    return subprocess.run(
+        [sys.executable, *arguments], env=settings, capture_output=True, text=True
+    )
+
+
+def test_the_package_runs_as_the_command_without_a_warning():
+    done = start("-m", "rewind_tree", "--help")
+    assert (done.returncode, done.stderr) == (0, "")
+    assert done.stdout.startswith("usage: rewind-tree ")
+
+
+def test_other_warnings_still_appear():
+    code = "import warnings, rewind_tree.env; warnings.warn('Using SDL2 of your own')"
+    assert "UserWarning: Using SDL2 of your own" in start("-c", code).stderr
 
 
 # --- Where files are --------------------------------------------------------------
@@ -139,5 +229,8 @@ def test_an_installed_copy_works_from_an_empty_folder(tmp_path):
     done = run("rewind_tree.play", "mine", "a", "--rom", str(ROM))
     assert done.returncode == 2
     assert str(empty / "cores" / "mgba") in done.stderr
-    assert (empty / "runs" / "play" / "mine").is_dir()
+    assert not (empty / "runs" / "play").exists()  # as nothing began
+    (empty / "runs" / "play" / "mine").mkdir(parents=True)
+    (empty / "runs" / "play" / "mine" / "lock").touch()
+    assert run("rewind_tree.play", "mine", "a").returncode == 3
     assert sorted(installed.parent.rglob("*")) == before

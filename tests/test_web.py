@@ -7,6 +7,7 @@ import contextlib
 import functools
 import json
 import os
+import runpy
 import shutil
 import socket
 import struct
@@ -210,6 +211,21 @@ class Page:
     def picture(self, path: Path) -> None:
         data = self("Page.captureScreenshot", format="png")["data"]
         Path(path).write_bytes(base64.b64decode(data))
+
+
+def test_a_build_without_the_target_says_how_to_get_it(monkeypatch, tmp_path):
+    def cargo(command, check=False, **_):
+        done = subprocess.CompletedProcess(command, 101)
+        if check:
+            done.check_returncode()
+        return done
+
+    monkeypatch.setattr(subprocess, "run", cargo)
+    monkeypatch.setattr("sys.argv", ["build.py", "--out", str(tmp_path / "new.wasm")])
+    with pytest.raises(SystemExit, match="rustup target add wasm32") as stopped:
+        runpy.run_path(str(ROOT / "web" / "build.py"), run_name="__main__")
+    assert "\n" not in stopped.value.code
+    assert not list(tmp_path.iterdir())
 
 
 class Quiet(SimpleHTTPRequestHandler):

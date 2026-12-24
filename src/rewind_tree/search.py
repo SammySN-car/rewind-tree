@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import random
 import time
 from collections import deque
@@ -10,7 +11,7 @@ from dataclasses import dataclass, field
 
 from . import BadInput
 from .env import ACTIONS, LibbetEnv, Obs
-from .rust_core import RustLibbetEnv, library_path
+from .rust_core import NotBuilt, RustLibbetEnv, _load_library, library_path
 
 CORES = ("auto", "pyboy", "rust")
 UNDO = {"undo": 1, "undo-2": 2, "undo-4": 4, "undo-8": 8}  # moves taken back
@@ -89,21 +90,25 @@ class Entry:
 
 
 def pick_core(core: str = "auto") -> str:
-    """The emulator to use: "auto" means Rust if it has been built, else PyBoy."""
+    """The emulator to use: "auto" means Rust if it has been built, else PyBoy.
+
+    A library that REWIND_GB_LIB names has to work: PyBoy does not quietly replace it.
+    """
     if core not in CORES:
         raise ValueError(f"unknown core {core!r}; choose from {', '.join(CORES)}")
     if core == "auto":
-        return "rust" if library_path().is_file() else "pyboy"
+        if not os.environ.get("REWIND_GB_LIB") and not library_path().is_file():
+            return "pyboy"
+        _load_library()
+        return "rust"
     return core
 
 
 def need_rust(what: str) -> None:
-    if not library_path().is_file():
-        raise BadInput(
-            f"{what} needs this project's Rust core, which is not built. Install Rust "
-            "from https://rustup.rs and run `cargo build --release` in the core/ "
-            "folder of the repository, or let REWIND_GB_LIB name a built library."
-        )
+    try:
+        _load_library()
+    except NotBuilt as error:
+        raise BadInput(f"{what} needs this project's Rust core. {error}") from None
 
 
 def open_env(core: str, floor: int, seed: int, **options: bool) -> LibbetEnv:

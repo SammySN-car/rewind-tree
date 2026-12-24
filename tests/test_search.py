@@ -451,15 +451,20 @@ def test_a_lost_run_cannot_be_replayed(run):
 
 
 def test_auto_takes_rust_only_if_it_is_built(monkeypatch, tmp_path):
-    library = tmp_path / "library"
-    monkeypatch.setenv("REWIND_GB_LIB", str(library))
+    built = library_path()
+    monkeypatch.delenv("REWIND_GB_LIB", raising=False)
+    monkeypatch.setattr("rewind_tree.rust_core.CORE", tmp_path)
     monkeypatch.setattr("rewind_tree.rust_core._library", None)  # forget it if loaded
     assert pick_core("auto") == "pyboy"
     with pytest.raises(NotBuilt, match="cargo build"):
         search("undo", floor=0, core="rust")
-    library.touch()
-    assert pick_core("auto") == "rust"
+    monkeypatch.setenv("REWIND_GB_LIB", str(tmp_path / "library"))
+    with pytest.raises(NotBuilt, match="REWIND_GB_LIB names"):
+        pick_core("auto")
     assert pick_core("pyboy") == "pyboy"
+    if built.is_file():
+        monkeypatch.setenv("REWIND_GB_LIB", str(built))
+        assert pick_core("auto") == "rust"
     with pytest.raises(ValueError, match="unknown core"):
         pick_core("fast")
 

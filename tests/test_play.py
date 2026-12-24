@@ -176,8 +176,11 @@ def test_a_game_that_cannot_be_played_is_explained(tmp_path, monkeypatch, capsys
     assert "mgba_libretro.dll is missing" in error("a", "--rom", game)
     assert ".nds files are supported" in error("a", "--rom", tmp_path / "game.zip")
     assert "cannot read the move" in error("jump5", "--rom", game)
-    # The game may also have gone after the session was begun.
+    # None of these began a session.
     folder = tmp_path / "runs" / "play" / "new"
+    assert not folder.parent.exists()
+    # The game may also have gone after the session was begun.
+    folder.mkdir(parents=True)
     step = {"step": 0, "parent": -1, "rom": str(tmp_path / "gone.gba")}
     (folder / "log.jsonl").write_text(json.dumps(step) + "\n", encoding="utf-8")
     assert "there is no game" in error("a")

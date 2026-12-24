@@ -34,6 +34,19 @@ def test_a_missing_library_says_how_to_build_it(monkeypatch, tmp_path):
         Machine(ROM)
 
 
+def test_a_file_that_is_not_the_library_is_explained(monkeypatch, tmp_path):
+    monkeypatch.setattr(rust_core, "_library", None)
+    monkeypatch.setenv("REWIND_GB_LIB", str(tmp_path))
+    with pytest.raises(NotBuilt, match="REWIND_GB_LIB names .*, which is a folder"):
+        Machine(ROM)
+    monkeypatch.setenv("REWIND_GB_LIB", str(ROM))
+    with pytest.raises(NotBuilt, match="libbet.gb, which cannot be loaded"):
+        Machine(ROM)
+    monkeypatch.setenv("REWIND_GB_LIB", np.random.mtrand.__file__)
+    with pytest.raises(NotBuilt, match="which is another library"):
+        Machine(ROM)
+
+
 def test_an_installed_package_says_where_to_get_the_library(monkeypatch, tmp_path):
     """There `core` would be next to the installed files, where nothing is."""
     monkeypatch.setattr(rust_core, "_library", None)

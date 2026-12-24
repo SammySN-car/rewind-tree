@@ -217,6 +217,14 @@ def find_core(rom: Path) -> Path:
     return core
 
 
+def new_game(rom: Path | None) -> Path:
+    """The game of a new session, once it is known that it can be played."""
+    if rom is None:
+        raise BadInput("a new session needs --rom")
+    find_core(rom.resolve())
+    return rom.resolve()
+
+
 def play(
     folder: Path, script: str, start: int | None, rom: Path | None, note: str = ""
 ) -> dict:
@@ -233,10 +241,8 @@ def play(
         parent = last if start is None else start
         if parent not in {step["step"] for step in steps}:
             raise BadInput(f"step {parent} does not exist; the last is {last}")
-    elif rom is None:
-        raise BadInput("a new session needs --rom")
     else:
-        rom, parent = rom.resolve(), -1
+        rom, parent = new_game(rom), -1
     core = find_core(rom)
     work = folder / "core"
     work.mkdir(parents=True, exist_ok=True)
@@ -312,6 +318,14 @@ def main(argv: list[str] | None = None) -> int:
     if not args.moves.split():
         parser.error("no moves given; use .1 to wait a single frame")
     folder = ROOT / "runs" / "play" / args.session
+
+    def check() -> None:
+        parse(args.moves)
+        new_game(args.rom)
+
+    # A session that cannot begin leaves no folder behind.
+    if not folder.exists() and (code := run_command(check)):
+        return code
     folder.mkdir(parents=True, exist_ok=True)
     lock = folder / "lock"
     try:

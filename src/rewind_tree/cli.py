@@ -48,6 +48,11 @@ def _tree(args: argparse.Namespace) -> int:
 
     floor = FLOOR_NAMES.index(args.floor)
     core = _announce(args.core)
+    if args.seed >= LAYOUTS:
+        print(
+            f"Layout: seed {args.seed} has the layout of seed {args.seed % LAYOUTS}, "
+            f"as there are only {LAYOUTS}, but other random moves"
+        )
     result = search(args.rule, floor, args.seed, args.frames, True, core)
     path = args.out or Path("runs") / f"{args.rule}-{args.floor}-{args.seed}.html"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -147,7 +152,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     tree.add_argument("--rule", choices=RULES, default="undo", help=rules)
     tree.add_argument("--floor", choices=FLOOR_NAMES, default="4x4")
-    tree.add_argument("--seed", type=seed_number, default=0)
+    tree.add_argument(
+        "--seed",
+        type=seed_number,
+        default=0,
+        help=f"picks the layout and the random moves. There are {LAYOUTS} layouts, 0 "
+        f"to {LAYOUTS - 1}: larger numbers have the same ones again, with other moves",
+    )
     tree.add_argument("--frames", type=whole(1), default=60_000, help="emulated frames")
     tree.add_argument("--out", type=new_file)
     tree.add_argument("--open", action="store_true", help="open it in the browser")

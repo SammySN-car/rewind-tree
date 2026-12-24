@@ -17,7 +17,7 @@ from typing import NoReturn
 import numpy as np
 from PIL import Image
 
-from . import env
+from . import BadInput, env
 from .env import CUR_FLOOR, NEW_FLOOR_CODE, ROM, ROM_SHA256, LibbetEnv
 
 # Only a checkout of the project has this folder, an installed package does not.
@@ -33,32 +33,38 @@ MOST_FRAMES = 2**32 - 1  # what fits in the number the library takes
 _library: C.CDLL | None = None
 
 
-class NotBuilt(RuntimeError):
-    """The Rust library is missing."""
+class NotBuilt(BadInput):
+    """The Rust library is missing or cannot be used."""
+
+
+def _file_name() -> str:
+    names = {"win32": "rewind_gb.dll", "darwin": "librewind_gb.dylib"}
+    return names.get(sys.platform, "librewind_gb.so")
 
 
 def library_path() -> Path:
     """`REWIND_GB_LIB`, or where cargo puts a release build."""
     if chosen := os.environ.get("REWIND_GB_LIB"):
         return Path(chosen)
-    names = {"win32": "rewind_gb.dll", "darwin": "librewind_gb.dylib"}
-    name = names.get(sys.platform, "librewind_gb.so")
-    return CORE / "target" / "release" / name
+    return CORE / "target" / "release" / _file_name()
 
 
-def _how_to_build(path: Path) -> str:
+def _how_to_build(path: Path, problem: str) -> str:
+    chosen = os.environ.get("REWIND_GB_LIB")
     if (CORE / "Cargo.toml").is_file():
         help = f"run `cargo build --release` in {CORE}"
+        if chosen:
+            help += " and unset REWIND_GB_LIB"
     else:
         help = (
             "run `cargo build --release` in the `core` folder of a copy of the "
             "project's source, which is not part of the installed package, and set "
-            f"REWIND_GB_LIB to the {path.name} it puts into `target/release`"
+            f"REWIND_GB_LIB to the {_file_name()} it puts into `target/release`"
         )
-    if os.environ.get("REWIND_GB_LIB"):
-        reason = f"REWIND_GB_LIB names {path}, which does not exist."
+    if chosen:
+        reason = f"REWIND_GB_LIB names {path}, which {problem}."
     else:
-        reason = f"The Rust core is not built: {path} does not exist."
+        reason = f"The Rust core is not built: {path} {problem}."
     return f"{reason} Install Rust from https://rustup.rs, then {help}"
 
 
@@ -68,8 +74,15 @@ def _load_library() -> C.CDLL:
         return _library
     path = library_path()
     if not path.is_file():
-        raise NotBuilt(_how_to_build(path))
-    lib = C.CDLL(str(path.resolve()))
+        problem = "is a folder" if path.is_dir() else "does not exist"
+        raise NotBuilt(_how_to_build(path, problem))
+    try:
+        lib = C.CDLL(str(path.resolve()))
+    except OSError as error:
+        problem = f"cannot be loaded as a library ({error})"
+        raise NotBuilt(_how_to_build(path, problem)) from None
+    if not hasattr(lib, "rgb_new"):
+        raise NotBuilt(_how_to_build(path, "is another library"))
     handle, size = C.c_void_p, C.c_size_t
     for name, result, *arguments in (
         ("new", handle, C.c_char_p, size, C.c_char_p, size),
