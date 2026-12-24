@@ -264,10 +264,10 @@ on one busy Windows 11 PC, with *Libbet*:
 
 | | PyBoy | This core, from Python |
 |---|---|---|
-| Save | 21 ms | 0.002 ms |
-| Load | 5.9 ms | 0.002 ms |
-| Size of a saved state | 153,532 bytes | 17,032 bytes |
-| Frames per second, not drawn | 4,992 | 33,848 |
+| Save | 17 ms | 0.002 ms |
+| Load | 4.5 ms | 0.002 ms |
+| Size of a saved state | 153,532 bytes | 17,096 bytes |
+| Frames per second, not drawn | 5,423 | 55,913 |
 
 What else the PC is doing changes these numbers a lot: the same PyBoy ran at anything from
 2,800 to 10,500 frames per second
@@ -281,8 +281,9 @@ cgb-acid2 pictures, and all 51 mealybug pictures for the two models it copies, w
 change the screen in the middle of a line. It was adjusted with the mealybug pictures, so
 those are no independent proof.
 
-It has no sound, does not copy the sprite memory bug, and gets some rare timing wrong,
-more often on the Color. [Scores, speed and limits](docs/results/rust-core.md). Use an
+It has sound, which is off unless you ask for it (`Machine.sound()`), and passes blargg's
+sound and sprite memory tests. It still gets some rare timing wrong, more often on the
+Color. [Scores, speed and limits](docs/results/rust-core.md). Use an
 established emulator to play games.
 
 ## Project layout

@@ -1,7 +1,8 @@
-# The Rust core: picture timing and Game Boy Color
+# The Rust core: picture timing, Game Boy Color and sound
 
 `core/` used to draw every line in one piece, so games that change a video register
-in the middle of a line looked wrong, and it had no Game Boy Color. Now it has both.
+in the middle of a line looked wrong, and it had no Game Boy Color and no sound. Now it
+has all three.
 All programs named here come from
 [game-boy-test-roms v7.0](https://github.com/c-sp/game-boy-test-roms/releases/tag/v7.0).
 
@@ -51,34 +52,45 @@ Revision D of the Color differs in seven of the pictures, and is not modelled.
 
 ## Other programs
 
-| Programs | Before | Now |
-|---|---|---|
-| blargg cpu_instrs, instr_timing, mem_timing | pass | pass |
-| mooneye for the original Game Boy, picture and processor | 66 of 66 | 66 of 66 |
-| mooneye for the original Game Boy, cartridges | 21 of 21 | 21 of 21 |
-| mooneye and same-suite for the Color | not supported | 85 of 85 |
-| gbmicrotest | 380 of 513 | 480 of 513 |
-| gambatte, original Game Boy | 1,156 of 1,826 | 1,551 of 1,826 |
-| gambatte, Color | not supported | 2,495 of 3,278 |
-| age, original Game Boy | 3 of 14 | 11 of 14 |
-| age, Color | not supported | 22 of 35 |
+"Before" is the build without the exact picture timing, "first" is the one that brought
+it, and "now" also has the repairs and the sound described below.
 
-The first four rows are checked on every push, together with the pictures. The other
-rows were counted once by hand. gambatte tests that need sound are left out.
+| Programs | Before | First | Now |
+|---|---|---|---|
+| blargg cpu_instrs, instr_timing, mem_timing | pass | pass | pass |
+| blargg oam_bug, original Game Boy | 3 of 8 | 3 of 8 | **8 of 8** |
+| blargg dmg_sound, original Game Boy | not run | not run | **12 of 12** |
+| blargg cgb_sound, Color | not supported | not run | **12 of 12** |
+| rtc3test (cartridge clock), pictures | not run | 2 of 3 parts | **3 of 3 parts** |
+| mooneye for the original Game Boy, picture and processor | 66 of 66 | 66 of 66 | 66 of 66 |
+| mooneye for the original Game Boy, cartridges | 21 of 21 | 21 of 21 | 21 of 21 |
+| mooneye and same-suite for the Color | not supported | 85 of 85 | 85 of 85 |
+| gbmicrotest | 380 of 513 | 480 of 513 | 480 of 513 |
+| gambatte, original Game Boy | 1,156 of 1,826 | 1,551 of 1,826 | 1,592 of 1,826 |
+| gambatte, Color | not supported | 2,495 of 3,278 | 2,543 of 3,278 |
+| age, original Game Boy | 3 of 14 | 11 of 14 | 12 of 14 |
+| age, Color | not supported | 22 of 35 | 23 of 35 |
 
-The mealybug, cgb-acid and gbmicrotest counts were made again with a separate Python
-script and are the same.
+`cargo test` checks the blargg, rtc3test and mooneye rows and the pictures if it finds
+the programs. It also compares the gambatte programs for the original that report in
+hexadecimal with the exact list of known failures in
+`core/tests/gambatte_failures.txt`, so a change for the better or the worse is noticed.
+The other rows were counted once by hand. gambatte tests that need a recording of the
+sound are left out.
 
-Ten gambatte tests for the original Game Boy passed before and fail now, while 405
-others were gained. All ten are about an interrupt in the same few ticks as something
-else:
+The first build with exact picture timing lost ten gambatte tests for the original that
+had passed before. They all pass again: the interrupt for a new line and the one for the
+end of the last line now join or stay apart as on the real machine, and HALT reads the
+next instruction before it sleeps.
 
-- halt: `late_m0int_halt_m0stat_scx3_3a` and `_3b`, `late_m0irq_halt_dec_scx3_2`,
-  `late_m0irq_halt_m0stat_scx3_3b`
-- `lcdirq_precedence/m1irq_lcdstat18`, `lycEnable/ff41_disable_2`,
-  `m1/m1irq_m0disable_3`
-- `m2int_m0irq/m2int_m0irq_scx3_ifw_2` and `_ifw_4`
-- `miscmstatirq/lycstatwirq_trigger_m0_late_ly44_lyc44_08_40_4`
+Eight gambatte tests that passed without a sound unit now fail. They expected a channel
+to be still playing, and before, the end of a sound was only guessed. In the same groups
+76 others were gained.
+
+- Color, `speedchange`: `speedchange_ch2_nr52_1a` and `_2a`,
+  `speedchange2_ch2_nr52_ds_1a` and `_ds_2a`, `speedchange5_ch2_nr52_1a` and `_2a`
+- Color, `sound`: `ch1_init_reset_sweep_counter_timing_nr52_3`
+- original, `sound`: `ch1_init_reset_sweep_counter_timing_nr52_1`
 
 ## Game Boy Color
 
@@ -91,54 +103,84 @@ In Python, `Machine(rom, color=True)` chooses a Color and `color_picture()` retu
 red, green and blue. Without `color`, only games that need a Color get one. `picture()`
 still returns grey levels on both.
 
+## Sound
+
+All four channels work, with length counters, volume changes and the pitch sweep. Sound
+is off until it is asked for:
+
+```python
+game.sound(48_000)  # samples per second, or 0 to stop
+game.run(60)
+samples = game.samples()  # 16-bit numbers, a column each for left and right
+```
+
+A sample is the average level over its time, followed by a model of the capacitors at the
+output, which remove a steady level. What the game can read, such as which channels still
+play, is the same with and without samples. Samples are not part of a state: after loading
+one, the sound simply goes on from there. Tests compare whole states with and without a
+listener, and check the pitch, level and sides of a plain tone. The result was not
+compared with a recording of a real Game Boy.
+
+## Cartridge clock
+
+The clock of MBC3 cartridges used to change impossible times, such as 63 seconds, into
+possible ones. The chip keeps them and counts on until the bits are used up, and so does
+the core now. What remains:
+
+- It counts the time of the emulated game, not of the real world, and stands still while
+  the game does not run.
+- It is part of a state, but not of the cartridge RAM a caller can fetch and keep.
+
 ## Speed and size
 
-Old and new build took turns in one process on a busy PC. The changes are medians of 20
-such pairs on each of three processor cores.
+Builds took turns in one process on a busy PC, and processor cycles were counted. "Old"
+is the build from before the exact picture timing. The numbers are medians for a frame on
+two processor cores, against the old build:
 
-| Original Game Boy | Change per frame, not drawn | Change per frame, drawn |
-|---|---|---|
-| Libbet | -11% to 0% | -8% to -3% |
-| Big2Small | -12% to -2% | -7% to -6% |
-| dmg-acid2 (sprites on many lines) | +2% to +10% | -2% to 0% |
-| scxly (an interrupt on every line) | **+8% to +14%** | +2% to +6% |
-| three mealybug programs (many writes in every line) | **4 to 10 times as long** | 2 to 6 times as long |
+| Original Game Boy | First, not drawn | Now, not drawn | Now, drawn |
+|---|---|---|---|
+| Libbet, title screen | 0% to +16% | **-77% to -78%** | -6% to +3% |
+| Libbet, playing | -4% to +3% | **-30%** | -3% to +4% |
+| Big2Small, title screen | +16% to +23% | **-59% to -64%** | +4% to +6% |
+| Big2Small, playing | +3% to +7% | **-61% to -66%** | +1% |
+| dmg-acid2 (sprites on many lines) | +9% to +11% | -72% to -73% | +3% to +7% |
+| scxly (an interrupt on every line) | +9% to +12% | **+27% to +30%** | +6% to +7% |
+| m3_bgp_change, m3_wx_4_change | 5 to 8 times as long | 5 to 9 times as long | 3 to 5 times as long |
 
-A second measurement, made separately, was less kind. It counted processor cycles in 40
-alternating pairs for each case, on two processor cores:
+The games were asked for 1,500 frames at a time; asked for one at a time they save less
+(title screens about -60% and -53%). The gain comes from HALT: while the processor sleeps
+and nobody looks, whole lines in which nothing can happen are skipped at once. A test
+compares the state with that of a run without skipping. Programs that wake up on every
+line cannot gain from this and pay for the more exact HALT, so scxly got slower again. The
+mealybug programs change registers in every line and always need the exact way.
 
-| Not drawn | Change per frame |
-|---|---|
-| Libbet, playing | -4% to +3% |
-| Libbet, title screen | +9% to +16% |
-| Big2Small, playing | +3% to +7% |
-| Big2Small, title screen | +16% to +23% |
+Before sound was added, Big2Small's title screen was still faster: the new build takes 7%
+to 17% longer there, about half a microsecond per frame, although that screen never uses
+sound. The cause was not found. Other scenes differ by -3% to +4%.
 
-So play costs about the same, and screens where the game mostly waits cost more. Whole
-Libbet searches took the same time: a median of 4.28 s against 4.27 s in 7 runs each.
-Waiting screens and programs that wake up on every line miss the 5% this work aimed for. The mealybug programs are the worst case, as all
-their lines now need the exact way; they still run at 800 frames per second or more.
-Saving takes the same time as before within 3%. Loading takes 5% to 7% longer, because
-it now checks for damaged states.
+Saving takes -1% to +8% and loading -1% to +11% longer than with the old build.
+
+With sound at 48,000 samples per second a frame of Libbet takes about 240 µs instead of
+15 µs, and one of Big2Small about 100 µs instead of 5 µs. That is more than 4,000 frames
+per second, but searches should leave sound off.
 
 | Libbet, driven from Python | Original | Color |
 |---|---|---|
-| Frame, not drawn | 18 µs | 28 µs |
-| Frame, drawn | 57 µs | 392 µs |
-| Save | 0.9 µs | 1.8 µs |
-| Load | 0.8 µs | 1.8 µs |
+| Frame, not drawn | 14 µs | 29 µs |
+| Frame, drawn | 69 µs | 399 µs |
+| Save | 0.9 µs | 1.9 µs |
+| Load | 0.9 µs | 1.7 µs |
 
-A state of an original Game Boy grew from 16,960 to 17,032 bytes. One of a Color has
-49,928 bytes. Both come on top of the cartridge's own RAM.
+A state of an original Game Boy grew from 16,960 to 17,096 bytes, 64 of them for sound. One
+of a Color has 49,992 bytes. Both come on top of the cartridge's own RAM. States saved by
+earlier builds are refused.
 
-Fourteen Libbet searches gave exactly the same trees with the old and the new build,
-and so did searches compared with PyBoy.
+Six Libbet searches with different rules gave exactly the same trees with the old build
+and with this one, and a whole search compared with PyBoy did too.
 
 ## Known limits
 
-- No sound, infrared or link partner.
-- No sprite memory corruption (blargg's oam_bug fails 5 of its 8 parts, as before).
-- The first picture after the screen is switched on should be blank and is not.
+- No infrared or link partner.
 - Color: details of the moments around a speed change, of block copies that meet HALT,
   STOP or sprite copies, and of sprite copies from unusual places.
 - Color revisions other than C, and Super Game Boy.

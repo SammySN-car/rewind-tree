@@ -2,6 +2,8 @@
 
 use crate::Machine;
 use crate::cart::{BG_COLOURS, OBJ_COLOURS, WRAM_BANKS};
+use crate::oam_bug::touches_oam;
+use crate::ppu::HBLANK;
 use crate::state::NEVER;
 
 pub const VBLANK: u8 = 1;
@@ -18,13 +20,6 @@ const SERIAL_SHIFT: u32 = 9;
 const FAST_SERIAL_SHIFT: u32 = 4;
 /// Bytes kept from the link port, so a chatty game cannot fill the memory.
 const SERIAL_LIMIT: usize = 0x1_0000;
-
-/// Bits of FF10..FF2F that always read as 1.
-const SOUND_MASK: [u8; 0x20] = [
-    0x80, 0x3F, 0x00, 0xFF, 0xBF, 0xFF, 0x3F, 0x00, 0xFF, 0xBF, 0x7F, 0xFF, 0x9F, 0xFF, 0xBF, 0xFF,
-    0xFF, 0x00, 0x00, 0xBF, 0x00, 0x00, 0x70, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-];
-const NR52: usize = 0x16;
 
 impl Machine {
     // --- One machine cycle ---
@@ -43,7 +38,48 @@ impl Machine {
         if self.state.core.dma_active != 0 {
             self.read_during_dma(address)
         } else {
-            self.read_bus::<true>(address)
+            self.read_for_cpu(address)
+        }
+    }
+
+    /// Like `read_bus::<true>`, but looking at sprite memory can damage it.
+    #[inline(always)]
+    fn read_for_cpu(&mut self, address: u16) -> u8 {
+        if matches!(address >> 13, 0..=3 | 6) || address >= 0xFF80 {
+            return self.read_bus::<true>(address);
+        }
+        self.read_rest_for_cpu(address)
+    }
+
+    #[inline(never)]
+    fn read_rest_for_cpu(&mut self, address: u16) -> u8 {
+        if touches_oam(address) {
+            self.oam_bug_read();
+        }
+        self.read_bus::<true>(address)
+    }
+
+    /// Read, and count the register pair with the address in the same cycle.
+    #[inline(always)]
+    pub(crate) fn read_and_count(&mut self, address: u16) -> u8 {
+        if touches_oam(address) {
+            self.idle();
+            self.oam_bug_read_and_count();
+            return if self.state.core.dma_active != 0 {
+                self.read_during_dma(address)
+            } else {
+                self.read_bus::<true>(address)
+            };
+        }
+        self.read(address)
+    }
+
+    /// One cycle in which a register pair is counted up or down.
+    #[inline(always)]
+    pub(crate) fn idle_counting(&mut self, pair: u16) {
+        self.idle();
+        if touches_oam(pair) {
+            self.oam_bug_write();
         }
     }
 
@@ -154,6 +190,9 @@ impl Machine {
             0xFFFF => self.state.core.int_enable = value,
             _ => {}
         }
+        if CPU && touches_oam(address) {
+            self.oam_bug_write();
+        }
     }
 
     /// Read memory as a debugger would: no time passes and nothing is locked.
@@ -179,8 +218,7 @@ impl Machine {
             0x06 => s.tma,
             0x07 => 0xF8 | s.tac,
             0x0F => 0xE0 | s.int_flag,
-            0x10..=0x2F => self.read_sound(port as usize - 0x10),
-            0x30..=0x3F => s.sound[port as usize - 0x10],
+            0x10..=0x3F => self.read_sound(port as usize - 0x10),
             0x40..=0x4B => self.read_ppu(port),
             _ if self.color() => self.read_color_io(port),
             _ => 0xFF,
@@ -222,7 +260,16 @@ impl Machine {
                 self.state.core.tac = value & 7;
                 self.timer_edge(before);
             }
-            0x0F => s.int_flag = value & 0x1F,
+            0x0F => {
+                // This also wins over an HBlank that begins one tick later.
+                while self.state.core.ppu_phase == HBLANK
+                    && self.state.core.ppu_at == self.state.core.now + 1
+                {
+                    self.ppu_event();
+                }
+                self.state.core.int_flag = value & 0x1F;
+                self.plan_events();
+            }
             0x10..=0x3F => self.write_sound(port as usize - 0x10, value),
             0x40..=0x4B => self.write_ppu(port, value),
             _ if self.color() => self.write_color_io(port, value),
@@ -283,6 +330,7 @@ impl Machine {
         self.plan_events();
     }
 
+    #[inline(never)]
     fn timer_event(&mut self) {
         let s = &mut self.state.core;
         s.tima_time = s.now;
@@ -316,7 +364,9 @@ impl Machine {
     pub(crate) fn reset_divider(&mut self) {
         let before = self.timer_signal();
         self.sync_tima();
+        self.sound_before_reset();
         self.state.core.div_zero = self.state.core.now;
+        self.tell_speaker();
         self.timer_edge(before);
     }
 
@@ -443,8 +493,8 @@ impl Machine {
             0x72 | 0x73 => s.spare_ports[port as usize - 0x71],
             0x74 if game => s.spare_ports[3],
             0x75 => 0x8F | s.spare_ports[4],
-            // The four sound channels' levels: silence.
-            0x76 | 0x77 => 0,
+            0x76 => self.read_levels(0),
+            0x77 => self.read_levels(2),
             _ => 0xFF,
         }
     }
@@ -575,64 +625,13 @@ impl Machine {
                 self.run_events();
             }
         }
+        self.catch_up_sound();
         let s = &mut self.state.core;
         s.dma_at = dma.saturating_add(pause);
         s.serial_at = serial.saturating_add(pause);
         s.div_zero = s.now;
         s.tima_time = s.now;
+        self.tell_speaker();
         self.plan_timer();
-    }
-
-    // --- Sound registers. Nothing is played, but they read back as expected. ---
-
-    fn read_sound(&self, index: usize) -> u8 {
-        let s = &self.state.core;
-        if index != NR52 {
-            return s.sound[index] | SOUND_MASK[index];
-        }
-        let playing = s.sound_end.iter().enumerate();
-        let playing = playing.fold(0, |bits, (channel, &end)| {
-            bits | ((end > s.now) as u8) << channel
-        });
-        s.sound_on << 7 | SOUND_MASK[NR52] | playing
-    }
-
-    fn write_sound(&mut self, index: usize, value: u8) {
-        let s = &mut self.state.core;
-        if index == NR52 {
-            s.sound_on = value >> 7;
-            if s.sound_on == 0 {
-                s.sound[..0x20].fill(0);
-                s.sound_end = [0; 4];
-            }
-            return;
-        }
-        if s.sound_on == 0 && index < 0x20 {
-            return;
-        }
-        s.sound[index] = value;
-        if index >= 0x14 {
-            return;
-        }
-        let (channel, register) = (index / 5, index % 5);
-        let first = channel * 5;
-        // A channel is silent whenever its volume unit (DAC) is off.
-        let powered = if channel == 2 {
-            s.sound[first] & 0x80 != 0
-        } else {
-            s.sound[first + 2] & 0xF8 != 0
-        };
-        if !powered {
-            s.sound_end[channel] = 0;
-        } else if register == 4 && value & 0x80 != 0 {
-            // The length counter steps at 256 Hz. It is only modelled from here.
-            let longest = if channel == 2 { 256 } else { 64 };
-            let length = longest - s.sound[first + 1] as u64 % longest;
-            s.sound_end[channel] = if value & 0x40 != 0 {
-                s.now + (length << 14)
-            } else {
-                NEVER
-            };
-        }
     }
 }

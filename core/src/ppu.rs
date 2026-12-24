@@ -8,6 +8,7 @@
 use crate::bus::{STAT, VBLANK};
 use crate::cart::COLOR_GAME;
 use crate::pipe::{END_UNKNOWN, USE_LATCH, USE_NUMBER};
+use crate::sound::LONGEST_LAG;
 use crate::{FRAME, Machine};
 
 pub const WIDTH: usize = 160;
@@ -69,6 +70,7 @@ impl Machine {
         s.ppu_at = s.line_start + dot;
     }
 
+    #[inline(never)]
     pub(crate) fn ppu_event(&mut self) {
         let s = &mut self.state.core;
         // At double speed the Color's CPU notices these sooner.
@@ -86,7 +88,9 @@ impl Machine {
                     s.ly_compare = NO_LINE;
                 }
                 if (1..=144).contains(&s.line) {
-                    s.stat_source = ON_SEARCH;
+                    // On the original the HBlank of the line above lasts a little longer.
+                    let hblank = if s.model == 0 { ON_HBLANK } else { 0 };
+                    s.stat_source = ON_SEARCH | hblank & s.stat_source;
                 }
                 self.next_phase(LINE_NAMED, 4 - early);
             }
@@ -94,12 +98,21 @@ impl Machine {
                 s.ly_compare = s.line;
                 match s.line {
                     0..144 => {
-                        s.stat_source = if s.line == 0 { ON_SEARCH } else { 0 };
+                        if s.line == 0 {
+                            s.stat_source = ON_SEARCH;
+                        } else {
+                            // That HBlank ends just before LY is compared with LYC.
+                            s.stat_level &= (s.stat_enable & ON_SEARCH != 0) as u8;
+                            s.stat_source = 0;
+                        }
                         s.window_reached |= (s.wy == s.line && s.lcdc & 0x20 != 0) as u8;
                         self.next_phase(DRAW, DRAW_DOT);
                     }
                     144 => {
                         s.int_flag |= VBLANK;
+                        if std::mem::take(&mut s.first_picture) != 0 {
+                            self.blank_picture();
+                        }
                         self.end_frame();
                         self.state.core.stat_source = ON_VBLANK;
                         self.next_phase(LINE_START, LINE_DOTS);
@@ -163,14 +176,68 @@ impl Machine {
                 // The screen is off, but callers still want regular frames.
                 self.end_frame();
                 self.state.core.ppu_at = self.state.core.frame_at;
-                if self.draw {
-                    self.screen.fill(0);
-                    self.colours.fill(0x7FFF);
-                }
+                self.blank_picture();
                 return;
             }
         }
         self.update_stat();
+    }
+
+    /// While the CPU sleeps and nobody looks, whole lines in which nothing can
+    /// happen to it need no events. This leaves the state that they would have led
+    /// to at the end of the last line.
+    pub(crate) fn skip_lines(&mut self) {
+        let s = &self.state.core;
+        if s.ppu_phase != LINE_START
+            || self.draw
+            || self.exact
+            || s.copy_on != 0
+            || s.window_next != 0
+            || s.wx == WX_LAST
+            || s.stat_enable & (ON_HBLANK | ON_VBLANK | ON_SEARCH) != 0
+        {
+            return;
+        }
+        // Stop before vertical blank, before the unusual line 153, before a line
+        // that may interrupt, and before the next event of another part.
+        let mut end = match s.line {
+            0..=142 => 143,
+            144..=151 => 152,
+            _ => return,
+        };
+        if s.stat_enable & ON_LYC != 0 && (s.line + 1..=end).contains(&s.lyc) {
+            end = s.lyc - 1;
+        }
+        let other = s.timer_at.min(s.dma_at).min(s.serial_at);
+        let lines = (other.saturating_sub(s.line_start) / LINE_DOTS)
+            .saturating_sub(1)
+            .min((end - s.line) as u64);
+        if lines == 0 {
+            return;
+        }
+        let window = s.lcdc & 0x20 != 0;
+        let s = &mut self.state.core;
+        let first = s.line + 1;
+        s.line += lines as u8;
+        s.line_start += lines * LINE_DOTS;
+        s.ppu_at = s.line_start + LINE_DOTS;
+        s.short_line = 0;
+        s.ly = s.line;
+        s.ly_compare = s.line;
+        s.lyc_match = (s.line == s.lyc) as u8;
+        s.stat_level = 0;
+        if s.line < HEIGHT as u8 {
+            let reached = if s.window_reached != 0 { first } else { s.wy };
+            if window && (first..=s.line).contains(&reached) {
+                s.window_reached = 1;
+                if s.wx < WX_LAST {
+                    s.window_line = s.window_line.wrapping_add(s.line - reached + 1);
+                }
+            }
+            let dot = self.plain_end();
+            self.state.core.hblank_dot = dot + self.state.core.fast as u16;
+        }
+        self.plan_events();
     }
 
     fn plan_hblank(&mut self, dot: u16) {
@@ -178,10 +245,20 @@ impl Machine {
         self.next_phase(HBLANK, dot as u64 + 1);
     }
 
+    fn blank_picture(&mut self) {
+        if self.draw {
+            self.screen.fill(0);
+            self.colours.fill(0x7FFF);
+        }
+    }
+
     fn end_frame(&mut self) {
         let s = &mut self.state.core;
         s.frame_done = 1;
         s.frame_at = s.ppu_at + FRAME;
+        if s.now - s.sound.time > LONGEST_LAG {
+            self.catch_up_sound();
+        }
     }
 
     /// Recompute the shared interrupt line. Only a rise requests an interrupt, so
@@ -262,7 +339,7 @@ impl Machine {
     }
 
     /// The current dot, or none if the screen is off or in vertical blank.
-    fn dot(&self) -> Option<u64> {
+    pub(crate) fn dot(&self) -> Option<u64> {
         let s = &self.state.core;
         (self.screen_on() && s.line < 144).then(|| s.now - s.line_start)
     }
@@ -517,6 +594,7 @@ impl Machine {
         s.window_used = 0;
         s.window_next = 0;
         s.pipe = Default::default();
+        s.first_picture = turn_on as u8;
         if turn_on {
             // The first line starts 4 dots in and has no sprite search.
             s.line_start = s.now - 4;

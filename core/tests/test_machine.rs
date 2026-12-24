@@ -83,6 +83,95 @@ fn drawing_does_not_change_the_game() {
     assert!(hidden.screen().iter().all(|&shade| shade == 0));
 }
 
+/// A sleeping processor jumps over whole lines, but only if nothing is drawn. Random
+/// screen, timer and interrupt settings must lead to the same state either way.
+#[test]
+fn sleeping_past_whole_lines_changes_nothing() {
+    // ld hl,C000; loop: ei; halt; nop; jr loop
+    let sleep = [0x21, 0x00, 0xC0, 0xFB, 0x76, 0x00, 0x18, 0xFB];
+    // Write LY, DIV, IF and TIMA to work RAM at every interrupt.
+    let mut log = Vec::new();
+    for port in [0x44, 0x04, 0x0F, 0x05] {
+        log.extend([0xF0, port, 0x22]); // ldh a,[port]; ld [hl+],a
+    }
+    // ld a,h; and 1F; or C0; ld h,a; reti
+    log.extend([0x7C, 0xE6, 0x1F, 0xF6, 0xC0, 0x67, 0xD9]);
+    let mut rom = cartridge(0x00, 0, &sleep);
+    rom[0x143] = 0x80;
+    rom[0x200..0x200 + log.len()].copy_from_slice(&log);
+    for vector in (0x40..=0x60).step_by(8) {
+        rom[vector..vector + 3].copy_from_slice(&[0xC3, 0x00, 0x02]);
+    }
+    let rom: Arc<[u8]> = rom.into();
+
+    let mut seed = 3u32;
+    let mut random = move |below: u32| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        ((seed >> 16) % below) as u8
+    };
+    let mut wake_ups = 0;
+    for round in 0..300 {
+        let model = [Model::Original, Model::Color][round % 2];
+        let mut hidden = Machine::new_as(rom.clone(), model).expect("a supported cartridge");
+        let mut drawn = hidden.clone();
+        hidden.draw = false;
+        for frame in 0..12 {
+            let line = random(160);
+            let writes = [
+                (0xFF40, 0x80 | random(128)),
+                (0xFF41, [0x00, 0x40, 0x40, 0x48, 0x78][random(5) as usize]),
+                (0xFF43, random(256)),
+                (0xFF45, [line, line, 0xFF][random(3) as usize]),
+                (0xFF46, 0xC0),
+                (0xFF4A, random(160)),
+                (0xFF4B, [7, random(180), 166][random(3) as usize]),
+                (0xFF06, random(256)),
+                (0xFF07, [0, 4, 5, 6, 7][random(5) as usize]),
+                (0xFF02, [0x00, 0x81][random(2) as usize]),
+                (0xFFFF, 1 | [0, 0, 2, 4, 6, 8][random(6) as usize]),
+            ];
+            for (address, value) in writes {
+                if random(3) == 0 {
+                    hidden.poke(address, value);
+                    drawn.poke(address, value);
+                }
+            }
+            hidden.run_frame();
+            drawn.run_frame();
+            assert!(
+                hidden.save() == drawn.save(),
+                "round {round}, frame {frame}"
+            );
+        }
+        wake_ups += hidden.peek(0xC00F) as usize;
+    }
+    assert!(wake_ups > 0);
+}
+
+#[test]
+fn the_first_picture_after_switching_the_screen_on_is_blank() {
+    for model in [Model::Original, Model::Color] {
+        let rom = cartridge(0x00, 0, &LOOP);
+        let mut machine = Machine::new_as(rom.into(), model).expect("a supported cartridge");
+        machine.poke(0x8000, 0xFF);
+        let blank = |machine: &Machine| {
+            let colours = machine.colours().iter().all(|&colour| colour == 0x7FFF);
+            colours && machine.screen().iter().all(|&shade| shade == 0)
+        };
+        machine.run_frame();
+        machine.run_frame();
+        assert!(!blank(&machine));
+        machine.poke(0xFF40, 0x11);
+        machine.run_frame();
+        assert!(blank(&machine));
+        machine.poke(0xFF40, 0x91);
+        machine.run_frame();
+        assert!(blank(&machine));
+        machine.run_frame();
+        assert!(!blank(&machine));
+    }
+}
+
 #[test]
 fn a_state_from_another_game_is_refused() {
     let mut libbet = Machine::new(libbet()).expect("Libbet runs");
@@ -398,4 +487,398 @@ fn an_older_game_on_a_color_runs_in_colour() {
     play(&mut machine, 700);
     let colours: std::collections::BTreeSet<_> = machine.colours().iter().collect();
     assert!(colours.len() > 2);
+}
+
+// --- The cartridge clock ---
+
+const SECOND: u64 = 4_194_304;
+
+fn run_for(machine: &mut Machine, ticks: u64) {
+    let end = machine.time() + ticks;
+    while machine.time() < end {
+        machine.step();
+    }
+}
+
+/// Latch the clock and read seconds, minutes, hours, days and flags.
+fn read_clock(machine: &mut Machine) -> [u8; 5] {
+    machine.poke(0x6000, 0);
+    machine.poke(0x6000, 1);
+    [8, 9, 10, 11, 12].map(|register| {
+        machine.poke(0x4000, register);
+        machine.peek(0xA000)
+    })
+}
+
+fn set_clock(machine: &mut Machine, values: [u8; 5]) {
+    for (register, value) in (8..).zip(values) {
+        machine.poke(0x4000, register);
+        machine.poke(0xA000, value);
+    }
+}
+
+#[test]
+fn the_clock_counts_carries_and_wraps() {
+    let cases = [
+        // One second later. Values too large for a clock wrap without a carry.
+        ([10, 20, 5, 7, 0], [11, 20, 5, 7, 0]),
+        ([59, 20, 5, 7, 0], [0, 21, 5, 7, 0]),
+        ([59, 59, 23, 7, 0], [0, 0, 0, 8, 0]),
+        ([59, 59, 23, 255, 0], [0, 0, 0, 0, 1]),
+        ([59, 59, 23, 255, 1], [0, 0, 0, 0, 0x80]),
+        ([60, 20, 5, 7, 0], [61, 20, 5, 7, 0]),
+        ([63, 20, 5, 7, 0], [0, 20, 5, 7, 0]),
+        ([59, 63, 5, 7, 0], [0, 0, 5, 7, 0]),
+        ([59, 59, 31, 7, 0], [0, 0, 0, 7, 0]),
+        // The registers keep only the bits they have.
+        ([0xFF, 0xFF, 0xFF, 0xFF, 0x3F], [0, 63, 31, 255, 1]),
+        // Stopped, and with a carry from before.
+        ([10, 20, 5, 7, 0x40], [10, 20, 5, 7, 0x40]),
+        ([10, 20, 5, 7, 0x80], [11, 20, 5, 7, 0x80]),
+    ];
+    for (before, after) in cases {
+        let mut machine = boot(cartridge(0x10, 3, &LOOP));
+        machine.poke(0x0000, 0x0A);
+        set_clock(&mut machine, before);
+        run_for(&mut machine, SECOND - 100);
+        let early = read_clock(&mut machine);
+        assert_eq!(early[0], before[0] & 0x3F, "{before:?} counts too soon");
+        run_for(&mut machine, 200);
+        assert_eq!(read_clock(&mut machine), after, "{before:?}");
+    }
+}
+
+/// Counting many seconds at once must be the same as one after another.
+#[test]
+fn the_clock_can_be_read_after_a_long_time() {
+    let starts = [[62, 61, 30, 5, 0], [0, 0, 0, 0, 0], [59, 63, 23, 255, 1]];
+    for start in starts {
+        let mut often = boot(cartridge(0x10, 3, &[0x76, 0x18, 0xFD]));
+        often.draw = false;
+        often.poke(0x0000, 0x0A);
+        set_clock(&mut often, start);
+        let mut once = often.clone();
+        for _ in 0..200 {
+            run_for(&mut often, SECOND / 2 + 12_345);
+            read_clock(&mut often);
+        }
+        let time = often.time() - once.time();
+        run_for(&mut once, time);
+        assert_eq!(read_clock(&mut once), read_clock(&mut often), "{start:?}");
+    }
+}
+
+#[test]
+fn a_stopped_clock_keeps_its_part_of_a_second() {
+    let mut machine = boot(cartridge(0x10, 3, &LOOP));
+    machine.poke(0x0000, 0x0A);
+    set_clock(&mut machine, [0; 5]);
+    run_for(&mut machine, SECOND * 3 / 4);
+    let flags = |machine: &mut Machine, value| {
+        machine.poke(0x4000, 12);
+        machine.poke(0xA000, value);
+    };
+    flags(&mut machine, 0x40);
+    run_for(&mut machine, 5 * SECOND);
+    assert_eq!(read_clock(&mut machine)[0], 0);
+    flags(&mut machine, 0);
+    run_for(&mut machine, SECOND / 8);
+    assert_eq!(read_clock(&mut machine)[0], 0);
+    run_for(&mut machine, SECOND / 4);
+    assert_eq!(read_clock(&mut machine)[0], 1);
+}
+
+// --- Processor and serial port ---
+
+#[test]
+fn halt_reads_the_next_byte_twice_if_an_interrupt_waits() {
+    // xor a; ldh [IF],a; inc a; ldh [IE],a; [ldh [IF],a]; ld b,0; di; halt; inc b; loop
+    let run = |waiting: bool| {
+        let mut program = vec![0xAF, 0xE0, 0x0F, 0x3C, 0xE0, 0xFF];
+        program.extend(if waiting { [0xE0, 0x0F] } else { [0x00, 0x00] });
+        program.extend([0x06, 0x00, 0xF3, 0x76, 0x04]);
+        program.extend(LOOP);
+        let mut machine = boot(cartridge(0x00, 0, &program));
+        machine.run_frame();
+        machine.run_frame();
+        machine.registers()[2]
+    };
+    assert_eq!((run(false), run(true)), (1, 2));
+}
+
+/// Eight bits take 4096 ticks, or 128 with the Color's fast clock, and half of that
+/// at double speed.
+#[test]
+fn serial_transfers_take_the_right_time_at_both_speeds() {
+    let switch = [0x3E, 0x01, 0xE0, 0x4D, 0x10, 0x00];
+    for (fast_cpu, program) in [(false, vec![]), (true, switch.to_vec())] {
+        for (control, ticks) in [(0x81, 4096), (0x83, 128)] {
+            let mut machine = boot_color(&[&program[..], &LOOP].concat(), &[]);
+            (0..5).for_each(|_| machine.run_frame());
+            assert_eq!(machine.peek(0xFF4D) >> 7, fast_cpu as u8);
+            // The first bit is cut short unless the divider has just been reset.
+            machine.poke(0xFF04, 0);
+            machine.poke(0xFF02, control);
+            let start = machine.time();
+            while machine.peek(0xFF02) & 0x80 != 0 {
+                machine.step();
+            }
+            let expected = ticks >> fast_cpu as u32;
+            let error = (machine.time() - start).abs_diff(expected);
+            assert!(error <= 12, "{control:02X}, {fast_cpu}: {error} ticks off");
+        }
+    }
+}
+
+// --- Sound ---
+
+/// A machine whose sound registers are all at rest.
+fn quiet(model: Model) -> Box<Machine> {
+    let rom = cartridge(0x00, 0, &LOOP);
+    let mut machine = Machine::new_as(rom.into(), model).expect("a supported cartridge");
+    machine.poke(0xFF26, 0x00);
+    machine.poke(0xFF26, 0x80);
+    machine.poke(0xFF24, 0x77);
+    machine.poke(0xFF25, 0xFF);
+    machine
+}
+
+/// Volume 15 without an envelope, then a pitch and the start bit.
+fn start_square(machine: &mut Machine, pitch: u16) {
+    let [low, high] = pitch.to_le_bytes();
+    for (port, value) in [(0x11, 0x80), (0x12, 0xF0), (0x13, low), (0x14, 0x80 | high)] {
+        machine.poke(0xFF00 | port, value);
+    }
+}
+
+#[test]
+fn sound_channels_stop_when_their_length_is_over() {
+    for model in [Model::Original, Model::Color] {
+        // The first register of each channel, a length of 10 and the longest one.
+        for (channel, first, short, longest) in [
+            (0, 0xFF10, 64 - 10, 64),
+            (1, 0xFF15, 64 - 10, 64),
+            (2, 0xFF1A, 256 - 10, 256),
+            (3, 0xFF1F, 64 - 10, 64),
+        ] {
+            for (value, length) in [(short as u8, 10), (0, longest)] {
+                let mut machine = quiet(model);
+                let playing = |machine: &Machine| machine.peek(0xFF26) >> channel & 1 != 0;
+                machine.poke(first, 0x80);
+                machine.poke(first + 1, value);
+                machine.poke(first + 2, 0xF0);
+                machine.poke(first + 4, 0xC0);
+                let start = machine.time();
+                assert!(playing(&machine));
+                while playing(&machine) {
+                    machine.step();
+                }
+                // The counter goes down 256 times a second, at fixed moments.
+                let steps = (machine.time() - start) as f64 / 16_384.0;
+                let error = length as f64 - steps;
+                assert!((-0.01..=1.01).contains(&error), "{channel}: {steps}");
+                // Without the length bit it never ends.
+                machine.poke(first + 4, 0x80);
+                (0..80).for_each(|_| machine.run_frame());
+                assert!(playing(&machine), "{channel}");
+            }
+        }
+    }
+}
+
+#[test]
+fn listening_does_not_change_the_game() {
+    for model in [Model::Original, Model::Color] {
+        let run = |rate| {
+            let mut machine = Machine::new_as(libbet(), model).expect("Libbet runs");
+            machine.set_sound(rate);
+            play(&mut machine, 1_000);
+            machine
+        };
+        let (mut heard, mut silent) = (run(48_000), run(0));
+        assert!(heard.save() == silent.save());
+        assert!(silent.samples().is_empty());
+        let seconds = 1_000.0 * FRAME as f64 / SECOND as f64;
+        let expected = 2 * (48_000.0 * seconds) as usize;
+        assert!(heard.samples().len().abs_diff(expected) < 2_000);
+        assert!(heard.samples().iter().any(|&sample| sample.abs() > 500));
+    }
+}
+
+/// Random writes to the sound registers, resets of the divider and jumps between
+/// saved states: with and without a listener the state must stay the same.
+#[test]
+fn random_sounds_leave_the_same_state_with_and_without_a_listener() {
+    let mut seed = 5u32;
+    let mut random = move |below: u32| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 12) % below
+    };
+    for round in 0..60 {
+        let mut silent = quiet([Model::Original, Model::Color][round % 2]);
+        let mut heard = silent.clone();
+        heard.set_sound([8_000, 44_100, 48_000][round % 3]);
+        let mut saved = silent.save();
+        for step in 0..400 {
+            let port = [0xFF04, 0xFF10 + random(0x30) as u16][(random(20) != 0) as usize];
+            // Switching the power off all the time would leave little to test.
+            let on = if port == 0xFF26 { 0x80 } else { 0 };
+            let value = random(256) as u8 | on;
+            let ticks = random(40_000) as u64;
+            for machine in [&mut silent, &mut heard] {
+                machine.poke(port, value);
+                run_for(machine, ticks);
+            }
+            assert!(silent.save() == heard.save(), "round {round}, step {step}");
+            for port in [0xFF26, 0xFF30, 0xFF76, 0xFF77] {
+                assert_eq!(silent.peek(port), heard.peek(port));
+            }
+            match random(30) {
+                0 => saved = silent.save(),
+                1 => {
+                    silent.load(&saved).expect("our own state");
+                    heard.load(&saved).expect("our own state");
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+#[test]
+fn a_square_wave_has_its_pitch_level_and_sides() {
+    let mut machine = quiet(Model::Original);
+    // 131072 / (2048 - 1748) is 437 Hz.
+    start_square(&mut machine, 1748);
+    machine.poke(0xFF25, 0x10); // Channel 1, on the left only.
+    machine.set_sound(48_000);
+    run_for(&mut machine, SECOND);
+    let samples = machine.samples().to_vec();
+    assert!(samples.len().abs_diff(96_000) < 10);
+    let [left, right] = [0, 1].map(|side| -> Vec<i16> {
+        let one_side = samples.iter().skip(side).step_by(2);
+        one_side.copied().collect()
+    });
+    assert!(right.iter().all(|&sample| sample == 0));
+    let rises = left.windows(2).filter(|pair| pair[0] < 0 && pair[1] >= 0);
+    assert!(rises.count().abs_diff(437) <= 1);
+    // One of four channels swings over a quarter of the range, 16384. The capacitor
+    // takes a fifth of a level away during each half of the wave, which makes the
+    // steps between the halves 2 / (1 + 0.82) times as large and so 18018.
+    let late = &left[24_000..];
+    let swing = *late.iter().max().unwrap() as i32 - *late.iter().min().unwrap() as i32;
+    assert!((17_900..18_150).contains(&swing), "{swing}");
+
+    machine.clear_samples();
+    assert!(machine.samples().is_empty());
+    machine.poke(0xFF26, 0);
+    run_for(&mut machine, SECOND);
+    machine.clear_samples();
+    run_for(&mut machine, SECOND / 10);
+    assert!(machine.samples().iter().all(|&sample| sample.abs() < 2));
+    machine.set_sound(0);
+    run_for(&mut machine, SECOND / 10);
+    assert!(machine.samples().is_empty());
+}
+
+#[test]
+fn unfetched_samples_and_long_silence_have_limits() {
+    let mut machine = boot(cartridge(0x00, 0, &[0x76, 0x18, 0xFD]));
+    machine.draw = false;
+    machine.set_sound(1_000);
+    // The state has to stay valid although the game never touches the sound unit.
+    for _ in 0..150 * 60 {
+        machine.run_frame();
+    }
+    assert_eq!(machine.samples().len(), 2 * 60 * 1_000);
+    let saved = machine.save();
+    machine.load(&saved).expect("our own state");
+}
+
+#[test]
+fn volumes_fade_at_their_own_pace() {
+    // A step comes every `pace` 64ths of a second, up or down.
+    for (control, start, end, pace) in [(0xF2, 15, 0, 2), (0x09, 0, 15, 1), (0x80, 8, 8, 1)] {
+        let mut machine = quiet(Model::Color);
+        start_square(&mut machine, 1948);
+        machine.poke(0xFF12, control);
+        machine.poke(0xFF14, 0x87);
+        let mut loudest = Vec::new();
+        for _ in 0..40 {
+            let until = machine.time() + SECOND / 64;
+            let mut level = 0;
+            while machine.time() < until {
+                machine.step();
+                level = level.max(machine.peek(0xFF76) & 15);
+            }
+            loudest.push(level);
+        }
+        assert!(
+            loudest[0].abs_diff(start) <= 1,
+            "{control:02X}: {loudest:?}"
+        );
+        assert_eq!(loudest[39], end, "{control:02X}: {loudest:?}");
+        let changes = loudest.iter().filter(|&&level| level != end).count() as i32;
+        let expected = pace * end.abs_diff(start) as i32;
+        assert!(
+            (changes - expected).abs() <= 1,
+            "{control:02X}: {loudest:?}"
+        );
+    }
+}
+
+/// Lengths step with the divider. If its bit is set when the power comes on, the first
+/// step does nothing.
+#[test]
+fn the_divider_decides_when_lengths_step() {
+    for (wait, end) in [(1_000, 24_576), (5_000, 16_384)] {
+        let mut machine = quiet(Model::Original);
+        machine.poke(0xFF26, 0);
+        machine.poke(0xFF04, 0);
+        let start = machine.time();
+        run_for(&mut machine, wait);
+        machine.poke(0xFF26, 0x80);
+        for (port, value) in [(0xFF16, 64 - 2), (0xFF17, 0xF0), (0xFF19, 0xC0)] {
+            machine.poke(port, value);
+        }
+        while machine.peek(0xFF26) & 2 != 0 {
+            machine.step();
+        }
+        let error = (machine.time() - start).abs_diff(end);
+        assert!(error <= 12, "{wait}: {error} ticks off");
+    }
+}
+
+/// The core jumps over many steps of the noise at once. Here they are taken singly.
+#[test]
+fn noise_follows_its_shift_register() {
+    const PERIOD: u64 = 256;
+    for short in [false, true] {
+        let mut machine = quiet(Model::Color);
+        machine.poke(0xFF21, 0xF0);
+        machine.poke(0xFF22, 0x50 | (short as u8) << 3);
+        machine.poke(0xFF23, 0x80);
+        let mut register = 0x7FFFu16;
+        let start = machine.time() + PERIOD / 2;
+        let mut steps = 0;
+        let mut highs = 0;
+        for read in 0..2_000 {
+            let more = read * 7 % if read % 100 == 0 { 40_000 } else { 23 };
+            for _ in 0..more {
+                let new = (register ^ register >> 1) & 1;
+                register = register >> 1 | new << 14;
+                if short {
+                    register = register & !0x40 | new << 6;
+                }
+            }
+            steps += more;
+            let wait = (start + steps * PERIOD).saturating_sub(machine.time());
+            run_for(&mut machine, wait);
+            let high = register & 1 == 0;
+            let level = machine.peek(0xFF77) >> 4;
+            assert_eq!(level, 15 * high as u8, "{short}, step {steps}");
+            highs += high as u32;
+        }
+        assert!((800..1_200).contains(&highs), "{highs}");
+    }
 }

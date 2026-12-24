@@ -2,11 +2,10 @@
 
 use std::sync::Arc;
 
-use crate::state::{COLOR_RAM, Core, MAGIC, MAX_CART_RAM, MAX_TAIL, NEVER, State};
+use crate::state::{COLOR_RAM, Core, MAGIC, MAX_CART_RAM, MAX_TAIL, NEVER, Sound, State};
 use crate::{FRAME, Machine, Model};
 
 const SECOND: u64 = 4_194_304;
-const DAY: u64 = 86_400;
 
 // Values of `Core::model` besides 0. A Color runs older games with fixed colours.
 const COLOR_OLD_GAME: u32 = 1;
@@ -161,8 +160,8 @@ impl State {
     pub fn power_on(cart: &Cart) -> Self {
         // Any start works for a clock that is this far past a divider reset.
         let now = FRAME;
-        let mut sound = [0; 0x30];
-        sound[..0x17].copy_from_slice(&[
+        let mut registers = [0; 0x30];
+        registers[..0x17].copy_from_slice(&[
             0x80, 0xBF, 0xF3, 0xFF, 0xBF, 0, 0x3F, 0, 0xFF, 0xBF, 0x7F, 0xFF, 0x9F, 0xFF, 0xBF, 0,
             0xFF, 0, 0, 0xBF, 0x77, 0xF3, 0xF1,
         ]);
@@ -184,9 +183,28 @@ impl State {
             tima_time: now,
             reload_time: 0,
             dma_start: NEVER,
-            // The boot chime has set channel 1 off without a length limit.
-            sound_end: [NEVER, 0, 0, 0],
             rtc: now,
+            sound: Sound {
+                time: now,
+                next: [now, 0, 0, 0],
+                wave_read: 0,
+                length: [64, 64, 256, 64],
+                sweep_pitch: 0,
+                noise: 0x7FFF,
+                registers,
+                on: 1,
+                step: 0,
+                // The boot chime still plays, but has faded to silence.
+                playing: [1, 0, 0, 0],
+                volume: [0; 4],
+                volume_timer: [0; 4],
+                place: [0; 4],
+                wave_byte: 0,
+                sweep_timer: 0,
+                sweep_on: 0,
+                sweep_down: 0,
+                unused: [0; 6],
+            },
             rom_base: [0, 0x4000],
             ram_base: 0,
             sp: 0xFFFE,
@@ -241,12 +259,9 @@ impl State {
             mbc_mode: 0,
             ram_enabled: (cart.mapper == Mapper::None) as u8,
             rtc_select: 0,
-            rtc_halted: 0,
-            rtc_carry: 0,
+            clock: [0; 5],
             rtc_latch_armed: 0,
             rtc_latched: [0; 5],
-            sound_on: 1,
-            sound,
             cycle: 4,
             fast: 0,
             speed_armed: 0,
@@ -260,7 +275,8 @@ impl State {
             copy_from: [0; 2],
             copy_to: [0; 2],
             spare_ports: [0; 5],
-            unused: [0; 2],
+            first_picture: 0,
+            unused: [0; 7],
             hram: [0; 0x7F],
             oam: [0; 0xA0],
             wram: [0; 0x2000],
@@ -387,63 +403,72 @@ impl Machine {
 
     // --- The MBC3 clock. It counts emulated time, so runs stay repeatable. ---
 
-    fn clock_ticks(&self) -> u64 {
-        let s = &self.state.core;
-        if s.rtc_halted != 0 {
-            s.rtc
-        } else {
-            s.now.wrapping_sub(s.rtc)
+    /// Count the seconds that have passed since the registers were last right.
+    fn catch_up_clock(&mut self) {
+        let s = &mut self.state.core;
+        if s.clock[4] & CLOCK_STOPPED != 0 {
+            return;
+        }
+        let seconds = s.now.saturating_sub(s.rtc) / SECOND;
+        s.rtc += seconds * SECOND;
+        let mut carry = seconds;
+        for (register, (normal, bits)) in s.clock.iter_mut().zip([(60, 6), (60, 6), (24, 5)]) {
+            carry = count_on(register, carry, normal, bits);
+        }
+        let days = (s.clock[4] as u64 & 1) << 8 | s.clock[3] as u64;
+        let days = days + carry;
+        s.clock[3] = days as u8;
+        s.clock[4] = s.clock[4] & !1 | (days >> 8 & 1) as u8;
+        if days > 511 {
+            s.clock[4] |= 0x80;
         }
     }
 
     fn latch_clock(&mut self) {
-        let seconds = self.clock_ticks() / SECOND;
-        let days = seconds / DAY;
-        let s = &mut self.state.core;
-        if days > 511 {
-            s.rtc_carry = 1;
-        }
-        s.rtc_latched = [
-            (seconds % 60) as u8,
-            (seconds / 60 % 60) as u8,
-            (seconds / 3600 % 24) as u8,
-            days as u8,
-            (days >> 8 & 1) as u8 | s.rtc_halted << 6 | s.rtc_carry << 7,
-        ];
+        self.catch_up_clock();
+        self.state.core.rtc_latched = self.state.core.clock;
     }
 
     fn write_clock(&mut self, value: u8) {
-        let ticks = self.clock_ticks();
-        let (seconds, mut part) = (ticks / SECOND, ticks % SECOND);
-        let mut fields = [
-            seconds % 60,
-            seconds / 60 % 60,
-            seconds / 3600 % 24,
-            (seconds / DAY) & 511,
-        ];
+        self.catch_up_clock();
         let s = &mut self.state.core;
-        let value64 = value as u64;
-        match s.rtc_select {
-            5 => {
-                fields[0] = value64 % 60;
-                part = 0;
-            }
-            6 => fields[1] = value64 % 60,
-            7 => fields[2] = value64 % 24,
-            8 => fields[3] = fields[3] & 0x100 | value64,
-            _ => {
-                fields[3] = fields[3] & 0xFF | (value64 & 1) << 8;
-                s.rtc_halted = value >> 6 & 1;
-                s.rtc_carry = value >> 7;
-            }
+        // Registers 1..=5 are selected as 5..=9.
+        let register = s.rtc_select as usize % 5;
+        let value = value & CLOCK_BITS[register];
+        let stopped = |s: &Core| s.clock[4] & CLOCK_STOPPED != 0;
+        let before = stopped(s);
+        s.clock[register] = value;
+        s.rtc_latched[register] = value;
+        // Between whole seconds, `rtc` is when this second began, or while the clock
+        // is stopped how much of it has passed.
+        if register == 0 {
+            s.rtc = if before { 0 } else { s.now };
         }
-        let seconds = fields[0] + 60 * fields[1] + 3600 * fields[2] + DAY * fields[3];
-        let ticks = seconds * SECOND + part;
-        s.rtc = if s.rtc_halted != 0 {
-            ticks
-        } else {
-            s.now.wrapping_sub(ticks)
-        };
-        s.rtc_latched[s.rtc_select as usize % 5] = value;
+        if before != stopped(s) {
+            s.rtc = s.now.saturating_sub(s.rtc);
+        }
     }
+}
+
+/// The bits each clock register has: seconds, minutes, hours, days, and the ninth bit
+/// of the days with two flags.
+const CLOCK_BITS: [u8; 5] = [0x3F, 0x3F, 0x1F, 0xFF, 0xC1];
+const CLOCK_STOPPED: u8 = 0x40;
+
+/// Count a clock register up and return how often it starts again with a carry. A
+/// value that is too large for a clock counts on until its bits are used up, and
+/// starts again without one.
+fn count_on(register: &mut u8, mut steps: u64, normal: u64, bits: u32) -> u64 {
+    let mut value = *register as u64;
+    if value >= normal {
+        let left = (1u64 << bits).saturating_sub(value);
+        if steps < left {
+            *register += steps as u8;
+            return 0;
+        }
+        (value, steps) = (0, steps - left);
+    }
+    let total = value + steps;
+    *register = (total % normal) as u8;
+    total / normal
 }

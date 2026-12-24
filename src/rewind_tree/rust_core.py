@@ -1,7 +1,7 @@
 """The project's own Game Boy core, whose save states cost microseconds.
 
-Build it once with `cargo build --release` in `core/`. It runs Game Boy and Game
-Boy Color games without sound: plain cartridges, MBC1, MBC3 and MBC5.
+Build it once with `cargo build --release` in the `core` folder of the project. It
+runs Game Boy and Game Boy Color games: plain cartridges, MBC1, MBC3 and MBC5.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from PIL import Image
 from . import env
 from .env import CUR_FLOOR, NEW_FLOOR_CODE, ROM, ROM_SHA256, LibbetEnv
 
+# Only a checkout of the project has this folder, an installed package does not.
 CORE = Path(__file__).resolve().parents[2] / "core"
 BUTTONS = {
     name: 1 << bit
@@ -43,16 +44,29 @@ def library_path() -> Path:
     return CORE / "target" / "release" / name
 
 
+def _how_to_build(path: Path) -> str:
+    if (CORE / "Cargo.toml").is_file():
+        help = f"run `cargo build --release` in {CORE}"
+    else:
+        help = (
+            "run `cargo build --release` in the `core` folder of a copy of the "
+            "project's source, which is not part of the installed package, and set "
+            f"REWIND_GB_LIB to the {path.name} it puts into `target/release`"
+        )
+    if os.environ.get("REWIND_GB_LIB"):
+        reason = f"REWIND_GB_LIB names {path}, which does not exist."
+    else:
+        reason = f"The Rust core is not built: {path} does not exist."
+    return f"{reason} Install Rust from https://rustup.rs, then {help}"
+
+
 def _load_library() -> C.CDLL:
     global _library
     if _library is not None:
         return _library
     path = library_path()
     if not path.is_file():
-        raise NotBuilt(
-            f"{path} does not exist. Install Rust from https://rustup.rs, then run "
-            f"`cargo build --release` in {CORE}"
-        )
+        raise NotBuilt(_how_to_build(path))
     lib = C.CDLL(str(path.resolve()))
     handle, size = C.c_void_p, C.c_size_t
     for name, result, *arguments in (
@@ -75,6 +89,11 @@ def _load_library() -> C.CDLL:
         lib.rgb_new_on.restype = handle
         lib.rgb_new_on.argtypes = (C.c_char_p, size, C.c_bool, C.c_char_p, size)
         lib.rgb_colors.restype, lib.rgb_colors.argtypes = handle, (handle,)
+    if hasattr(lib, "rgb_samples"):  # missing in builds without sound
+        lib.rgb_set_sound.restype = None
+        lib.rgb_set_sound.argtypes = (handle, C.c_uint32)
+        lib.rgb_samples.restype = size
+        lib.rgb_samples.argtypes = (handle, C.c_void_p, size)
     _library = lib
     return lib
 
@@ -195,6 +214,31 @@ class Machine:
         colors = np.frombuffer(screen, "<u2").reshape(HEIGHT, WIDTH, 1)
         levels = colors >> np.array([0, 5, 10], np.uint16) & 31
         return (levels << 3 | levels >> 2).astype(np.uint8)
+
+    def sound(self, rate: int = 48_000) -> None:
+        """Make sound from now on, this many samples per second, or none with 0.
+
+        It is off at first. Sound never changes the game and is not part of a state.
+        """
+        if not hasattr(self._lib, "rgb_set_sound"):
+            raise NotBuilt(
+                f"{library_path()} is too old for sound. Build the Rust core again"
+            )
+        if rate and not 1_000 <= rate <= 192_000:
+            raise ValueError(f"{rate} samples per second are not supported")
+        self._lib.rgb_set_sound(self._open(), rate)
+
+    def samples(self) -> np.ndarray:
+        """The sound since the last call: 16-bit rows of left and right.
+
+        Fetch it at least once a minute of game time, as later sound is dropped.
+        """
+        if not hasattr(self._lib, "rgb_samples"):
+            return np.zeros((0, 2), np.int16)
+        count = self._lib.rgb_samples(self._open(), None, 0)
+        out = np.empty(count, np.int16)
+        self._lib.rgb_samples(self._handle, out.ctypes.data, count)
+        return out.reshape(-1, 2)
 
     def serial(self) -> bytes:
         """The first 64 KiB the game sent through the link port, rewinds included."""

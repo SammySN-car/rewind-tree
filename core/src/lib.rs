@@ -13,7 +13,7 @@
 //! No boot ROM is used. Machines start in the documented state it leaves behind,
 //! with all RAM zero, so the same inputs always give the same run.
 //!
-//! Known limits: no sound output, no infrared or link partner, and some rare timing
+//! Known limits: no infrared or link partner, and some rare timing
 //! of the Game Boy Color, which docs/results/rust-core.md lists.
 
 #![deny(unsafe_code)]
@@ -23,8 +23,10 @@ mod bus;
 mod capi;
 mod cart;
 mod cpu;
+mod oam_bug;
 mod pipe;
 mod ppu;
+mod sound;
 mod state;
 
 use std::sync::Arc;
@@ -79,6 +81,8 @@ pub struct Machine {
     pub(crate) sprite_lines: Option<[bool; HEIGHT]>,
     /// The first 64 KiB the game sent through the link port. Not part of a state.
     pub serial: Vec<u8>,
+    /// Makes sound samples, if somebody wants them. Not part of a state.
+    pub(crate) speaker: Option<Box<sound::Speaker>>,
     /// Set whenever the game executes `LD B,B`.
     pub breakpoint: bool,
 }
@@ -106,6 +110,7 @@ impl Machine {
             exact: false,
             sprite_lines: None,
             serial: Vec::new(),
+            speaker: None,
             breakpoint: false,
         });
         machine.start_screen();
@@ -160,9 +165,11 @@ impl Machine {
     /// again after the next full frame.
     pub fn load(&mut self, snapshot: &Snapshot) -> Result<(), &'static str> {
         self.accepts(&snapshot.core)?;
+        self.play();
         self.state.core = *snapshot.core;
         self.sprite_lines = None;
         self.state.tail[..snapshot.tail.len()].copy_from_slice(&snapshot.tail);
+        self.tell_speaker();
         Ok(())
     }
 

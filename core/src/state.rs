@@ -7,11 +7,12 @@ use crate::FRAME;
 use crate::cart::COLOR_GAME;
 use crate::pipe::SPRITE_DOTS;
 use crate::ppu::{DRAW, DRAW_DOT, HBLANK, HEIGHT, OFF};
+use crate::sound::LONGEST_LAG;
 
 /// The largest cartridge RAM a supported mapper can address.
 pub const MAX_CART_RAM: usize = 0x20000;
 /// First field of every state; change the last digit when the layout changes.
-pub const MAGIC: u32 = u32::from_le_bytes(*b"RGB2");
+pub const MAGIC: u32 = u32::from_le_bytes(*b"RGB3");
 /// A time that never comes, for events that are switched off.
 pub const NEVER: u64 = u64::MAX;
 
@@ -80,6 +81,41 @@ flat! {
 }
 
 flat! {
+    /// The sound unit, see `sound`. Channels are numbered from 0.
+    pub struct Sound {
+        /// The sequencer has done all its steps up to this time.
+        time: u64,
+        /// When each channel's waveform moves on. It may lie in the past, as waveforms
+        /// are only brought up to date when they matter.
+        next: [u64; 4],
+        /// When channel 2 last read from wave memory.
+        wave_read: u64,
+        length: [u16; 4],
+        /// The pitch the sweep of channel 0 works with.
+        sweep_pitch: u16,
+        /// The shift register of channel 3.
+        noise: u16,
+        /// FF10..FF3F as last written; the last 16 are wave memory.
+        registers: [u8; 0x30],
+        on: u8,
+        /// The sequencer's next step, 0..=7.
+        step: u8,
+        playing: [u8; 4],
+        volume: [u8; 4],
+        volume_timer: [u8; 4],
+        /// Where in its waveform each channel is.
+        place: [u8; 4],
+        /// The byte channel 2 is playing.
+        wave_byte: u8,
+        sweep_timer: u8,
+        sweep_on: u8,
+        /// The sweep has gone down since the channel was started.
+        sweep_down: u8,
+        unused: [u8; 6],
+    }
+}
+
+flat! {
     /// The machine without its cartridge RAM. Times are in clock ticks
     /// (4,194,304 per second) since power-on.
     pub struct Core {
@@ -110,10 +146,10 @@ flat! {
         reload_time: u64,
         /// When a requested sprite DMA copies its first byte.
         dma_start: u64,
-        /// When each sound channel's length counter runs out.
-        sound_end: [u64; 4],
-        /// When the cartridge clock read zero, or its value while stopped.
+        /// When the current second of the cartridge clock began, or while the clock is
+        /// stopped the part of it that has passed.
         rtc: u64,
+        sound: Sound,
 
         /// ROM offsets of the banks at 0x0000 and 0x4000.
         rom_base: [u32; 2],
@@ -192,14 +228,10 @@ flat! {
         mbc_mode: u8,
         ram_enabled: u8,
         rtc_select: u8,
-        rtc_halted: u8,
-        rtc_carry: u8,
+        /// Seconds, minutes, hours, days, and one more bit of the days with flags.
+        clock: [u8; 5],
         rtc_latch_armed: u8,
         rtc_latched: [u8; 5],
-
-        sound_on: u8,
-        /// FF10..FF3F as last written.
-        sound: [u8; 0x30],
 
         /// Clock ticks per machine cycle: 4, or 2 at double speed.
         cycle: u8,
@@ -220,7 +252,9 @@ flat! {
         copy_to: [u8; 2],
         /// Registers without a known use: FF6C and FF72..FF75.
         spare_ports: [u8; 5],
-        unused: [u8; 2],
+        /// The screen stays blank for the first picture after it is switched on.
+        first_picture: u8,
+        unused: [u8; 7],
 
         hram: [u8; 0x7F],
         oam: [u8; 0xA0],
@@ -244,9 +278,10 @@ impl Core {
             self.lyc_match,
             self.window_used,
             self.window_next,
-            self.rtc_halted,
-            self.rtc_carry,
-            self.sound_on,
+            self.sound.on,
+            self.sound.sweep_on,
+            self.sound.sweep_down,
+            self.first_picture,
         ];
         let events = [self.ppu_at, self.timer_at, self.dma_at, self.serial_at];
         let drawing = matches!(self.ppu_phase, DRAW | HBLANK);
@@ -259,6 +294,12 @@ impl Core {
             && self.frame_at < soon
             && (self.div_zero <= self.tima_time && self.tima_time <= self.now)
             && self.line_start <= self.now
+            && (self.div_zero <= self.sound.time && self.sound.time <= self.now)
+            && self.now - self.sound.time < 2 * LONGEST_LAG
+            && self.sound.playing.iter().all(|&playing| playing < 2)
+            && self.sound.volume.iter().all(|&volume| volume < 16)
+            && self.sound.length.iter().all(|&length| length <= 256)
+            && (self.sound.step < 8 && self.sound.sweep_pitch < 2048)
             && (self.ppu_phase == OFF || since_line < FRAME)
             && self.ppu_phase <= HBLANK
             && self.line < if drawing { HEIGHT as u8 } else { 154 }

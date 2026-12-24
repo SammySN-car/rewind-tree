@@ -131,11 +131,13 @@ pub unsafe extern "C" fn rgb_load(machine: *mut Machine, saved: *const u8, len: 
     if accepted.is_err() {
         return false;
     }
+    machine.play();
     machine.sprite_lines = None;
     let state: *mut State = &mut machine.state;
     // SAFETY: `len` bytes are readable at `saved`, and `state_len` never exceeds
     // the size of `State`, for which any bytes are valid as well.
     unsafe { ptr::copy_nonoverlapping(saved, state.cast(), len) };
+    machine.tell_speaker();
     true
 }
 
@@ -180,6 +182,32 @@ pub unsafe extern "C" fn rgb_colors(machine: *const Machine) -> *const u16 {
     } else {
         colours.as_ptr()
     }
+}
+
+/// Make sound from now on, with `rate` samples per second (1000 to 192000) for each
+/// side, or none with a rate of 0. Sound never changes how the game behaves and is not
+/// part of a state.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rgb_set_sound(machine: *mut Machine, rate: u32) {
+    // SAFETY: a valid handle, used by this thread only.
+    unsafe { &mut *machine }.set_sound(rate);
+}
+
+/// Move the samples made since the last call to `out`: 16-bit numbers, left and right
+/// in turn. If `len` of them are too few this copies nothing and keeps them. Returns
+/// how many there are. At most a minute is kept, and what follows is lost.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rgb_samples(machine: *mut Machine, out: *mut i16, len: usize) -> usize {
+    // SAFETY: a valid handle, used by this thread only.
+    let machine = unsafe { &mut *machine };
+    let samples = machine.samples();
+    let count = samples.len();
+    if count > 0 && count <= len {
+        // SAFETY: at most `len` samples are written to the caller's buffer.
+        unsafe { ptr::copy_nonoverlapping(samples.as_ptr(), out, count) };
+        machine.clear_samples();
+    }
+    count
 }
 
 /// Copy up to `len` bytes the game sent through the link port, and return how
@@ -243,7 +271,7 @@ mod tests {
                 let mut bad = state(machine);
                 // Most of a state is memory, where any byte is as good as another.
                 for _ in 0..1 + next(4) {
-                    let at = HEADER + next(400);
+                    let at = HEADER + next(440);
                     bad[at] = [0xFF, next(256) as u8, bad[at] ^ 1 << next(8)][next(3)];
                 }
                 let before = state(machine);

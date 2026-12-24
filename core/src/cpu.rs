@@ -79,6 +79,10 @@ impl Machine {
         }
         if s.cpu_state & (LOCKED | STOPPED | HALTED) != 0 {
             // Nothing can wake the CPU before the next event, so jump to it.
+            if s.int_flag & s.int_enable == 0 {
+                self.skip_lines();
+            }
+            let s = &mut self.state.core;
             let cycle = s.cycle as u64;
             s.now = if s.int_flag & s.int_enable != 0 {
                 s.now + cycle
@@ -143,7 +147,7 @@ impl Machine {
     fn interrupt(&mut self) {
         let pc = self.state.core.pc.wrapping_sub(1);
         self.state.core.ime = 0;
-        self.idle();
+        self.idle_counting(self.state.core.sp);
         self.push_byte((pc >> 8) as u8);
         // The vector is chosen between the two pushes. If the first one
         // overwrote IE, the interrupt can vanish and execution lands at 0000.
@@ -231,7 +235,7 @@ impl Machine {
 
     #[inline(always)]
     fn push(&mut self, value: u16) {
-        self.idle();
+        self.idle_counting(self.state.core.sp);
         self.push_byte((value >> 8) as u8);
         self.push_byte(value as u8);
     }
@@ -239,7 +243,7 @@ impl Machine {
     #[inline(always)]
     fn pop(&mut self) -> u16 {
         let sp = self.state.core.sp;
-        let low = self.read(sp);
+        let low = self.read_and_count(sp);
         let high = self.read(sp.wrapping_add(1));
         self.state.core.sp = sp.wrapping_add(2);
         u16::from_le_bytes([low, high])
@@ -371,8 +375,32 @@ impl Machine {
     }
 
     fn halt(&mut self) {
+        let s = &self.state.core;
+        if s.int_flag & s.int_enable == 0 {
+            // The next opcode is read before the CPU sleeps, and an interrupt can
+            // still come in that cycle.
+            self.state.core.cpu_state |= HALTED;
+            self.idle();
+            let s = &mut self.state.core;
+            if s.int_flag & s.int_enable == 0 {
+                // One in the cycle after that still wakes it a cycle late.
+                self.idle();
+                return;
+            }
+            s.cpu_state &= !HALTED;
+            if s.cpu_state & COPY_ASLEEP != 0 {
+                s.cpu_state ^= COPY_ASLEEP | COPY;
+            }
+            if s.ime != 0 {
+                self.interrupt();
+            } else {
+                let op = self.read_bus::<true>(self.state.core.pc);
+                self.execute(op);
+            }
+            return;
+        }
         let s = &mut self.state.core;
-        if s.int_flag & s.int_enable == 0 || (s.ime != 0 && s.cpu_state & AFTER_EI == 0) {
+        if s.ime != 0 && s.cpu_state & AFTER_EI == 0 {
             s.cpu_state |= HALTED;
         } else if s.ime != 0 {
             // EI then HALT with an interrupt waiting: the handler returns to
@@ -414,14 +442,14 @@ impl Machine {
             0x2A | 0x3A => {
                 let hl = self.pair(HL);
                 self.set_pair(HL, hl.wrapping_add(if op == 0x2A { 1 } else { 0xFFFF }));
-                self.state.core.r[A] = self.read(hl);
+                self.state.core.r[A] = self.read_and_count(hl);
             }
             0x03 | 0x13 | 0x23 | 0x33 => {
-                self.idle();
+                self.idle_counting(self.pair_sp(op));
                 self.set_pair_sp(op, self.pair_sp(op).wrapping_add(1));
             }
             0x0B | 0x1B | 0x2B | 0x3B => {
-                self.idle();
+                self.idle_counting(self.pair_sp(op));
                 self.set_pair_sp(op, self.pair_sp(op).wrapping_sub(1));
             }
             0x04 | 0x0C | 0x14 | 0x1C | 0x24 | 0x2C | 0x34 | 0x3C => {

@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::thread;
 
-use rewind_gb::{Machine, Model};
+use rewind_gb::{Machine, Model, button};
 
 const FRAMES_PER_SECOND: u32 = 60;
 
@@ -25,13 +25,21 @@ fn boot(path: &Path, model: Model) -> Result<Box<Machine>, String> {
     Ok(machine)
 }
 
-/// Blargg's programs report through the link port.
-fn blargg(path: &Path, seconds: u32) -> Result<(), String> {
-    let mut machine = boot(path, Model::Original)?;
+/// Blargg's programs report through the link port, or in cartridge RAM after a
+/// signature.
+fn blargg(path: &Path, model: Model, seconds: u32) -> Result<(), String> {
+    let mut machine = boot(path, model)?;
     let mut text = String::new();
     for _ in 0..seconds * FRAMES_PER_SECOND {
         machine.run_frame();
-        text = String::from_utf8_lossy(&machine.serial).into_owned();
+        let signature = [0xA001, 0xA002, 0xA003].map(|address| machine.peek(address));
+        let report = if signature == [0xDE, 0xB0, 0x61] {
+            let bytes = (0xA004..0xB000).map(|address| machine.peek(address));
+            bytes.take_while(|&byte| byte != 0).collect()
+        } else {
+            machine.serial.clone()
+        };
+        text = String::from_utf8_lossy(&report).into_owned();
         if text.contains("Passed") {
             return Ok(());
         } else if text.contains("Failed") {
@@ -61,7 +69,10 @@ fn roms_below(folder: &Path, found: &mut Vec<PathBuf>) {
         let path = entry.expect("the entry should be readable").path();
         if path.is_dir() {
             roms_below(&path, found);
-        } else if path.extension().is_some_and(|end| end == "gb") {
+        } else if path
+            .extension()
+            .is_some_and(|end| end == "gb" || end == "gbc")
+        {
             found.push(path);
         }
     }
@@ -92,13 +103,16 @@ fn for_other_models(name: &str, model: Model) -> bool {
 fn blargg_programs_pass() {
     let Some(folder) = folder() else { return };
     let mut failed = false;
-    for (name, seconds) in [
-        ("cpu_instrs/cpu_instrs.gb", 60),
-        ("instr_timing/instr_timing.gb", 3),
-        ("mem_timing/mem_timing.gb", 5),
+    for (name, model, seconds) in [
+        ("cpu_instrs/cpu_instrs.gb", Model::Original, 60),
+        ("instr_timing/instr_timing.gb", Model::Original, 3),
+        ("mem_timing/mem_timing.gb", Model::Original, 5),
+        ("oam_bug/oam_bug.gb", Model::Original, 25),
+        ("dmg_sound/dmg_sound.gb", Model::Original, 45),
+        ("cgb_sound/cgb_sound.gb", Model::Color, 45),
     ] {
-        let result = blargg(&folder.join("blargg").join(name), seconds);
-        println!("{name}: {result:?}");
+        let result = blargg(&folder.join("blargg").join(name), model, seconds);
+        println!("{model:?} {name}: {result:?}");
         failed |= result.is_err();
     }
     assert!(!failed);
@@ -173,6 +187,96 @@ fn color_programs_match_the_known_results() {
 
 const KNOWN_COLOR_FAILURES: &[&str] = &[];
 
+/// The gambatte programs whose name ends in the number they should show. They are
+/// run on an original Game Boy, and `gambatte_failures.txt` lists those that show
+/// another one.
+#[test]
+fn gambatte_programs_match_the_known_results() {
+    let Some(folder) = folder() else { return };
+    let mut roms = Vec::new();
+    roms_below(&folder.join("gambatte"), &mut roms);
+    let expected = |path: &Path| -> Option<String> {
+        let name = path.file_stem()?.to_string_lossy();
+        let (_, rest) = name.split_once("dmg08")?;
+        let digits = rest.strip_prefix("_cgb04c").unwrap_or(rest);
+        let digits = digits.strip_prefix("_out")?.split('_').next()?;
+        digits
+            .chars()
+            .all(|digit| digit.is_ascii_hexdigit())
+            .then(|| digits.into())
+    };
+    let shown = |path: &Path, digits: usize| {
+        let mut rom = std::fs::read(path).expect("a readable ROM");
+        // Some ask for a Color but are meant for both.
+        rom[0x143] &= 0x3F;
+        let mut machine = Machine::new_as(rom.into(), Model::Original).expect("runs");
+        machine.draw = false;
+        (0..16).for_each(|_| machine.run_frame());
+        let tiles = (0..digits).map(|column| machine.peek(0x9800 + column as u16));
+        let digit = |tile: u8| char::from_digit(tile as u32, 16).unwrap_or('?');
+        tiles.map(digit).collect::<String>().to_uppercase()
+    };
+    let mut failed = BTreeSet::new();
+    let mut count = 0;
+    for rom in &roms {
+        let Some(expected) = expected(rom) else {
+            continue;
+        };
+        count += 1;
+        if shown(rom, expected.len()) != expected.to_uppercase() {
+            let name = rom.strip_prefix(folder.join("gambatte")).expect("below it");
+            failed.insert(name.to_string_lossy().replace('\\', "/"));
+        }
+    }
+    println!("gambatte: {} of {count} show another number", failed.len());
+    let known: BTreeSet<String> = include_str!("gambatte_failures.txt")
+        .lines()
+        .map(String::from)
+        .collect();
+    let (new, gone): (Vec<_>, Vec<_>) = failed
+        .symmetric_difference(&known)
+        .partition(|&name| failed.contains(name));
+    assert!(
+        new.is_empty() && gone.is_empty(),
+        "fail now: {new:#?}, pass now: {gone:#?}"
+    );
+}
+
+/// The clock programs. The checksums are those of the reference pictures, as shades.
+#[test]
+fn clock_programs_show_their_reference_pictures() {
+    let Some(folder) = folder() else { return };
+    for (name, moves_down, seconds, checksum) in [
+        ("basic tests", 0, 13, 0x7B9A_A929),
+        ("range tests", 1, 8, 0x0C15_5F38),
+        ("sub-second writes", 2, 26, 0x4E80_C075),
+    ] {
+        let rom = folder.join("rtc3test/rtc3test.gb");
+        let mut machine = boot(&rom, Model::Original).expect("rtc3test");
+        machine.draw = true;
+        let mut run = |frames, buttons| {
+            machine.set_buttons(buttons);
+            (0..frames).for_each(|_| machine.run_frame());
+        };
+        run(60, 0);
+        for _ in 0..moves_down {
+            run(4, button::DOWN);
+            run(10, 0);
+        }
+        run(4, button::A);
+        run((seconds + 1) * FRAMES_PER_SECOND, 0);
+        let shown = fnv(machine.screen());
+        assert_eq!(shown, checksum, "{name}: {shown:08x}");
+    }
+}
+
+/// FNV-1a.
+fn fnv(bytes: &[u8]) -> u32 {
+    bytes.iter().fold(0x811C_9DC5, |hash, &byte| {
+        (hash ^ byte as u32).wrapping_mul(0x0100_0193)
+    })
+}
+
 /// Each line of `pictures.txt` holds a model, a program and a checksum (FNV-1a) of
 /// the reference picture that comes with it, as shades or as 15-bit colours. For
 /// the mealybug programs these are the `dmg_blob` and `cgb_c` pictures.
@@ -206,10 +310,7 @@ fn pictures_match_the_known_results() {
                 colours.flat_map(|colour| colour.to_le_bytes()).collect()
             }
         };
-        let hash = pixels.iter().fold(0x811C_9DC5u32, |hash, &byte| {
-            (hash ^ byte as u32).wrapping_mul(0x0100_0193)
-        });
-        let right = format!("{hash:08x}") == checksum;
+        let right = format!("{:08x}", fnv(&pixels)) == checksum;
         println!("{name}: {}", if right { "right" } else { "wrong" });
         if !right {
             wrong.insert(name.to_string());

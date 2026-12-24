@@ -28,7 +28,16 @@ def public_roms() -> Path:
 def test_a_missing_library_says_how_to_build_it(monkeypatch, tmp_path):
     monkeypatch.setattr(rust_core, "_library", None)
     monkeypatch.setenv("REWIND_GB_LIB", str(tmp_path / "nothing.dll"))
-    with pytest.raises(NotBuilt, match="cargo build --release"):
+    with pytest.raises(NotBuilt, match="REWIND_GB_LIB names .*cargo build --release"):
+        Machine(ROM)
+
+
+def test_an_installed_package_says_where_to_get_the_library(monkeypatch, tmp_path):
+    """There `core` would be next to the installed files, where nothing is."""
+    monkeypatch.setattr(rust_core, "_library", None)
+    monkeypatch.setattr(rust_core, "CORE", tmp_path / "core")
+    monkeypatch.delenv("REWIND_GB_LIB", raising=False)
+    with pytest.raises(NotBuilt, match="project's source.* set REWIND_GB_LIB to"):
         Machine(ROM)
 
 
@@ -158,6 +167,35 @@ def test_libbet_has_colours_on_a_color_only():
         assert np.array_equal(game.color_picture(), after[1])
         with pytest.raises(ValueError, match="another game, model"):
             grey.load(saved)
+
+
+def has_sound() -> bool:
+    if not rust_core.library_path().is_file():
+        return False
+    return hasattr(rust_core._load_library(), "rgb_samples")
+
+
+@pytest.mark.skipif(not has_sound(), reason="the Rust core is missing or too old")
+def test_sound_can_be_fetched_and_changes_nothing():
+    with Machine(ROM) as game, Machine(ROM) as silent:
+        assert game.samples().shape == (0, 2)
+        with pytest.raises(ValueError, match="not supported"):
+            game.sound(10)
+        game.sound(32_000)
+        for machine in (game, silent):
+            machine.run(600)
+            machine.run(3, "start")
+            machine.run(300)
+        assert game.save() == silent.save()
+        samples = game.samples()
+        assert samples.dtype == np.int16
+        # A frame takes 70224 of 4194304 clock ticks in a second.
+        assert abs(len(samples) - 903 * 70_224 / 4_194_304 * 32_000) < 600
+        assert np.abs(samples.astype(int)).max() > 500
+        assert len(game.samples()) == 0
+        game.sound(0)
+        game.run(10)
+        assert len(game.samples()) == 0
 
 
 @built
