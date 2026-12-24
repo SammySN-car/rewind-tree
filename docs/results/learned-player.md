@@ -1,9 +1,10 @@
 # A player that learns from rewinding: results
 
 The [plan](learned-player-plan.md) was written before any game on the test floors. Only
-one sentence of it was corrected later, as noted at its end. A small network learned
-from random play on 119 floors. It then played 243 floors it had never seen, without
-rewinding.
+one sentence of it was corrected later, as noted at its end. Plan and results were
+published together, so the public history cannot show which came first. A small network
+learned from random play on 119 floors. It then played 243 floors it had never seen,
+without rewinding.
 
 ![Share of new floors each player cleared](../images/learned-player.svg)
 
@@ -112,6 +113,13 @@ two or more steps of reasoning, there are few of them to learn from, and the net
 only sees the 7x7 tiles around the place a move leads to. Later tests point to the small
 number: larger networks, and networks that see the whole floor, did not do better on new
 floors of this kind.
+
+> **Added on 24 December 2026:** that explanation did not hold up. In a
+> [newer study](foresight.md) two kinds of network learned from the same play. The kind used
+> here cleared 21% of its games on 15 floors with such trap doors. A kind built to follow
+> the moves that lead on from a tile cleared 94%. So another kind of network could learn
+> it from the examples there were. A simple rule with the same built-in idea, and no
+> network, cleared all of them.
 
 **Why rewinding did not help more.** With the same playing time, taking moves back gave
 1,423 falls and 90 cleared floors to learn from, against 960 and 76. Both seem to be

@@ -1,27 +1,42 @@
 # Can a player learn the trap doors that take several steps of reasoning? Results
 
-The [plan](foresight-plan.md) was written before any game on the test floors. A network
-that thinks in steps learned *Libbet* from the same random play as the
-[present network](learned-player.md), and then played 226 new floors without rewinding.
+**In short:** a network learned to avoid nearly all trap doors by falling into them, but a
+simple rule with the same built-in idea did slightly better and needs no network. In *Libbet
+and the Magic Floor*, Libbet rolls one tile or jumps two, only to her own shade or the next
+one; each move to the next shade leaves an arrow, and 90% of the possible arrows open the
+door through which she must leave. A **trap door** looks like any other tile until she falls
+in, which ends the game here; it is always a tile from which she could never get back. It is
+**deep** if moves still lead on from it, so that it does not look like a dead end at once. A
+**frame** is one picture of the game, about 1/60 second, and measures how much play a
+network learned from.
 
-**Changed after an independent check.** The check found no leak and the same numbers, but
-a missing comparison: simple rules, fitted to the same falls without a network. They are
-marked "added later" below. One of them did better than the network.
+The [plan](foresight-plan.md) was written before any game on the test floors. Plan and
+results were published together, so the public history cannot show which came first. A network
+that thinks in steps learned from the same random play as the **present network**, the
+[older kind](learned-player.md) in this project, called `nearby` in the tables. Both then
+played 226 new floors without rewinding.
+
+**Changed after an independent check.** The check was made within this project, by separate
+code written apart from the study; it was not a review by outside people. What it shared with
+the study is said [below](#fresh-floors-by-an-independent-check). It found no leak and the
+same numbers, but a missing comparison: simple rules, fitted to the same falls without a
+network. They are marked "added later" below. One of them did better than the network.
 
 ![Floors cleared by amount of play, and on floors with deep trap doors](../images/foresight.svg)
 
 ## The answers
 
 1. **Yes, the gap to the hand-written expert can nearly be closed by learning from falls.**
-   The new network cleared 99.6% of its games on new floors (1,801 of 1,808), the present one
-   89.4%, the expert 100%.
+   The new network cleared 99.6% of its games on new floors (1,801 of 1,808), the
+   present network 89.4%, the hand-written expert 100%.
 2. **But that takes no network.** It takes the idea that a trap door shows in the moves that
    lead on from it, and that idea was built in by us. A simple rule with the same idea and
    nine choices fitted to the same falls cleared all 1,808 games (added later).
 3. **The weak spot is mostly repaired by the network, not entirely.** On the 15 floors with
    deep trap doors, from which moves lead on but never back, it cleared 94% (113 of 120
-   games), the present one 21%, the simple rule 100%. On 200 other deep floors the check got
-   90%, 21% and 99%, and the network's share depended much on the floors it learned from.
+   games), the present network 21%, the simple rule 100%. On 200 other deep floors the check
+   got 90%, 21% and 99%, and the new network's share depended much on the floors it learned
+   from.
 4. **More to see did not help the present network.** With a view of the whole floor it got
    worse (80.4%). The new network with a single step of thinking cleared 8% on the deep
    floors, with two steps 57%, with four 89%.
@@ -33,11 +48,11 @@ marked "added later" below. One of them did better than the network.
 
 ## What is built in and what is learned
 
-Looking ahead in a learned model is not new here: the present player does that too, and
-the same planner is used for both. New is how the model judges a press. Every tile keeps 8
-numbers, its notes. In each of 16 steps, every tile rewrites its notes from the notes of
-the tiles its 8 presses lead to, all with the same small rule. It has 1,805 weights, the
-present network 24,389.
+Looking ahead in a learned model is not new here: the player with the present network does
+that too, and the same planner is used for both. New is how the model judges a press.
+Every tile keeps 8 numbers, its notes. In each of 16 steps, every tile rewrites its notes
+from the notes of the tiles its 8 presses lead to, all with the same small rule. It has
+1,805 weights, the present network 24,389.
 
 | Built in by us | Learned from play |
 |---|---|
@@ -298,5 +313,5 @@ python -m rewind_tree.foresight --read docs/results/foresight-fresh.csv      # t
 python -m rewind_tree.foresight --on test --out runs/foresight.csv           # everything
 python -m rewind_tree.foresight --on test --only "rule A" "rule B" --out runs/rules.csv
 python -m rewind_tree.foresight --on again --out runs/foresight-again.csv    # the repeat
-python -m rewind_tree.foresight --why                      # what is behind the trap doors
+python -m rewind_tree.foresight --why       # what is behind the trap doors, about 3 minutes
 ```

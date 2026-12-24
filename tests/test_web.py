@@ -21,8 +21,7 @@ from pathlib import Path
 import pytest
 
 from rewind_tree.env import ACTIONS
-from rewind_tree.rust_core import RustLibbetEnv
-from rewind_tree.search import Node, search
+from rewind_tree.search import Node, open_env, search
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = """
@@ -925,7 +924,7 @@ def test_another_layout_has_trap_doors_that_can_be_avoided(browser):
         for _ in range(3):
             page.js("document.querySelector('#other').click()")
             seed = int(page.js("document.querySelector('#seed').value"))
-            env = RustLibbetEnv(floor, seed)
+            env = open_env("auto", floor, seed)
             obs = env.start_obs
             env.close()
             assert obs.holes and obs.clearable_without_falls, (floor, seed)

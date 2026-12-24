@@ -31,7 +31,8 @@ python -m http.server --bind 127.0.0.1
   cannot be opened without a fall. This button skips both kinds, except on 2x2, where
   there are never any trap doors. It reads the game's map for that, which shows more than
   the picture does; neither you nor the AI are told where the trap doors are. A number
-  you type is always used as it is.
+  you type is always used as it is. There are 256 layouts: numbers above 255 repeat them,
+  with other random moves for the AI.
 - **Back to your game.** Starting the AI, another floor or another layout keeps every
   game you have played in until you close the page.
 - **Arrow keys and Space** scroll the page, if there is anything to scroll, when the

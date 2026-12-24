@@ -1,7 +1,8 @@
 # Rewind study on *Libbet*: results
 
 The [plan](rewind-study-plan.md) was written before the first run and has not been
-changed. A random player had to clear floors without falling. Eight rules differed only
+changed. Plan and results were published together, so the public history cannot show which
+came first. A random player had to clear floors without falling. Eight rules differed only
 in what happens after a fall. Each played the same 242 layouts, none of them used
 before.
 

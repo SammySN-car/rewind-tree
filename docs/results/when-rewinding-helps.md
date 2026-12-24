@@ -1,8 +1,9 @@
 # When does rewinding help a player that learns? Results
 
 The [plan](when-rewinding-helps-plan.md) was written before any game on the test floors.
-A [small network](learned-player.md) learned to play *Libbet* from experience that was
-collected in different ways, and then played 233 new floors without rewinding.
+Plan and results were published together, so the public history cannot show which came
+first. A [small network](learned-player.md) learned to play *Libbet* from experience that
+was collected in different ways, and then played 233 new floors without rewinding.
 
 ![Share of new floors cleared after each way of learning](../images/when-rewinding-helps.svg)
 
@@ -120,9 +121,20 @@ ways of getting back, and how much each player saw.
 If anything, practice was worse than random play on the last line (12.5 points, 95%
 interval from 28.9 worse to no difference). Even seeing every press on the training floors
 does not teach them. The likelier reason is that there are too few examples: only 15 of
-the 201 training floors have such a trap door. The independent check below trained larger
-networks on every press. They cleared all 14 deep floors they had learned from, but 2 of
-16 new ones. Networks that see the whole floor instead of 7x7 tiles cleared 1 of 16.
+the 201 training floors have such a trap door. The [independent
+check](#an-independent-repeat) below trained larger networks on every press. They cleared
+all 14 deep floors they had learned from, but 2 of 16 new ones. Networks that see the
+whole floor instead of 7x7 tiles cleared 1 of 16.
+
+"Independent" means that the check was made within this project, by separate code written
+apart from the study. It was not a review by outside people, and the section on it says what
+it shared with the study.
+
+> **Added on 24 December 2026:** too few examples does not explain it. In a
+> [newer study](foresight.md) two kinds of network learned from the same play. The kind used
+> here cleared 21% of its games on 15 deep floors, and a kind built to follow the moves that
+> lead on from a tile cleared 94%. So another kind of network could learn it from the
+> examples there were.
 
 ## Why?
 
@@ -208,6 +220,8 @@ better. This is an explanation that fits *Libbet*. It was not tested elsewhere.
 - **92% is not a limit for learning in general.** `everything` is not even an upper limit
   for this network: on the 16 deep floors it cleared 13 of 80 attempts, against 34 of 128
   after random play. A player that thinks through the way back was not tried.
+  *Added on 24 December 2026:* it has been tried since, and cleared
+  [nearly all new floors](foresight.md). A simple rule with the same built-in idea did too.
 - One way of practising was tested, chosen from a few on validation floors.
 - Learned rules were not carried over to *Big2Small*. The plan says why.
 

@@ -4,6 +4,11 @@ An AI plays a small puzzle game with random moves. When it makes a mistake it
 rewinds and tries again, and every attempt is drawn as a tree you can click
 through.
 
+In *Libbet and the Magic Floor*, taking back one move cleared 212 of 242 floors, against 131
+for starting the floor again. In *Big2Small*, on seven puzzles that can be lost without any
+sign, the same rule solved 0 of 170 runs, while the best way of going back to saved positions
+solved 160.
+
 An emulator is a program that runs console games. A save state is a copy of the whole
 machine at one moment, and loading one is the "rewind".
 
@@ -48,17 +53,20 @@ The page was tested in Chrome only. [How it works](web/README.md).
 
 ## Try it
 
-Needs Python 3.10 or newer.
+Needs Python 3.10 or newer. To keep it apart from your other Python packages, first run
+`python -m venv .venv`, then `.venv\Scripts\activate` on Windows or
+`source .venv/bin/activate` on Linux and macOS.
 
 ```sh
 python -m pip install .
 rewind-tree tree --rule undo --floor 4x4 --seed 8 --open
 ```
 
-`--seed` picks the layout, which is one arrangement of tiles. The command writes one
-HTML file to `runs/` in the current folder and opens it. Click a square to see the game
-at that moment, use the arrow keys to move along the tree, or press **Regrow the tree**
-to watch the search happen.
+`--seed` picks the layout, which is one arrangement of tiles, and the random moves. There
+are 256 layouts, 0 to 255; larger numbers repeat them with other moves. The command writes
+one HTML file to `runs/` in the current folder and opens it. Click a square to see the game
+at that moment, use the arrow keys to move along the tree, or press **Regrow the tree** to
+watch the search happen.
 
 ![A tree of attempts beside the game screen for the selected move](docs/images/tree.png)
 
@@ -80,9 +88,24 @@ cargo build --release
 cd ..
 ```
 
-An installation with `-e` finds it by itself. After a plain `pip install .`, set
-`REWIND_GB_LIB` to the library that was built in `core/target/release/`: `rewind_gb.dll`
-on Windows, `librewind_gb.so` on Linux or `librewind_gb.dylib` on a Mac.
+An installation with `-e` finds it by itself. After a plain `pip install .`, name the
+library that was built, in every new terminal. It must be the file, not its folder.
+
+Windows, in PowerShell:
+
+```powershell
+$env:REWIND_GB_LIB = "$PWD\core\target\release\rewind_gb.dll"
+```
+
+Linux (on macOS the file is called `librewind_gb.dylib`):
+
+```sh
+export REWIND_GB_LIB="$PWD/core/target/release/librewind_gb.so"
+```
+
+If the variable names something that is not this library, the commands that would use it stop
+and say so. If it is not set, they use the library in `core/target/release/` of an
+installation with `-e`, if it has been built, and otherwise PyBoy.
 
 ### Commands
 
@@ -145,10 +168,12 @@ there is little reason to go back further. The search finds a route for one know
 and does not learn; the player in the next section does.
 
 **How it was checked.** The [plan](docs/results/rewind-study-plan.md) was written before
-the runs, on layouts not used before. All 1,427 winning routes were replayed from
-power-on without rewinding and ended with identical memory. A random 60 were also played
-in PyBoy, a separate emulator, and all 60 matched move for move. The [full
-results](docs/results/rewind-study.md) have the error ranges, limits and every run.
+the runs, on layouts not used before. As with the other studies here, plan and results
+were published together, so the public history cannot show which came first. All 1,427
+winning routes were replayed from power-on without rewinding and ended with identical
+memory. A random 60 were also played in PyBoy, a separate emulator, and all 60 matched
+move for move. The [full results](docs/results/rewind-study.md) have the error ranges,
+limits and every run.
 
 To repeat the smallest of the three sizes:
 
@@ -193,13 +218,19 @@ floors. The second is the whole study and takes about half an hour with 3 proces
 ### Can it learn the hard trap doors too?
 
 Mostly. Some trap doors only show if you follow the moves that lead on from them. A network
-built to do that learned them by falling in, and cleared 99% of its games on new floors,
-against 86% to 89% for the network above. On the floors with such trap doors it was about
-90% against 21%.
+built to do that learned them by falling in. On 610 fresh floors it cleared 99% of its games,
+against 86% for the kind of network above. On 200 floors with such trap doors it was 90%
+against 21%.
+
+The 93% above and this 86% do not contradict each other: the 93% was on other floors, none of
+them of the largest size, 8x6. In this study's own first test, on 226 floors, the same kind of
+network had 89%.
 
 **But the idea of following the moves was ours, and with it no network is needed.** A
 simple rule with nine choices, fitted to the same falls, did slightly better still. We
-added that rule after an independent check pointed out it was missing.
+added that rule after an independent check pointed out it was missing. That check was made
+within this project, by separate code written apart from the study; it was not a review by
+outside people.
 [Results and limits](docs/results/foresight.md).
 
 ### When does rewinding help a learner?
@@ -357,10 +388,18 @@ docs/              report, research notes and study results
 
 ## Tests
 
+The tests need the tools that a plain `pip install .` leaves out:
+
 ```sh
-pytest
+python -m pip install -e ".[dev]"
+python -m pytest
 ruff check .
 ```
+
+The tests take about 6 minutes. Around 95 skipped tests are normal: they need *Big2Small*,
+the GBA and DS emulator cores or the public Game Boy test programs, which are not included.
+Build [the Rust emulator](#build-the-faster-emulator) first: without it about 200 are
+skipped. The tests of the page are skipped without Chrome.
 
 ## Credits and licence
 
@@ -372,6 +411,11 @@ first Python model of its rules, used for the published runs, was written after 
 that source. It has been replaced by one written from a description and experiments by
 an author who had not seen the source, except for one small correction. Both give
 identical results.
+
+`web/rewind_gb.wasm` is this project's emulator, compiled. It also contains parts of the Rust
+standard library (MIT or Apache-2.0) and of
+[dlmalloc](https://github.com/rust-lang/dlmalloc-rs), its memory allocator (MIT or
+Apache-2.0).
 
 These are used but not included:
 

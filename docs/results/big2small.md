@@ -2,7 +2,8 @@
 
 The [plan](big2small-plan.md) was written before any puzzle of the study was played. Two
 things changed later and are noted there: one check was made smaller to save time, and
-puzzles 23 and 27, first missed by mistake, were added.
+puzzles 23 and 27, first missed by mistake, were added. Plan and results were published
+together, so the public history cannot show which came first.
 
 In *Libbet* a fall is announced at once, and taking back one move was enough. Here the
 same question is asked of *Big2Small*, where a position can be lost without any sign.
