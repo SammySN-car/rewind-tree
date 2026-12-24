@@ -21,6 +21,22 @@ python -m http.server --bind 127.0.0.1
 | `speaker.js` | Plays the samples in the browser's sound thread |
 | `rewind_gb.wasm` | `core/`, compiled; built from the core in this repository at the same commit |
 
+## What the page adds to the game
+
+- **Which moves work.** Libbet can only go to a tile of her own shade or the next one:
+  dark, striped, checkered, white, and dark again. The row of tiles under the picture
+  marks the shade she is on, and a move that is not possible is explained. The game
+  itself is not changed.
+- **Another layout.** 51% of the 4x4 layouts have no trap doors, and in others the exit
+  cannot be opened without a fall. This button skips both kinds, except on 2x2, where
+  there are never any trap doors. It reads the game's map for that, which shows more than
+  the picture does; neither you nor the AI are told where the trap doors are. A number
+  you type is always used as it is.
+- **Back to your game.** Starting the AI, another floor or another layout keeps every
+  game you have played in until you close the page.
+- **Arrow keys and Space** scroll the page, if there is anything to scroll, when the
+  picture is out of sight or your last click was outside the game.
+
 ## Going back in time
 
 The emulator repeats itself exactly, so the history only keeps one byte for the buttons
@@ -52,7 +68,8 @@ still, and in a hidden tab.
   every frame with that of a copy without sound.
 - Pictures come unevenly, so about 50 ms of sound is kept ready. In 38 seconds of the AI
   at normal speed, every sample that was made came out once and in order, after a start of
-  44 ms that is smoothed. This was measured from the samples, not judged by ear.
+  44 ms that is smoothed. This was measured from the samples, not judged by ear. If the page
+  is held up for longer than 50 ms, there is a short gap, without a click.
 - The loudest sample was 28% of the maximum.
 - Browsers only allow this at an address with HTTPS or on your own computer.
 
@@ -71,7 +88,7 @@ python web/build.py
 ```
 
 Do this after a change in `core/`. The file here was made with Rust 1.100.1 on Windows
-(101,009 bytes, SHA-256 `b9af937b01a177b2e51cb1da8c6fbc4fd65a54ba8d46482373d9abb286a23c5a`).
+(101,061 bytes, SHA-256 `497638c501964d2c12565f04f62c7e7948a9dbaa09b19a4f3726440d5b361a22`).
 Another system or version gives a file that differs in a few names but plays the same.
 
 ## Tests

@@ -13,30 +13,35 @@
 <main class="app">
   <header class="intro tile">
     <h1>Play a puzzle where every mistake can be undone</h1>
-    <p>This is a Game Boy game, running in your browser. Roll or jump over the tiles to leave
-      tracks; at 90% the exit opens. Some tiles are trap doors. <b>Hold Rewind to run time
-      backwards</b> and try something else, or <b>watch the AI</b> do the same.</p>
+    <p>This is a Game Boy game, running in your browser. Roll or jump from tile to tile to
+      leave tracks; at 90% the exit opens. You can only go to a tile of the same shade or
+      one shade lighter, and from white to dark. Some tiles hide trap doors. <b>Hold Rewind
+      to run time backwards</b> and try something else, or <button class="link" form="ai"
+      id="watch-too" disabled>watch the AI</button> do the same.</p>
   </header>
 
-  <section class="game tile" aria-label="Game">
+  <section class="game tile" id="game" aria-label="Game">
     <div class="screen">
       <canvas id="screen" width="160" height="144" tabindex="0" role="application"
         aria-label="Libbet and the Magic Floor" aria-describedby="status keys"></canvas>
       <div id="badge" aria-hidden="true" hidden>◀◀ Rewinding</div>
     </div>
     <p id="status">Loading the emulator…</p>
-    <div class="pad">
+    <p class="shades" id="shades">Same shade, or the next:
+      <span role="img" aria-label="dark, striped, checkered, white, and dark again"
+        ><i></i>→<i></i>→<i></i>→<i></i>→<i></i></span></p>
+    <div class="pad" id="pad">
       <div class="cross">
-        <button data-hold="up" aria-label="Up">▲</button>
-        <button data-hold="left" aria-label="Left">◀</button>
-        <button data-hold="right" aria-label="Right">▶</button>
-        <button data-hold="down" aria-label="Down">▼</button>
+        <button disabled data-hold="up" aria-label="Up">▲</button>
+        <button disabled data-hold="left" aria-label="Left">◀</button>
+        <button disabled data-hold="right" aria-label="Right">▶</button>
+        <button disabled data-hold="down" aria-label="Down">▼</button>
       </div>
       <div class="actions">
-        <button data-hold="a" aria-pressed="false">Jump</button>
-        <button data-hold="rewind">◀◀ Hold to rewind</button>
-        <button id="restart">Back to start</button>
-        <button id="sound">Sound: off</button>
+        <button disabled data-hold="a" aria-pressed="false">Jump</button>
+        <button disabled data-hold="rewind">◀◀ Hold to rewind</button>
+        <button id="restart" disabled>Back to start</button>
+        <button id="sound" disabled>Sound: off</button>
       </div>
     </div>
     <p class="hint" id="keys"><span class="for-keys"><kbd>←</kbd> <kbd>↑</kbd>
@@ -48,7 +53,7 @@
   <form class="ai tile" id="ai" aria-label="Watch the AI">
     <button type="submit" class="main" id="watch" disabled>Watch the AI</button>
     <label>After a fall, the AI will
-      <select id="rule">
+      <select id="rule" disabled>
         <option value="undo">take back one move</option>
         <option value="undo-4">take back four moves</option>
         <option value="restart">start the floor again</option>
@@ -56,14 +61,16 @@
         <option value="archive">go to a rarely tried moment</option>
         <option value="none">carry on, as in the real game</option>
       </select></label>
-    <label>Speed
-      <select id="speed">
+    <label class="speed">Speed
+      <select id="speed" disabled>
         <option value="1">1×</option><option value="4" selected>4×</option>
         <option value="16">16×</option><option value="0">Fastest</option>
       </select></label>
-    <label>Floor <select id="floor"></select></label>
-    <label>Layout <input id="seed" type="number" min="0" max="999" step="1" value="107" required></label>
-    <button type="button" id="other">Another layout</button>
+    <label>Floor <select id="floor" disabled></select></label>
+    <label>Layout <input id="seed" type="number" min="0" max="999" step="1"
+      value="107" required disabled></label>
+    <button type="button" id="other" disabled>Another layout</button>
+    <button type="button" id="mine" hidden disabled>Back to your game</button>
   </form>
 
   <section class="stage tile" aria-label="Tree of attempts">
@@ -103,6 +110,7 @@
 </main>
 <div class="quiet" id="live" aria-live="polite"></div>
 <noscript><p class="tile">This page needs JavaScript to run the game.</p></noscript>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js" onerror="document.getElementById('status').textContent =
+  'A part of this page could not be loaded. Please reload it.'"></script>
 </body>
 </html>

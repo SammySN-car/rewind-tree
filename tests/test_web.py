@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from rewind_tree.env import ACTIONS
+from rewind_tree.rust_core import RustLibbetEnv
 from rewind_tree.search import Node, search
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -162,6 +163,25 @@ class Page:
         time.sleep(seconds)
         for name in filter(None, (code, held)):
             self.key(name, "keyUp")
+
+    def centre(self, selector: str) -> list[float]:
+        return self.js(
+            f"""const e = document.querySelector('{selector}');
+            const box = e.getBoundingClientRect();
+            return [box.x + box.width / 2, box.y + box.height / 2]"""
+        )
+
+    def press_enter(self, key: str = "Enter") -> None:
+        code = {"Enter": 13, " ": 32}[key]
+        named = {"key": key, "code": key if code == 13 else "Space"}
+        self(
+            "Input.dispatchKeyEvent",
+            type="keyDown",
+            text="\r" if code == 13 else " ",
+            windowsVirtualKeyCode=code,
+            **named,
+        )
+        self("Input.dispatchKeyEvent", type="keyUp", **named)
 
     def click(self, x: float, y: float) -> None:
         for kind in ("mousePressed", "mouseReleased"):
@@ -416,7 +436,10 @@ def test_watching_the_ai_and_taking_over(browser):
     page.tap("ArrowLeft")
     button = "document.querySelector('#watch').textContent"
     assert page.js(button) == "Let the AI go on"
-    page.wait("/^(Move|You fell)/.test(document.querySelector('#status').textContent)")
+    page.wait(
+        "/^(Move|You fell|From|No )/.test("
+        "document.querySelector('#status').textContent)"
+    )
 
     # What a visitor did in between must not change the rest of the search.
     page.js("document.querySelector('#restart').click()")
@@ -654,9 +677,7 @@ def test_when_the_page_makes_a_sound(browser):
 
     def switch() -> None:
         page.js("document.querySelector('#sound').focus()")
-        enter = {"key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13}
-        page("Input.dispatchKeyEvent", type="keyDown", text="\r", **enter)
-        page("Input.dispatchKeyEvent", type="keyUp", **enter)
+        page.press_enter()
 
     def loudest(seconds: float = 0.6) -> float:
         time.sleep(0.25)  # what was still under way
@@ -692,6 +713,323 @@ def test_when_the_page_makes_a_sound(browser):
     switch()
     assert page.fact("sound") == "Sound: off" and loudest() < 1e-3
     assert page.problems == []
+
+
+def choose(page: Page, menu: str, value: str, *, mouse: bool) -> None:
+    """Chrome shows the list of a menu in its own window, which tests cannot click."""
+    if mouse:
+        page.click(*page.centre(menu))
+        page.tap("Escape")
+        page.click(*page.centre(menu))
+    else:
+        page.js(f"document.querySelector('{menu}').focus()")
+        page.tap("Tab", 0)
+        page.js(f"document.querySelector('{menu}').focus()")
+    page.js(
+        f"""const menu = document.querySelector('{menu}');
+        menu.value = '{value}';
+        menu.dispatchEvent(new Event("change", {{bubbles: true}}));
+        return 0"""
+    )
+
+
+FOCUS = "document.activeElement.id"
+
+
+def test_after_a_choice_with_the_mouse_the_keys_play(browser):
+    page, url = browser
+    page.open(url)
+    choose(page, "#speed", "1", mouse=True)
+    assert page.js(FOCUS) == "screen"
+    choose(page, "#floor", "3", mouse=False)
+    assert page.js(FOCUS) == "floor"  # who uses the keyboard goes on choosing
+    choose(page, "#floor", "2", mouse=True)
+    page.tap("ArrowUp")
+    page.wait("document.querySelector('#status').textContent.startsWith('Move 1:')")
+
+    # A click on this button must not leave Space with it either.
+    page.click(*page.centre("#restart"))
+    assert page.status.startswith("The start")
+    page.tap("ArrowUp", held="Space")
+    page.wait("/^(Move|From)/.test(document.querySelector('#status').textContent)")
+    assert page.js(FOCUS) == "screen" and page.problems == []
+
+
+def test_other_keys_do_not_end_a_rewind_after_a_click_on_its_button(browser, route):
+    page, url = browser
+    page.open(url)
+    play(page, route[:4])
+    page.js("document.querySelector('[data-hold=rewind]').focus()")
+    page.key("KeyR")
+    page.wait("!document.querySelector('#badge').hidden")
+    page.tap("KeyQ")
+    time.sleep(0.1)
+    assert page.js("!document.querySelector('#badge').hidden")
+    page.key("KeyR", "keyUp")
+    page.wait("document.querySelector('#badge').hidden")
+
+    # The same while the mouse holds the button.
+    x, y = page.centre("[data-hold=rewind]")
+    mouse = {"x": x, "y": y, "button": "left", "clickCount": 1}
+    page("Input.dispatchMouseEvent", type="mousePressed", **mouse)
+    page.wait("!document.querySelector('#badge').hidden")
+    page.tap("KeyQ")
+    time.sleep(0.1)
+    assert page.js("!document.querySelector('#badge').hidden")
+    page("Input.dispatchMouseEvent", type="mouseReleased", **mouse)
+    page.wait("document.querySelector('#badge').hidden")
+
+
+def test_the_words_are_right_when_the_ai_is_interrupted(browser):
+    page, url = browser
+    wanted = [{"name": "prefers-reduced-motion", "value": "no-preference"}]
+    page("Emulation.setEmulatedMedia", features=wanted)
+    page.open(url)
+    rewinding = """document.querySelector("#rule").value = "restart";
+        document.querySelector("#watch").click();
+        while (document.querySelector("#badge").hidden)
+          await new Promise(done => requestAnimationFrame(done));
+        const key = {code: "KeyR", bubbles: true};
+        document.body.dispatchEvent(new KeyboardEvent("keydown", key));
+        document.body.dispatchEvent(new KeyboardEvent("keyup", key));
+        return 0"""
+    page.js(rewinding)
+    page("Emulation.setEmulatedMedia", features=[])
+    assert page.fact("watch") == "Let the AI go on"
+    assert page.status.startswith("The start of the floor")
+
+    page.js("document.querySelector('#watch').click()")
+    page.wait("document.querySelector('#status').textContent.startsWith('The AI is')")
+    page.key("ArrowLeft")
+    assert "AI is playing" not in page.status
+    page.key("ArrowLeft", "keyUp")
+    page.js("document.querySelector('#watch').click()")
+    choose(page, "#rule", "undo", mouse=False)
+    assert "stopped" in page.status and page.fact("watch") == "Watch the AI"
+
+
+def test_no_game_of_the_visitor_is_lost(browser, route):
+    """The AI, another floor and another layout all start new games. One button brings
+    back every game that the visitor has played in, and only those."""
+    page, url = browser
+    page.open(url)
+    hidden = "document.querySelector('#mine').hidden"
+    play(page, route[:3])
+    page.js("document.querySelector('#watch').click()")
+    page.wait("document.querySelector('#moves').textContent !== '0'")
+    assert "Your own game is kept" in page.status and not page.js(hidden)
+    choose(page, "#floor", "3", mouse=True)  # nobody but the AI played before this
+    page.js("document.querySelector('#mine').click()")
+    assert page.status.startswith(route[2][2])
+    page.wait("document.querySelector('#moves').textContent === '3'")
+    assert page.js(hidden)
+    play(page, route[3:4])  # it goes on as if nothing had happened
+
+    page.js("document.querySelector('#seed').value = 3")
+    page.js("document.querySelector('#seed').dispatchEvent(new Event('change'))")
+    assert "Your last game is kept" in page.status
+    for key in ("ArrowUp", "ArrowLeft", "ArrowRight"):
+        page.tap(key, 0.1)
+        time.sleep(0.8)
+    second = page.fact("moves")
+    assert second != "0"
+    page.js("document.querySelector('#other').click()")
+    seen = []
+    for _ in range(3):
+        page.js("document.querySelector('#mine').click()")
+        time.sleep(0.1)
+        seen.append(
+            (page.js("document.querySelector('#seed').value"), page.fact("moves"))
+        )
+    assert seen == [("3", second), ("107", "4"), ("3", second)]
+    assert page.problems == []
+
+
+def test_a_blocked_move_is_explained(browser):
+    """Against what the game does, for all moves on many tiles of two floors."""
+    page, url = browser
+    page.open(url)
+    tried, blocked = page.js(
+        f"""{ENGINE}
+        const {{ACTIONS, BUTTON}} = await import("./game.js");
+        const ways = Object.keys(BUTTON);
+        let tried = 0, blocked = 0, random = 1;
+        const next = n => (random = random * 48271 % 2147483647) % n;
+        for (const [floor, seed] of [[2, 107], [5, 7]]) {{
+          const game = new Game(wasm, rom, floor, seed), {{timeline}} = game;
+          const step = action => {{
+            const moves = game.step(action, false);
+            for (;;) {{
+              const {{value, done}} = moves.next();
+              if (done) return value.kind;
+              timeline.play(value);
+            }}
+          }};
+          for (let i = 0; i < 40; i++) {{
+            const at = timeline.here();
+            for (let action = 0; action < 8; action++) {{
+              timeline.goTo(at);
+              const says = game.ahead(ways[action % 4], action < 4 ? 1 : 2).allowed;
+              const works = step(action) !== "blocked";
+              if (says !== works) throw new Error(`floor ${{floor}}, move ${{action}}`);
+              tried++;
+              blocked += !works;
+            }}
+            timeline.goTo(at);
+            if (step(next(8)) === "won") break;
+          }}
+        }}
+        return [tried, blocked]"""
+    )
+    assert tried > 400 and 100 < blocked < tried
+    # White is where the page's first floor starts. To the left is a white tile, to the
+    # right a striped one, and below nothing.
+    page.tap("ArrowRight")
+    page.wait("document.querySelector('#status').textContent.startsWith('From')")
+    assert page.status == (
+        "From a white tile you can go to white or dark ones. That one is striped."
+    )
+    page.tap("ArrowDown")
+    page.wait("document.querySelector('#status').textContent === 'No tile there.'")
+    marks = "[...document.querySelectorAll('#shades i')].map(tile => tile.className)"
+    assert page.js(marks) == ["small", "small", "small", "here", ""]
+    page.tap("ArrowLeft")
+    page.wait("document.querySelector('#status').textContent.startsWith('Move 1:')")
+    assert page.fact("moves") == "1"
+
+
+def test_another_layout_has_trap_doors_that_can_be_avoided(browser):
+    page, url = browser
+    page.open(url)
+    for floor in (1, 2, 3):
+        page.js(f"document.querySelector('#floor').value = '{floor}'")
+        for _ in range(3):
+            page.js("document.querySelector('#other').click()")
+            seed = int(page.js("document.querySelector('#seed').value"))
+            env = RustLibbetEnv(floor, seed)
+            obs = env.start_obs
+            env.close()
+            assert obs.holes and obs.clearable_without_falls, (floor, seed)
+    # Some layouts have none, and a number that somebody types is never changed.
+    page.js("document.querySelector('#seed').value = '3'")
+    page.js("document.querySelector('#seed').dispatchEvent(new Event('change'))")
+    assert page.js("document.querySelector('#seed').value") == "3"
+
+
+def test_the_last_picture_and_the_counts_are_up_to_date(browser):
+    page, url = browser
+    page.open(url)
+    page.js("document.querySelector('#speed').value = '16'")
+    page.js("document.querySelector('#watch').click()")
+    page.wait("document.querySelector('#watch').textContent === 'Watch the AI'", 60)
+    moves, stale = page.js(
+        f"""{ENGINE}
+        await new Promise(done => setTimeout(done, 100));
+        const game = new Game(wasm, rom, 2, 107), run = newRun(firstNode(game));
+        const {{timeline}} = game, play = search(game, run, "undo", 107, 60000);
+        for (let turn; !(turn = play.next()).done;)
+          if (typeof turn.value === "number") timeline.play(turn.value, true);
+          else timeline.goTo(turn.value);
+        const shown = document.querySelector("#screen").getContext("2d")
+          .getImageData(0, 0, 160, 144).data;
+        const greys = [255, 170, 85, 0];
+        return [run.moves, timeline.picture.reduce((wrong, grey, i) =>
+          wrong + (shown[4 * i] !== greys[grey]), 0)]"""
+    )
+    assert stale == 0 and page.fact("moves") == f"{moves:,}"
+
+    # Moves that lead nowhere are counted at once as well, not at the next square.
+    late = page.js(
+        """const get = id => document.getElementById(id);
+        get("speed").value = "1";
+        get("watch").click();
+        const seen = new Set();
+        for (let i = 0; i < 240; i++) {
+          await new Promise(done => requestAnimationFrame(done));
+          seen.add(Number(get("moves").textContent));
+        }
+        return Math.max(...[...seen].map((n, i, all) => i ? n - all[i - 1] : 0))"""
+    )
+    assert late == 1
+
+
+def test_the_arrow_keys_scroll_when_the_game_is_out_of_sight(browser):
+    page, url = browser
+    page.open(url, 700, 500)
+    page.js("window.scrollTo(0, 0)")
+    page.js("document.querySelector('#screen').scrollIntoView()")
+    page.tap("ArrowUp")  # in sight: play
+    page.wait("document.querySelector('#status').textContent.startsWith('Move 1:')")
+    taken = """const key = {code: "ArrowDown", bubbles: true, cancelable: true};
+        return !document.body.dispatchEvent(new KeyboardEvent("keydown", key))"""
+    page.js("document.querySelector('.credit').scrollIntoView()")
+    page.js("document.activeElement.blur()")
+    assert not page.js(taken)
+    page.js("document.querySelector('#screen').scrollIntoView()")
+    assert page.js(taken)
+    page.js("document.querySelector('h1').scrollIntoView()")
+    page.click(*page.centre("h1"))  # in sight, but somebody is reading
+    assert not page.js(taken)
+
+
+@pytest.mark.parametrize("lost", ["tree.js", "rewind_gb.wasm"])
+def test_a_page_that_cannot_load_says_so_and_stays_quiet(browser, lost):
+    page, url = browser
+    page("Network.enable")
+    page("Network.setCacheDisabled", cacheDisabled=True)
+    page("Network.setBlockedURLs", urls=[f"*{lost}*"])
+    try:
+        page("Page.navigate", url=url)
+        page.wait(
+            "/could not be loaded/.test(document.querySelector('#status')?.textContent)"
+        )
+        assert (
+            page.js(
+                "document.querySelectorAll('button:enabled, select:enabled').length"
+            )
+            == 0
+        )
+        problems = len(page.problems)
+        page.click(*page.centre("#tree"))
+        page.js("document.querySelector('#tree').focus()")
+        page.tap("ArrowRight")
+        page.tap("KeyR")
+        assert len(page.problems) == problems
+    finally:
+        page("Network.setBlockedURLs", urls=[])
+        page("Network.setCacheDisabled", cacheDisabled=False)
+        page.problems.clear()
+
+
+@pytest.mark.parametrize(("width", "height"), [(390, 844), (320, 640), (844, 390)])
+def test_a_phone_shows_what_belongs_together(browser, width, height):
+    """While playing the picture and its buttons, while watching the picture, the tree
+    and the button that pauses."""
+    page, url = browser
+    page.open(url, width, height)
+    if width > 600:  # on its side it is still a phone
+        page("Emulation.setTouchEmulationEnabled", enabled=True)
+        page("Page.reload")
+        page.wait("!!document.querySelector('#watch:enabled')")
+    assert page.status.count("Tap an arrow") == 1
+    seen = """selectors => selectors.every(selector => {
+          const box = document.querySelector(selector).getBoundingClientRect();
+          return box.width > 0 && box.top >= -1 && box.bottom <= innerHeight + 1;
+        })"""
+    page.js("document.querySelector('#game').scrollIntoView()")
+    assert page.js(
+        f"return ({seen})(['#screen', '[data-hold=down]', '[data-hold=rewind]'])"
+    )
+    page.js("document.querySelector('#watch').click()")
+    time.sleep(0.3)
+    assert page.js(f"return ({seen})(['#screen', '#watch'])")
+    assert page.js("""document.querySelector('.view').getBoundingClientRect().top
+        < innerHeight - 100""")
+    assert page.js("document.documentElement.scrollWidth") <= width
+    assert "Pause it" in page.status
+    page.js("document.querySelector('#watch').click()")
+    assert page.js("document.querySelector('[data-hold=up]').offsetWidth") > 40
+    page("Emulation.setTouchEmulationEnabled", enabled=False)
 
 
 def test_everything_that_can_be_operated_has_a_name(browser):

@@ -2,7 +2,7 @@
    and are played by `speaker.js`. */
 
 export const RATE = 48_000;  // samples per second; the browser converts them if needed
-export const VOLUME = 0.5;
+export const VOLUME = 1;     // the core already leaves room in its samples
 
 export class Sound {
   on = false;

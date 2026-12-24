@@ -13,6 +13,7 @@ export class TreeView {
     const coarse = matchMedia("(pointer: coarse)").matches;
     [this.dx, this.dy] = coarse ? [24, 26] : [18, 20];
     this.dirty = true;
+    this.nodes = [];
     const redraw = () => { this.dirty = true; };
     scroller.addEventListener("scroll", redraw, {passive: true});
     new ResizeObserver(redraw).observe(scroller);
@@ -36,7 +37,7 @@ export class TreeView {
   }
 
   key(event) {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!this.root || event.ctrlKey || event.metaKey || event.altKey) return;
     const now = this.current, row = this.nodes.filter(n => n.depth === now.depth);
     row.sort((a, b) => a.lane - b.lane);
     const to = {

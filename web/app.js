@@ -18,11 +18,14 @@ const duration = frames => {
 
 let wasm, rom;
 let game, root, node;      // the floor, its tree, and the last move before this moment
-let count;                 // moves, falls, rewinds and best score of everything played
+let count;                 // moves, falls, rewinds and best score of everything played,
+                           // and whether some of it was `own` play, not the AI's
+const kept = [];           // the visitor's games on other floors, the last one last
 let mode = "still";        // still, playing, rewinding, watching or going-back
 let ai = null;             // the AI's search: {run, play, at, over}
 let backwards = null;      // the AI's rewind while it is shown: {to, times}
 let idle = 0, ready = 0, inHole = false;
+let asked = false;         // a direction was just pressed
 let shown = null, last = 0, due = 0, speedUp = 0;
 let reversible;            // sound made for the rewind under way, see `soundSince`
 const held = new Set();    // names from BUTTON, and "rewind"
@@ -36,6 +39,12 @@ const view = new TreeView($("tree"), $("branches"), (chosen, how) => {
 
 /* ---- words ---- */
 
+const SHADES = ["dark", "striped", "checkered", "white"];
+const touch = matchMedia("(pointer: coarse)").matches;
+const PRESS = touch ? "Tap" : "Press";
+const aiPlays = () => `The AI is playing. ${$("pad").offsetParent
+  ? `${PRESS} an arrow` : "Pause it"} to take over.`;
+
 const place = ({x, y}) => `column ${x + 1}, row ${y + 1}`;
 function describe(n) {
   const score = `Score ${n.score} of ${game.maxScore}.`;
@@ -46,22 +55,40 @@ function describe(n) {
 }
 /* `aloud` also tells screen readers. The AI's moves would only flood them. */
 function say(text, aloud = true) {
-  if ($("status").textContent !== text) $("status").textContent = text;
+  write("status", text);
   if (aloud) $("live").textContent = text;
 }
-function showFacts() {
-  const {frames, bytes} = Timeline.size([...view.nodes, game.timeline.here()]);
-  $("moves").textContent = count.moves.toLocaleString("en");
-  $("falls").textContent = count.falls;
-  $("rewinds").textContent = count.rewinds;
-  $("best").textContent = `${count.best} of ${game.maxScore}`;
-  $("played").textContent = duration(frames);
-  $("memory").textContent = `${Math.round(bytes / 1024).toLocaleString("en")} KB`;
+function write(id, text) {
+  text = String(text);
+  if ($(id).textContent !== text) $(id).textContent = text;
 }
+function showCounts() {
+  write("moves", count.moves.toLocaleString("en"));
+  write("falls", count.falls);
+  write("rewinds", count.rewinds);
+  write("best", `${count.best} of ${game.maxScore}`);
+}
+function showSize() {
+  const {frames, bytes} = Timeline.size([...view.nodes, game.timeline.here()]);
+  write("played", duration(frames));
+  write("memory", `${Math.round(bytes / 1024).toLocaleString("en")} KB`);
+}
+/* Mark the shade Libbet is on. While the AI plays this would only flicker. */
+function showShades() {
+  const now = watching() || node.kind === "won" ? -1 : game.shade(node.x, node.y);
+  for (const [i, tile] of [...$("shades").querySelectorAll("i")].entries()) {
+    tile.classList.toggle("here", i === now);
+    tile.classList.toggle("small", now >= 0 && i !== now && i !== now + 1);
+  }
+}
+const watching = () => mode === "watching" || mode === "going-back";
 function showButtons() {
-  const watching = mode === "watching" || mode === "going-back";
-  $("watch").textContent = watching ? "Pause the AI"
-    : ai && !ai.over ? "Let the AI go on" : "Watch the AI";
+  write("watch", watching() ? "Pause the AI"
+    : ai && !ai.over ? "Let the AI go on" : "Watch the AI");
+  $("watch-too").disabled = watching();
+  document.querySelector(".app").classList.toggle("watching", watching());
+  $("mine").hidden = !kept.length;
+  showShades();
 }
 
 /* ---- the picture ---- */
@@ -69,29 +96,63 @@ function showButtons() {
 const paint = $("screen").getContext("2d");
 const image = paint.createImageData(...SCREEN);
 const pixels = new Uint32Array(image.data.buffer);
-const SHADES = [0xFFFFFFFF, 0xFFAAAAAA, 0xFF555555, 0xFF000000];
+const GREYS = [0xFFFFFFFF, 0xFFAAAAAA, 0xFF555555, 0xFF000000];
 function showPicture() {
   const {picture} = game.timeline;
   if (picture === shown) return;
   shown = picture;
-  for (let i = 0; i < pixels.length; i++) pixels[i] = SHADES[picture[i]];
+  for (let i = 0; i < pixels.length; i++) pixels[i] = GREYS[picture[i]];
   paint.putImageData(image, 0, 0);
 }
 
 /* ---- floors and moments ---- */
 
-function newFloor() {
-  const seed = Math.max(0, Math.min(999, Math.trunc(Number($("seed").value)) || 0));
+const typedSeed = () =>
+  Math.max(0, Math.min(999, Math.trunc(Number($("seed").value)) || 0));
+function newFloor(made) {
+  const floor = Number($("floor").value), seed = typedSeed(), keeps = keep();
   $("seed").value = seed;
-  game = new Game(wasm, rom, Number($("floor").value), seed);
+  game = made ?? new Game(wasm, rom, floor, seed);
   root = node = firstNode(game);
-  count = {moves: 0, falls: 0, rewinds: 0, best: 0};
+  count = {moves: 0, falls: 0, rewinds: 0, best: 0, own: false, floor, seed};
   ai = null;
   settle();
   mode = "still";
   view.show(root, root);
-  say(`A ${FLOORS[$("floor").value]} floor. Press an arrow to roll, or watch the AI.`);
+  say(`A ${FLOORS[floor]} floor. ${keeps ? "Your last game is kept. " : ""}`
+    + `${PRESS} an arrow to roll, or watch the AI.`);
   showButtons();
+}
+
+/* Put the present game aside if the visitor has played in it. */
+function keep(where = "push") {
+  if (!game) return false;
+  pauseAI();
+  if (count.own) kept[where]({game, root, node, count, ai});
+  return count.own;
+}
+/* Each click goes one game back, and after the first one to the last again. */
+function backToMine() {
+  keep("unshift");
+  ({game, root, node, count, ai} = kept.pop());
+  $("floor").value = count.floor;
+  $("seed").value = count.seed;
+  jump(node);
+}
+
+/* Trap doors are what rewinding is for, but many layouts have none, and in others
+   nobody can open the exit without a fall. Skip those, where there is a choice: this
+   reads the game's map, but tells nobody where the trap doors are. */
+function otherLayout() {
+  const floor = Number($("floor").value), before = typedSeed();
+  let made, seed;
+  for (let i = 0; i < 200 && !(made?.trapsCanBeAvoided); i++) {
+    do seed = Math.floor(Math.random() * 1000); while (seed === before);
+    made = new Game(wasm, rom, floor, seed);
+    if (floor === 0) break;  // 2x2 never has any
+  }
+  $("seed").value = seed;
+  newFloor(made);
 }
 
 /* Forget half-finished moves: this is where the next one starts from. */
@@ -103,7 +164,7 @@ function settle() {
 }
 
 function pauseAI() {
-  if (mode !== "watching" && mode !== "going-back") return;
+  if (!watching()) return;
   // A rewind being shown is finished first, so that the search continues from there.
   if (backwards) {
     game.timeline.goTo(node = backwards.to);
@@ -112,6 +173,8 @@ function pauseAI() {
   }
   ai.at = {...game.timeline.here(), node};
   mode = "still";
+  say("The AI is waiting. Play on from here, or let it go on.");
+  showButtons();
 }
 
 function jump(chosen) {
@@ -121,7 +184,7 @@ function jump(chosen) {
   node = chosen;
   game.timeline.goTo(chosen);
   view.show(root, node);
-  say(`${describe(chosen)} ${chosen.kind === "won" ? "" : "Play on from here if you like."}`);
+  say(describe(chosen) + (chosen.kind === "won" ? "" : " Play on from here if you like."));
   showButtons();
 }
 
@@ -145,13 +208,15 @@ function runFrame(buttons, draw, aloud) {
 /* Play one frame and add a square to the tree when Libbet has come to rest. */
 function playFrame(draw) {
   const bits = buttons();
+  if (asked && bits & 15 && game.still) explain(bits);
   runFrame(bits, draw, true);
   idle = bits ? 0 : idle + 1;
   if (game.left) {
     grow("won");
     mode = "still";
-    say(`Floor cleared in ${several(node.depth, "move")}, with ${several(count.falls, "fall")}`
-      + ` and ${several(count.rewinds, "rewind")} on the way.`);
+    redraw();
+    say(`Floor cleared in ${several(node.depth, "move")}, with `
+      + `${several(count.falls, "fall")} and ${several(count.rewinds, "rewind")} on the way.`);
     return;
   }
   const {x, y} = game.look();
@@ -160,13 +225,30 @@ function playFrame(draw) {
   ready = game.still ? ready + 1 : 0;
   if (ready >= 2 && (elsewhere || inHole)) {
     grow(inHole ? "fell" : "moved");
-    say(inHole ? "You fell through a trap door. Hold Rewind (R) to take it back, or play on."
-      : describe(node));
+    say(inHole ? `You fell through a trap door. Hold Rewind${touch ? "" : " (R)"} to take it`
+      + " back, or play on." : describe(node));
     inHole = false;
   } else if (ready >= 2 && idle > REST) mode = "still";
 }
+/* Say why nothing happens, once for each press. */
+function explain(bits) {
+  asked = false;
+  const {x, y} = game.look();
+  const way = Object.keys(BUTTON).find(name => BUTTON[name] === (bits & 15));
+  if (!way || x !== node.x || y !== node.y) return;
+  const {from, to, door, allowed} = game.ahead(way, bits & BUTTON.a ? 2 : 1);
+  if (allowed) return;
+  if (to < 0) say(door ? "The exit is still closed. It opens at 90%." : "No tile there.");
+  else say(`From a ${SHADES[from]} tile you can go to ${SHADES[from]} or `
+    + `${SHADES[(from + 1) % 4]} ones. That one is ${SHADES[to]}.`);
+}
+/* The last frame may have been played without drawing it. */
+function redraw() { game.timeline.goTo(game.timeline.here()); }
+
 function grow(kind) {
   node = addNode(game, node, kind);
+  count.own = true;
+  asked = false;
   count.moves++;
   count.falls += kind === "fell";
   count.best = Math.max(count.best, node.score);
@@ -194,7 +276,8 @@ function rewindBy(frames) {
 }
 function startRewind() {
   pauseAI();
-  if (mode === "rewinding" || game.timeline.time === 0) return;
+  if (mode === "rewinding") return;
+  if (game.timeline.time === 0) return say(describe(root));
   settle();
   mode = "rewinding";
   reversible = new Map();
@@ -215,8 +298,9 @@ function stopRewind() {
 /* ---- the AI ---- */
 
 function watch() {
-  if (mode === "watching" || mode === "going-back") pauseAI();
+  if (watching()) pauseAI();
   else {
+    const keeps = count.own && (!ai || ai.over);
     if (ai && !ai.over) {  // go on from where it was
       node = ai.at.node;
       game.timeline.goTo(ai.at);
@@ -228,12 +312,13 @@ function watch() {
     }
     settle();
     mode = "watching";
+    view.show(root, node);
+    showButtons();
+    say(aiPlays() + (keeps ? " Your own game is kept." : ""));
+    // On phones the buttons make room for the tree.
+    if ($("pad").offsetParent) $("screen").scrollIntoView({block: "nearest"});
+    else $("game").scrollIntoView();
   }
-  if (mode === "watching") $("screen").scrollIntoView({block: "nearest"});
-  say(mode === "watching" ? "The AI is playing. Press an arrow to take over."
-    : "The AI is waiting. Play on from here, or let it go on.");
-  view.show(root, node);
-  showButtons();
 }
 
 /* Let the AI play one frame. Returns whether it goes on playing right away. */
@@ -281,13 +366,14 @@ function goBackFrame() {
   game.timeline.goTo(to);
   view.show(root, node);
   mode = "watching";
-  say("The AI is playing. Press an arrow to take over.", false);
+  say(aiPlays(), false);
 }
 
 function finish() {
   const {run} = ai;
   ai.over = true;
   mode = "still";
+  redraw();
   say(`${run.won ? "The AI cleared the floor" : "The AI ran out of time"} after `
     + `${several(run.moves, "random move")}, ${several(run.falls, "fall")} and `
     + `${several(run.rewinds, "rewind")} (${duration(run.spent)} of play).`);
@@ -319,11 +405,14 @@ function tick(now) {
   }
   $("badge").hidden = mode !== "rewinding" && mode !== "going-back";
   showPicture();
-  if (view.moved) {
-    view.draw();
-    showFacts();
+  showCounts();
+  const {moved} = view;
+  view.draw();
+  if (moved) {
+    showSize();
+    showShades();
     $("empty").hidden = root.kids.length > 0;
-  } else view.draw();
+  }
 }
 
 /* ---- keys, fingers and forms ---- */
@@ -342,6 +431,7 @@ function press(name) {
   pauseAI();
   if (mode === "still") settle();
   mode = "playing";
+  asked ||= name !== "a";
   showJump();
   showButtons();
 }
@@ -364,9 +454,31 @@ const KEYS = {
   KeyD: "right", KeyA: "left", KeyW: "up", KeyS: "down",
   KeyX: "a", Space: "a", KeyR: "rewind", Backspace: "rewind",
 };
+/* Arrows and Space also scroll the page. They do that when there is something to scroll
+   and the game is out of sight, or the last click was outside the parts that play it. */
+let clickedAway = false;
+function scrollsPage({code, target}) {
+  if (!/^(Arrow|Space)/.test(code) || target.closest?.(".game, .ai")) return false;
+  const {top, bottom} = $("screen").getBoundingClientRect(), half = (bottom - top) / 2;
+  const hidden = bottom < half || top > innerHeight - half;
+  return document.documentElement.scrollHeight > innerHeight && (hidden || clickedAway);
+}
+/* After a mouse or finger has chosen something, the keys belong to the game again. Who
+   uses the keyboard stays where they are. */
+let byPointer = false;
+addEventListener("pointerdown", ({target}) => {
+  byPointer = true;
+  clickedAway = !target.closest?.(".game, .ai, .stage");
+}, true);
+addEventListener("keydown", () => { byPointer = false; }, true);
+function toGame() {
+  if (byPointer) $("screen").focus({preventScroll: true});
+}
+
 addEventListener("keydown", event => {
   const name = KEYS[event.code], {target} = event;
   if (!name || !game || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (scrollsPage(event)) return;
   if (event.defaultPrevented || target.closest?.("select, input")) return;
   if (event.code === "Space" && target.closest?.("button, a")) return;
   event.preventDefault();
@@ -384,16 +496,17 @@ $("tree").addEventListener("keydown", event => {
 
 for (const button of document.querySelectorAll("[data-hold]")) {
   const name = button.dataset.hold;
-  let since = 0, alone = false;
+  let since = 0, alone = false, pressed = false;
   const down = () => {
-    if (!game) return;
+    pressed = true;
     [since, alone] = [performance.now(), !jumpNext];
     press(name);
     button.classList.add("on");
   };
   const up = () => {
     button.classList.remove("on");
-    if (!held.has(name)) return;
+    if (!pressed) return;
+    pressed = false;
     const used = [...held].some(other => other !== "a" && other !== "rewind");
     release(name);
     // A short tap on Jump waits for the direction; a second tap takes it back.
@@ -411,35 +524,44 @@ for (const button of document.querySelectorAll("[data-hold]")) {
   button.addEventListener("keydown", event => {
     if (!event.repeat && (event.key === "Enter" || event.key === " ")) down();
   });
-  button.addEventListener("keyup", up);
+  button.addEventListener("keyup", event => {
+    if (event.key === "Enter" || event.key === " ") up();
+  });
   button.addEventListener("blur", up);
 }
 
 $("ai").addEventListener("submit", event => {
   event.preventDefault();
   watch();
+  // Otherwise the arrow that takes over would change the number that was typed.
+  if (document.activeElement === $("seed")) $("screen").focus({preventScroll: true});
+  toGame();
 });
-$("restart").addEventListener("click", () => game && jump(root));
-$("sound").addEventListener("click", async () => {
+async function switchSound() {
   try {
     await sound.toggle();
     say(sound.on ? "Sound is on. The AI is only heard at speed 1×." : "Sound is off.");
   } catch (error) {
     say(`Sound does not work here (${error.message}).`);
   }
-  $("sound").textContent = `Sound: ${sound.on ? "on" : "off"}`;
-});
-$("floor").addEventListener("change", newFloor);
-$("seed").addEventListener("change", newFloor);
-$("rule").addEventListener("change", () => {
+  write("sound", `Sound: ${sound.on ? "on" : "off"}`);
+}
+function newRule() {
   // Another rule is another search, so do not go on with the old one.
+  const stopped = watching();
   pauseAI();
   if (ai) ai.over = true;
+  if (stopped) say("The AI has stopped. Watch it again to see the new rule.");
   showButtons();
-});
-$("other").addEventListener("click", () => {
-  $("seed").value = Math.floor(Math.random() * 1000);
-  newFloor();
+}
+for (const [id, type, act] of [
+  ["restart", "click", () => jump(root)], ["sound", "click", switchSound],
+  ["other", "click", otherLayout], ["mine", "click", backToMine],
+  ["floor", "change", () => newFloor()], ["seed", "change", () => newFloor()],
+  ["rule", "change", newRule], ["speed", "change", () => {}],
+]) $(id).addEventListener(type, () => {
+  act();
+  toGame();
 });
 
 /* ---- start ---- */
@@ -473,7 +595,8 @@ try {
     [bytes("rewind_gb.wasm"), bytes("../roms/libbet/libbet.gb")]);
   wasm = await WebAssembly.compile(code);
   newFloor();
-  $("watch").disabled = false;
+  for (const control of document.querySelectorAll("button, select, input"))
+    control.disabled = false;
   requestAnimationFrame(now => { last = now; tick(now); });
 } catch (error) {
   say(`The game could not be loaded (${error.message}).`);

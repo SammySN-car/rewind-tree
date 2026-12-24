@@ -32,7 +32,7 @@ a { color: inherit; }
 
 .intro { grid-area: intro; padding: 9px 14px 10px; }
 h1 { font-size: 19px; line-height: 1.25; margin: 0 0 3px; text-wrap: balance; }
-.intro p { max-width: 110ch; text-wrap: pretty; }
+.intro p { max-width: 165ch; text-wrap: pretty; }
 
 .game { grid-area: game; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .screen { position: relative; width: 480px; max-width: 100%; margin: 0 auto; }
@@ -41,6 +41,18 @@ h1 { font-size: 19px; line-height: 1.25; margin: 0 0 3px; text-wrap: balance; }
 #badge { position: absolute; top: 0; left: 0; padding: 4px 10px; background: var(--here);
   color: var(--on-here); font-weight: bold; }
 #status { font-weight: bold; min-height: 3em; max-width: 480px; }
+.shades { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  font-size: 11px; color: var(--soft); }
+.shades span { display: flex; align-items: center; gap: 4px; }
+/* As in the game: dark, striped, checkered and white tiles. */
+.shades i { width: 20px; height: 20px; border: 2px solid #888;
+  background: radial-gradient(#777 1px, #000 1.5px) 0 0 / 5px 5px; }
+.shades i:nth-child(2) { background: repeating-linear-gradient(#555 0 3px, #000 3px 5px); }
+.shades i:nth-child(3) { background:
+  repeating-conic-gradient(#aaa 0 25%, #fff 0 50%) 0 0 / 6px 6px; }
+.shades i:nth-child(4) { background: #fff; }
+.shades .small { transform: scale(0.55); }
+.shades .here { outline: 3px solid var(--here); }
 .pad { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .cross { display: grid; grid-template: repeat(3, 34px) / repeat(3, 44px); }
 .cross button { padding: 0; min-height: 0; }
@@ -67,7 +79,10 @@ select, input { padding: 5px 6px; }
 @media (hover: hover) {
   button:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
 }
-button:disabled { color: var(--soft); border-color: var(--faint); cursor: default; }
+button.link { min-height: 0; padding: 0; border: 0; font-weight: bold;
+  text-decoration: underline; color: var(--here); background: none; }
+button.link:disabled { color: inherit; }
+button:disabled:not(.link) { color: var(--soft); border-color: var(--faint); cursor: default; }
 button.main { background: var(--here); border-color: var(--here); color: var(--on-here);
   border-radius: 17px; padding: 5px 18px; font-weight: bold; min-width: 150px; }
 button.main:disabled { background: var(--faint); border-color: var(--faint); color: #000; }
@@ -110,7 +125,7 @@ button.main:disabled { background: var(--faint); border-color: var(--faint); col
 /* Low windows, such as those of small laptops: the keys must be in sight at once. */
 @media (max-height: 820px) and (min-width: 1001px) {
   .app { grid-template-columns: 430px minmax(0, 1fr); }
-  .screen { width: 384px; }
+  .screen { width: 350px; }
 }
 @media (max-width: 1000px) {
   .app { grid-template: auto auto auto minmax(180px, 1fr) auto / 440px minmax(0, 1fr);
@@ -120,7 +135,12 @@ button.main:disabled { background: var(--faint); border-color: var(--faint); col
 }
 @media (max-width: 760px) {
   .app { gap: 8px; padding: 8px; grid-template: none / minmax(0, 1fr);
-    grid-template-areas: "intro" "game" "ai" "stage" "facts" "credit"; }
+    grid-template-areas: "intro" "game" "stage" "ai" "facts" "credit"; }
+  /* While the AI plays, its tree takes the place of the buttons. */
+  .watching { grid-template-areas: "intro" "game" "ai" "stage" "facts" "credit"; }
+  .watching :is(.pad, .hint, .shades, #empty), .watching .ai > :not(#watch, .speed) {
+    display: none; }
+  .watching #status { min-height: 0; }
   #status, .hint { max-width: none; }
   .cross { grid-template: repeat(3, 48px) / repeat(3, 52px); }
   .actions { grid-template-columns: 1fr 1fr; flex: 0 1 200px; }
@@ -130,5 +150,31 @@ button.main:disabled { background: var(--faint); border-color: var(--faint); col
   .ai label:first-of-type { flex: 1 1 100%; }
   #rule { width: 100%; }
   .ai button { flex: 1 1 auto; }
-  button, select, input { min-height: 44px; }
+  button:not(.link), select, input { min-height: 44px; }
+}
+/* A phone on its side: the picture between the buttons, or beside the AI's tree. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .app { grid-template: none / minmax(0, 1fr); min-height: 0;
+    grid-template-areas: "game" "intro" "stage" "ai" "facts" "credit"; }
+  .game { display: grid; gap: 6px 14px; align-items: center; justify-items: center;
+    grid-template: "cross screen actions" "status status status"
+      "shades shades shades" / auto minmax(0, 1fr) auto; }
+  .screen { grid-area: screen; width: min(100%, (100dvh - 104px) / 0.9); }
+  .pad { display: contents; }
+  .hint { display: none; }
+  .cross { grid-area: cross; grid-template: repeat(3, 48px) / repeat(3, 50px); }
+  .actions { grid-area: actions; grid-template-columns: auto; }
+  .actions button { min-height: 44px; }
+  .actions [data-hold] { grid-column: auto; }
+  #status { grid-area: status; min-height: 0; max-width: none; }
+  .shades { grid-area: shades; }
+  .view { flex: 1 0 200px; height: auto; }
+  .watching { grid-template: "game stage" auto "ai ai" "intro intro" "facts facts"
+    "credit credit" / minmax(0, 1fr) minmax(0, 1fr); }
+  .watching .game { grid-template: "screen" "status"; }
+  .watching .screen { width: min(100%, (100dvh - 150px) / 0.9); }
+  .watching .view { flex-basis: 100px; }
+  .watching .speed { flex-direction: row; align-items: center; }
+  .watching :is(.pad, .shades, .legend, #empty), .watching .ai > :not(#watch, .speed) {
+    display: none; }
 }

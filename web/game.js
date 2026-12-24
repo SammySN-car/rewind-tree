@@ -3,6 +3,7 @@
 
 const [FLOOR_MAP, WIDTH, CURSOR_X, CURSOR_Y] = [0xC4A8, 0xC4E8, 0xC4EA, 0xC4EB];
 const [MAX_SCORE, CUR_SCORE, CUR_FLOOR] = [0xC4EC, 0xC4ED, 0xC57F];
+const [EXIT_X, EXIT_OPEN] = [0xC4EE, 0xC4EF];
 const [ROLL_FRAME, NEW_FLOOR_CODE] = [0xC599, 0x156B];
 const HOLE = 0x04, ON_EXIT = 0xFF, NO_TILE = 0xFF;
 const READY = new Set([0, 10, 11, 21, 22, 33, 34]);  // Libbet stands still
@@ -10,6 +11,7 @@ const FALLING = f => f >= 23 && f < 33, FALL_FRAMES = 14, STEP_LIMIT = 400;
 
 export const FLOORS = ["2x2", "2x7", "4x4", "6x4", "6x6", "8x6"];
 export const BUTTON = {right: 1, left: 2, up: 4, down: 8, a: 16, b: 32, start: 128};
+const STEPS = {right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1]};
 /* The eight moves, in the order Python's env.py has them. */
 export const ACTIONS = [0, BUTTON.a].flatMap(jump =>
   [BUTTON.right, BUTTON.left, BUTTON.up, BUTTON.down].map(way => way | jump));
@@ -214,10 +216,47 @@ export class Game {
   get left() { return this.machine.peek(CURSOR_Y) === ON_EXIT; }
   get still() { return READY.has(this.machine.peek(ROLL_FRAME)); }
   get onHole() {
-    const {x, y} = this.look();
-    if (y === ON_EXIT) return false;
-    const tile = this.machine.peek(FLOOR_MAP + 8 * y + x);
+    const {x, y} = this.look(), tile = this.#tile(x, y);
     return tile !== NO_TILE && (tile & HOLE) !== 0;
+  }
+
+  /* The shade of a tile, 0 (dark) to 3 (white), or -1 where there is none. */
+  shade(x, y) {
+    const tile = this.#tile(x, y);
+    return tile === NO_TILE ? -1 : tile & 3;
+  }
+  #tile(x, y) {
+    if (x < 0 || y < 0 || x > 7 || y > 7) return NO_TILE;
+    return this.machine.peek(FLOOR_MAP + 8 * y + x);
+  }
+  /* What is `length` tiles away, and whether Libbet can go there: only to her own
+     shade or the next one, where dark follows white. */
+  ahead(way, length) {
+    const {x, y} = this.look(), [dx, dy] = STEPS[way];
+    const to = this.shade(x + dx * length, y + dy * length), from = this.shade(x, y);
+    const door = way === "up" && y < length && x === this.machine.peek(EXIT_X);
+    const open = door && this.machine.peek(EXIT_OPEN) !== 0;
+    return {from, to, door, allowed: open || to >= 0 && (to - from & 3) < 2};
+  }
+
+  /* Whether there are trap doors, but also enough tracks to open the exit without
+     falling, counted as in env.py. The player cannot see this. */
+  get trapsCanBeAvoided() {
+    let traps = 0, tracks = 0;
+    for (let i = 0; i < 64; i++) {
+      const [x, y] = [i & 7, i >> 3], tile = this.#tile(x, y);
+      if (tile === NO_TILE) continue;
+      if (tile & HOLE) {
+        traps++;
+        continue;
+      }
+      for (const [dx, dy] of Object.values(STEPS))
+        tracks += [1, 2].some(length => {
+          const to = this.#tile(x + dx * length, y + dy * length);
+          return to !== NO_TILE && !(to & HOLE) && (to - tile & 3) === 1;
+        });
+    }
+    return traps > 0 && 10 * tracks >= 9 * this.maxScore;
   }
 
   /* One move, as in env.py. It yields the buttons to hold for each frame; whoever
