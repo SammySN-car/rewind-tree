@@ -115,7 +115,11 @@ class Page:
     def js(self, code: str) -> object:
         """The value of an expression, or of what a block of code returns."""
         if "return " in code:
-            code = f"(async () => {{ {code} }})()"
+            code = f"""Promise.race([
+                (async () => {{ {code} }})(),
+                new Promise((_, fail) =>
+                  setTimeout(() => fail(new Error("not done in 50 s")), 50_000)),
+            ])"""
         answer = self(
             "Runtime.evaluate", expression=code, awaitPromise=True, returnByValue=True
         )
@@ -455,8 +459,9 @@ def test_the_ai_is_shown_rewinding_unless_less_motion_is_wanted(browser, motion)
 def test_you_are_here_is_right_when_somebody_interrupts_a_rewind(browser):
     """The AI goes back from move 7 to move 3, and a key is pressed on the way."""
     page, url = browser
-    light = [{"name": "prefers-color-scheme", "value": "light"}]
-    page("Emulation.setEmulatedMedia", features=light)
+    wanted = {"color-scheme": "light", "reduced-motion": "no-preference"}
+    features = [{"name": f"prefers-{key}", "value": wanted[key]} for key in wanted]
+    page("Emulation.setEmulatedMedia", features=features)
     page.open(url)
     before, after = page.js(
         """const get = id => document.getElementById(id);
