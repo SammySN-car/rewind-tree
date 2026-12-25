@@ -24,4 +24,11 @@ save it as `roms/big2small/big2small.gb` in the folder you work in.
 - Download (v1.0.0): <https://github.com/mdsteele/big2small/releases/download/v1.0.0/big2small.gb>
 - SHA-256: `59c096333f93c12c8eb25a5fcffa2be15001abcd5d20b9a82c2bc2dae7e625b2`
 
+## Your own games
+
+[The player](../README.md#play-your-own-games-on-your-computer) lists the games in this
+folder; git ignores them. Game Boy and GBA games are listed by their file name. To give one
+a better title, put it in `names.json` here, by the code in its header:
+`{"ABCE": "My Game"}`. Git ignores that file too.
+
 No commercial games belong in this repository.

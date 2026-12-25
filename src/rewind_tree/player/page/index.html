@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Your games</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='5' fill='%23ffc63d'/%3E%3Cpath d='M8 4v8L2.5 8zM13.5 4v8L8 8z' fill='%2317201e'/%3E%3C/svg%3E">
+<link rel="preload" href="anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="player.css">
+</head>
+<body>
+<!-- The library -->
+<main id="library">
+  <section class="last field" id="last" aria-label="Last played" hidden></section>
+  <div class="shelves">
+    <div class="shelf-top"><h1 id="heading" tabindex="-1">Your games</h1>
+      <div class="row" id="filters" hidden>
+        <div class="speeds" id="kinds" role="group" aria-label="Show"></div>
+        <input class="field-of" id="find" type="search" placeholder="Find a game"
+          aria-label="Find a game" autocomplete="off"></div></div>
+    <p class="say" id="library-says" role="status">Looking for your games…</p>
+    <ul class="shelf" id="shelf"></ul>
+    <section id="broken" hidden>
+      <h2>These cannot be played</h2>
+      <ul id="broken-list"></ul>
+    </section>
+    <section class="nothing" id="nothing" hidden>
+      <svg viewBox="0 0 220 132" aria-hidden="true"><path d="M12 34a12 12 0 0 1 12-12h42l14 16h116a12 12 0 0 1 12 12v58a12 12 0 0 1-12 12H24a12 12 0 0 1-12-12z"/><rect x="74" y="54" width="72" height="50" rx="8"/><path d="m102 68 18 11-18 11z"/></svg>
+      <h2>There are no games here yet</h2>
+    </section>
+    <section class="adding" id="adding" aria-labelledby="adding-title">
+      <h2 id="adding-title">Add games</h2>
+      <dl>
+        <div><dt>Your own games</dt><dd>.gb, .gbc, .gba and .nds files go in this folder:
+          <code id="folder"></code></dd></div>
+        <div><dt>Patches</dt><dd>.ips, .ups, .bps and .xdelta files go in this folder:
+          <code id="patches"></code> The original game has to be in your games as well. It is
+          not changed: you get a second game beside it.</dd></div>
+      </dl>
+      <div class="row"><button class="button" id="look-again">Look again</button>
+        <span>Everything stays on this computer.</span></div>
+    </section>
+  </div>
+</main>
+
+<!-- The player, which view.js fills -->
+<main id="play" class="field" hidden></main>
+
+<div class="quiet" id="live" aria-live="polite"></div>
+<noscript><p>This page needs JavaScript to play games.</p></noscript>
+<script type="module" src="start.js"></script>
+</body>
+</html>

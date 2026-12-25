@@ -44,7 +44,14 @@ CORES = {
     ".gbc": "mgba",
     ".nds": "melondsds",
 }
-OPTIONS = {"melonds_touch_mode": "touch", "melonds_boot_mode": "direct"}
+OPTIONS = {
+    "melonds_touch_mode": "touch",
+    "melonds_boot_mode": "direct",
+    # With a drawing thread, the core now and then waits forever when a state is saved
+    # or loaded just as that thread is done. (A `Machine` that does not accept the
+    # list of options, as the one here, has no such thread anyway.)
+    "melonds_threaded_renderer": "disabled",
+}
 TAP, GAP = 6, 18  # frames held, then released
 TILE = 16  # frames to walk one tile
 KEYFRAME_EVERY = 10  # steps between full save states; the others store changes
