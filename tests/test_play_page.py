@@ -144,6 +144,11 @@ def said(page: Page, kind: str) -> list[dict]:
     return page.js(f"engine.log.filter(message => message.type === '{kind}')")
 
 
+def noted(page: Page) -> str:
+    """The last message over the game, also if it has gone by now on a slow machine."""
+    return page.js("document.querySelector('#note').textContent")
+
+
 def calls(page: Page, name: str) -> list[list]:
     return page.js(f"engine.calls.filter(call => call[0] === '{name}')")
 
@@ -172,7 +177,7 @@ def test_the_first_view_says_what_this_is_and_offers_games(site):
     assert not hidden(page, "#last #open")
     push(page, "#last a.now")
     playing(page)
-    assert "where you stopped" in text(page, "#note")
+    assert "where you stopped" in noted(page)
     assert page.problems == []
 
 
@@ -219,8 +224,11 @@ def test_the_pictures_of_the_games_wait_until_they_are_near(site):
 
 
 def test_the_game_in_the_first_view_rewinds_by_itself_and_can_be_stopped(site):
+    # A Windows server has no animations, and then the page does not start by itself.
+    wanted = [{"name": "prefers-reduced-motion", "value": "no-preference"}]
+    site[0]("Emulation.setEmulatedMedia", features=wanted)
     page = show(site)
-    page.wait("document.querySelector('#demo').classList.contains('back')", 60)
+    page.wait("document.querySelector('#demo').classList.contains('back')")
     assert not hidden(page, "#demo-badge")
     push(page, "#demo-stop")
     picture = "document.querySelector('#demo-screen').toDataURL()"
@@ -228,6 +236,7 @@ def test_the_game_in_the_first_view_rewinds_by_itself_and_can_be_stopped(site):
     before = page.js(picture)
     time.sleep(0.6)
     assert page.js(picture) == before and text(page, "#demo-stop") == "Let it play"
+    page("Emulation.setEmulatedMedia", features=[])
     assert page.problems == []
 
 
@@ -446,7 +455,7 @@ def test_what_can_go_wrong_with_a_running_game(site, made):
     push(page, "#again")
     playing(page)
     page.js("engine.active.tell({type: 'note', text: 'There is no room left.'}); 0")
-    assert text(page, "#note") == "There is no room left."
+    assert noted(page) == "There is no room left."
     page.js("engine.active.tell({type: 'error', text: 'It ran out of memory.'}); 0")
     page.wait("document.querySelector('#again').checkVisibility()")
     assert "out of memory" in text(page, "#message p")
@@ -492,7 +501,7 @@ def test_the_alarm_about_a_save_goes_when_it_is_stored(site):
     (stored,) = re.findall(r'"(Your save [^"]* stored now\.)"', engine)
     page.js(f"engine.active.tell({{type: 'note', text: {json.dumps(stored)}}}); 0")
     page.wait("document.querySelector('#alarm').hidden")
-    assert text(page, "#note") == stored and page.problems == []
+    assert noted(page) == stored and page.problems == []
 
 
 def test_what_could_not_be_saved_on_leaving_is_told_on_the_front(site):
