@@ -1,0 +1,214 @@
+{
+ "games": [
+  {
+   "id": "infinity",
+   "title": "Infinity",
+   "system": "GB",
+   "file": "infinity/game.gb",
+   "bytes": 2097152,
+   "sha256": "a5c7b34dbc1a6be0c2ec7ff5943f0e2bef24de9e9624d06604e7d60971a94330",
+   "cover": "infinity/cover.png",
+   "credit": {
+    "author": "Affinix Software",
+    "licence": "CC BY-NC-SA 4.0, music and sound CC BY-NC-ND 4.0, program GPL 3 or later",
+    "source_url": "https://github.com/gb-archive/infinity-gbc/tree/db7184ddcb010ff17dd36319598b9e214ae0a128",
+    "line": "A large role-playing game from 1999 to 2001, given away unfinished. Its makers have since finished it, and sell that edition at infinitygbc.com.",
+    "more_url": "https://www.infinitygbc.com/",
+    "more": "The finished edition",
+    "licence_url": "infinity/LICENCE.txt"
+   }
+  },
+  {
+   "id": "dawn-will-come",
+   "title": "Dawn Will Come",
+   "system": "GB",
+   "file": "dawn-will-come/game.gb",
+   "bytes": 2097152,
+   "sha256": "3a3b9881b5a3a3708e217efd73f443f6a97782d3b0d3a2086e1a00ac176e5e9f",
+   "cover": "dawn-will-come/cover.png",
+   "credit": {
+    "author": "eishiya, H0lyhandgrenade and C_DOS_KEZ",
+    "licence": "MIT for the program, CC BY 4.0 for pictures and music",
+    "source_url": "https://github.com/eishiya/DawnWillCome/tree/6c05ff018f8ba3486b98d350999937c7aa3935ce",
+    "line": "Lead a few survivors through nights full of monsters. Horror, not for children.",
+    "licence_url": "dawn-will-come/LICENCE.txt"
+   }
+  },
+  {
+   "id": "noonlight-paradox",
+   "title": "Noonlight Paradox",
+   "system": "GBA",
+   "file": "noonlight-paradox/game.bin",
+   "bytes": 1016004,
+   "sha256": "914ff04607f52a7d15d46fdb4ce6c7794515c96f5cd500f5f5f1a49cc84cf8d8",
+   "cover": "noonlight-paradox/cover.png",
+   "credit": {
+    "author": "Pavlo Savchuk (zegalur)",
+    "licence": "MIT for the program, CC BY for pictures and music",
+    "source_url": "https://github.com/zegalur/noonlight-paradox-gba/tree/8627a0548e4653b029635cce7619b20ac902a142",
+    "line": "A small science-fiction adventure with jumping, shooting and beautiful backgrounds.",
+    "licence_url": "noonlight-paradox/LICENCE.txt"
+   }
+  },
+  {
+   "id": "beatbeast",
+   "title": "BeatBeast",
+   "system": "GBA",
+   "file": "beatbeast/game.bin",
+   "bytes": 33506864,
+   "sha256": "2a4986bdf6bd65601f1ae08f471d0aafc3e23d57f594162f77f351a1150e43eb",
+   "cover": "beatbeast/cover.png",
+   "credit": {
+    "author": "afska, Lu and Synthenia",
+    "licence": "MIT for the program; pictures and music non-commercial (CC BY-NC 4.0 and others)",
+    "source_url": "https://github.com/afska/beat-beast/tree/v1.1.7",
+    "line": "A robot horse fights its enemies to the beat. It has flashing lights.",
+    "licence_url": "beatbeast/LICENCE.txt"
+   }
+  },
+  {
+   "id": "delve",
+   "title": "Delve",
+   "system": "DS",
+   "file": "delve/game.bin",
+   "bytes": 2520064,
+   "sha256": "4957cf1c4094c66fbf898c1da2fe15a016a7ce2fa84840545340c185ba386815",
+   "cover": "delve/cover.png",
+   "credit": {
+    "author": "Michal Pandyra",
+    "licence": "MIT, pictures and music CC0 or public domain",
+    "source_url": "https://github.com/pandymic/delve-nds/tree/v2.5.1",
+    "line": "Fight your way down through a dungeon that is new each time. It is in 3D, on both screens.",
+    "licence_url": "delve/LICENCE.txt"
+   }
+  },
+  {
+   "id": "ucity",
+   "title": "µCity",
+   "system": "GB",
+   "file": "ucity/game.gb",
+   "bytes": 131072,
+   "sha256": "9422ee2ca7b7ea1d46b58b2a429fff3f354dfd3e732dee1e7ae6220f148ce6e0",
+   "cover": "ucity/cover.png",
+   "credit": {
+    "author": "Antonio Niño Díaz",
+    "licence": "GPL 3 or later for the program, CC BY-SA 4.0 for pictures and music",
+    "source_url": "https://github.com/AntonioND/ucity/tree/v1.3",
+    "line": "Build a city with homes, power and traffic. It starts slowly, but it goes on for hours.",
+    "licence_url": "ucity/LICENCE.txt"
+   }
+  },
+  {
+   "id": "tobu-tobu-girl-deluxe",
+   "title": "Tobu Tobu Girl Deluxe",
+   "system": "GB",
+   "file": "tobu-tobu-girl-deluxe/game.gb",
+   "bytes": 262144,
+   "sha256": "0a0e8018dbbc8d7f8cd99f05e7cdc7b4cc9e358ecfe9377ebfb2291a84c6e310",
+   "cover": "tobu-tobu-girl-deluxe/cover.png",
+   "credit": {
+    "author": "Tangram Games",
+    "licence": "MIT for the program, CC BY 4.0 for pictures, text, sound and music",
+    "source_url": "https://github.com/SimonLarsen/tobutobugirl-dx/tree/4985d4d282aa43229f250ffa3b0d86998ebd55d3",
+    "line": "Jump, bounce and dash up to the clouds to save a cat. One round takes a minute.",
+    "licence_url": "tobu-tobu-girl-deluxe/LICENCE.txt"
+   }
+  },
+  {
+   "id": "rhythm-land",
+   "title": "Rhythm Land",
+   "system": "GB",
+   "file": "rhythm-land/game.gb",
+   "bytes": 131072,
+   "sha256": "820b4e543bc1afb80b66be81aca64f429e97c8c0f4b5377350353788381ab160",
+   "cover": "rhythm-land/cover.png",
+   "credit": {
+    "author": "martendo and eat_butt_loser_butt (Sinusoid Studios)",
+    "licence": "MIT, with a small part under GPL 3",
+    "source_url": "https://github.com/sinusoid-studios/rhythm-land/tree/v1.0.1",
+    "line": "Small, funny games that you play by pressing buttons to the beat.",
+    "licence_url": "rhythm-land/LICENCE.txt"
+   }
+  },
+  {
+   "id": "the-purple-night",
+   "title": "The Purple Night",
+   "system": "GBA",
+   "file": "the-purple-night/game.bin",
+   "bytes": 6214656,
+   "sha256": "d2e38e75d7948d2fbf38b5c4905ce1631da07cadf88082a2a8a9b4d01017e35a",
+   "cover": "the-purple-night/cover.png",
+   "credit": {
+    "author": "Corwin Kuiper and Gwilym Inzani",
+    "licence": "MPL 2.0 for the program, CC BY-SA 4.0 for pictures and music",
+    "source_url": "https://github.com/agbrs/agb/tree/v0.25.0/examples/the-purple-night",
+    "line": "A short platform game in which your sword is your health: each hit makes it shorter and faster.",
+    "licence_url": "the-purple-night/LICENCE.txt"
+   }
+  },
+  {
+   "id": "europa-rescue",
+   "title": "Europa Rescue!",
+   "system": "GB",
+   "file": "europa-rescue/game.gb",
+   "bytes": 1048576,
+   "sha256": "218af61f007374fd8eb4856a88d6c9897b65b6181c84924ec388fa80de9a5cad",
+   "cover": "europa-rescue/cover.png",
+   "credit": {
+    "author": "Bartek Biedrzycki (Mr Godai)",
+    "licence": "CC BY-SA 4.0; its itch.io page says CC BY-NC 4.0, non-commercial",
+    "source_url": "https://github.com/godai78/europa/tree/ae15c31661cc5539f9d0b716bfbd9cc3deed3bf3",
+    "line": "A quiet adventure of about an hour: repair an abandoned space station, day by day. Music by Seb Johannson.",
+    "licence_url": "europa-rescue/LICENCE.txt"
+   }
+  },
+  {
+   "id": "knight-owls",
+   "title": "Knight Owls",
+   "system": "GBA",
+   "file": "knight-owls/game.bin",
+   "bytes": 638704,
+   "sha256": "be87368b81e0b8e0b80e6e6c0571f53277b595c62cd3af38fb9551dee8f8aa46",
+   "cover": "knight-owls/cover.png",
+   "credit": {
+    "author": "Tom Horwath (Blaise Rascal)",
+    "licence": "May be given away free of charge and unmodified",
+    "source_url": "https://github.com/blaise-rascal/KnightOwls/tree/04d105cdea3a493afe0a607eb0f354b0dcf4f710",
+    "line": "Summon owls from your spellbook, and dare one more card. An early version that does not save by itself.",
+    "licence_url": "knight-owls/LICENCE.txt"
+   }
+  },
+  {
+   "id": "feline",
+   "title": "Feline",
+   "system": "GBA",
+   "file": "feline/game.bin",
+   "bytes": 885668,
+   "sha256": "74dbb3cbf4ac7e8b9fcae4ec653855d19c1a0a266817f9393d9bf70657694531",
+   "cover": "feline/cover.png",
+   "credit": {
+    "author": "Jono Shields (foopod)",
+    "licence": "MIT, pictures and sounds CC0, music by FearsomeDragonfly CC BY-NC-SA",
+    "source_url": "https://github.com/foopod/gbaGamejam2021/tree/day-88",
+    "line": "A quiet adventure: a cat walks and climbs through a strange world to find its friends.",
+    "licence_url": "feline/LICENCE.txt"
+   }
+  },
+  {
+   "id": "libbet",
+   "title": "Libbet and the Magic Floor",
+   "system": "GB",
+   "file": "../../../roms/libbet/libbet.gb",
+   "bytes": 32768,
+   "sha256": "3607412031c8287cf878299ce96e581e85b852dde703806343b95576fa3ff1a9",
+   "cover": "libbet/cover.png",
+   "credit": {
+    "author": "Damian Yerrick, after an idea by Martin Korth",
+    "licence": "zlib",
+    "source_url": "https://github.com/pinobatch/libbet/tree/v0.08",
+    "line": "Roll and jump over a floor of tiles without crossing your own tracks: the puzzle that the first page of this site rewinds.",
+    "licence_url": "libbet/LICENCE.txt"
+   }
+  }
+ ]
+}

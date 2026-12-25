@@ -1,0 +1,29 @@
+[package]
+name = "rewind-dingbat"
+version = "0.1.0"
+edition = "2024"
+description = "The dingbat emulator for the page: one plain WebAssembly file without imports"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# `../build.py` puts the source there. It is inside this folder because the result would
+# otherwise depend on the name of the folder.
+dingbat-core = { path = "source/rust/crates/dingbat-core" }
+
+# As dingbat builds itself: one unit and full optimisation across crates make the
+# Game Boy Advance 6 to 12% faster, and the cores rely on numbers that wrap around.
+[profile.release]
+panic = "abort"
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+debug = false
+strip = "symbols"
+overflow-checks = false
+
+[workspace]
+exclude = ["source"]

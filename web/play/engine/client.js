@@ -1,0 +1,408 @@
+/* The engine as the page sees it: the list of games, opening one, and what is kept of them.
+   The games run in workers, see `worker.js`. */
+
+import {alone, forget as forgetIn, read, readAll, update, write} from "./store.js";
+import {nextSave, restored, versions} from "./saves.js";
+
+const GAMES = new URL("../games/", import.meta.url);
+const QUIET = 3000, ANSWERS = 5;      // milliseconds between two questions, and how many may
+                                      // stay without an answer
+const PREPARED = 30_000;              // milliseconds without a sign while a file is read
+const visit = new Map();              // the files of this visit, by game
+const running = new Map();            // the channels of games that run, by game
+const unsaved = new Map();            // saves that could not be stored, by game
+const closing = new Set();            // games that are being saved
+let prepared = null;                  // a worker that has read a file and waits
+
+/* ---- the list ---- */
+
+let free = null;
+/* The free games. Their files are only loaded when somebody plays them. */
+function freeGames() {
+  free ??= (async () => {
+    const answer = await fetch(new URL("games.json", GAMES));
+    if (!answer.ok) throw new Error(`the list of games is missing (${answer.status})`);
+    return (await answer.json()).games;
+  })().catch(error => {
+    free = null;
+    throw error;
+  });
+  return free;
+}
+/* A free game has a short name of its own in addresses; what is kept goes by its content. */
+async function contentOf(id) {
+  const list = await freeGames().catch(() => []);
+  return list.find(game => game.id === id)?.sha256 ?? id;
+}
+
+export async function games() {
+  const list = await freeGames();
+  await Promise.all(closing);
+  const known = new Map(), kept = new Set();
+  try {
+    for (const game of await readAll("games")) known.set(game.id, game);
+    for (const {id} of await readAll("files")) kept.add(id);
+  } catch (error) {
+    console.warn(error);   // nothing can be kept here, but one can play
+  }
+  const played = game => ({playable: true, problem: null, last_played: game?.last_played ?? null,
+    seconds_played: Math.round(game?.seconds_played ?? 0)});
+  const at = path => new URL(path, GAMES).href;
+  const entries = list.map(({sha256, file, cover, credit, ...game}) => {
+    const about = known.get(sha256);
+    known.delete(sha256);
+    return {...game, file, own: false, needs_file: false, icon: null, patch: null, base: null,
+      ...played(about), cover: about?.cover ?? at(cover),
+      credit: {...credit, licence_url: at(credit.licence_url)}};
+  });
+  for (const {id, cover, ...game} of known.values())
+    entries.push({...game, id, cover, own: true, kept: kept.has(id), ...played(game),
+      needs_file: !kept.has(id) && !visit.has(id)});
+  return entries;
+}
+
+/* ---- opening ---- */
+
+function newWorker(file, patch) {
+  const worker = new Worker(new URL("worker.js", import.meta.url), {type: "module"});
+  worker.postMessage({do: "prepare", file, patch});
+  return worker;
+}
+/* An error with words is one while the program runs. Without words, its files did not arrive,
+   or the browser does not understand them. */
+function whyNoWorker({message}) {
+  console.warn(message ?? "The worker could not be loaded.");
+  return message ? "This browser cannot run the games here. Try a newer browser."
+    : "The emulator could not be loaded. Check your connection and try again. "
+      + "If that does not help, try a newer browser.";
+}
+
+/* Looks at a file without starting it. The worker stays for a minute, as the game is usually
+   opened next and need not be read again. `signal` ends all that at once. */
+export function inspect(file, patch = null, onProgress = () => {}, {signal} = {}) {
+  letGo();
+  return new Promise(done => {
+    const no = problem => done({ok: false, problem, warning: null});
+    if (signal?.aborted) return no("It was stopped.");
+    const worker = newWorker(file, patch), mine = prepared = {worker, file, patch, found: null};
+    const fail = problem => {
+      no(problem);
+      if (prepared === mine) letGo();
+    };
+    mine.cancel = () => no("Another file was chosen.");
+    mine.alive = whileSilent(() => fail(STUCK));
+    signal?.addEventListener("abort", () => fail("It was stopped."), {once: true});
+    worker.onerror = event => fail(whyNoWorker(event));
+    worker.onmessage = async ({data: {type, ...message}}) => {
+      mine.alive();
+      if (type === "progress") return onProgress(message);
+      mine.alive.end();
+      mine.found = message;
+      mine.cancel = () => {};
+      if (message.ok) mine.timer = setTimeout(() => prepared === mine && letGo(), 60_000);
+      else if (prepared === mine) letGo();
+      const id = message.ok ? await shortId(message.id) : undefined;
+      done({...message, id});
+    };
+  });
+}
+/* Calls `act` if there was no sign for too long. Returns what gives a sign. */
+function whileSilent(act) {
+  let quiet = 0;
+  const step = 1000, timer = setInterval(() => {
+    // A page in the background may be put to sleep, and its workers with it.
+    quiet = document.hidden ? 0 : quiet + step;
+    if (quiet < PREPARED) return;
+    clearInterval(timer);
+    act();
+  }, step);
+  const alive = () => { quiet = 0; };
+  alive.end = () => clearInterval(timer);
+  return alive;
+}
+const STUCK = "This file could not be read in a reasonable time, so it was stopped. It may be "
+  + "damaged, or this device is too slow for it.";
+
+async function shortId(content) {
+  const list = await freeGames().catch(() => []);
+  return list.find(({sha256}) => sha256 === content)?.id ?? content;
+}
+function letGo() {
+  if (!prepared) return;
+  const {timer, alive, worker, cancel} = prepared;
+  prepared = null;
+  clearTimeout(timer);
+  alive.end();
+  worker.terminate();
+  cancel();
+}
+
+/* Starts a game: one from the list by its id, or one from files. Everything that happens
+   comes through `onmessage`, also if it cannot be opened. */
+export function open(what) {
+  const channel = new Channel();
+  channel.begin(what).catch(error => channel.fail(error.message));
+  return channel;
+}
+
+class Channel {
+  onmessage = () => {};
+  #worker = null;
+  #over = false;
+  #ended = null;
+  #unanswered = 0;
+
+  send(message) {
+    if (this.#over || !this.content) return;
+    this.#worker?.postMessage(message);
+  }
+  #tell(message) { if (!this.#over) this.onmessage(message); }
+  fail(text) {
+    this.#tell({type: "error", text, save: unsaved.has(this.content)});
+    this.#stop();
+  }
+
+  async begin(what) {
+    this.#tell({type: "progress", text: "Getting the game", part: null});
+    const known = typeof what === "string" ? (await freeGames().catch(() => []))
+      .find(({id}) => id === what) : null;
+    const {file, patch = null} = known ? {file: await this.#fetch(known)}
+      : typeof what === "string" ? await fileOf(what) : what;
+    if (this.#over) return;
+    const found = await this.#prepare(file, patch);
+    if (this.#over || !found) return;
+    if (!found.ok) return this.fail(found.problem);
+    if (known && found.id !== known.sha256)
+      return this.fail("The game was damaged on its way here. Try again.");
+    const listed = (await freeGames().catch(() => [])).find(({sha256}) => sha256 === found.id);
+    const {id, system, icon} = found, title = listed?.title ?? found.title;
+    if (!listed) visit.set(id, {file, patch});
+    const about = {id, system, title, icon, bytes: file.size + (patch?.size ?? 0),
+      file: file.name ?? null, patch: patch?.name ?? null, base: null};
+    await Promise.all(closing);   // the same game may only just have been left
+    if (this.#over) return;
+    this.content = id;
+    running.set(id, this);
+    this.#worker.postMessage({do: "play", game: {id, system, title, about}, limits: limits(system),
+      unsaved: unsaved.get(id)});
+  }
+  async #fetch({file, sha256}) {
+    const answer = await fetch(new URL(`${file}?${sha256.slice(0, 8)}`, GAMES));
+    if (!answer.ok) throw new Error(`The game could not be loaded (${answer.status}).`);
+    return answer.blob();
+  }
+
+  #prepare(file, patch) {
+    return new Promise((done, failed) => {
+      const ready = prepared?.file === file && prepared.patch === patch ? prepared : null;
+      if (ready) {
+        clearTimeout(ready.timer);
+        ready.alive.end();
+        prepared = null;
+      } else letGo();
+      const worker = this.#worker = ready?.worker ?? newWorker(file, patch);
+      worker.onerror = event => this.fail(whyNoWorker(event));
+      this.alive = whileSilent(() => this.fail(STUCK));
+      worker.onmessage = ({data}) => {
+        this.alive();
+        if (data.type === "prepared") done(data);
+        else this.#hear(data);
+      };
+      if (ready?.found) done(ready.found);
+      this.dropped = () => done(null);
+    }).then(found => {
+      this.alive.end();
+      if (found?.ok) this.#watch();
+      return found;
+    });
+  }
+
+  #hear(data) {
+    this.#unanswered = 0;
+    if (data.type === "pong") return;
+    if (data.type === "end") return this.#stop();
+    if (data.type === "unsaved") {
+      if (data.data) unsaved.set(this.content, data.data);
+      else unsaved.delete(this.content);
+      return;
+    }
+    if (data instanceof ArrayBuffer && new Uint8Array(data, 0, 1)[0] === 1)
+      this.#worker?.postMessage({do: "seen"});
+    this.#tell(data);
+    if (data.type !== "error" && data.type !== "closed") return;
+    this.#over = true;
+    this.#leave();
+  }
+  /* A damaged game may keep the emulator busy for ever. */
+  #watch() {
+    this.timer = setInterval(() => {
+      if (document.hidden) return void (this.#unanswered = 0);
+      if (this.#unanswered++ < ANSWERS) return this.#worker.postMessage({do: "ping"});
+      this.fail("The game no longer answers, so it was stopped. What it had saved is still there.");
+    }, QUIET);
+    // The browser may end the page at any time after this.
+    this.hide = () => { if (document.hidden) this.send({type: "hide"}); };
+    this.leave = () => this.send({type: "hide"});
+    document.addEventListener("visibilitychange", this.hide);
+    addEventListener("pagehide", this.leave);
+  }
+  #stop() {
+    this.#over = true;
+    this.#leave();
+    clearInterval(this.timer);
+    this.alive?.end();
+    document.removeEventListener("visibilitychange", this.hide);
+    removeEventListener("pagehide", this.leave);
+    this.#worker?.terminate();
+    this.#worker = null;
+    this.dropped?.();
+    this.#ended?.();
+  }
+
+  #leave() { if (running.get(this.content) === this) running.delete(this.content); }
+
+  /* Everything is saved first. That goes on after this returns. The promise tells what
+     could not be saved, or gives null. */
+  async close() {
+    if (this.#over) return null;
+    this.#over = true;
+    this.#leave();
+    if (!this.content || !this.#worker) {
+      this.#stop();
+      return null;
+    }
+    const ended = new Promise(done => { this.#ended = done; });
+    closing.add(ended);
+    ended.then(() => closing.delete(ended));
+    let late = false;
+    const timer = setTimeout(() => {
+      late = true;
+      this.#stop();
+    }, 8000);
+    this.#worker.postMessage({do: "close"});
+    await ended;
+    clearTimeout(timer);
+    if (unsaved.has(this.content))
+      return "Your last save in the game could not be stored. Export it as a file before you leave.";
+    return late ? "The game did not answer when it was closed. The last seconds may be lost." : null;
+  }
+}
+
+/* How long the history may get. Its states differ little: a minute takes 1 to 10 MB. */
+function limits(system) {
+  const memory = Math.min(8,
+    navigator.deviceMemory ?? (matchMedia("(pointer: coarse)").matches ? 3 : 8));
+  const minutes = memory >= 8 ? 10 : memory >= 4 ? 5 : 2;
+  return {minutes: system === "DS" ? minutes / 2 : minutes, bytes: memory * 24 << 20};
+}
+
+async function fileOf(id) {
+  const {file, patch} = visit.get(id) ?? await read("files", id) ?? {};
+  if (!file) throw new Error("This browser did not keep the game's file. Choose it again.");
+  return {file, patch};
+}
+
+/* ---- what is kept ---- */
+
+export async function remember(id, on) {
+  const game = await contentOf(id);
+  if (!on) {
+    const files = await read("files", game);
+    if (files) visit.set(game, files);   // it is still there in this visit
+    return forgetIn(game, ["files"]);
+  }
+  const files = visit.get(game);
+  if (!files) throw new Error("the file has to be opened first");
+  await write("files", game, {id: game, ...files}, true);
+}
+export async function forget(id) {
+  const game = await contentOf(id);
+  visit.delete(game);
+  await Promise.all(closing);
+  await alone(game, () => forgetIn(game));
+  unsaved.delete(game);
+}
+
+/* All that is kept of what a game has saved: [{n, when, unfinished}]. The first is what the
+   game starts with, then come older ones. One that could not be stored has the time null.
+   `unfinished`: the game never stopped writing. */
+async function savesOf(id) {
+  await Promise.all(closing);
+  const game = await contentOf(id), due = unsaved.get(game);
+  const stored = await read("saves", game).catch(error => {
+    if (!due) throw error;
+  });
+  return versions(stored, due);
+}
+export async function saves(id) {
+  return (await savesOf(id)).map(({when, complete}, n) => ({n, when, unfinished: !complete}));
+}
+/* A place may be ahead of its save, if the page was gone too early. A save that is put in
+   from outside has to be newer than that. */
+async function newerThanPlace(game, save) {
+  const place = await read("places", game);
+  return {...save, number: Math.max(save.number, (place?.save ?? 0) + 1)};
+}
+/* The game goes on from one of that list, and the present save becomes an older one. A game
+   that runs here is started again, as with the message `restore`. */
+export async function restoreSave(id, n) {
+  const game = await contentOf(id), chosen = (await savesOf(id))[n];
+  if (!chosen) throw new Error("this save is no longer there");
+  if (n === 0) return;
+  const channel = running.get(game);
+  if (channel) return channel.send({type: "restore", n});
+  await alone(game, async () => write("saves", game, await newerThanPlace(game,
+    restored(await read("saves", game), unsaved.get(game), chosen)), true));
+  unsaved.delete(game);
+}
+/* The save as other emulators have it in a file, or null if there is none. `n` is one from
+   the list of `saves`. */
+export async function exportSave(id, n = 0) {
+  const data = (await savesOf(id))[n]?.data;
+  return data ? new Blob([data], {type: "application/octet-stream"}) : null;
+}
+
+const LARGEST = {GB: 128 << 10, GBA: 128 << 10, DS: 8 << 20};
+/* The game starts from it the next time. The place where it was left becomes a moment, and
+   the save before stays as an older version, also one that could not be stored yet. */
+export async function importSave(id, file) {
+  const game = await contentOf(id), data = new Uint8Array(await file.slice(0, 16 << 20)
+    .arrayBuffer());
+  await Promise.all(closing);
+  await alone(game, async () => {
+    const {system} = await read("games", game) ?? {}, due = unsaved.get(game);
+    const stored = await read("saves", game), old = due ? nextSave(stored, due) : stored;
+    // The memory has a round size. Some emulators add a clock or a few words.
+    const size = data.length < 256 ? 0 : 2 ** Math.floor(Math.log2(data.length));
+    if (!size || data.length - size > 8192 || size > (LARGEST[system] ?? LARGEST.DS))
+      throw new Error("this file has not the size of a save for this game");
+    const has = old?.data && 2 ** Math.floor(Math.log2(old.data.length));
+    if (has && has !== size)
+      throw new Error(`this save has ${size >> 10} KB, but those of this game have ${has >> 10} KB`);
+    await write("saves", game, await newerThanPlace(game, nextSave(old, data)), true);
+    unsaved.delete(game);
+  });
+}
+
+export async function storage() {
+  const {usage, quota} = await navigator.storage.estimate();
+  return {used: usage, available: Math.max(0, quota - usage)};
+}
+
+/* What the browser lacks, in words, or an empty text. */
+export async function support() {
+  const lacks = [];
+  const needs = {"WebAssembly": "WebAssembly", "Worker": "workers", "CompressionStream":
+    "compression", "indexedDB": "a database", "AudioWorkletNode": "sound"};
+  for (const [name, words] of Object.entries(needs))
+    if (!(name in globalThis)) lacks.push(words);
+  if (!navigator.locks) lacks.push("locks");
+  if (lacks.length)
+    return `This browser lacks something that the games need (${lacks.join(", ")}). Try a newer one.`;
+  try {
+    await read("games", "");
+  } catch (error) {
+    return `The games need a place for their saves, but ${error.message}.`;
+  }
+  return "";
+}

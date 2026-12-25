@@ -1,0 +1,726 @@
+"""The public player in `web/play/`, driven in a real Chrome. In place of the emulators
+there is a small engine that draws pictures and makes a tone, so these tests are about
+the page: opening files, what it says and keeps, and the player itself on a phone."""
+
+from __future__ import annotations
+
+import contextlib
+import functools
+import json
+import re
+import threading
+import time
+from pathlib import Path
+
+import pytest
+from test_player_page import MEASURE, hidden, mouse, pictured, push, text, until
+from test_web import Page, Quiet, Server, tab
+
+ROOT = Path(__file__).resolve().parents[1]
+PLAY = ROOT / "web" / "play"
+LOCAL = ROOT / "src" / "rewind_tree" / "player" / "page"
+SHARED = (
+    "view.js stage.js link.js input.js screen.js settings.js sound.js speaker.js "
+    "tape.js wake.js player.css"
+).split()
+
+ENGINE = Path(__file__).with_name("play_engine.js")
+
+
+class Files(Quiet):
+    """This repository, with the engine above in place of the real one."""
+
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def do_GET(self) -> None:
+        path = self.path.split("?")[0]
+        if path.startswith("/web/play/games/fake/"):
+            return self.game(path.split("/")[-1].removesuffix(".gb"))
+        if path != "/web/play/engine/client.js":
+            return super().do_GET()
+        data = ENGINE.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/javascript; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def game(self, name: str) -> None:
+        """A free game. The large one comes slowly, until somebody has enough of it."""
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(f"free {name}".encode())
+        with contextlib.suppress(ConnectionError):
+            for _ in range(200 if name == "dawn-will-come" and self.server.slow else 0):
+                self.wfile.write(b" " * 100_000)
+                time.sleep(0.05)
+            return
+        self.server.stopped = True
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    handler = functools.partial(Files, directory=str(ROOT))
+    server = Server(("127.0.0.1", 0), handler)
+    server.slow = server.stopped = False
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with tab(tmp_path_factory.mktemp("chrome")) as page:
+            page.server = server
+            page(
+                "Page.addScriptToEvaluateOnNewDocument",
+                source="""window.refused = [];
+                addEventListener("securitypolicyviolation", event =>
+                  refused.push(event.violatedDirective + " " + event.blockedURI));""",
+            )
+            yield page, f"http://127.0.0.1:{server.server_port}/web/play/"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def show(site, width: int = 1366, height: int = 650, *, fresh: bool = True) -> Page:
+    """The front page, as somebody sees it who has never been here."""
+    page, url = site
+    phone = width < 600 or height < 500
+    page(
+        "Emulation.setDeviceMetricsOverride",
+        width=width,
+        height=height,
+        deviceScaleFactor=2 if phone else 1,
+        mobile=phone,
+    )
+    page("Emulation.setTouchEmulationEnabled", enabled=phone)
+    if fresh:
+        origin = url.split("/web/")[0]
+        page("Storage.clearDataForOrigin", origin=origin, storageTypes="local_storage")
+    page("Page.navigate", url="about:blank")
+    page("Page.navigate", url=url)
+    page.wait("document.querySelector('#front-says')?.textContent === ''")
+    return page
+
+
+def give(page: Page, field: str, *paths: Path) -> None:
+    """Choose files, as the browser's own window would do it."""
+    root = page("DOM.getDocument")["root"]["nodeId"]
+    node = page("DOM.querySelector", nodeId=root, selector=field)["nodeId"]
+    page("DOM.setFileInputFiles", nodeId=node, files=[str(path) for path in paths])
+
+
+@pytest.fixture
+def made(tmp_path):
+    """Invented files; the engine of these tests only reads the first word."""
+
+    def make(name: str, words: str = "one") -> Path:
+        path = tmp_path / name
+        path.write_text(words)
+        return path
+
+    return make
+
+
+def pick(page: Page, *paths: Path) -> None:
+    page("Page.setInterceptFileChooserDialog", enabled=True)
+    push(page, "#open")
+    give(page, "#game-file", *paths)
+    page.wait("document.querySelector('#opening').open")
+    page("Page.setInterceptFileChooserDialog", enabled=False)
+
+
+def start(page: Page) -> None:
+    page.wait("!document.querySelector('#opening-play').disabled")
+    push(page, "#opening-play")
+    playing(page)
+
+
+def playing(page: Page) -> None:
+    page.wait("window.engine?.active?.seen.frame > 20", 20)
+    page.wait("document.querySelector('#message').hidden")
+
+
+def said(page: Page, kind: str) -> list[dict]:
+    return page.js(f"engine.log.filter(message => message.type === '{kind}')")
+
+
+def calls(page: Page, name: str) -> list[list]:
+    return page.js(f"engine.calls.filter(call => call[0] === '{name}')")
+
+
+# ---- the front ---------------------------------------------------------------------
+
+
+def test_the_first_view_says_what_this_is_and_offers_games(site):
+    page = show(site)
+    assert "Take back any mistake" in text(page, "h1")
+    words = text(page, ".pitch")
+    assert "Your file stays on this device. Use only games you own." in words
+    assert page.js("document.querySelectorAll('#free-list li').length") == 4
+    first = text(page, "#kind-more + ul li")
+    for part in ("Lantern Hill", "Climb a hill", "A. Nobody", "MIT"):
+        assert part in first
+    assert "beta" in text(page, ".words") and "private window" in text(page, ".words")
+    assert hidden(page, "#mine-part") and hidden(page, "#empty")
+    page.js("document.querySelector('#kind-more + ul a').click()")
+    playing(page)
+    assert page.js("document.title") == "Lantern Hill"
+    push(page, "#leave")
+    page.wait("!document.querySelector('#front').hidden")
+    page.wait("!document.querySelector('#last').hidden")
+    assert text(page, "#last h2") == "Lantern Hill" and hidden(page, "#hero")
+    assert not hidden(page, "#last #open")
+    push(page, "#last a.now")
+    playing(page)
+    assert "where you stopped" in text(page, "#note")
+    assert page.problems == []
+
+
+def test_the_page_keeps_to_its_policy(site):
+    page = open_free(site, "lantern")
+    assert "default-src 'none'" in page.js(
+        "document.querySelector('meta[http-equiv]').content"
+    )
+    push(page, "#leave")
+    page.wait("document.querySelector('#demo-screen').isConnected && !refused.length")
+    assert page.js("refused") == []
+
+
+def test_a_warning_and_the_size_come_before_the_game(site):
+    page = show(site)
+    assert "horror" in text(page, "#kind-story + ul li")
+    assert "20 MB" in text(page, "#kind-story + ul li")
+    page.js("document.querySelector('#kind-story + ul a').click()")
+    page.wait("document.querySelector('#before').open")
+    words = text(page, "#before")
+    assert "not for children" in words and "20 MB" in words
+    push(page, "#before-cancel")
+    assert not calls(page, "inspect") and not hidden(page, "#front")
+    # Once more, and then the download is stopped half way.
+    page.server.slow, page.server.stopped = True, False
+    page.js("document.querySelector('#kind-story + ul a').click()")
+    push(page, "#before-play")
+    page.wait("document.querySelector('#progress').value > 0.02")
+    assert text(page, "#back") == "Cancel" and hidden(page, "#again")
+    push(page, "#back")
+    page.wait("!document.querySelector('#front').hidden")
+    until(lambda: page.server.stopped)
+    page.server.slow = False
+    # It does not ask twice.
+    page.js("document.querySelector('#kind-story + ul a').click()")
+    playing(page)
+    assert page.problems == []
+
+
+def test_the_pictures_of_the_games_wait_until_they_are_near(site):
+    page = show(site)
+    loading = "[...document.querySelectorAll('#free-list img')].map(img => img.loading)"
+    assert set(page.js(loading)) == {"lazy"}
+
+
+def test_the_game_in_the_first_view_rewinds_by_itself_and_can_be_stopped(site):
+    page = show(site)
+    page.wait("document.querySelector('#demo').classList.contains('back')", 15)
+    assert not hidden(page, "#demo-badge")
+    push(page, "#demo-stop")
+    picture = "document.querySelector('#demo-screen').toDataURL()"
+    time.sleep(0.2)
+    before = page.js(picture)
+    time.sleep(0.6)
+    assert page.js(picture) == before and text(page, "#demo-stop") == "Let it play"
+    assert page.problems == []
+
+
+def test_less_motion_stops_the_demonstration(site):
+    page, _ = site
+    wanted = [{"name": "prefers-reduced-motion", "value": "reduce"}]
+    page("Emulation.setEmulatedMedia", features=wanted)
+    show(site)
+    page.wait("document.querySelector('#demo-stop').textContent === 'Let it play'")
+    page("Emulation.setEmulatedMedia", features=[])
+
+
+def test_a_file_is_opened_checked_and_only_kept_if_wanted(site, made):
+    page = show(site)
+    pick(page, made("My Island.gba"))
+    page.wait("!document.querySelector('#opening-play').disabled")
+    assert text(page, "#opening-title") == "My Island"
+    assert "GBA game" in text(page, "#opening-says")
+    assert not page.js("document.querySelector('#keep-file').checked")
+    start(page)
+    assert calls(page, "open") == [["open", "My Island.gba"]]
+    assert not calls(page, "remember")
+    page.js("history.back()")
+    page.wait("document.querySelectorAll('#mine li').length === 1")
+
+    # After a reload the file is gone, so the page asks for it, and says what it is for.
+    page = show(site, fresh=False)
+    assert "asked for its file again" in text(page, "#last")
+    assert "choose the file again" in text(page, "#mine")
+    push(page, "#last a.now")
+    page.wait("document.querySelector('#opening').open")
+    assert text(page, "#opening-title") == "My Island"
+    assert "Choose it again" in text(page, "#opening-says")
+    page("Page.setInterceptFileChooserDialog", enabled=True)
+    push(page, "#choose")
+    give(page, "#game-file", made("Other.gba", "two"))
+    page.wait("!document.querySelector('#opening-play').disabled")
+    assert "not the same file as for My Island" in text(page, "#opening-warning")
+    push(page, "#opening-cancel")
+    push(page, "#last a.now")
+    page.wait("document.querySelector('#opening').open")
+    push(page, "#choose")
+    give(page, "#game-file", made("Renamed.gba"))
+    page("Page.setInterceptFileChooserDialog", enabled=False)
+    page.wait("!document.querySelector('#opening-play').disabled")
+    assert hidden(page, "#opening-warning")
+    push(page, "#keep-file")
+    start(page)
+    until(lambda: calls(page, "remember") == [["remember", "own-one", True]])
+    page = show(site, fresh=False)
+    push(page, "#last a.now")
+    playing(page)
+    assert page.problems == []
+
+
+def test_a_patch_can_come_with_the_file_or_later(site, made):
+    page = show(site)
+    pick(page, made("Quiet Road.gb"), made("rain.bps"))
+    page.wait("!document.querySelector('#opening-play').disabled")
+    assert text(page, "#opening-title") == "Quiet Road (patched)"
+    assert hidden(page, "#opening-warning")
+    push(page, "#add-patch")  # take it away
+    page.wait("document.querySelector('#opening-title').textContent === 'Quiet Road'")
+    page("Page.setInterceptFileChooserDialog", enabled=True)
+    push(page, "#add-patch")
+    give(page, "#patch-file", made("snow.ips"))
+    page.wait("!document.querySelector('#opening-warning').hidden")
+    page("Page.setInterceptFileChooserDialog", enabled=False)
+    assert "right original" in text(page, "#opening-warning")
+    start(page)
+    assert page.js("engine.active.id") == "own-one-patched"
+
+
+def test_files_that_do_not_work_are_explained(site, made):
+    page = show(site)
+    pick(page, made("holiday.jpg"))
+    assert "does not end in .gb" in text(page, "#opening-says")
+    push(page, "#opening-cancel")
+    pick(page, made("games.zip"))
+    assert "Unpack it first" in text(page, "#opening-says")
+    push(page, "#opening-cancel")
+    pick(page, made("Half.gba", "broken"))
+    page.wait("/cut off/.test(document.querySelector('#opening-says').textContent)")
+    assert page.js("document.querySelector('#opening-play').disabled")
+    push(page, "#opening-cancel")
+    pick(page, made("only.ups"))
+    assert "choose the original" in text(page, "#opening-says")
+    push(page, "#opening-cancel")
+    # A phone's file may have been moved between two looks at it.
+    page.js("engine.fail.inspect = 'not found'; 0")
+    pick(page, made("Gone.gba"))
+    page.wait(
+        "/moved or deleted/.test(document.querySelector('#opening-says').textContent)"
+    )
+    page.js("engine.fail = {}; 0")
+
+
+def test_cancel_stops_the_engine_and_a_long_wait_is_explained(site, made):
+    page = show(site)
+    page.js(
+        """const real = window.setTimeout;
+        window.setTimeout = (act, time, ...rest) =>
+          real(act, time === 10_000 ? 100 : time, ...rest);
+        return 0"""
+    )
+    pick(page, made("Endless.gba", "endless"))
+    page.wait(
+        "/longer than usual/.test(document.querySelector('#opening-says').textContent)"
+    )
+    assert not calls(page, "stopped")
+    push(page, "#opening-cancel")
+    until(lambda: calls(page, "stopped") == [["stopped", "Endless.gba"]])
+    pick(page, made("My Island.gba"))
+    start(page)
+    assert len(calls(page, "stopped")) == 1
+
+
+def drag(page: Page, kind: str, *paths: Path) -> None:
+    data = {
+        "items": [],
+        "files": [str(path) for path in paths],
+        "dragOperationsMask": 1,
+    }
+    page("Input.dispatchDragEvent", type=kind, x=600, y=300, data=data)
+
+
+def test_a_game_can_be_dropped_with_its_patch(site, made):
+    page = show(site)
+    paths = made("Paper Moon.gba"), made("night.ups")
+    drag(page, "dragEnter", *paths)
+    drag(page, "dragOver", *paths)
+    page.wait("!document.querySelector('#drop').hidden")
+    drag(page, "drop", *paths)
+    page.wait("!document.querySelector('#opening-play').disabled")
+    assert text(page, "#opening-title") == "Paper Moon (patched)"
+    assert hidden(page, "#drop")
+    push(page, "#opening-cancel")
+
+
+def test_saves_can_be_exported_imported_and_deleted(site, made):
+    page = show(site)
+    pick(page, made("My Island.gba"))
+    start(page)
+    push(page, "#leave")
+    page.wait("document.querySelectorAll('#mine li').length === 1")
+    page.js("document.querySelector('#mine .link').click()")
+    assert text(page, "#managing-title") == "My Island"
+    page("Browser.setDownloadBehavior", behavior="deny")
+    page.wait("!document.querySelector('#older').hidden")
+    push(page, "#older summary")
+    assert page.js("document.querySelectorAll('#older li').length") == 2
+    push(page, "#older li button")
+    until(lambda: calls(page, "export") == [["export", "own-one", 1]])
+    assert "unfinished" in text(page, "#older li")
+    page.wait(
+        "/not finished/.test(document.querySelector('#managing-says').textContent)"
+    )
+    push(page, "#export")
+    page.wait(
+        "/exported\\.$/.test(document.querySelector('#managing-says').textContent)"
+    )
+    page("Page.setInterceptFileChooserDialog", enabled=True)
+    push(page, "#import")
+    give(page, "#save-file", made("old.sav", "from another device"))
+    page("Page.setInterceptFileChooserDialog", enabled=False)
+    page.wait("/imported/.test(document.querySelector('#managing-says').textContent)")
+    assert calls(page, "import") == [["import", "own-one", "from another device"]]
+
+    page.js("engine.fail.remember = 'There is no room left on this device.'; 0")
+    push(page, "#keep-now")
+    page.wait("/no room/.test(document.querySelector('#managing-says').textContent)")
+    assert not page.js("document.querySelector('#keep-now').checked")
+
+    page.js("document.querySelector('#forget').click()")
+    assert "Really" in text(page, "#forget") and not calls(page, "forget")
+    page.js("document.querySelector('#forget').click()")
+    page.wait("document.querySelector('#mine-part').hidden")
+    assert calls(page, "forget") == [["forget", "own-one"]]
+    assert not hidden(page, "#open")  # it was in the part that is gone
+    assert page.problems == []
+
+
+def test_everything_can_be_deleted_at_once(site):
+    page = open_free(site, "lantern")
+    push(page, "#sound")
+    assert page.js("localStorage.getItem('rewind-tree.player') !== null")
+    push(page, "#leave")
+    page.wait("!document.querySelector('#empty').hidden")
+    page.js("document.querySelector('#empty').click()")
+    assert not calls(page, "forget")
+    page.js("document.querySelector('#empty').click()")
+    page.wait("document.querySelector('#empty').hidden")
+    assert calls(page, "forget") == [["forget", "lantern"]]
+    assert page.js("localStorage.getItem('rewind-tree.player')") is None
+    assert "Everything was deleted" in text(page, "#front-says")
+    assert not hidden(page, "#hero") and not hidden(page, "#open")
+    assert page.problems == []
+
+
+def test_a_credit_is_one_line_of_text(site):
+    page = show(site)
+    display = "getComputedStyle(document.querySelector('.credit a')).display"
+    assert page.js(display) == "inline"
+
+
+def test_what_can_go_wrong_with_a_running_game(site, made):
+    page = show(site)
+    page.js("engine.delay = 700; location.hash = '#play/tide'; 0")
+    page.wait("!document.querySelector('#progress').hidden")
+    assert "Reading" in text(page, "#message")
+    playing(page)
+    assert hidden(page, "#progress")
+    page.js("engine.delay = 0; engine.active.tell({type: 'closed', reason: ''}); 0")
+    page.wait("document.querySelector('#again').checkVisibility()")
+    assert "another tab" in text(page, "#message h2")
+    push(page, "#again")
+    playing(page)
+    page.js("engine.active.tell({type: 'note', text: 'There is no room left.'}); 0")
+    assert text(page, "#note") == "There is no room left."
+    page.js("engine.active.tell({type: 'error', text: 'It ran out of memory.'}); 0")
+    page.wait("document.querySelector('#again').checkVisibility()")
+    assert "out of memory" in text(page, "#message p")
+    page.js("engine.fail.open = 'The emulator could not be loaded.'; 0")
+    push(page, "#again")
+    page.wait(
+        "/could not be loaded/.test(document.querySelector('#message p').textContent)"
+    )
+    assert page.problems == []
+
+
+def test_a_save_that_could_not_be_written_is_not_overlooked(site):
+    page = open_free(site, "kites")
+    page("Browser.setDownloadBehavior", behavior="deny")
+    message = (
+        "{type: 'note', text: 'The save could not be written.', stay: true, save: true}"
+    )
+    page.js(f"engine.active.tell({message}); 0")
+    assert not hidden(page, "#alarm")
+    page.js("engine.active.tell({type: 'note', text: 'Something else.'}); 0")
+    time.sleep(4)  # a usual note is gone by now
+    assert hidden(page, "#note") and "could not be written" in text(page, "#alarm")
+    push(page, "#alarm-save")
+    until(lambda: calls(page, "export") == [["export", "kites", 0]])
+    push(page, "#alarm-close")
+    assert hidden(page, "#alarm")
+    page.js(
+        "engine.active.tell({type: 'error', text: 'No room is left.', save: true}); 0"
+    )
+    page.wait("document.querySelector('#save-now').checkVisibility()")
+    push(page, "#save-now")
+    until(lambda: len(calls(page, "export")) == 2)
+    assert page.problems == []
+
+
+def test_the_alarm_about_a_save_goes_when_it_is_stored(site):
+    page = open_free(site, "kites")
+    alarm = "{type: 'note', text: 'No room.', stay: true, save: true}"
+    page.js(f"engine.active.tell({alarm}); 0")
+    assert not hidden(page, "#alarm")
+    # The words are the engine's own, as the page goes by them.
+    engine = (PLAY / "engine" / "player.js").read_text("utf-8")
+    (stored,) = re.findall(r'"(Your save [^"]* stored now\.)"', engine)
+    page.js(f"engine.active.tell({{type: 'note', text: {json.dumps(stored)}}}); 0")
+    page.wait("document.querySelector('#alarm').hidden")
+    assert text(page, "#note") == stored and page.problems == []
+
+
+def test_what_could_not_be_saved_on_leaving_is_told_on_the_front(site):
+    page = open_free(site, "kites")
+    page("Browser.setDownloadBehavior", behavior="deny")
+    page.js("engine.farewell = 'Your save could not be stored.'; 0")
+    push(page, "#leave")
+    page.wait("!document.querySelector('#trouble').hidden")
+    assert "Kite Season: Your save could not be" in text(page, "#trouble")
+    push(page, "#trouble-save")
+    until(lambda: calls(page, "export") == [["export", "kites", 0]])
+    push(page, "#trouble-close")
+    assert hidden(page, "#trouble")
+    # It is over when the same game is opened again, as the engine goes on with it.
+    page.js("location.hash = '#play/kites'; 0")
+    playing(page)
+    push(page, "#leave")
+    page.wait("!document.querySelector('#trouble').hidden")
+    page.js("engine.farewell = null; location.hash = '#play/kites'; 0")
+    playing(page)
+    push(page, "#leave")
+    page.wait("!document.querySelector('#front').hidden")
+    assert hidden(page, "#trouble") and page.problems == []
+
+
+def test_an_old_browser_is_told_what_is_missing(site):
+    page, url = site
+    lacks = "This browser cannot run the emulators: it has no WebAssembly SIMD."
+    script = page(
+        "Page.addScriptToEvaluateOnNewDocument",
+        source=f"""let made;
+        Object.defineProperty(window, "engine", {{get: () => made,
+          set(value) {{ made = {{...value, lacks: {json.dumps(lacks)}}}; }}}});""",
+    )["identifier"]
+    show(site)
+    page.wait("!document.querySelector('#lacks').hidden")
+    assert text(page, "#lacks") == lacks
+    page("Page.removeScriptToEvaluateOnNewDocument", identifier=script)
+
+
+# ---- the player --------------------------------------------------------------------
+
+
+def open_free(site, name: str, width: int = 1366, height: int = 650) -> Page:
+    page = show(site, width, height)
+    page.js(f"location.hash = '#play/{name}'; 0")
+    playing(page)
+    return page
+
+
+def test_the_same_player_as_at_home(site):
+    page = open_free(site, "kites")
+    page.key("ArrowLeft")
+    until(lambda: said(page, "keys")[-1:] == [{"type": "keys", "held": ["left"]}])
+    page.key("ArrowLeft", "keyUp")
+    page.wait("engine.active.seen.frame > 200")
+    page.key("KeyR")
+    page.wait("document.querySelector('#play').classList.contains('back')")
+    page.wait("engine.active.seen.frame < 60")
+    page.key("KeyR", "keyUp")
+    page.wait("!document.querySelector('#play').classList.contains('back')")
+    page.wait("engine.active.seen.frame > 150")
+    x, y = page.centre("#tape")
+    for kind, by in (("mousePressed", 0), ("mouseMoved", 20), ("mouseReleased", 20)):
+        mouse(page, kind, x + by, y)
+    page.wait("engine.active.seen.paused")
+    page.wait("document.querySelector('#pause').textContent.trim() === 'Play'")
+    until(lambda: pictured(page) == page.js("engine.active.seen.frame"))
+    assert page.problems == []
+
+
+def test_sixty_pictures_a_second_are_all_shown(site):
+    page = open_free(site, "tide")
+    result = page.js(MEASURE)
+    print(result)
+    if result["refreshes"] > 295:  # or the browser itself was too slow for all
+        assert result["shown"] >= 0.95 * result["played"], result
+
+
+PHONES = [(390, 844), (360, 640), (844, 390), (667, 375)]
+
+
+@pytest.mark.parametrize(("width", "height"), PHONES)
+def test_a_phone_has_everything_in_reach(site, width, height):
+    page = show(site, width, height)
+    assert page.js("document.documentElement.scrollWidth") <= width
+    seen = """(selectors) => selectors.filter(selector => {
+          const box = document.querySelector(selector).getBoundingClientRect();
+          return box.width < 20 || box.left < -1 || box.top < -1
+            || box.right > innerWidth + 1 || box.bottom > innerHeight + 1;
+        })"""
+    assert page.js(f"return ({seen})(['h1', '#open'])") == []
+    for name in ("lantern", "kites", "tide"):
+        page.js(f"location.hash = '#play/{name}'; 0")
+        if name == "tide":
+            page.wait("document.querySelector('#before').open")
+            assert "too slowly" in text(page, "#before")
+            push(page, "#before-play")
+        page.wait(f"window.engine.active?.id === '{name}'")
+        playing(page)
+        wanted = ["#upper", "#rewind", "#tape", "#pause", "#leave", "#cross"]
+        wanted += ["[data-hold=a]", "[data-hold=b]", "[data-hold=start]"]
+        wanted += ["#lower", "[data-hold=x]"] if name == "tide" else []
+        assert page.js(f"return ({seen})({json.dumps(wanted)})") == [], name
+        assert page.js("document.documentElement.scrollHeight") <= height
+        page.js("location.hash = ''; 0")
+        page.wait("!document.querySelector('#front').hidden")
+    assert page.problems == []
+
+
+def test_a_phone_vibrates_only_if_wanted_and_stays_awake(site):
+    page = show(site, 390, 844)
+    page.js(
+        """window.felt = 0;
+        navigator.vibrate = () => { felt++; };
+        window.locks = 0;
+        navigator.wakeLock.request = async () => {
+          const lock = new EventTarget();
+          locks++;
+          lock.release = () => { locks--; lock.dispatchEvent(new Event("release")); };
+          return lock;
+        };
+        location.hash = "#play/lantern";
+        return 0"""
+    )
+    playing(page)
+    page.wait("locks === 1")
+    page.touch("[data-hold=a]", 0.1)
+    until(lambda: len(said(page, "keys")) >= 2)
+    assert page.js("felt") == 0
+    page.js(
+        """const menu = document.querySelector("[data-setting=vibrate]");
+        menu.value = "on";
+        menu.dispatchEvent(new Event("change", {bubbles: true}));
+        return 0"""
+    )
+    page.touch("[data-hold=a]", 0.1)
+    until(lambda: page.js("felt") == 1)
+    page.touch("#pause", 0.05)
+    page.wait("engine.active.seen.paused && locks === 0")
+    action = "getComputedStyle(document.querySelector('#play')).touchAction"
+    assert page.js(action) == "manipulation"  # two quick taps do not zoom
+    assert page.problems == []
+
+
+# ---- for everybody -----------------------------------------------------------------
+
+
+def test_everything_that_can_be_operated_has_a_name(site, made):
+    page = show(site)
+    pick(page, made("My Island.gba"))
+    start(page)
+    push(page, "#leave")
+    page.wait("document.querySelectorAll('#mine li').length === 1")
+    nodes = page("Accessibility.getFullAXTree")["nodes"]
+    roles = {"button", "link", "checkbox", "combobox", "image"}
+    named = [
+        (node["role"]["value"], node.get("name", {}).get("value", ""))
+        for node in nodes
+        if not node["ignored"] and node["role"]["value"] in roles
+    ]
+    assert len(named) >= 12
+    assert all(name for _, name in named), named
+
+
+def test_leaving_while_the_sound_still_wakes_up_is_no_error(site):
+    page = show(site)
+    page.js(
+        """const {Sound} = await import("/web/play/sound.js");
+        const sound = new Sound(() => {}), data = new ArrayBuffer(808);
+        const head = new DataView(data);
+        head.setUint8(0, 2);
+        head.setUint32(4, 32768, true);
+        sound.take(data);
+        sound.rest(true);
+        sound.rest(false);
+        sound.stop();
+        await new Promise(done => setTimeout(done, 300));
+        return 0"""
+    )
+    page.js("1")
+    assert page.problems == []
+
+
+def test_both_players_share_their_files():
+    for name in SHARED:
+        assert (PLAY / name).read_bytes() == (LOCAL / name).read_bytes(), name
+
+
+def test_a_page_whose_files_do_not_come_says_so(site):
+    page, url = site
+    page("Network.enable")
+    page("Network.setBlockedURLs", urls=["*start.js", "*front.js"])
+    try:
+        page("Page.navigate", url="about:blank")
+        page("Page.navigate", url=url)
+        page.wait("document.querySelector('#front-says') !== null")
+        after = "getComputedStyle(document.querySelector('#front-says'), '::after')"
+        page.wait(f"/reload/.test({after}.content)")
+        assert page.js(f"{after}.visibility") == "hidden"
+        page.js("document.getAnimations().forEach(one => one.finish()); 0")
+        page.wait(f"{after}.visibility === 'visible'")
+    finally:
+        page("Network.setBlockedURLs", urls=[])
+        page("Network.disable")
+
+
+def test_every_free_game_has_its_place(site):
+    page = show(site)
+    games = json.loads((PLAY / "games" / "games.json").read_text(encoding="utf-8"))
+    known = page.js(
+        f"""const {{about}} = await import("/web/play/shop.js");
+        return {json.dumps(games["games"])}.map(game =>
+          [game.id, about(game).kind, about(game).warning ?? "", game.credit.line])"""
+    )
+    for name, kind, warning, line in known:
+        assert kind != "more", name
+        for word in ("horror", "flashing"):  # what the list says is said before, too
+            assert word not in line.lower() or word in warning.lower(), name
+
+
+def test_the_app_can_be_installed_without_a_service_worker():
+    app = json.loads((PLAY / "app.webmanifest").read_text(encoding="utf-8"))
+    assert all((PLAY / icon["src"]).is_file() for icon in app["icons"])
+    for path in PLAY.glob("*.js"):
+        assert "serviceWorker" not in path.read_text(encoding="utf-8")
+
+
+def test_the_puzzle_page_and_the_player_know_each_other():
+    assert 'href="play/"' in (ROOT / "web/index.html").read_text(encoding="utf-8")
+    assert 'href="../"' in (PLAY / "index.html").read_text(encoding="utf-8")

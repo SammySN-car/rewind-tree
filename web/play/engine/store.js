@@ -1,0 +1,133 @@
+/* What this browser keeps of the games, in one database. A game goes by the SHA-256 of
+   its file.
+
+   games    what is known of a game: title, last picture, how long it was played
+   files    the game's file, and the patch for it, if the visitor wants them kept
+   saves    the memory of the cartridge, with three older versions
+   places   the machine where the game was left
+   moments  number, time and picture of the places the visitor has kept, by [game, n]
+   states   the machines that belong to them */
+
+const NAME = "rewind-tree.play", VERSION = 1;
+export const STORES = ["games", "files", "saves", "places", "moments", "states"];
+
+let opened = null;
+function database() {
+  opened ??= new Promise((done, failed) => {
+    const asked = indexedDB.open(NAME, VERSION);
+    asked.onupgradeneeded = () => {
+      for (const store of STORES) asked.result.createObjectStore(store);
+    };
+    asked.onsuccess = () => {
+      const base = asked.result;
+      // Somebody deletes the data of this site, or a later version of the page is open.
+      base.onclose = base.onversionchange = () => {
+        base.close();
+        opened = null;
+      };
+      done(base);
+    };
+    asked.onerror = () => failed(asked.error);
+  }).catch(error => {
+    opened = null;
+    throw explained(error);
+  });
+  return opened;
+}
+function explained(error) {
+  if (error?.name === "QuotaExceededError")
+    return new Error("there is no room left for this site on this device");
+  if (error?.name === "InvalidStateError" || error?.name === "SecurityError")
+    return new Error("this browser keeps nothing for this page, as in a private window");
+  return error ?? new Error("the browser did not finish it");
+}
+
+/* A page that is being closed does not wait. What was handed over like this is still written. */
+const handOver = one => one.transaction.commit?.();
+
+/* All or nothing of what `act` does with the stores. Returns what it returns, or the
+   result of the request that it returns, when everything is safely written. */
+async function change(names, mode, act, options) {
+  const base = await database();
+  return new Promise((done, failed) => {
+    let result;
+    const change = base.transaction(names, mode, options);
+    change.oncomplete = () => done(result instanceof IDBRequest ? result.result : result);
+    change.onabort = () => failed(explained(change.error));
+    result = act(...names.map(name => change.objectStore(name)));
+  });
+}
+
+export const read = (store, key) => change([store], "readonly", one => one.get(key));
+export const readAll = (store, range) => change([store], "readonly", one => one.getAll(range));
+/* `strict` waits until it is on the disk, and not only on its way there. */
+export const write = (store, key, value, strict = false) =>
+  change([store], "readwrite", one => {
+    one.put(value, key);
+    handOver(one);
+  },
+    {durability: strict ? "strict" : "relaxed"});
+/* Change what is there: `act` gets the old value, or undefined, and returns the new one. */
+export const update = (store, key, act) => change([store], "readwrite", one => {
+  const asked = one.get(key);
+  asked.onsuccess = () => one.put(act(asked.result), key);
+});
+
+/* Moments and their states. */
+const allOf = game => IDBKeyRange.bound([game], [game, []]);
+export const momentsOf = game => readAll("moments", allOf(game));
+export const addMoment = (game, about, state) =>
+  change(["moments", "states"], "readwrite", (moments, states) => {
+    moments.put(about, [game, about.n]);
+    states.put(state, [game, about.n]);
+  });
+export const deleteMoment = (game, n) =>
+  change(["moments", "states"], "readwrite", (moments, states) => {
+    moments.delete([game, n]);
+    states.delete([game, n]);
+  });
+
+/* Everything about a game, or only its file. */
+export const forget = (game, names = STORES) => change(names, "readwrite", (...stores) => {
+  stores.forEach((store, index) => {
+    store.delete(["moments", "states"].includes(names[index]) ? allOf(game) : game);
+  });
+});
+
+/* ---- only one page at a time plays a game or changes its data ---- */
+
+const lockOf = game => `${NAME}/${game}`;
+const calls = () => new BroadcastChannel(NAME);
+
+/* Does `work` while no other page has the game. One that has it is asked to save and let
+   go. If it does not answer, it is gone or hangs, and the game is taken from it. */
+export async function alone(game, work) {
+  const voice = calls(), late = new AbortController();
+  const timer = setTimeout(() => late.abort(), 5000);
+  const name = lockOf(game), begin = () => {
+    clearTimeout(timer);
+    voice.close();
+    return work();
+  };
+  const ask = () => voice.postMessage(game);
+  const again = setInterval(ask, 500);
+  ask();
+  try {
+    return await navigator.locks.request(name, {signal: late.signal}, () => {
+      clearInterval(again);
+      return begin();
+    });
+  } catch (error) {
+    if (error !== late.signal.reason) throw error;
+    return navigator.locks.request(name, {steal: true}, begin);
+  } finally {
+    clearInterval(again);
+    clearTimeout(timer);
+  }
+}
+/* Calls `act` when another page wants this game. Returns what ends that. */
+export function whenWanted(game, act) {
+  const voice = calls();
+  voice.onmessage = ({data}) => { if (data === game) act(); };
+  return () => voice.close();
+}

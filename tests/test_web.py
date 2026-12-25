@@ -232,6 +232,12 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    """Lets many requests wait: a busy machine refuses them when only 5 may."""
+
+    request_queue_size = 128
+
+
 @contextlib.contextmanager
 def tab(profile: Path):
     """A page in a new Chrome that belongs only to the tests."""
@@ -276,7 +282,7 @@ def tab(profile: Path):
 def browser(tmp_path_factory):
     """A page in a new Chrome, and the address of the files, both only for tests."""
     handler = functools.partial(Quiet, directory=str(ROOT))
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server = Server(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         with tab(tmp_path_factory.mktemp("chrome")) as page:

@@ -3,3 +3,8 @@
 *.png binary
 *.gif binary
 *.wasm binary
+*.gbc binary
+*.gba binary
+*.nds binary
+*.bin binary
+*.woff2 binary

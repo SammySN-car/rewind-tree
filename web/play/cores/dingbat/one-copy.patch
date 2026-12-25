@@ -1,0 +1,27 @@
+diff --git a/rust/crates/dingbat-core/src/nds/boot.rs b/rust/crates/dingbat-core/src/nds/boot.rs
+index 1392dfb..e2cfc0b 100644
+--- a/rust/crates/dingbat-core/src/nds/boot.rs
++++ b/rust/crates/dingbat-core/src/nds/boot.rs
+@@ -197,13 +197,18 @@ impl Nds {
+     /// Boots the cart directly: the binaries loaded and the machine as the
+     /// firmware leaves it at the cart's entry.
+     pub fn direct_boot(&mut self) {
+-        // A copy: the machine is written to while the header is read.
+-        let rom = self.cart.rom.clone();
+-        if let Some(why) = direct_boot_refusal(&rom) {
++        // Not a copy: a cartridge may have 512 MB, and nothing here reads it there.
++        let rom = std::mem::take(&mut self.cart.rom);
++        self.direct_boot_from(&rom);
++        self.cart.rom = rom;
++    }
++
++    fn direct_boot_from(&mut self, rom: &[u8]) {
++        if let Some(why) = direct_boot_refusal(rom) {
+             echo!("nds: {why}; nothing to boot");
+             return;
+         }
+-        let hdr32 = |o: usize| -> u32 { rd32(&rom, o) };
++        let hdr32 = |o: usize| -> u32 { rd32(rom, o) };
+         let arm9_off = hdr32(0x20) as usize;
+         let arm9_entry = hdr32(0x24);
+         let arm9_ram = hdr32(0x28);

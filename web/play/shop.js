@@ -1,0 +1,34 @@
+/* What this page says about the free games beyond their list: where they stand, and what
+   somebody should know before one starts. */
+
+export const KINDS = {
+  story: "Stories and adventures", action: "Action", puzzle: "Puzzles and planning",
+  music: "Music", more: "More games",
+};
+const FLASHING = "It has flashing lights, which can cause seizures in people with "
+  + "photosensitive epilepsy.";
+const ABOUT = {
+  "infinity": {kind: "story"},
+  "dawn-will-come": {kind: "story", short: "horror",
+    warning: "This is a horror game. It is not for children."},
+  "europa-rescue": {kind: "story"},
+  "feline": {kind: "story"},
+  "noonlight-paradox": {kind: "action"},
+  "delve": {kind: "action",
+    hint: "It cannot save by itself here, but your place and your moments are kept."},
+  "tobu-tobu-girl-deluxe": {kind: "action"},
+  "the-purple-night": {kind: "action"},
+  "knight-owls": {kind: "puzzle"},
+  "ucity": {kind: "puzzle"},
+  "libbet": {kind: "puzzle"},
+  "beatbeast": {kind: "music", short: "flashing lights", warning: FLASHING},
+  "rhythm-land": {kind: "music"},
+};
+export const about = game => ({kind: "more", ...ABOUT[game.id]});
+
+/* The games of each kind that has any, in the order above. */
+export function shelves(games) {
+  return Object.entries(KINDS).map(([kind, title]) =>
+    ({kind, title, games: games.filter(game => about(game).kind === kind)}))
+    .filter(shelf => shelf.games.length);
+}

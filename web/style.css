@@ -58,6 +58,7 @@
 h1 { font-size: clamp(24px, 2.3vw, 36px); font-stretch: 108%; margin-bottom: 8px; }
 .intro p { max-width: 78ch; text-wrap: pretty; color: var(--soft); }
 .intro b { color: var(--ink); font-weight: 600; }
+.intro .more { margin-top: 8px; font-weight: 600; color: var(--ink); }
 .link { padding: 0; border: 0; background: none; font-weight: 600; color: var(--back);
   text-decoration: underline; text-underline-offset: 0.18em; }
 .link:disabled { color: inherit; cursor: default; }

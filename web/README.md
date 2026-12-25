@@ -29,6 +29,33 @@ python -m http.server --bind 127.0.0.1
 for the games on your own computer (`src/rewind_tree/player/page/`). Each folder has its own
 copy, because each has to work alone; a test compares them.
 
+## The player for other games
+
+`play/` runs GB, GBA and DS games in the browser, with the same rewind: free games that come
+with it, or a file that the visitor opens. The file is read on the visitor's device and is not
+sent anywhere. Open <http://localhost:8000/web/play/> with the server from above.
+
+| File | What it does |
+|---|---|
+| `play/index.html`, `front.js`, `front.css` | The first view, opening files, and what the browser keeps |
+| `play/demo.js` | The puzzle in the first view, playing by itself |
+| `play/shop.js` | The kinds of the free games, with their short texts and warnings |
+| `play/download.js` | Loads a free game, with progress and a way to stop it |
+| `play/view.js`, `stage.js`, `player.css` | The player: what it is made of and what it does |
+| `play/link.js` | The connection to an engine, whatever carries it |
+| `play/screen.js`, `tape.js`, `input.js`, `sound.js`, `settings.js` | Its parts |
+| `play/engine/client.js` | The engine, which runs beside the page |
+
+Everything from `view.js` to `settings.js`, with `speaker.js` and `wake.js`, is the same as in
+the player on your own computer, which connects it to a program instead; a test compares the
+files. The page can be installed as an app. It has no service worker, so an old version can
+never be shown, but it does not work without a network either.
+
+Nothing of the emulator is loaded before somebody starts a game. A rule in `index.html` (a
+Content-Security-Policy) lets the page load files only from its own site, and run no scripts
+that are written into the page. A new free game needs an entry in `play/games/games.json` and
+one in `play/shop.js`; a test fails if the second is missing.
+
 ## The look
 
 Two colours carry meaning and nothing else is coloured: **yellow is now**, the moment you
@@ -113,3 +140,6 @@ Another system or version gives a file that differs in a few names but plays the
 `pytest tests/test_web.py` drives the page in a real Chrome without a window: keyboard,
 mouse, touch, the AI, sound, and going back to random frames. The tests are silent. They
 are skipped if Chrome is not installed; `CHROME` can name another copy.
+
+`pytest tests/test_play_page.py` does the same for `play/`, with a small engine in place of the
+emulators (`tests/play_engine.js`).

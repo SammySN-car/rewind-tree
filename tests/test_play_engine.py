@@ -1,0 +1,1580 @@
+"""The engine in `web/play/engine/`, driven in a real Chrome: the emulator, going back
+in time, saves, patches and files. The games are the free ones of the page, and a tiny
+one that is made here, which counts how often A was pressed."""
+
+from __future__ import annotations
+
+import base64
+import functools
+import hashlib
+import json
+import lzma
+import re
+import struct
+import threading
+from pathlib import Path
+
+import pytest
+from test_player import big, bps, make_ups, vcdiff, window
+from test_web import Page, Quiet, Server, tab
+
+ROOT = Path(__file__).resolve().parents[1]
+PLAY = ROOT / "web" / "play"
+GAMES = json.loads((PLAY / "games" / "games.json").read_text("utf-8"))["games"]
+THOROUGH = {"beatbeast", "delve"}
+
+LIBRARY = """
+const from = "/web/play/engine/";
+window.engine = await import(from + "client.js");
+window.parts = {};
+for (const name of ["core", "history", "saves", "store"])
+  parts[name] = await import(`${from}${name}.js`);
+window.store = parts.store;
+window.sleep = time => new Promise(done => setTimeout(done, time));
+window.until = async (test, seconds = 20) => {
+  const end = performance.now() + 1000 * seconds;
+  while (!await test()) {
+    if (performance.now() > end) throw new Error(`never true: ${test}`);
+    await sleep(5);
+  }
+};
+window.alike = (one, two) =>
+  one.length === two.length && one.every((value, i) => value === two[i]);
+window.savedBy = async id =>
+  new Uint8Array(await (await engine.exportSave(id)).arrayBuffer());
+window.sum = numbers => numbers.reduce((sum, one) => Math.imul(sum ^ one, 16777619), 7);
+window.fileOf = (text, name) =>
+  new File([Uint8Array.from(atob(text), letter => letter.charCodeAt(0))], name);
+
+/* A game that runs, with a note of everything it told. */
+window.Running = class {
+  notes = []; alarms = []; pictures = []; sounds = []; moments = []; status = {};
+  seen = new Map();
+  constructor(what) {
+    this.channel = engine.open(what);
+    this.channel.onmessage = message => this.hear(message);
+  }
+  hear(message) {
+    if (message instanceof ArrayBuffer) return this.binary(message);
+    const {type} = message;
+    if (type === "note") {
+      this.notes.push(message.text);
+      if (message.stay && message.save) this.alarms.push(message.text);
+    }
+    else if (type === "moments") this.moments = message.list;
+    else this[type] = message;
+  }
+  binary(data) {
+    const view = new DataView(data), at = performance.now();
+    if (view.getUint8(0) === 2)
+      return this.sounds.push({at, samples: new Int32Array(data, 8),
+        rate: view.getUint32(4, true)});
+    const picture = {frame: view.getUint32(8, true), back: view.getUint8(1) === 1,
+      sum: sum(new Uint32Array(data, 12)), sounds: this.sounds.length};
+    this.pictures.push(picture);
+    if (!picture.back && !this.seen.has(picture.frame))
+      this.seen.set(picture.frame, picture.sum);
+  }
+  get last() { return this.pictures.at(-1); }
+  send(type, values) { this.channel.send({type, ...values}); }
+  async started() {
+    await until(() => this.ready || this.error);
+    if (this.error) throw new Error(this.error.text);
+    return this;
+  }
+  async frames(count) {
+    await until(() => this.last);
+    const end = this.last.frame + count;
+    await until(() => this.last.frame >= end);
+  }
+  async press(...held) {
+    this.send("keys", {held});
+    await this.frames(4);
+    this.send("keys", {held: []});
+    await this.frames(4);
+  }
+  async pause() {
+    this.send("pause", {on: true});
+    await until(() => this.status.paused);
+    await sleep(50);
+  }
+  async close() {
+    const left = this.channel.close();
+    await engine.games();   // waits until everything is saved
+    return left;
+  }
+};
+window.start = what => new Running(what).started();
+return true;
+"""
+
+
+class Files(Quiet):
+    """This repository, and an empty page that belongs to it. Tests put what is to be
+    served instead of a file into `swapped`: versions, of which the last one stays."""
+
+    swapped: dict[str, list[bytes]] = {}
+    policy = ""
+
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        if self.policy:
+            self.send_header("Content-Security-Policy", self.policy)
+        super().end_headers()
+
+    def do_GET(self) -> None:
+        versions = self.swapped.get(self.path)
+        if self.path != "/empty" and not versions:
+            return super().do_GET()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/javascript" if versions else "text/html")
+        self.end_headers()
+        body = b"<!doctype html>"
+        if versions:
+            body = versions.pop(0) if len(versions) > 1 else versions[0]
+        self.wfile.write(body)
+
+
+def source(name: str) -> bytes:
+    return (PLAY / "engine" / name).read_bytes()
+
+
+def swap(name: str, *versions: bytes) -> None:
+    Files.swapped[f"/web/play/engine/{name}"] = list(versions)
+
+
+def visit(page: Page) -> None:
+    """Leave the page without closing anything, and come again."""
+    page("Page.navigate", url="about:blank")
+    page.wait("location.href === 'about:blank'")
+    page("Page.navigate", url=page.address)
+    page.wait("location.pathname === '/empty' && document.readyState === 'complete'")
+    page.js(LIBRARY)
+
+
+@pytest.fixture(scope="module")
+def chrome(tmp_path_factory):
+    handler = functools.partial(Files, directory=str(ROOT))
+    server = Server(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with tab(tmp_path_factory.mktemp("chrome")) as page:
+            page.address = f"http://127.0.0.1:{server.server_port}/empty"
+            yield page
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.fixture
+def page(chrome):
+    """Somebody who has never been here."""
+    chrome("Page.navigate", url="about:blank")
+    chrome.wait("location.href === 'about:blank'")
+    origin = chrome.address.removesuffix("/empty")
+    chrome("Storage.clearDataForOrigin", origin=origin, storageTypes="all")
+    visit(chrome)
+    yield chrome
+    Files.swapped.clear()
+    Files.policy = ""
+    assert not chrome.problems
+
+
+def counter(step: int = 1, name: bytes = b"COUNTER") -> bytes:
+    """A game that adds `step` to its save whenever A is pressed, and shows the shade of
+    its last two bits. The first byte of its save is the count."""
+    code = bytes.fromhex(
+        "f3 3e0a ea0000 0e00"  # switch the save memory on; C: was A held before?
+        "f044 fe90 20fa"  # wait for the end of the picture
+        "3e10 e000 f000 f000 2f e601 47"  # B: is A held?
+        "b9 2809 4f b7 2805"  # not if that is as before, or if it was let go
+        f"fa00a0 c6{step:02x} ea00a0"
+        "fa00a0 e047"  # the count is the palette
+        "f044 fe90 28fa 18d9"  # wait for the next picture
+    )
+    # The two jumps over the addition go to where the count is shown.
+    show, first, second = code.index(b"\xfa\x00\xa0\xe0"), code.index(b"\x28\x09"), 0
+    second = code.index(b"\x28\x05", first)
+    code = bytearray(code)
+    code[first + 1] = show - first - 2
+    code[second + 1] = show - second - 2
+    code[-1] = 256 + 8 - len(code)
+    rom = bytearray(0x8000)
+    rom[0x100:0x104] = b"\x00\xc3\x50\x01"
+    rom[0x134 : 0x134 + len(name)] = name
+    rom[0x147:0x14A] = b"\x1b\x00\x02"  # with 8 KB that last
+    rom[0x14D] = -sum(byte + 1 for byte in rom[0x134:0x14D]) & 255
+    rom[0x150 : 0x150 + len(code)] = code
+    return bytes(rom)
+
+
+GAME = counter()
+
+
+def file(data: bytes, name: str = "counter.gb") -> str:
+    return f"fileOf('{base64.b64encode(data).decode()}', {json.dumps(name)})"
+
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+# --- What lies in the folders ---------------------------------------------------------
+
+
+def test_the_games_and_the_emulator_are_what_the_lists_say():
+    assert {game["system"] for game in GAMES} == {"GB", "GBA", "DS"}
+    for game in GAMES:
+        data = (PLAY / "games" / game["file"]).read_bytes()
+        assert (len(data), sha(data)) == (game["bytes"], game["sha256"]), game["id"]
+        assert (PLAY / "games" / game["cover"]).read_bytes()[:4] == b"\x89PNG"
+        credit = game["credit"]
+        licence = (PLAY / "games" / credit["licence_url"]).read_text("utf-8")
+        words = " ".join(licence.split())
+        assert credit["author"].split(" (")[0] in words and "unmodified" in words
+        repository, version = credit["source_url"].split("/tree/")
+        assert repository in words and version in words
+    folders = {path.name for path in (PLAY / "games").iterdir() if path.is_dir()}
+    assert folders == {game["id"] for game in GAMES}
+
+    wasm = (PLAY / "cores" / "dingbat.wasm").read_bytes()
+    record = (PLAY / "cores" / "README.md").read_text("utf-8")
+    assert sha(wasm) in record and f"{len(wasm):,} bytes" in record
+    (commit,) = re.findall(r"commit `(\w{40})`", record)
+    assert commit in (PLAY / "cores" / "build.py").read_text("utf-8")
+    assert commit in (PLAY / "engine" / "LICENCES.txt").read_text("utf-8")
+
+
+# --- Playing and going back -----------------------------------------------------------
+
+
+def test_every_free_game_starts(page):
+    result = page.js("""
+      const found = [];
+      for (const {id, title, system, bytes, cover, credit} of await engine.games()) {
+        const game = await start(id);
+        await until(() => game.last?.frame > 20);
+        const picture = await fetch(cover), licence = await fetch(credit.licence_url);
+        found.push(game.ready.title === title && game.ready.system === system
+          && !game.error && game.sounds.length > 15 && bytes > 0
+          && picture.ok && licence.ok ? "right" : id);
+        await game.close();
+      }
+      return found;
+    """)
+    assert result == ["right"] * len(GAMES)
+
+
+@pytest.mark.parametrize(
+    "game",
+    [game for game in GAMES if game["id"] in THOROUGH],
+    ids=lambda game: game["id"],
+)
+def test_a_game_plays_and_goes_back_exactly(page, game):
+    """Every picture and every sound on the way back is the one from before. A busy page
+    gets fewer pictures, so only those are compared that it got both times."""
+    result = page.js(f"""
+      const game = await start("{game["id"]}");
+      await until(() => game.last?.frame > 40);
+      for (const key of ["start", "a", "right", "a", "start", "left"])
+        await game.press(key);
+      await game.frames(90);
+      const newest = game.last.frame, playing = game.sounds.length;
+      const heard = game.sounds.map(({{samples}}) => sum(samples));
+      game.send("rewind", {{on: true}});
+      await until(() => game.last.back && game.last.frame <= 5);
+      game.send("pause", {{on: true}});
+      game.send("rewind", {{on: false}});
+      const back = game.pictures.filter(({{back}}) => back);
+      const both = back.filter(({{frame}}) => game.seen.has(frame));
+      const different = both.filter(({{frame, sum}}) => game.seen.get(frame) !== sum)
+        .map(({{frame}}) => frame);
+      const turned = game.sounds.slice(playing)
+        .filter(({{samples}}) => heard.includes(sum(samples.toReversed())));
+      await until(() => !game.status.rewinding);
+      const random = [newest >> 1, 7, newest - 3, 60, newest], found = [];
+      const shown = [...game.seen.keys()].filter(frame => frame <= newest);
+      for (const wanted of random) {{
+        const frame = shown.findLast(frame => frame <= wanted) ?? shown[0];
+        game.send("seek", {{frame}});
+        await until(() => game.last.frame === frame && !game.last.back);
+        found.push(game.last.sum === game.seen.get(frame));
+      }}
+      const entry = (await engine.games()).find(({{id}}) => id === "{game["id"]}");
+      await game.close();
+      const {{title, system, resumed}} = game.ready;
+      return {{title, system, resumed, found, error: game.error, own: entry.own,
+        looks: new Set(game.seen.values()).size, first: newest - back[0].frame,
+        back: back.length, both: both.length, different, turned: turned.length,
+        sounds: game.sounds.length - playing}};
+    """)
+    assert (result["title"], result["system"]) == (game["title"], game["system"])
+    assert not result["resumed"] and not result["own"] and not result.get("error")
+    assert result["looks"] > 3  # so this is no comparison of black with black
+    assert result["first"] <= 3 and result["back"] > 100
+    assert result["different"] == []
+    assert result["both"] >= 0.7 * result["back"]
+    assert result["turned"] >= 0.95 * result["sounds"] > 60
+    assert result["found"] == [True] * 5
+
+
+def test_a_pause_never_stops_the_game_for_good(page):
+    """A message may end a sleep just before the end of that sleep comes by itself. This
+    late end must not touch the next sleep. Here the order is made, not left to luck."""
+    result = page.js(f"""
+      const {{Player}} = await import("/web/play/engine/player.js");
+      const {{Helper}} = await import("/web/play/engine/helper.js");
+      const rom = new Uint8Array(await {file(GAME)}.arrayBuffer());
+      const core = new parts.core.Core(await WebAssembly.compile(await (await fetch(
+        "/web/play/cores/dingbat.wasm")).arrayBuffer()), "GB");
+      core.room(rom.length).set(rom);
+      const helper = new Helper(), player = new Player({{core, send() {{}},
+        game: {{id: "x", system: "GB", title: "", about: {{}}}},
+        limits: {{minutes: 1, bytes: 1e7}},
+        helper: (...question) => helper.ask(...question)}});
+      await player.begin();
+      const late = [], port1 = {{}};
+      let hold = false;
+      player.quick = {{port1, port2: {{postMessage() {{
+        const arrive = () => port1.onmessage();
+        if (hold) late.push(arrive);
+        else setTimeout(arrive);
+      }}}}}};
+      let ended = false;
+      const run = player.run().then(() => {{ ended = true; }}), rounds = [];
+      for (let round = 0; round < 3; round++) {{
+        hold = true;
+        await until(() => late.length);                  // it sleeps after a frame
+        player.hear({{type: "pause", on: true}});         // which this ends
+        await until(() => player.paused && player.wake);
+        late.splice(0).forEach(arrive => arrive());
+        hold = false;
+        const {{frame}} = player;
+        player.hear({{type: "pause", on: false}});
+        await until(() => player.frame > frame + 3, 3).then(() => rounds.push("plays"),
+          () => rounds.push("stands still"));
+      }}
+      // It is told to end while it makes a new history, and nobody sleeps there.
+      player.hear({{type: "pause", on: true}});
+      await until(() => player.paused && player.wake, 3).catch(() => 0);
+      await sleep(300);              // or the page still waits for news of the last one
+      player.back.stop = async () => {{
+        player.over = true;
+        player.wake?.();
+        return [];
+      }};
+      Object.assign(player, {{rewinding: true, lost: true, nextHistory: 0}});
+      player.wake?.();
+      await until(() => ended, 3).catch(() => 0);
+      return [rounds, ended];
+    """)
+    assert result == [["plays"] * 3, True]
+
+
+@pytest.mark.parametrize("game", ["delve", "libbet"])
+def test_many_quick_pauses(page, game):
+    result = page.js(f"""
+      const game = await start("{game}");
+      await game.frames(30);
+      for (let i = 0; i < 80; i++) {{
+        game.send("pause", {{on: true}});
+        await until(() => game.status.paused, 5);
+        await sleep(i % 4 * 5);
+        game.send("pause", {{on: false}});
+        await until(() => !game.status.paused, 5);
+        await game.frames(1 + i % 5);
+        await sleep(i % 7);
+      }}
+      return await game.close();
+    """)
+    assert result is None
+
+
+def test_the_sound_is_whole_and_comes_in_time(page):
+    """The same samples as from an emulator that does nothing else, although states and
+    pictures are made in between, and never so late that a loudspeaker runs dry. The
+    loudspeaker itself, which is no part of the machine, settles in the first frames."""
+    result = page.js("""
+      const game = await start("tobu-tobu-girl-deluxe");
+      await until(() => game.sounds.length >= 230);
+      const sounds = game.sounds.slice(0, 230), {rate} = sounds[0];
+      await game.close();
+      const wasm = await (await fetch("/web/play/cores/dingbat.wasm")).arrayBuffer();
+      const alone = new parts.core.Core(await WebAssembly.compile(wasm), "GB");
+      const url = "/web/play/games/tobu-tobu-girl-deluxe/game.gb";
+      const data = new Uint8Array(await (await fetch(url)).arrayBuffer());
+      alone.room(data.length).set(data);
+      alone.start(null, 0);
+      let same = 0, loud = 0;
+      for (const [at, {samples}] of sounds.entries()) {
+        alone.run({held: 0, touch: -1, clock: 0}, true);
+        const sound = alone.sound(), here = new Int16Array(samples.buffer, 8);
+        same += at >= 10 && alike(sound, here);
+        loud = Math.max(loud, ...sound);
+      }
+      // Samples that are there, less those that were played since the first came.
+      let made = 0, least = Infinity;
+      for (const {at, samples} of sounds) {
+        least = Math.min(least, 1000 * made / rate - (at - sounds[0].at));
+        made += samples.length;
+      }
+      return {rate, same, loud, late: -least, seconds: made / rate};
+    """)
+    assert result["same"] == 220 and result["loud"] > 1000
+    assert result["rate"] == 32768 and 3.8 < result["seconds"] < 3.9
+    assert result["late"] < 60  # the page keeps that much ready
+
+
+def test_a_new_way_from_an_older_frame(page):
+    """The old way is kept as a moment if it was long, and so is the game before a
+    restart. A moment comes back exactly."""
+    result = page.js(f"""
+      const game = await start({{file: {file(GAME)}}});
+      await game.press("a");
+      const early = game.last.frame, first = game.last.sum;
+      await game.press("a");
+      game.send("speed", {{value: 4}});
+      await game.frames(700);
+      game.send("speed", {{value: 1}});
+      await game.press("a");
+      await game.pause();
+      const far = game.last;
+      game.send("seek", {{frame: early}});
+      await until(() => game.last.frame === early);
+      const there = game.last.sum, asked = game.moments.length;
+      game.send("pause", {{on: false}});
+      await until(() => game.moments.length === 1);
+      await game.press("b");
+      const other = game.last.sum, {{newest}} = game.status;
+      const [{{n, auto}}] = game.moments;
+      game.send("moment", {{do: "load", n}});
+      await until(() => game.last.sum === far.sum);
+      game.send("restart");
+      await until(() => game.moments.length === 2);
+      await game.press("b");
+      game.send("moment", {{do: "save"}});
+      await until(() => game.moments.length === 3);
+      game.send("moment", {{do: "delete", n}});
+      await until(() => game.moments.length === 2);
+      const kinds = game.moments.map(({{auto}}) => auto);
+      const pictures = game.moments.map(({{picture}}) => picture.slice(0, 22));
+      await game.close();
+      return {{first, there, other, far: far.sum, asked, auto, kinds, pictures, newest,
+        early, notes: game.notes}};
+    """)
+    assert result["first"] == result["there"] == result["other"] != result["far"]
+    assert result["asked"] == 0 and result["auto"]
+    assert result["newest"] < result["early"] + 60  # the old way is gone
+    assert result["kinds"] == [True, False]
+    assert result["pictures"] == ["data:image/png;base64,"] * 2
+    assert "The point you came from is kept as a moment." in result["notes"]
+    assert any("before your last save" in note for note in result["notes"])
+
+
+@pytest.mark.parametrize("game", ["libbet", "infinity", "noonlight-paradox"])
+def test_a_restart_in_a_pause_shows_the_game(page, game):
+    """The first picture with something on it. The game stays paused at its start."""
+    result = page.js(f"""
+      const game = await start("{game}"), {{onmessage}} = game.channel;
+      let colours = 0;
+      game.channel.onmessage = message => {{
+        if (message instanceof ArrayBuffer && new Uint8Array(message)[0] === 1)
+          colours = new Set(new Uint32Array(message, 12)).size;
+        onmessage(message);
+      }};
+      await game.frames(60);
+      const restart = async () => {{
+        const {{length}} = game.moments;
+        game.send("restart");
+        await until(() => game.moments.length > length);
+        await sleep(300);
+      }};
+      await game.pause();
+      await restart();
+      const shown = colours, {{frame}} = game.last, {{paused}} = game.status;
+      await sleep(300);
+      const still = game.last.frame === frame;
+      game.send("pause", {{on: false}});
+      await game.frames(3);
+      const played = game.last.frame - frame;
+      await game.close();
+      return [shown > 1, paused, still, played < 60];
+    """)
+    assert result == [True] * 4
+
+
+def test_the_history_forgets_the_oldest_and_nothing_else(page):
+    result = page.js("""
+      const size = 65536, spacing = 15, states = new Map();
+      const past = new parts.history.History(400_000, 1e9);
+      const machine = crypto.getRandomValues(new Uint8Array(size));
+      let answer;
+      for (let frame = 0; frame < 200 * spacing; frame += spacing) {
+        crypto.getRandomValues(machine.subarray(frame, frame + 5000));
+        states.set(frame, machine.slice());
+        answer = await past.add(frame, machine.slice().buffer, size, false);
+      }
+      let right = 0, count = 0;
+      for (let frame = 199 * spacing; frame >= answer.oldest; frame -= 7) {
+        const found = await past.reach(frame), want = states.get(found.frame);
+        count++;
+        right += found.frame <= frame && frame - found.frame <= spacing
+          && alike(found.state, want);
+      }
+      return {right, count, oldest: answer.oldest, bytes: answer.bytes};
+    """)
+    assert result["oldest"] > 0 and result["bytes"] <= 400_000
+    assert result["right"] == result["count"] > 50
+
+
+# --- What is kept ---------------------------------------------------------------------
+
+
+def test_a_save_and_the_place_outlast_a_closed_tab(page):
+    """Also if the browser has no time to do anything at the end."""
+    page.js(f"""
+      window.game = await start({{file: {file(GAME)}}});
+      const {{id}} = (await engine.games()).find(({{own}}) => own);
+      await engine.remember(id, true);
+      for (let i = 0; i < 3; i++) await game.press("a");
+      await until(async () => (await store.read("saves", id))?.data[0] === 3, 3);
+      const {{frame}} = game.last;
+      await until(async () => (await store.read("places", id))?.frame >= frame, 3);
+      return 1;
+    """)
+    frame = page.js("game.last.frame")
+    visit(page)
+    result = page.js("""
+      const [entry] = (await engine.games()).filter(({own}) => own);
+      const game = await start(entry.id), {resumed} = game.ready;
+      const {frame, sum} = await until(() => game.last) ?? game.last;
+      await game.press("b");
+      const {notes} = game;
+      game.send("restart");
+      await until(() => game.moments.length);
+      await game.press("b");
+      const again = game.last.sum;
+      await game.close();
+      const save = await savedBy(entry.id);
+      return {...entry, cover: entry.cover.slice(0, 10), resumed, frame, sum, again,
+        notes, count: save[0], size: save.length};
+    """)
+    assert result["resumed"] and result["notes"] == []
+    assert abs(result["frame"] - frame) < 130  # two seconds
+    assert result["sum"] == result["again"]  # the save alone gives the same count
+    assert (result["count"], result["size"]) == (3, 8192)
+    assert (result["title"], result["system"]) == ("Counter", "GB")
+    assert result["kept"] and not result["needs_file"]
+    assert (result["bytes"], result["cover"]) == (len(GAME), "data:image")
+
+
+def test_leaving_the_page_saves_what_was_just_done(page):
+    page.js(f"""
+      window.game = await start({{file: {file(GAME)}}});
+      await game.press("a");
+      await sleep(1200);
+      game.send("keys", {{held: ["a"]}});
+      await game.frames(3);
+      dispatchEvent(new Event("pagehide"));
+      window.frame = game.last.frame;
+      return 1;
+    """)
+    result = page.js("""
+      const {id} = (await engine.games()).find(({own}) => own);
+      await until(async () => (await store.read("saves", id))?.data[0] === 2, 0.4);
+      await until(async () => (await store.read("places", id)).frame >= frame, 0.4);
+      return true;
+    """)
+    assert result
+
+
+def test_only_whole_saves_are_stored(page):
+    """The memory of a cartridge while a game writes it bit by bit. The times are those
+    of the game, which stands still during a pause."""
+    result = page.js("""
+      const memory = value => new Uint8Array(512).fill(value), kept = [];
+      const note = async () => {
+        const save = await store.read("saves", "x");
+        kept.push(save ? [save, ...save.older].map(({data}) => data[0]) : null);
+      };
+      const one = await parts.saves.SaveMemory.open("x", 500);
+      await one.look(memory(255), 0);
+      await one.look(memory(0), 100);      // it only found its memory
+      await one.look(memory(0), 2000);
+      await note();
+      await one.look(memory(1), 2100);
+      await one.look(memory(1), 2500);     // not quiet for long enough
+      await note();
+      await one.look(memory(1), 2600);
+      await note();
+      for (let at = 3000; at <= 33000; at += 200) await one.look(memory(at / 200), at);
+      await note();                        // half a minute, and still not complete
+      one.wentBack(memory(77));            // in the middle of that
+      await one.look(memory(78), 33100);
+      await one.look(memory(78), 33200, {place: {data: 0}});
+      await note();
+      const place = await store.read("places", "x");
+      await one.look(memory(2), 33300);
+      await one.look(memory(2), 33300, {sure: true});
+      await note();
+      for (const value of [3, 4, 5]) {
+        await one.look(memory(value), 1000 * value + 40000);
+        await one.look(memory(value), 1000 * value + 40600);
+      }
+      one.wentBack(memory(3));
+      await one.look(memory(3), 60000);
+      await note();
+      const clock = new Uint8Array(528).fill(5);
+      const two = await parts.saves.SaveMemory.open("x", 500);
+      clock[520] = 1;                      // a clock behind the memory
+      return {kept, whole: one.holds(memory(5)), older: one.holds(memory(3)),
+        clock: two.holds(clock), busy: place.busy, save: place.save};
+    """)
+    assert result["kept"][:3] == [None, None, [1]]
+    assert result["kept"][3:6] == [[1], [1], [2, 1]]
+    assert result["kept"][6] == [5, 4, 3, 2]
+    assert result["whole"] and result["clock"] and not result["older"]
+    assert result["busy"] and result["save"] == 1
+
+
+def test_a_save_is_whole_when_the_chip_rests_too(page):
+    """And if the chip never rests, when nothing has changed for 30 seconds."""
+    result = page.js("""
+      const memory = value => new Uint8Array(512).fill(value), times = [];
+      const one = await parts.saves.SaveMemory.open("x", 1500);
+      let at = 0;
+      const until = async (value, chip) => {
+        const begun = at;
+        while (!await one.look(memory(value), at, {chip: chip(at - begun)})) at += 100;
+        times.push(at - begun);
+      };
+      await one.look(memory(9), at, {chip: 5});
+      await until(1, () => 5);
+      await until(2, time => Math.min(time, 13000));  // it writes the same for so long
+      await until(3, time => time);
+      one.wentBack(memory(1));
+      await one.look(memory(1), at += 100, {chip: 77});
+      return [times, (await store.read("saves", "x")).data[0]];
+    """)
+    assert result == [[1500, 14500, 30000], 3]
+
+
+def test_a_game_that_never_stops_writing_keeps_its_save(page):
+    """It uses the memory for other things, too. Going back must not bring back a save
+    from long ago, and the last whole one is still there."""
+    result = page.js("""
+      const memory = (save, noise) =>
+        new Uint8Array(512).fill(save, 0, 500).fill(noise, 500);
+      const one = await parts.saves.SaveMemory.open("x", 500);
+      await one.look(memory(1, 0), 0);
+      await one.look(memory(2, 0), 100);
+      await one.look(memory(2, 0), 1000);
+      let at = 2000;
+      const write = async (value, time) => {
+        for (const end = at + time; at < end; at += 250)
+          await one.look(memory(value, at / 250), at);
+      };
+      const kept = async () => {
+        const save = await store.read("saves", "x");
+        return [save, ...save.older].map(({data, complete}) => [data[0], complete]);
+      };
+      await write(9, 70000);
+      const long = await kept();
+      one.wentBack(memory(8, 1));
+      await write(8, 3000);
+      const back = await kept();
+      await one.look(memory(7, 1), at);
+      await one.look(memory(7, 1), at + 500);
+      return [long, back, await kept(),
+        (await engine.saves("x")).map(({unfinished}) => unfinished)];
+    """)
+    assert result[0] == [[9, False], [2, True]]
+    assert result[1] == [[8, False], [2, True]]
+    assert result[2] == [[7, True], [2, True]]
+    assert result[3] == [False, False]
+
+
+def slow_saver() -> bytes:
+    """Whenever A is pressed, this game saves 120 bytes for two seconds, one in each
+    picture. All of them are the number of the save, which is also the palette."""
+    code = bytearray()
+    labels: dict[str, int] = {}
+    jumps: list[tuple[int, str]] = []
+
+    def add(text: str) -> None:
+        for word in text.split():
+            if word[0] == ":":
+                labels[word[1:]] = len(code)
+            elif word[0] == ">":
+                jumps.append((len(code), word[1:]))
+                code.append(0)
+            else:
+                code.extend(bytes.fromhex(word))
+
+    # C: was A held before? D: the number of the save. E: how much of it is left.
+    add("f3 3e0a ea0000 0e00 1e00 fa00a0 57 :loop f044 fe90 20 >loop")
+    add("7b b7 28 >idle 26a0 6b 2d 72 1d 18 >show")
+    add(":idle 3e10 e000 f000 f000 2f e601 b9 28 >show 4f b7 28 >show 14 1e78")
+    add(":show 7a e047 :wait f044 fe90 28 >wait 18 >loop")
+    for at, name in jumps:
+        code[at] = (labels[name] - at - 1) & 255
+    rom = bytearray(GAME)
+    rom[0x134:0x13F] = b"SLOW SAVER\0"
+    rom[0x14D] = -sum(byte + 1 for byte in rom[0x134:0x14D]) & 255
+    rom[0x150:0x1D0] = code + bytes(0x80 - len(code))
+    return bytes(rom)
+
+
+def crc16(data: bytes) -> int:
+    total = 0xFFFF
+    for byte in data:
+        total ^= byte
+        for _ in range(8):
+            total = total >> 1 ^ (0xA001 if total & 1 else 0)
+    return total
+
+
+def ds_saver() -> bytes:
+    """Whenever A is pressed, this DS game saves for 200 pictures, one byte in each. The
+    first two are the number of the save: byte 0 is written first and byte 1 last. In
+    between it writes 55h, which from the second save on is there already."""
+    code = bytes.fromhex(
+        # the slot belongs to this processor; ask what chip it is
+        "0143a0e3 1a5e84e2 020c84e2 b410d0e1 021bc1e3 b410c0e1 9f00a0e3 350000eb"
+        "370000eb"
+        # read byte 0, the number of the last save
+        "0300a0e3 320000eb 0000a0e3 300000eb 0000a0e3 2e0000eb 0000a0e3 2c0000eb"
+        "2e0000eb b260d5e1 ff6006e2 ff0056e3 0060a003 0070a0e3 0180a0e3"
+        # wait for the next picture
+        "b600d4e1 c00050e3 fcffff1a b600d4e1 c00050e3 fcffff0a"
+        # in the middle of a save? If not, begin one if A was pressed
+        "000057e3 0700001a 010c84e2 b003d0e1 010000e2 0010d8e1 0080a0e1 f1ffff0a"
+        "016086e2 c870a0e3"
+        # which byte comes now, and what is written there
+        "017047e2 0790a0e1 55a0a0e3 c70057e3 0090a003 00005713 06a0a001 000057e3"
+        "0190a003"
+        # permit writing, then write: 0Ah, the address, the byte
+        "0600a0e3 0d0000eb 0a00a0e3 080000eb 0000a0e3 060000eb 0000a0e3 040000eb"
+        "0900a0e1 020000eb 0a00a0e1 030000eb d9ffffea"
+        # send a byte to the chip, and wait until it has it
+        "0a1aa0e3 401081e3 000000ea 0a1aa0e3 b010c5e1 b200c5e1 b010d5e1 800011e3"
+        "fcffff1a 1eff2fe1"
+    )
+    rom = bytearray(0x1000)
+    rom[0:16] = b"DS SAVER\0\0\0\0SAVE"
+    main = 0x02000000
+    struct.pack_into("<4I", rom, 0x20, 0x200, main, main, len(code))
+    struct.pack_into("<4I", rom, 0x30, 0x800, 0x037F8000, 0x037F8000, 4)
+    struct.pack_into("<2I", rom, 0x80, len(rom), 0x200)
+    rom[0x200 : 0x200 + len(code)] = code
+    struct.pack_into("<I", rom, 0x800, 0xEAFFFFFE)  # the other processor does nothing
+    struct.pack_into("<H", rom, 0x15E, crc16(rom[:0x15E]))
+    return bytes(rom)
+
+
+SLOW = slow_saver()
+SAVER = f"""
+  window.file = {file(SLOW, "slow.gb")};
+  window.id = "{sha(SLOW)}";
+  /* The numbers of the saves, the newest first. A half one is told by its two ends. */
+  window.kept = async () => {{
+    const save = await store.read("saves", id);
+    const name = ({{data, complete}}) =>
+      data[0] === data[119] && complete ? data[0] : [data[119], data[0], complete];
+    return save ? [save, ...save.older].map(name) : [];
+  }};
+  window.saved = async count => until(async () => (await kept())[0] === count);
+  window.speed = value => game.send("speed", {{value}});
+  window.tap = async then => {{
+    speed(1);                            // or a single picture is the whole press
+    await until(() => game.status.speed === 1);
+    await game.press("a");
+    speed(then);
+  }};
+  /* Begin a save, and stop in the middle of it. */
+  window.half = async (then = 1) => {{
+    await tap(then);
+    await game.frames(40);
+    return game.last.frame;
+  }};
+"""
+
+
+def test_half_a_save_never_replaces_a_whole_one(page):
+    """The way in which a tester has lost one: go back into the middle of saving, play
+    on for a while, then switch off or leave. Also with a moment, and at each speed."""
+    page.js(f"""{SAVER}
+      window.game = await start({{file}});
+      await tap(4);
+      await saved(1);
+      return 1;
+    """)
+    result = page.js("""
+      const found = [];
+      for (const [at, value] of [1, 2, 4].entries()) {
+        const middle = await half(value), {length} = game.moments;
+        game.send("moment", {do: "save"});
+        await until(() => game.moments.length > length);
+        const {n} = game.moments.at(-1);
+        found.push(await kept());
+        speed(4);
+        await saved(at + 2);
+        game.send("seek", {frame: middle});
+        await until(() => game.last.frame === middle);
+        speed(value);
+        game.send("pause", {on: false});
+        await game.frames(40);
+        const before = game.last.sum;
+        game.send("restart");
+        await game.frames(20);
+        found.push(await kept(), before === game.last.sum);
+        game.send("moment", {do: "load", n});
+        await game.frames(40);
+        game.send("restart");              // and once more in the middle
+        await game.frames(20);
+        found.push(await kept());
+      }
+      return found;
+    """)
+    assert result == [
+        *([1], [2, 1], True, [2, 1]),
+        *([2, 1], [3, 2, 1], True, [3, 2, 1]),
+        *([3, 2, 1], [4, 3, 2, 1], True, [4, 3, 2, 1]),
+    ]
+
+
+def test_a_ds_game_that_writes_the_same_again_has_not_finished(page):
+    """In the middle of its save the memory does not change for more than three seconds.
+    Only the chip that holds it tells that the game still writes."""
+    game = ds_saver()
+    page.js(f"""
+      window.file = {file(game, "saver.nds")};
+      window.id = "{sha(game)}";
+      window.found = new Set();            // everything that was ever stored
+      window.kept = async () => {{
+        const save = await store.read("saves", id);
+        const all = save ? [save, ...save.older] : [];
+        for (const {{data, complete}} of all)
+          found.add(`${{data[0]}} ${{data[1]}} ${{complete}}`);
+        return all.map(({{data}}) => data[1]);
+      }};
+      window.saved = count => until(async () => (await kept())[0] === count);
+      window.game = await start({{file}});
+      await game.frames(20);
+      await game.press("a");
+      await saved(1);
+      await game.press("a");
+      await game.frames(30);
+      window.middle = game.last.frame;
+      await kept();
+      await saved(2);
+      return 1;
+    """)
+    result = page.js("""
+      const seen = [await kept()];
+      game.send("seek", {frame: middle});
+      await until(() => game.last.frame === middle);
+      game.send("pause", {on: false});
+      await game.frames(40);
+      game.send("restart");
+      await game.frames(20);
+      seen.push(await kept());
+      await game.press("a");
+      await game.frames(30);
+      await game.close();                  // in the middle once more
+      seen.push(await kept());
+      window.game = await start({file});
+      await saved(3);
+      seen.push(await kept());
+      await game.close();
+      return [seen, [...found].sort(), game.notes];
+    """)
+    whole = ["1 1 true", "2 2 true", "3 3 true"]
+    assert result == [[[2, 1], [2, 1], [2, 1], [3, 2, 1]], whole, []]
+
+
+def test_a_save_goes_on_where_it_was_interrupted(page):
+    """By closing the game, by another tab and by hiding the page."""
+    page.js(f"""{SAVER}
+      window.game = await start({{file}});
+      await half();
+      game.send("pause", {{on: true}});
+      dispatchEvent(new Event("pagehide"));
+      await sleep(200);
+      window.first = await kept();
+      return 1;
+    """)
+    first = page.js("return first")
+    visit(page)
+    result = page.js(f"""{SAVER}
+      window.game = await start({{file}});
+      const found = [await kept(), game.ready.resumed];
+      speed(4);
+      await saved(1);
+      speed(1);
+      await half();
+      await game.close();
+      found.push(await kept());
+      window.game = await start({{file}});
+      await game.frames(30);
+      const other = game;
+      window.game = await start({{file}});   // as another tab does it
+      found.push(await kept(), !!other.closed);
+      speed(4);
+      await saved(2);
+      await half();
+      speed(1);
+      await until(() => game.status.speed === 1);
+      await game.close();
+      window.game = await start({{file}});
+      found.push(await kept(), game.notes);
+      return found;
+    """)
+    assert first == []
+    assert result == [[], True, [1], [1], True, [2, 1], []]
+
+
+def test_a_save_is_kept_if_the_page_has_no_time_to_say_goodbye(page):
+    """A browser may end the page and its workers before they hear of it."""
+    goodbye = b'this.send({type: "hide"})'
+    assert source("client.js").count(goodbye) == 2
+    swap("client.js", source("client.js").replace(goodbye, b"0"))
+    for number, wait in enumerate((60, 100, 200, 300, 400)):
+        visit(page)
+        page.js(f"""{STORED}
+          window.game = await start({{file: {file(GAME)}}});
+          await game.frames(3);
+          game.send("keys", {{held: ["a"]}});
+          await sleep({wait});
+          return 1;
+        """)
+        visit(page)
+        result = page.js(f"""{STORED}
+          const game = await start({{file: {file(GAME)}}});
+          await game.close();
+          return [await stored(), game.ready.resumed, game.notes];
+        """)
+        assert result == [number + 1, True, []], wait
+
+
+def test_a_place_that_is_ahead_of_its_save_brings_it(page):
+    """The page was gone after the place was stored, and before the save was. But a save
+    that is put in after that is newer."""
+    result = page.js(f"""{STORED}
+      const id = "{sha(GAME)}", play = () => start({{file: {file(GAME)}}});
+      const lose = async () => {{       // the last save never arrived
+        window.game = await play();
+        const before = await store.read("saves", id);
+        await game.press("a");
+        await game.close();
+        await store.write("saves", id, before);
+      }};
+      window.game = await play();
+      await game.press("a");
+      await game.close();
+      await lose();
+      const found = [(await store.read("saves", id)).data[0]];
+      window.game = await play();
+      await game.frames(60);
+      found.push((await savedBy(id))[0], game.notes.length, game.ready.resumed);
+      await game.close();
+      await lose();
+      await engine.importSave(id, new Blob([new Uint8Array(8192).fill(9)]));
+      window.game = await play();
+      await game.frames(60);
+      await game.close();
+      found.push((await savedBy(id))[0], game.ready.resumed);
+      await lose();
+      await engine.restoreSave(id, 1);
+      window.game = await play();
+      await game.frames(60);
+      await game.close();
+      found.push((await savedBy(id))[0], game.ready.resumed);
+      return found;
+    """)
+    assert result == [1, 2, 0, True, 9, False, 2, False]
+
+
+def test_an_older_save_can_be_put_back(page):
+    """While the game runs, with the message for that, and while it does not."""
+    result = page.js(f"""{SAVER}
+      window.game = await start({{file}});
+      for (const count of [1, 2, 3]) {{
+        await tap(4);
+        await saved(count);
+      }}
+      const {{length}} = game.moments, found = [], sums = [game.last.sum];
+      game.send("restore", {{n: 1}});
+      await until(() => game.moments.length > length);
+      await game.frames(20);
+      found.push(await kept());
+      sums.push(game.last.sum);
+      await engine.restoreSave(id, 1);
+      await game.frames(40);
+      found.push(await kept());
+      sums.push(game.last.sum);
+      await half();                        // not finished, so it does not count
+      game.send("restore", {{n: 2}});
+      await game.frames(40);
+      found.push(await kept());
+      await game.close();
+      await engine.restoreSave(id, 2);
+      found.push(await kept());
+      const no = await engine.restoreSave(id, 7).catch(({{message}}) => message);
+      window.game = await start({{file}});
+      await game.frames(10);
+      const list = await engine.saves(id);
+      return {{found, sums, last: game.last.sum, no,
+        times: list.map(({{when}}) => !!when),
+        unfinished: list.some(({{unfinished}}) => unfinished)}};
+    """)
+    assert result["found"] == [[2, 3, 1], [3, 2, 1], [1, 3, 2], [2, 1, 3]]
+    three, two, again = result["sums"]
+    assert three == again != two == result["last"]
+    assert "no longer there" in result["no"]
+    assert result["times"] == [True] * 3 and not result["unfinished"]
+
+
+STORED = """
+  window.id = "%s";
+  window.stored = async () => (await store.read("saves", id))?.data[0];
+""" % sha(GAME)
+
+
+def test_saves_do_not_wait_for_the_worker_of_the_history(page):
+    """That worker ends without a word. The game saves as before, another worker comes,
+    and going back is exact again. At the end nobody waits for one that is gone."""
+    dead = source("history.js") + b"\nsetTimeout(() => self.close(), 1000);"
+    helper = source("helper.js")
+    assert b"TICK = 500" in helper  # it is given up sooner here
+    swap("helper.js", helper.replace(b"TICK = 500", b"TICK = 400"))
+    swap("history.js", dead, source("history.js"))
+    result = page.js(f"""{STORED}
+      const file = {file(GAME)}, game = await start({{file}});
+      await game.press("a");
+      await sleep(2300);                 // now the place waits to be packed
+      const begun = performance.now();
+      await game.press("a");
+      await until(async () => await stored() === 2);
+      const time = performance.now() - begun;
+      await until(() => game.notes.length && game.status.oldest);
+      const {{oldest}} = game.status;
+      await game.press("a");
+      game.send("speed", {{value: 2}});   // of this nothing is kept ready
+      await game.frames(100);
+      game.send("speed", {{value: 1}});
+      await game.frames(20);
+      const {{frame}} = game.last;
+      game.send("rewind", {{on: true}});
+      await until(() => game.last.back && game.last.frame < frame - 90);
+      game.send("rewind", {{on: false}});
+      await until(() => !game.last.back);
+      const back = game.pictures
+        .filter(({{back, frame}}) => back && game.seen.has(frame));
+      const right = back.filter(({{frame, sum}}) => game.seen.get(frame) === sum);
+      await game.close();
+      return {{time, notes: game.notes, oldest, back: back.length, right: right.length,
+        frame, error: game.error}};
+    """)
+    assert result["time"] < 1500
+    assert "The way back was lost" in result["notes"][0]
+    assert 0 < result["oldest"] <= result["frame"]
+    assert result["right"] == result["back"] >= 45
+
+    swap("history.js", dead)  # and now it never works
+    result = page.js(f"""
+      const file = {file(GAME)}, game = await start({{file}});
+      await sleep(1300);
+      await game.press("a");
+      const begun = performance.now(), {{sum, frame}} = game.last;
+      const left = await game.close(), time = performance.now() - begun;
+      const again = await start({{file}});
+      await until(() => again.last);
+      const {{resumed}} = again.ready, same = again.last.sum === sum;
+      await again.close();
+      return {{time, left, count: await stored(), resumed, same, notes: again.notes,
+        from: again.last.frame - frame}};
+    """)
+    assert result["time"] < 3500 and result["left"] is None
+    assert (result["count"], result["resumed"], result["same"]) == (4, True, True)
+    assert not any("newer than" in note for note in result["notes"])
+
+
+def fill(page: Page, full: bool) -> None:
+    """Whether there is no room for this site, for the page and all workers."""
+    code = source("store.js").decode()
+    head = "async function change(names, mode, act, options) {\n"
+    assert head in code
+    error = 'explained(new DOMException("", "QuotaExceededError"))'
+    code = code.replace(head, f"{head}if (full && mode === 'readwrite') throw {error};")
+    code += f"""
+      let full = {json.dumps(full)};
+      new BroadcastChannel("full").onmessage = event => {{ full = event.data; }};
+    """
+    swap("store.js", code.encode())
+    page.js(f"new BroadcastChannel('full').postMessage({json.dumps(full)}); 1")
+
+
+def test_a_save_that_cannot_be_stored_is_told_and_not_lost(page):
+    fill(page, False)
+    visit(page)
+    page.js(f"""{STORED}
+      window.file = {file(GAME)};
+      window.game = await start({{file}});
+      await game.press("a");
+      await until(async () => await stored() === 1);
+      return 1;
+    """)
+    fill(page, True)
+    result = page.js("""
+      await game.press("a");
+      await until(() => game.alarms.length);
+      const [out] = await savedBy(id), list = await engine.saves(id);
+      const before = game.last.sum;
+      game.send("restart");              // from what the machine has saved
+      await game.press("b");
+      const after = game.last.sum;
+      await game.press("a");
+      await sleep(700);
+      const left = await game.close(), {alarms, notes} = game;   // still full
+      const [kept] = await savedBy(id);
+      window.game = await start({file});
+      await game.press("b");
+      return {out, times: list.map(({when}) => typeof when), alarms, notes, left, kept,
+        same: before === after, stored: await stored()};
+    """)
+    assert (result["out"], result["kept"], result["stored"]) == (2, 3, 1)
+    assert result["times"] == ["object", "string"]
+    assert len(result["alarms"]) == 1 and "no room left" in result["alarms"][0]
+    assert not any("before your last save" in note for note in result["notes"])
+    assert result["same"] and "could not be stored" in result["left"]
+    fill(page, False)
+    result = page.js("""
+      await until(async () => await stored() === 3);
+      await until(() => game.notes.includes("Your save in the game is stored now."));
+      await game.press("a");
+      const left = await game.close(), list = await engine.saves(id), old = [];
+      for (const {n} of list) {
+        const save = await engine.exportSave(id, n);
+        old.push(new Uint8Array(await save.arrayBuffer())[0]);
+      }
+      const none = await engine.exportSave(id, list.length);
+      return {left, old, none, times: list.map(({when}) => typeof when)};
+    """)
+    assert result == {
+        "left": None,
+        "old": [4, 3, 1],
+        "none": None,
+        "times": ["string"] * 3,
+    }
+
+
+def test_a_save_that_waits_is_kept_when_another_is_put_in(page):
+    """The game was left when nothing could be stored. Now there is room again."""
+    fill(page, False)
+    visit(page)
+    page.js(f"""{STORED}
+      window.game = await start({{file: {file(GAME)}}});
+      await game.press("a");
+      await until(async () => await stored() === 1);
+      return 1;
+    """)
+    fill(page, True)
+    left = page.js("""
+      await game.press("a");
+      await until(() => game.alarms.length);
+      return await game.close();
+    """)
+    assert "could not be stored" in left
+    fill(page, False)
+    result = page.js("""
+      const small = new Blob([new Uint8Array(512)]);
+      const refused = await engine.importSave(id, small).then(() => null, () => 1);
+      const kept = (await engine.saves(id)).length;
+      await engine.importSave(id, new Blob([new Uint8Array(8192).fill(9)]));
+      const found = [];
+      for (const {n} of await engine.saves(id)) {
+        const save = await engine.exportSave(id, n);
+        found.push(new Uint8Array(await save.arrayBuffer())[0]);
+      }
+      return [refused, kept, found];
+    """)
+    assert result == [1, 2, [9, 2, 1]]
+
+
+def test_a_browser_that_does_not_answer_is_told(page):
+    player = source("player.js")
+    assert b"SLOW = 4000" in player
+    swap("player.js", player.replace(b"SLOW = 4000", b"SLOW = 1500"))
+    result = page.js(f"""{STORED}
+      const game = await start({{file: {file(GAME)}}});
+      const asked = indexedDB.open("rewind-tree.play");
+      const base = await new Promise(done => {{
+        asked.onsuccess = () => done(asked.result);
+      }});
+      let busy = true;
+      const saves = base.transaction("saves", "readwrite").objectStore("saves");
+      const hold = () => {{ if (busy) saves.get("").onsuccess = hold; }};
+      hold();                            // nobody else can write now
+      await game.press("a");
+      await until(() => game.alarms.length, 8);
+      busy = false;
+      await until(async () => await stored() === 1);
+      await until(() => game.notes.at(-1).includes("stored now"));
+      const {{frame}} = game.last;
+      await game.close();
+      base.close();
+      return [game.alarms.length, frame];
+    """)
+    assert result[0] == 1 and result[1] > 80  # and the game went on meanwhile
+
+
+def test_the_place_belongs_to_the_save(page):
+    """Somebody leaves just after the game has saved, without closing it. Sometimes the
+    page is hidden first."""
+    for number, wait in enumerate((0, 100, 200, 300, 400, 450)):
+        page.js(f"""{STORED}
+          window.game = await start({{file: {file(GAME)}}});
+          await until(() => game.last);
+          await game.press("a");
+          await sleep({wait});
+          if ({number % 2}) {{
+            game.send("pause", {{on: true}});
+            dispatchEvent(new Event("pagehide"));
+          }}
+          return 1;
+        """)
+        visit(page)
+        assert page.js(f"{STORED} return await stored()") == number + 1, wait
+    result = page.js(f"""{STORED}
+      const game = await start({{file: {file(GAME)}}});
+      await game.close();
+      return [game.ready.resumed, game.notes, game.moments.length, await stored()];
+    """)
+    assert result == [True, [], 0, 6]
+
+
+def test_a_save_goes_out_and_comes_in(page):
+    other = bytes([77]) + bytes(8191)
+    result = page.js(f"""
+      const file = {file(GAME)}, game = await start({{file}});
+      const {{id}} = (await engine.games()).find(({{own}}) => own);
+      await game.press("a");
+      await game.press("a");
+      game.send("moment", {{do: "save"}});
+      await until(() => game.moments.length);
+      await game.close();
+      const byte = async () => (await savedBy(id))[0];
+      const before = await byte(), refused = [];
+      for (const size of [0, 100, 5000, 32768, 3000000])
+        await engine.importSave(id, new Blob([new Uint8Array(size)]))
+          .catch(({{message}}) => refused.push(message));
+      const still = await byte();
+      await engine.importSave(id, {file(other, "other.sav")});
+      const after = await byte(), again = await start({{file}});
+      await again.press("a");
+      const {{resumed}} = again.ready, {{notes, moments}} = again;
+      await again.close();
+      const last = await byte();
+      await engine.forget(id);
+      const gone = [await engine.exportSave(id)];
+      gone.push((await engine.games()).some(({{own}}) => own));
+      for (const name of store.STORES) gone.push((await store.readAll(name)).length);
+      return {{before, refused, still, after, last, resumed, notes, gone,
+        moments: moments.map(({{auto}}) => auto)}};
+    """)
+    assert (result["before"], result["still"], result["after"]) == (2, 2, 77)
+    assert len(result["refused"]) == 5 and "32 KB" in result["refused"][3]
+    assert result["last"] == 78
+    assert not result["resumed"] and "newer than the place" in result["notes"][0]
+    assert result["moments"] == [False, True]  # the visitor's own is still there
+    assert result["gone"] == [None, False] + [0] * 6
+
+
+def test_what_is_damaged_in_the_browser_is_told(page):
+    """Without the place a game starts from its save. If it cannot start, it says so."""
+    result = page.js(f"""
+      const file = {file(GAME)}, id = "{sha(GAME)}", first = await start({{file}});
+      await first.press("a");
+      await first.close();
+      const place = await store.read("places", id);
+      place.data = place.data.slice().fill(7, 20, 60);
+      await store.write("places", id, place);
+      const second = await start({{file}});
+      await second.press("a");
+      await second.close();
+      const [count] = await savedBy(id);
+      const data = new BigUint64Array(1024);   // numbers of a kind that no save has
+      await store.write("saves", id, {{number: 9, data, older: []}});
+      const third = new Running({{file}});
+      await until(() => third.error);
+      return {{resumed: second.ready.resumed, notes: second.notes, count,
+        error: third.error.text}};
+    """)
+    assert not result["resumed"] and result["count"] == 2
+    assert "place where you stopped cannot be opened" in result["notes"][0]
+    assert "had to stop" in result["error"]
+
+
+def test_a_file_is_only_kept_if_somebody_wants_it(page):
+    page.js(f"""
+      const game = await start({{file: {file(GAME)}}});
+      await game.close();
+      return 1;
+    """)
+    look = """
+      const [{id, kept, needs_file}] = (await engine.games()).filter(({own}) => own);
+      window.id = id;
+      return [kept, needs_file];
+    """
+    assert page.js(look) == [False, False]  # in this visit the file is at hand
+    visit(page)
+    assert page.js(look) == [False, True]
+    with pytest.raises(AssertionError, match="did not keep the game's file"):
+        page.js("return !!await start(id)")
+    page.js(f"""
+      const game = await start({{file: {file(GAME)}}});
+      await engine.remember(id, true);
+      await game.close();
+      return 1;
+    """)
+    visit(page)
+    assert page.js(look) == [True, False]
+    assert page.js("return !!await start(id)")
+    page.js("return await engine.remember(id, false)")
+    visit(page)
+    assert page.js(look) == [False, True]
+
+
+def test_a_game_runs_in_one_tab_only(page):
+    result = page.js(f"""
+      const file = {file(GAME)}, one = await start({{file}});
+      await one.press("a");
+      const begun = performance.now(), two = await start({{file}});
+      const time = performance.now() - begun, {{resumed}} = two.ready;
+      await until(() => two.last);
+      const {{frame}} = two.last, count = one.pictures.length;
+      await two.frames(20);
+      const {{id}} = (await engine.games()).find(({{own}}) => own);
+      const save = (await store.read("saves", id)).data[0];
+      await two.close();
+      return {{time, resumed, reason: one.closed?.reason, save, error: one.error,
+        still: one.pictures.length === count, from: frame - one.last.frame}};
+    """)
+    assert "another tab" in result["reason"] and not result.get("error")
+    assert result["resumed"] and result["still"] and result["save"] == 1
+    assert -2 <= result["from"] <= 2 and result["time"] < 4000
+
+
+def test_the_engine_keeps_to_the_policy_of_the_page(page):
+    """Also in its workers, if the server sends that policy with every file."""
+    html = (PLAY / "index.html").read_text("utf-8")
+    (Files.policy,) = re.findall(r'Content-Security-Policy" content="([^"]+)"', html)
+    visit(page)
+    result = page.js(f"""{STORED}
+      const file = {file(GAME)}, patch = {file(PATCHES["packed.xdelta"], "x.xdelta")};
+      const game = await start({{file, patch}});
+      await game.press("a");
+      await game.frames(60);
+      const {{frame}} = game.last;
+      game.send("rewind", {{on: true}});
+      await until(() => game.last.back && game.last.frame < frame - 45);
+      game.send("rewind", {{on: false}});
+      const left = await game.close();
+      const free = await start("libbet"), list = await engine.games();
+      await free.close();
+      const other = await fetch("https://example.invalid/").then(() => 1, () => 0);
+      return [left, list.map(({{id}}) => id).slice(0, -1), list.at(-1).own, other];
+    """)
+    assert result == [None, [game["id"] for game in GAMES], True, 0]
+
+
+# --- Files and patches ----------------------------------------------------------------
+
+
+def inspect(page: Page, data: str, patch: str = "null") -> dict:
+    return page.js(f"return await engine.inspect({data}, {patch})")
+
+
+def test_files_that_are_no_whole_game(page):
+    delve = (PLAY / "games" / "delve" / "game.bin").read_bytes()
+    turned = bytearray(GAME)
+    turned[0x140] ^= 1
+    for data, name, words in (
+        (b"", "nothing.gb", "damaged"),
+        (b"", "nothing.zip", "no game that can be played here"),
+        (b"Hello" * 100, "letter.txt", "no game that can be played here"),
+        (bytes(5000), "zeros.gba", "no Game Boy Advance game"),
+        (GAME[:-1], "short.gb", "its end is missing"),
+        (bytes(turned), "turned.gb", "no Game Boy game"),
+        (delve[:0x300], "short.nds", "its end is missing"),
+        (delve[:0x100], "shorter.nds", "no Nintendo DS game"),
+    ):
+        found = inspect(page, file(data, name))
+        assert not found["ok"] and words in found["problem"], (name, found)
+    large = f"new File([{file(GAME)}, new Uint8Array(9 << 20)], 'large.gb')"
+    assert "too large" in inspect(page, large)["problem"]
+    assert page.js("return (await engine.games()).every(({own}) => !own)")
+    # The content counts, not the name.
+    found = inspect(page, file(GAME, "0123 - some_game (E)(x).bin"))
+    assert found["ok"] and (found["id"], found["system"]) == (sha(GAME), "GB")
+    assert found["title"] == "Some Game" and found["warning"] is None
+
+
+def test_reading_a_file_can_be_stopped_and_does_not_hang(page):
+    """A file of 200 MB, and a worker that never answers."""
+    result = page.js("""
+      const data = await (await fetch("/web/play/games/delve/game.bin")).arrayBuffer();
+      const large = new File([data, new Uint8Array(200 << 20)], "large.nds");
+      const stop = new AbortController(), parts = [];
+      const answer = engine.inspect(large, null, ({part}) => parts.push(part),
+        {signal: stop.signal});
+      await until(() => parts.some(part => part > 0));
+      stop.abort();
+      const {ok, problem} = await answer, {length} = parts;
+      await sleep(400);
+      return [ok, problem, parts.length - length];
+    """)
+    assert result == [False, "It was stopped.", 0]
+    swap("worker.js", b"onmessage = () => { for (;;); };")
+    client = source("client.js")
+    assert b"PREPARED = 30_000" in client
+    swap("client.js", client.replace(b"PREPARED = 30_000", b"PREPARED = 1000"))
+    visit(page)
+    result = page.js(f"""
+      const file = {file(GAME)}, {{ok, problem}} = await engine.inspect(file);
+      const game = new Running({{file}});
+      await until(() => game.error, 5);
+      return [ok, problem, game.error.text];
+    """)
+    assert not result[0]
+    assert "reasonable time" in result[1] and "reasonable time" in result[2]
+
+
+def test_an_emulator_that_does_not_arrive_is_told_as_that(page):
+    """And not as the fault of the browser. The next try begins again."""
+    lost = b'import "./nothing-here.js";'
+    for how in ("inspect(it)", "open({file: it})"):
+        swap("worker.js", lost, source("worker.js"))
+        result = page.js(f"""
+          const it = {file(GAME)}, told = [];
+          const one = engine.{how};
+          if (one.then) told.push((await one).problem);
+          else {{
+            await new Promise(done => {{
+              one.onmessage = ({{type, text}}) => {{
+                if (type === "error") done(told.push(text));
+              }};
+            }});
+          }}
+          const game = await start({{file: it}});
+          await game.frames(3);
+          await game.close();
+          return told;
+        """)
+        assert result == [
+            "The emulator could not be loaded. Check your connection and try again. "
+            "If that does not help, try a newer browser."
+        ]
+    swap("worker.js", b"nothing.like.this();")
+    problem = inspect(page, file(GAME))["problem"]
+    assert problem.startswith("This browser cannot run the games here.")
+
+
+def test_a_game_that_does_nonsense_harms_nobody(page):
+    """Random code runs in the emulator, and its page can still be used and left."""
+    noise = bytearray(hashlib.shake_128(b"noise").digest(0x8000))
+    noise[0x134:0x150], noise[0x100:0x104] = GAME[0x134:0x150], GAME[0x100:0x104]
+    delve = bytearray((PLAY / "games" / "delve" / "game.bin").read_bytes())
+    delve[0x4000:0x14000] = hashlib.shake_128(b"more").digest(0x10000)
+    for data, name in ((noise, "noise.gb"), (delve, "noise.nds")):
+        result = page.js(f"""
+          const game = await start({{file: {file(bytes(data), name)}}});
+          await until(() => game.error || game.last?.frame > 60);
+          await game.close();
+          return game.error?.text ?? "";
+        """)
+        assert result == "" or "could not go on" in result
+    assert page.js("return !!await start('libbet')")
+
+
+PATCHED = counter(step=2)
+AT = next(i for i in range(len(GAME)) if GAME[i] != PATCHED[i])
+
+
+def ips() -> bytes:
+    return b"PATCH" + AT.to_bytes(3, "big") + b"\0\1" + PATCHED[AT : AT + 1] + b"EOF"
+
+
+def xdelta(*, packed: bool = False) -> bytes:
+    """Copy, add one byte, copy."""
+    rest = len(GAME) - AT - 1
+    parts = [
+        PATCHED[AT : AT + 1],
+        b"\x13" + big(AT) + b"\x02" + b"\x13" + big(rest),
+        big(0) + big(AT + 1),
+    ]
+    if packed:
+        stream = lzma.compress(parts[1], lzma.FORMAT_XZ, lzma.CHECK_NONE)
+        parts[1] = big(len(parts[1])) + stream
+    options = {"base": (len(GAME), 0), "made": PATCHED, "packed": 2 if packed else 0}
+    whole = window(len(PATCHED), parts, **options)
+    return vcdiff(whole, compressor=2 if packed else None)
+
+
+def bps_patch() -> bytes:
+    return bps(GAME, PATCHED, (0, AT), (1, PATCHED[AT : AT + 1]), (0, 0x8000 - AT - 1))
+
+
+PATCHES = {
+    "ips": ips(),
+    "ups": make_ups(GAME, PATCHED),
+    "bps": bps_patch(),
+    "xdelta": xdelta(),
+    "packed.xdelta": xdelta(packed=True),
+}
+
+
+def test_a_patched_game_is_another_game(page):
+    for name, patch in PATCHES.items():
+        found = inspect(page, file(GAME), file(patch, f"Two steps.{name}"))
+        assert found["ok"] and found["id"] == sha(PATCHED), (name, found)
+        assert bool(found["warning"]) == (name == "ips"), name
+    result = page.js(f"""
+      const file = {file(GAME)}, patch = {file(PATCHES["bps"], "Two steps.bps")};
+      const plain = await start({{file}});
+      await plain.press("a");
+      await plain.close();
+      const game = await start({{file, patch}});
+      await game.press("a");
+      await game.close();
+      const one = await savedBy("{sha(GAME)}"), two = await savedBy("{sha(PATCHED)}");
+      return [game.ready.title, one[0], two[0]];
+    """)
+    assert result == ["Two steps", 1, 2]
+
+
+def test_wrong_and_damaged_patches_are_refused(page):
+    wrong = counter(name=b"ANOTHER")
+    for name, patch in PATCHES.items():
+        damaged = [patch[:-2], patch[: len(patch) // 2], b"", b"What?" + patch[5:]]
+        if name != "ips":  # which has no checksum
+            middle = len(patch) // 2
+            turned = bytes([patch[middle] ^ 4])
+            damaged.append(patch[:middle] + turned + patch[middle + 1 :])
+            found = inspect(page, file(wrong), file(patch, f"x.{name}"))
+            assert not found["ok"] and found["problem"], (name, found)
+        for number, bad in enumerate(damaged):
+            found = inspect(page, file(GAME), file(bad, f"x.{name}"))
+            # Some bits of a packed patch mean nothing, but the game is never wrong.
+            harmless = name == "packed.xdelta" and found.get("id") == sha(PATCHED)
+            assert harmless or not found["ok"], (name, number, found)
+            assert harmless or found["problem"]
+    # Small, but with 85 GB to write.
+    endless = b"PATCH" + (b"\x0f\0\0" + b"\0\0" + b"\xff\xff\1") * 1_300_000 + b"EOF"
+    found = inspect(page, file(GAME), file(endless, "endless.ips"))
+    assert not found["ok"] and "again and again" in found["problem"]
+    # What comes out has to be a game, too.
+    spoil = b"PATCH" + (0x14D).to_bytes(3, "big") + b"\0\1\0EOF"
+    found = inspect(page, file(GAME), file(spoil, "spoil.ips"))
+    assert not found["ok"] and "cannot be played" in found["problem"]

@@ -1,0 +1,49 @@
+Europa Rescue!, by Bartek Biedrzycki (Mr Godai); music by Seb Johannson
+https://github.com/godai78/europa
+
+`game.gb` is `build/rom/Europa Rescue.gbc` from the source below, unmodified.
+
+Source: https://github.com/godai78/europa, commit
+ae15c31661cc5539f9d0b716bfbd9cc3deed3bf3
+
+The credit for the music is from its CHANGELOG.md: "New background music by Seb
+Johannson" (version 1.1).
+
+The game's page on itch.io names another licence, CC BY-NC 4.0
+(https://creativecommons.org/licenses/by-nc/4.0/). To respect both:
+This copy is offered free of charge, for non-commercial use only.
+
+The file license.md from the source, and the licence of GB Studio, which it was made
+with and whose engine is inside (https://github.com/chrismaltby/gb-studio):
+
+------------------------------------------------------------------------------
+
+# SOFTWARE LICENCE
+
+The "Europa rescue!" game assets and code are available under the Creative Commons Attribution Share-Alike license.
+
+Full text of the license: [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.en).
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2019-2026 Chris Maltby
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,543 @@
+/* The front of the public player: the free games, the visitor's own, and what this
+   browser keeps. The games themselves run behind `engine/client.js`. */
+
+import * as engine from "./engine/client.js";
+import {playFree} from "./download.js";
+import {forgetSettings} from "./settings.js";
+import {about, shelves} from "./shop.js";
+import {closeGame, note, openGame} from "./view.js";
+
+const $ = id => document.getElementById(id);
+const make = (tag, props = {}, ...children) => {
+  const element = Object.assign(document.createElement(tag), props);
+  element.append(...children);
+  return element;
+};
+const GAME = /\.(gb|gbc|gba|nds)$/i, PATCH = /\.(ips|ups|bps|xdelta|vcdiff)$/i;
+const phone = matchMedia("(pointer: coarse)");
+const LARGE = 4 << 20, VERY_LARGE = 10 << 20;   // bytes: say so, and ask first
+const agreed = new Set();  // games that somebody wants in spite of what was said
+const files = new Map();   // the files of this visit, by the id of their game
+const openButton = $("open");   // it moves between the first view and "Continue"
+let games = [];
+
+const size = bytes => {
+  if (bytes < 1024) return "less than 1 KB";
+  const units = [[2 ** 30, "GB"], [2 ** 20, "MB"], [1024, "KB"]];
+  const [unit, name] = units.find(([unit]) => bytes >= unit) ?? units[2];
+  const value = bytes / unit;
+  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${name}`;
+};
+const howLong = seconds => {
+  const minutes = Math.round((seconds ?? 0) / 60), hours = Math.floor(minutes / 60);
+  if (!minutes) return "less than a minute";
+  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+};
+
+/* ---- the lists ---- */
+
+/* The last picture or the game's own one, or its first letter. */
+function picture(game) {
+  const frame = make("span", {className: `picture ${game.system.toLowerCase()}`,
+    ariaHidden: "true"});
+  const letter = () => {
+    frame.classList.add("letter");
+    frame.replaceChildren(game.icon ? make("img", {src: game.icon, alt: ""})
+      : (game.title.replace(/^(the|a) /i, "")[0] ?? "?").toUpperCase());
+  };
+  if (!game.cover) letter();
+  else frame.append(make("img", {loading: "lazy", decoding: "async",
+    src: game.cover, alt: "", onerror: letter}));
+  return frame;
+}
+const address = game => `#play/${encodeURIComponent(game.id)}`;
+const missing = game => game.needs_file && !files.has(game.id);
+function manage(game) {
+  const button = make("button", {className: "link", textContent: "Manage",
+    ariaLabel: `Manage ${game.title}`});
+  button.addEventListener("click", () => openManaging(game));
+  return button;
+}
+function item(game) {
+  const played = game.last_played ? `played for ${howLong(game.seconds_played)}` : "";
+  const large = !game.own && game.bytes >= LARGE && size(game.bytes);
+  const facts = [game.system === "DS" ? "DS (beta)" : game.system, large, about(game).short,
+    played, missing(game) && "choose the file again to go on",
+    !game.playable && (game.problem ?? "cannot be played here")].filter(Boolean).join(", ");
+  const item = make("li", {}, make(game.playable ? "a" : "div",
+    game.playable ? {href: address(game)} : {}, picture(game),
+    make("b", {textContent: game.title}), make("span", {className: "facts"}, facts)));
+  const {credit} = game;
+  if (credit) {
+    const licence = make(credit.licence_url ? "a" : "span", {textContent: credit.licence});
+    if (credit.licence_url) licence.href = credit.licence_url;
+    const author = make(credit.source_url ? "a" : "span", {textContent: credit.author});
+    if (credit.source_url) author.href = credit.source_url;
+    const line = make("p", {textContent: credit.line ?? ""});
+    if (credit.more_url)
+      line.append(" ", make("a", {href: credit.more_url, textContent: credit.more ?? "More"}));
+    if (about(game).hint) line.append(` ${about(game).hint}`);
+    item.append(line,
+      make("p", {className: "credit"}, "By ", author, ". Licence: ", licence, "."));
+  }
+  if (game.own || game.last_played) item.append(manage(game));
+  return item;
+}
+function showLast(game) {
+  $("last").hidden = !game;
+  $("hero").hidden = !!game;
+  $("open-place").prepend(openButton);
+  if (!game) {
+    $("last").replaceChildren();
+    return;
+  }
+  const go = make("a", {className: "button now", href: address(game)});
+  go.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Continue';
+  go.setAttribute("aria-label", `Continue ${game.title}`);
+  const again = missing(game)
+    ? [make("p", {className: "again", textContent: "You will be asked for its file again."})] : [];
+  $("last").replaceChildren(picture(game), make("div", {},
+    make("h2", {textContent: game.title}),
+    make("p", {textContent: `${game.system}, played for ${howLong(game.seconds_played)}.`}),
+    ...again, make("div", {className: "row"}, go, openButton),
+    $("invite").content.cloneNode(true)));
+}
+function show() {
+  const time = game => Date.parse(game.last_played) || 0;
+  const [last] = games.filter(game => game.last_played && game.playable)
+    .sort((a, b) => time(b) - time(a));
+  showLast(last);
+  openButton.classList.toggle("now", !last);
+  const mine = games.filter(game => game.own).sort((a, b) => time(b) - time(a));
+  $("mine-part").hidden = !mine.length;
+  $("mine").replaceChildren(...mine.map(item));
+  const kinds = shelves(games.filter(game => !game.own));
+  $("free-list").replaceChildren(...kinds.map(({kind, title, games}) => {
+    const heading = make("h3", {id: `kind-${kind}`, textContent: title, tabIndex: -1});
+    return make("section", {}, ...kinds.length > 1 ? [heading] : [],
+      make("ul", {className: "shelf"}, ...games.map(item)));
+  }));
+  $("kinds").hidden = kinds.length < 2;
+  $("kinds").replaceChildren(...kinds.map(({kind, title}) =>
+    make("a", {href: `#kind-${kind}`, textContent: title})));
+}
+async function load() {
+  $("front-says").classList.remove("waiting");
+  try {
+    const found = await engine.games(), same = JSON.stringify(found) === JSON.stringify(games);
+    games = found;
+    $("front-says").textContent = "";
+    if (same) return showRoom();
+    const place = document.activeElement?.closest("#front a")?.getAttribute("href");
+    show();
+    if (place) document.querySelector(`#front a[href="${CSS.escape(place)}"]`)
+      ?.focus({preventScroll: true});
+  } catch (error) {
+    $("front-says").textContent = `The list of games could not be loaded (${error.message}). `
+      + "Please reload the page.";
+  }
+  showRoom();
+}
+async function showRoom() {
+  let room = null;
+  try { room = await engine.storage(); } catch { /* then without numbers */ }
+  const used = games.some(game => game.own || game.last_played);
+  $("room").textContent = room?.used !== undefined && room.available
+    ? `Used now: ${size(room.used)}. Room left: about ${size(room.available)}.` : "";
+  $("empty").hidden = !used;
+}
+async function showLacks() {
+  const lacks = [await engine.support()].flat().filter(Boolean).join(" ");
+  $("lacks").hidden = !lacks;
+  $("lacks").textContent = lacks;
+}
+
+/* ---- opening a file ---- */
+
+const PATIENCE = 10_000;   // milliseconds without news, before the page says something
+const opening = {file: null, patch: null, expect: null, found: null, turn: 0, stop: null};
+function choose(input, act) {
+  // Phones do not know these endings and would not let such files be chosen.
+  const element = $(input), endings = element.dataset.endings;
+  if (phone.matches) element.removeAttribute("accept");
+  else if (endings) element.accept = endings;
+  element.value = "";
+  element.onchange = () => { if (element.files.length) act([...element.files]); };
+  element.click();
+}
+$("game-file").dataset.endings = ".gb,.gbc,.gba,.nds";
+$("game-file").multiple = true;
+$("patch-file").dataset.endings = ".ips,.ups,.bps,.xdelta,.vcdiff";
+
+function openFiles(chosen) {
+  const patch = chosen.find(file => PATCH.test(file.name));
+  const file = chosen.find(file => GAME.test(file.name));
+  if (file) [opening.file, opening.patch] = [file, patch ?? null];
+  else if (patch) opening.patch = patch;
+  if (!$("opening").open) {
+    $("keep-file").checked = false;
+    $("opening").showModal();
+  }
+  if (!file && !patch) {
+    const zip = chosen.some(({name}) => /\.(zip|7z|rar)$/i.test(name));
+    return showOpening(zip ? "This is a packed file. Unpack it first, then choose the game "
+      + "inside." : "This file does not end in .gb, .gbc, .gba or .nds, so it is not a game "
+      + "that can be played here.");
+  }
+  if (!opening.file) return showOpening("Now choose the original game that this patch is for.");
+  look();
+}
+/* What is known before the file has been read. */
+function showOpening(text) {
+  opening.turn++;   // an answer about the file before is no longer wanted
+  opening.stop?.abort();
+  opening.stop = null;
+  clearTimeout(opening.timer);
+  opening.found = null;
+  $("opening-title").textContent = opening.expect ? opening.expect.title : "Open a game";
+  $("opening-says").textContent = text;
+  $("opening-bar").hidden = true;
+  $("choose-row").hidden = false;
+  $("opening-more").hidden = !opening.file;
+  $("opening-warning").hidden = true;
+  $("opening-play").disabled = true;
+}
+async function look() {
+  const {file, patch, expect} = opening;
+  showOpening(`Reading ${file.name}, ${size(file.size)}…`);
+  const turn = opening.turn;
+  $("choose-row").hidden = true;
+  showPatch();
+  const wait = () => {
+    clearTimeout(opening.timer);
+    opening.timer = setTimeout(() => {
+      $("opening-says").textContent = `${file.name} takes longer than usual. You can go on `
+        + "waiting, or cancel and try it again.";
+    }, PATIENCE);
+  };
+  wait();
+  const {signal} = opening.stop = new AbortController();
+  const bar = ({part}) => {
+    if (turn !== opening.turn) return;
+    if (part !== $("opening-bar").value) wait();
+    $("opening-bar").hidden = part === null || part === undefined;
+    if (!$("opening-bar").hidden) $("opening-bar").value = part;
+  };
+  let found;
+  try {
+    found = await engine.inspect(file, patch, bar, {signal});
+  } catch (error) {
+    found = {ok: false, problem: `The file could not be read (${error.message}). It may have `
+      + "been moved or deleted. Choose it again."};
+  }
+  if (turn !== opening.turn) return;
+  clearTimeout(opening.timer);
+  opening.found = found.ok ? found : null;
+  $("opening-bar").hidden = true;
+  $("choose-row").hidden = found.ok;
+  $("opening-title").textContent = found.title ?? expect?.title ?? file.name;
+  $("opening-says").textContent = found.ok ? `${found.system} game, ${size(file.size)}.`
+    : found.problem ?? "This file is not a game that can be played here.";
+  const words = [found.warning];
+  if (found.ok && expect && expect.id !== found.id)
+    words.unshift(`This is not the same file as for ${expect.title}, so it does not go on with `
+      + "those saves. It is a game of its own.");
+  if (found.ok && found.system === "DS")
+    words.push(phone.matches ? "DS games are a beta. On most phones they run too slowly."
+      : "DS games are a beta and need a computer with a good processor.");
+  const warning = words.filter(Boolean).join(" ");
+  $("opening-warning").hidden = !warning;
+  $("opening-warning").textContent = warning;
+  const free = found.ok && games.some(game => game.id === found.id && !game.own);
+  if (free) $("opening-says").textContent += " It is one of the free games of this page.";
+  $("keep-line").hidden = !found.ok || free;
+  $("keep-text").textContent =
+    `Keep the file in this browser (${size(file.size + (patch?.size ?? 0))}).`;
+  $("opening-play").disabled = !found.ok;
+  if (found.ok) $("opening-play").focus();
+}
+function showPatch() {
+  const {patch} = opening;
+  $("patch-name").textContent = patch ? `With the patch ${patch.name}.` : "Is there a patch for it?";
+  $("add-patch").textContent = patch ? "Take it away" : "Add the patch file";
+}
+function ask(expect = null) {
+  Object.assign(opening, {file: null, patch: null, expect});
+  if (!expect) return choose("game-file", openFiles);
+  $("keep-file").checked = false;
+  showOpening("This browser did not keep the game's file. Choose it again, and you go on where "
+    + "you stopped.");
+  $("opening").showModal();
+}
+for (const button of [openButton, $("open-too")]) button.addEventListener("click", () => ask());
+$("choose").addEventListener("click", () => choose("game-file", openFiles));
+$("add-patch").addEventListener("click", () => {
+  if (!opening.patch) return choose("patch-file", openFiles);
+  opening.patch = null;
+  look();
+});
+$("opening-cancel").addEventListener("click", () => $("opening").close());
+$("opening").addEventListener("close", () => {
+  if ($("opening").open) return;   // this comes late: it may be open again
+  opening.turn++;
+  clearTimeout(opening.timer);
+  opening.stop?.abort();
+});
+$("opening-play").addEventListener("click", () => {
+  const {file, patch, found} = opening;
+  if (!found) return;
+  opening.stop = null;   // the engine goes on with what it has read
+  files.set(found.id, {file, patch, keep: $("keep-file").checked});
+  $("opening").close();
+  location.hash = `#play/${encodeURIComponent(found.id)}`;
+});
+
+/* Files that are dropped anywhere on the front page. */
+let over = 0;
+const carries = event => !$("front").hidden && event.dataTransfer?.types.includes("Files");
+addEventListener("dragenter", event => {
+  if (!carries(event)) return;
+  event.preventDefault();
+  over++;
+  $("drop").hidden = false;
+});
+addEventListener("dragleave", event => {
+  if (carries(event) && --over <= 0) endDrag();
+});
+addEventListener("dragover", event => { if (carries(event)) event.preventDefault(); });
+addEventListener("drop", event => {
+  if (!event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();   // never leave the page for a file
+  endDrag();
+  if ($("front").hidden || $("managing").open) return;
+  if (!$("opening").open) Object.assign(opening, {file: null, patch: null, expect: null});
+  openFiles([...event.dataTransfer.files]);
+});
+function endDrag() {
+  over = 0;
+  $("drop").hidden = true;
+}
+
+/* ---- one game's data ---- */
+
+let managed = null;
+function sayManaging(text) { $("managing-says").textContent = text; }
+function openManaging(game) {
+  managed = game;
+  $("managing-title").textContent = game.title;
+  sayManaging("");
+  $("file-part").hidden = !game.own;
+  $("keep-now").checked = !!game.kept;
+  $("keep-now").disabled = !game.kept && missing(game);
+  $("keep-now-text").textContent = $("keep-now").disabled
+    ? "Keep it in this browser (choose the file and play once first)."
+    : `Keep it in this browser${game.bytes ? ` (${size(game.bytes)})` : ""}.`;
+  sure($("forget"), false);
+  showOlder(game);
+  $("managing").showModal();
+}
+$("managing-done").addEventListener("click", () => $("managing").close());
+$("managing").addEventListener("close", load);
+
+/* Gives a save as a file, the last one or an older one, and says how that went. */
+async function exportSave({id, title}, n = 0) {
+  try {
+    const save = await engine.exportSave(id, n);
+    const list = await Promise.resolve(engine.saves?.(id)).catch(() => []) ?? [];
+    const unfinished = list.find(one => one.n === n)?.unfinished;
+    if (!save) return "The game has not saved anything yet.";
+    const link = make("a", {href: URL.createObjectURL(save),
+      download: `${title.replace(/[^\p{L}\p{N} -]/gu, "").trim() || "game"}${unfinished
+        ? " (unfinished)" : ""}.sav`});
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    return unfinished ? "The save was exported, but the game had not finished writing it. "
+      + "It may not work." : "The save was exported.";
+  } catch (error) {
+    return `The save could not be exported: ${error.message}`;
+  }
+}
+$("export").addEventListener("click", async () => sayManaging(await exportSave(managed)));
+/* The engine keeps the saves before the last one, for somebody who has saved by mistake. */
+async function showOlder(game) {
+  $("older").hidden = true;
+  $("older").open = false;
+  const older = (await engine.saves?.(game.id).catch(() => []) ?? []).filter(({n}) => n > 0);
+  if (managed !== game || !older.length) return;
+  $("older").hidden = false;
+  $("older-list").replaceChildren(...older.map(({n, when, unfinished}) => {
+    const date = when ? new Date(when).toLocaleString("en-GB", {dateStyle: "medium",
+      timeStyle: "short"}) : "not stored yet";
+    const time = unfinished ? `${date}, unfinished` : date;
+    const button = make("button", {className: "link", textContent: "Export",
+      ariaLabel: `Export the save of ${time}`});
+    button.addEventListener("click", async () => sayManaging(await exportSave(game, n)));
+    return make("li", {}, time, button);
+  }));
+}
+$("import").addEventListener("click", () => choose("save-file", async ([file]) => {
+  try {
+    await engine.importSave(managed.id, file);
+    sayManaging("The save was imported. The game starts again with it.");
+  } catch (error) {
+    sayManaging(`The save could not be imported: ${error.message}`);
+  }
+}));
+$("keep-now").addEventListener("change", async () => {
+  const on = $("keep-now").checked;
+  try {
+    await engine.remember(managed.id, on);
+    sayManaging(on ? "The file is kept in this browser."
+      : "The file was deleted from this browser. Your saves are still here.");
+  } catch (error) {
+    $("keep-now").checked = !on;
+    sayManaging(`That did not work: ${error.message}`);
+  }
+});
+/* Buttons that delete ask once more, in their own place. */
+function sure(button, on) {
+  button.dataset.first ??= button.textContent;
+  button.classList.toggle("now", on);
+  button.textContent = on ? "Really delete? Press again" : button.dataset.first;
+}
+for (const [id, act] of [
+  ["forget", async () => {
+    await engine.forget(managed.id);
+    files.delete(managed.id);
+    $("managing").close();
+  }],
+  ["empty", async () => {
+    for (const game of games) if (game.own || game.last_played) await engine.forget(game.id);
+    files.clear();
+    forgetSettings();
+    await load();
+    $("front-says").textContent = "Everything was deleted from this browser.";
+  }],
+]) {
+  const button = $(id);
+  button.addEventListener("click", async () => {
+    const now = button.classList.contains("now");
+    sure(button, !now);
+    if (!now) return;
+    try {
+      await act();
+    } catch (error) {
+      if (id === "forget") sayManaging(`That did not work: ${error.message}`);
+      else $("room").textContent = `That did not work: ${error.message}`;
+    }
+  });
+  button.addEventListener("blur", () => sure(button, false));
+}
+
+/* ---- what somebody should know before a game starts ---- */
+
+function warnings(game) {
+  if (!game || game.own || game.last_played || agreed.has(game.id)) return [];
+  const words = [about(game).warning];
+  if (game.system === "DS" && phone.matches)
+    words.push("DS games are a beta. On most phones they run too slowly.");
+  if (game.bytes >= VERY_LARGE)
+    words.push(`It is a download of ${size(game.bytes)}.`);
+  return words.filter(Boolean);
+}
+function warn(game, words) {
+  $("before-title").textContent = game.title;
+  $("before-words").replaceChildren(...words.map(textContent => make("p", {textContent})));
+  $("before-play").onclick = () => {
+    agreed.add(game.id);
+    $("before").close();
+    location.hash = address(game);
+  };
+  $("before").showModal();
+}
+$("before-cancel").addEventListener("click", () => $("before").close());
+
+/* ---- between the front and a game ---- */
+
+const MESSAGES = {
+  connecting: ["Getting the game ready…", "", ""],
+  closed: ["The game is open in another tab", "Only one tab at a time can play a game, so that "
+    + "no save is lost.", "Play here"],
+};
+/* A channel that tells on the front page what could not be saved when it was closed. */
+function told(id, channel) {
+  const close = channel.close.bind(channel);
+  // The engine goes on with that save, and tells again if it cannot be stored.
+  if ($("trouble").dataset.id === id) $("trouble").hidden = true;
+  channel.close = async () => {
+    const text = await close();
+    if (!text) return;
+    // A game that was opened for the first time is not in the list of before.
+    const list = await engine.games().catch(() => games);
+    const game = list.find(game => game.id === id) ?? {id, title: "Your game"};
+    $("trouble").querySelector("p").textContent = `${game.title}: ${text}`;
+    $("trouble-save").onclick = async () => {
+      $("trouble").querySelector("p").textContent = await exportSave(game);
+    };
+    $("trouble").dataset.id = id;
+    $("trouble").hidden = false;
+  };
+  return channel;
+}
+$("trouble-close").addEventListener("click", () => { $("trouble").hidden = true; });
+
+let scrolled = 0;
+function chosenGame() {
+  const name = location.hash.match(/^#play\/(.+)$/)?.[1] ?? "";
+  try { return decodeURIComponent(name); } catch { return ""; }
+}
+async function route() {
+  const id = chosenGame();
+  if (!id) {
+    const was = closeGame();
+    $("front").hidden = false;
+    document.title = "Play and rewind";
+    if (!was) return;
+    scrollTo(0, scrolled);
+    $("heading").focus({preventScroll: true});
+    await load();
+    setTimeout(() => $("front").hidden || $("managing").open || load(), 1200);
+    return;
+  }
+  const chosen = files.get(id);
+  if (!games.length) await load();
+  if (id !== chosenGame()) return;   // somebody went on in the meantime
+  const game = games.find(game => game.id === id);
+  const words = chosen ? [] : warnings(game);
+  if (words.length || (!chosen && (!game || game.needs_file))) {
+    history.replaceState(null, "", location.pathname);
+    route();
+    if (words.length) warn(game, words);
+    else if (game) ask(game);
+    return;
+  }
+  scrolled = scrollY;
+  for (const dialog of document.querySelectorAll("#front ~ dialog[open]")) dialog.close();
+  $("front").hidden = true;
+  const connect = () => {
+    const channel = chosen || game.own ? engine.open(chosen ?? id) : playFree(game);
+    return channel instanceof Promise ? channel.then(it => told(id, it)) : told(id, channel);
+  };
+  openGame({connect, messages: MESSAGES,
+    saves: () => engine.saves(id),
+    exportSave: () => exportSave(games.find(game => game.id === id) ?? {id, title: document.title}),
+    async ready() {
+      if (!chosen?.keep) return;
+      chosen.keep = false;
+      try {
+        await engine.remember(id, true);
+        navigator.storage?.persist?.();
+      } catch (error) {
+        note(`The game's file could not be kept: ${error.message}`);
+      }
+    }});
+}
+
+addEventListener("hashchange", route);
+$("front").hidden = location.hash.startsWith("#play/");
+await load();
+route();
+showLacks();
+if (!navigator.connection?.saveData)
+  import("./demo.js").then(demo => demo.startDemo()).catch(() => { $("demo").hidden = true; });
+else $("demo").hidden = true;

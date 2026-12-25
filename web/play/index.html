@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Play GB, GBA and DS games in your browser and run time backwards. Free games to start with, or open your own: the file stays on your device.">
+<title>Play and rewind</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='5' fill='%23ffc63d'/%3E%3Cpath d='M8 4v8L2.5 8zM13.5 4v8L8 8z' fill='%2317201e'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="preload" href="../anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../look.css">
+<link rel="stylesheet" href="player.css">
+<link rel="stylesheet" href="front.css">
+<link rel="modulepreload" href="front.js">
+<link rel="modulepreload" href="shop.js">
+<link rel="modulepreload" href="download.js">
+<link rel="modulepreload" href="view.js">
+<link rel="modulepreload" href="stage.js">
+<link rel="modulepreload" href="link.js">
+<link rel="modulepreload" href="input.js">
+<link rel="modulepreload" href="screen.js">
+<link rel="modulepreload" href="settings.js">
+<link rel="modulepreload" href="sound.js">
+<link rel="modulepreload" href="tape.js">
+<link rel="modulepreload" href="wake.js">
+<link rel="modulepreload" href="engine/client.js">
+<link rel="modulepreload" href="engine/store.js">
+<link rel="modulepreload" href="engine/saves.js">
+<link rel="preload" href="games/games.json" as="fetch" crossorigin>
+</head>
+<body>
+<div id="front">
+  <header class="line">
+    <b>Play and rewind</b>
+    <nav><a href="../">The puzzle page</a>
+      <a href="https://github.com/SammySN-car/rewind-tree">Code</a></nav>
+  </header>
+  <main>
+    <p class="lacks" id="lacks" role="status" hidden></p>
+    <div class="lacks" id="trouble" role="alert" hidden><p></p>
+      <div class="row"><button class="button" id="trouble-save">Export this save</button>
+        <button class="button" id="trouble-close">Close</button></div></div>
+    <section class="hero" id="hero">
+      <div class="pitch">
+        <h1 id="heading" tabindex="-1">Play handheld games. Take back any mistake.</h1>
+        <p class="lead">They run right here in your browser. Hold one button, and time runs
+          backwards until you let go.</p>
+        <div class="row" id="open-place"><button class="button now large" id="open">Open your own
+          game</button><a class="button large" href="#free">Play a free one</a></div>
+        <p class="invite">Have any other GB, GBA or DS game? Open your file and play it here, with
+          rewind, sound and saves. Fan-made version? Add its patch.</p>
+        <p class="small"><span class="for-mouse">You can also drop the file on this page.
+          </span>Your file stays on this device. Use only games you own.</p>
+      </div>
+      <figure class="show field" id="demo">
+        <canvas class="wake" id="demo-wake" aria-hidden="true"></canvas>
+        <div class="demo-screen"><canvas id="demo-screen" width="160" height="144" role="img"
+          aria-label="A small figure rolls over a floor of tiles, falls through a trap door, and time runs backwards"></canvas>
+          <div class="badge" id="demo-badge" aria-hidden="true" hidden><svg class="i"><use
+            href="#i-back"/></svg>Rewinding</div></div>
+        <figcaption>Libbet and the Magic Floor, playing by itself. After a fall it goes back
+          and tries again. <button class="link" id="demo-stop">Stop it</button></figcaption>
+      </figure>
+    </section>
+
+    <section class="last field" id="last" aria-label="Last played" hidden></section>
+
+    <section class="part" id="mine-part" aria-labelledby="mine-title" hidden>
+      <h2 id="mine-title">Your games</h2>
+      <ul class="shelf" id="mine"></ul>
+    </section>
+    <section class="part" id="free" aria-labelledby="free-title">
+      <h2 id="free-title">Free games</h2>
+      <p class="under">Their authors allow everybody to play and share them.</p>
+      <nav class="kinds" id="kinds" aria-label="Kinds of games" hidden></nav>
+      <p class="say waiting" id="front-says" role="status">Getting the list of games…</p>
+      <div id="free-list"></div>
+    </section>
+
+    <section class="part words" aria-label="Good to know">
+      <div>
+        <h2>Your own games</h2>
+        <p>Files that end in .gb, .gbc, .gba or .nds. Nothing is uploaded: the game runs on your
+          device, and this site never sees it. For a patch (.ips, .ups, .bps or .xdelta),
+          open the original game and add the patch before you start. The original is not
+          changed.</p>
+        <button class="button" id="open-too">Open your own game</button>
+      </div>
+      <div>
+        <h2>DS games are a beta</h2>
+        <p>They need a computer with a good processor, and some do not run well yet. A phone is
+          usually too slow for them. GB and GBA games need much less.</p>
+      </div>
+      <div>
+        <h2>What this browser keeps</h2>
+        <p>Your saves, saved moments, last pictures and settings, and a game's file only if you
+          say so. <b>They are only here.</b> If you clear this browser's data they are gone,
+          and in a private window they go when you close it. Some browsers also clear them when
+          you have not been here for weeks. Export the saves you care about, under Manage at
+          each game.</p>
+        <p id="room"></p>
+        <button class="button" id="empty" hidden>Delete everything</button>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">Typeface <a href="../anybody-licence.txt">Anybody</a> (Open Font License).
+    <a href="engine/LICENCES.txt" id="licences">Emulators and their licences</a>.</footer>
+</div>
+
+<!-- The player, which view.js fills -->
+<main id="play" class="field" hidden></main>
+
+<div class="drop" id="drop" hidden><p>Drop your game here<span>with its patch, if it has one</span></p></div>
+
+<dialog id="opening" aria-labelledby="opening-title">
+  <h2 id="opening-title">Open a game</h2>
+  <p id="opening-says" role="status"></p>
+  <progress id="opening-bar" max="1" value="0" aria-label="Reading the file" hidden></progress>
+  <div class="row" id="choose-row"><button class="button" id="choose">Choose the file</button></div>
+  <div id="opening-more" hidden>
+    <p class="patch-line"><span id="patch-name">It has a patch?</span>
+      <button class="link" id="add-patch">Add the patch file</button></p>
+    <p class="warn" id="opening-warning" hidden></p>
+    <label class="tick" id="keep-line"><input type="checkbox" id="keep-file">
+      <span><b id="keep-text">Keep the file in this browser</b>
+      Otherwise you choose it again next time. Your saves are kept either way.</span></label>
+  </div>
+  <div class="row end"><button class="button" id="opening-cancel">Cancel</button>
+    <button class="button now" id="opening-play" disabled>Play</button></div>
+</dialog>
+
+<dialog id="before" aria-labelledby="before-title" aria-describedby="before-words">
+  <h2 id="before-title"></h2>
+  <div id="before-words"></div>
+  <div class="row"><button class="button" id="before-cancel">Not now</button>
+    <button class="button now" id="before-play">Play</button></div>
+</dialog>
+
+<dialog id="managing" aria-labelledby="managing-title">
+  <div class="dialog-top"><h2 id="managing-title"></h2>
+    <button class="button" id="managing-done">Done</button></div>
+  <p id="managing-says" role="status"></p>
+  <h3>Your save</h3>
+  <p>The memory where the game itself saves. As a file you can keep it safe, or go on with it
+    on another device or in another emulator.</p>
+  <div class="row"><button class="button" id="export">Export it</button>
+    <button class="button" id="import">Import one</button></div>
+  <details id="older" hidden><summary>Older saves</summary>
+    <p>To go back to one of these, start the game and open Moments. You can also export it.</p>
+    <ul id="older-list"></ul></details>
+  <div id="file-part">
+    <h3>The game's file</h3>
+    <label class="tick"><input type="checkbox" id="keep-now"><span><b id="keep-now-text"
+      >Keep it in this browser</b> Then you need not choose it again.</span></label>
+  </div>
+  <h3>Delete</h3>
+  <p>Deletes the save, all moments and pictures of this game from this browser, and its file if
+    it was kept. This cannot be undone.</p>
+  <button class="button" id="forget">Delete all of this</button>
+</dialog>
+
+<template id="invite">
+  <p class="invite">Have any other GB, GBA or DS game? Open your file and play it here, with rewind,
+    sound and saves. Fan-made version? Add its patch.</p>
+  <p class="small">Your file stays on this device. Use only games you own.</p>
+</template>
+
+<input type="file" id="game-file" tabindex="-1" aria-hidden="true" hidden>
+<input type="file" id="patch-file" tabindex="-1" aria-hidden="true" hidden>
+<input type="file" id="save-file" tabindex="-1" aria-hidden="true" hidden>
+
+<div class="quiet" id="live" aria-live="polite"></div>
+<noscript><p>This page needs JavaScript to play games.</p></noscript>
+<script type="module" src="start.js"></script>
+</body>
+</html>

@@ -1,0 +1,793 @@
+BeatBeast 1.1.7, by afska, Lu and Synthenia
+https://afska.itch.io/beat-beast
+
+`game.bin` is `BeatBeast_jam.gba` from
+https://github.com/afska/beat-beast/releases/tag/v1.1.7, unmodified.
+
+Source: https://github.com/afska/beat-beast/tree/v1.1.7
+
+This copy is offered free of charge, for non-commercial use only.
+Everything in `LICENSES.zip` from the same place:
+
+------------------------------------------------------------------------------
+
+code/LICENSE.txt
+
+MIT License
+
+Copyright (c) 2024 Rodrigo Alfonso
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+assets/graphics.txt
+
+Licenses for each *.bmp file in the graphics/ directory.
+
+-----------------------------
+back_final.bmp
+bullet.bmp
+bulletbonus.bmp
+dj_alt_vinyl.bmp
+dj_bad_big_bullet.bmp
+dj_bad_bullet.bmp
+dj_horse.bmp
+dj_icon_horse.bmp
+dj_icon_octopus.bmp
+dj_octopus.bmp
+dj_tentacle.bmp
+dj_turntable.bmp
+glitch_3dhorse1.bmp
+glitch_3dhorse2.bmp
+glitch_bigbullet.bmp
+glitch_blackhole.bmp
+glitch_cerberus1.bmp
+glitch_cerberus2.bmp
+glitch_fire.bmp
+glitch_head1.bmp
+glitch_head2.bmp
+glitch_head3.bmp
+glitch_horse.bmp
+glitch_icon_head1.bmp
+glitch_icon_head2.bmp
+glitch_icon_head3.bmp
+glitch_icon_horse.bmp
+glitch_lightning1.bmp
+glitch_lightning2.bmp
+glitch_lightning3.bmp
+glitch_lightning11.bmp
+glitch_lightning22.bmp
+glitch_minifireball.bmp
+glitch_note.bmp
+glitch_vinyl.bmp
+gun.bmp
+gunreload.bmp
+riffer_brokenguitar1.bmp
+riffer_brokenguitar2.bmp
+riffer_fire.bmp
+riffer_guitar.bmp
+riffer_handl.bmp
+riffer_handr.bmp
+riffer_horse.bmp
+riffer_icon_horse.bmp
+riffer_icon_riffer.bmp
+riffer_note1.bmp
+riffer_riffer.bmp
+riffer_riffer.bmp
+selection_3dhorse.bmp
+selection_icon_dj.bmp
+selection_icon_horse.bmp
+selection_icon_riffer.bmp
+selection_icon_wizard.bmp
+selection_previewdj.bmp
+selection_previewriffer.bmp
+selection_previewtutorial.bmp
+selection_previewwizard.bmp
+start_3dhorse.bmp
+ui_horse.bmp
+ui_icon_example_guardian.bmp
+ui_icon_horse.bmp
+ui_meteorite.bmp
+ui_sample_boss.bmp
+wizard_blackhole.bmp
+wizard_dragon.bmp
+wizard_dragon_alt.bmp
+wizard_dragonegg.bmp
+wizard_horse.bmp
+wizard_horse_run_noshadow.bmp
+wizard_icon_horse.bmp
+wizard_icon_wizard.bmp
+wizard_lightning1.bmp
+wizard_lightning2.bmp
+wizard_lightning3.bmp
+wizard_lightning11.bmp
+wizard_lightning22.bmp
+wizard_meteorite.bmp
+wizard_minifireball.bmp
+wizard_miniportal.bmp
+wizard_portal.bmp
+wizard_wizard.bmp
+start_logo1.bmp
+start_logo2.bmp
+start_logo3.bmp
+start_logo4.bmp
+-----------------------------
+
+by Lu
+
+CC BY-NC 4.0
+
+---------------------------
+autofire.bmp
+bait.bmp
+combobar.bmp
+dj_lifebar.bmp
+dj_lifebar_fill.bmp
+dj_lifebar_octopus_fill.bmp
+explosion.bmp
+glitch_lifebar.bmp
+glitch_lifebar_butano_fill.bmp
+glitch_lifebar_fill.bmp
+hitbox.bmp
+menu.bmp
+progress.bmp
+riffer_lifebar.bmp
+riffer_lifebar_fill.bmp
+riffer_lifebar_riffer_fill.bmp
+riffer_line.bmp
+selection_line.bmp
+selection_triggers.bmp
+ui_lifebar.bmp
+ui_lifebar_fill.bmp
+ui_lifebar_tutorial_fill.bmp
+ui_talkbox1.bmp
+ui_talkbox4.bmp
+ui_talkbox23.bmp
+wait.bmp
+wizard_lifebar.bmp
+wizard_lifebar_fill.bmp
+wizard_lifebar_wizard_fill.bmp
+---------------------------
+
+by Afska
+
+CC0
+
+---------------------
+back_dj_disco_bg0.bmp
+back_dj_disco_bg1.bmp
+back_dj_disco_bg3.bmp
+---------------------
+
+by BQR
+
+CC BY 4.0
+
+https://the-bqr.itch.io/cloudsnight
+
+-----------------------------
+back_riffer_wasteland_bg0.bmp
+back_riffer_wasteland_bg3.bmp
+riffer_gameplatform1.bmp
+riffer_gameplatform2.bmp
+-----------------------------
+
+by Luis Zuno (@ansimuz)
+
+LICENSE:
+You may use these assets in personal or commercial projects. You can modify these assets to suit your needs. You can re-distribute the file.
+Credit no required but appreciated it.
+
+Links
+Twitter @ansimuz
+Support my work at Patreon https://www.patreon.com/ansimuz
+Buy my stuff https://ansimuz.itch.io/
+Get more Free Assetslike these at: http://www.ansimuz.com
+
+https://ansimuz.itch.io/gothicvania-junk-wasteland-environment
+
+-------------------------
+back_wizard_caves_bg0.bmp
+back_wizard_caves_bg1.bmp
+back_wizard_caves_bg2.bmp
+back_wizard_caves_bg3.bmp
+back_wizard_mountain_bg0.bmp
+back_wizard_mountain_bg1.bmp
+back_wizard_mountain_bg2.bmp
+back_wizard_mountain_bg3.bmp
+-------------------------
+
+by Admurin
+
+LICENSE:
+You CAN modify these items to your needs
+
+You CAN use these items in personal and commercial projects
+
+You  CANNOT sell these assets modified or not
+
+You are NOT allowed to turn any of my assets to an NFT
+
+Paid assets are only to be used after purchasing the pack
+
+Credit not necessary but appreciated, if you do you can link to my ITCH profile
+
+https://admurin.itch.io/
+https://admurin.itch.io/parallax-backgrounds-caves
+https://admurin.itch.io/parallax-backgrounds-snowy-mountains
+
+---------------------------------
+back_wizard_mountainlava1_bg0.bmp
+back_wizard_mountainlava2_bg0.bmp
+back_wizard_mountainlava3_bg0.bmp
+---------------------------------
+
+- Contains part of back_wizard_mountain_bg0.bmp by Admurin (see previous license)
+- Lava tiles by Lu, licensed under CC BY-NC 4.0
+- Lava rock by Jordan Irwin (AntumDeluge), licensed under CC-BY 4.0
+  https://opengameart.org/content/lava-rock
+
+------------------------------------
+common_fixed_8x16_font.bmp
+common_fixed_8x16_font_accent.bmp
+common_variable_8x16_font.bmp
+common_variable_8x16_font_accent.bmp
+------------------------------------
+
+by Sparklin Labs by Pixel-boy: https://twitter.com/2pblog1
+
+CC0
+
+Their creation is funded by your support on Patreon (http://patreon.com/SparklinLabs) and through donations (http://sparklinlabs.itch.io/superpowers) Thanks!
+
+Attribution/Licensing:
+  Creative Commons Zero: http://creativecommons.org/publicdomain/zero/1.0/
+  Attribution is not required but appreciated. Placing a link to http://superpowers-html5.com/ somewhere would be awesome :)
+
+-------------------------
+cross.bmp
+glitch_angrysymbols.bmp
+glitch_questionmark.bmp
+riffer_angrysymbols.bmp
+selection_bigquestion.bmp
+selection_good.bmp
+selection_icon_question.bmp
+ui_bad.bmp
+ui_chat.bmp
+ui_good.bmp
+ui_icon_tutorial.bmp
+-------------------------
+
+by Disven
+
+CC BY 4.0
+
+https://disven.itch.io/pixel-icons-and-game-controller-2
+
+------------
+dj_spark.bmp
+------------
+
+by rubberduck
+
+CC0
+
+https://opengameart.org/content/5x-special-effects-2d
+
+---------------
+dj_vinyl.bmp
+ui_obstacle.bmp
+ui_radio.bmp
+---------------
+
+by knekko
+
+CC0
+
+https://opengameart.org/content/retro-items
+
+----------------------
+glitch_butano.bmp
+glitch_icon_butano.bmp
+----------------------
+
+By Sun Ladder
+
+Licensed under the Creative Commons Attribution-Share Alike 3.0 Unported license
+
+https://commons.wikimedia.org/wiki/File:ButaneGasCylinder_WhiteBack.jpg
+
+----------------
+glitch_modem.bmp
+----------------
+
+by Vectorportal.com
+
+CC BY 4.0
+
+https://vectorportal.com/vector/router/35188
+
+------------------------------------------
+output_00001.bmp to output_00150.bmp
+output_ui_00001.bmp to output_ui_00010.bmp
+------------------------------------------
+
+by RoyaltyFreeTube
+
+CC BY 4.0
+
+https://www.youtube.com/watch?v=1eHwlmn_Mps
+https://www.youtube.com/watch?v=pvomDfQmhWQ
+
+-------------------
+selection_stats.bmp
+-------------------
+
+- Health icon by Streamline, licensed under CC BY 4.0
+  https://iconduck.com/icons/176198/health-medical-heart-rate-health-beauty-information-data-beat-pulse-monitor-heart-rate-info
+- Damage icon by Agata Kuczmińska, licensed under CC BY 4.0
+  https://iconduck.com/icons/169453/laser-gun
+- Sync icon by JoyPixels, licensed under CC BY 4.0
+  https://iconduck.com/emojis/18056/musical-note
+- Wins icon by Benzatine Infotech, licensed under CC BY 4.0
+  https://iconduck.com/icons/190973/medal-gold-winner-2
+- Deaths icon by Streamline, licensed under CC BY 4.0
+  https://iconduck.com/icons/255864/edit-skull-1
+
+-------------------
+wizard_fireball.bmp
+-------------------
+
+by Umplix
+
+CC0
+
+https://opengameart.org/content/fireball-spritesheet
+
+-------------------
+wizard_minirock.bmp
+wizard_rock.bmp
+-------------------
+
+by ludicarts
+
+CC BY 3.0
+
+https://ludicarts.itch.io/volcano-free-platform-tileset
+
+------------------------------------------------------------------------------
+
+assets/music.txt
+
+Licenses for each *.pcm/*.gsm MUSIC file in the gbfs_files/ directory.
+
+----------
+bonus.gsm
+dj.pcm
+glitch.pcm
+riffer.pcm
+wizard.pcm
+----------
+
+by Synthenia
+
+CC BY-NC 4.0
+
+---------
+lazer.gsm
+---------
+
+by Synthenia
+
+CC BY-NC-SA 3.0
+
+https://soundcloud.com/synthenia/lazer-idols
+
+------------------------------------------------------------------------------
+
+assets/sfx.txt
+
+Licenses for each *.pcm/*.gsm SFX file in the gbfs_files/ directory.
+
+------------------
+bonusloop.gsm
+calibrate_test.gsm
+lightning.pcm
+megaball.pcm
+vinyl.pcm
+------------------
+
+by Synthenia
+
+CC BY-NC 4.0
+
+-------------
+calibrate.gsm
+-------------
+
+by Afska
+
+CC0
+
+-----------------
+menu_click.pcm
+menu_move.pcm
+menu_pause.pcm
+menu_question.pcm
+ui_objective.pcm
+ui_success.pcm
+-----------------
+
+by ColorAlpha
+
+LICENSE:
+1. You can use the sounds for commercial and non-commercial projects.
+2. If you use the sounds for a commercial project consider donate something.
+3. Give credit to the asset pack in any case,  even if you edit the sounds.
+
+https://coloralpha.itch.io/50-menu-interface-sfx
+
+------------
+minirock.pcm
+rock.pcm
+------------
+
+by themightyglider
+
+CC0
+
+https://opengameart.org/content/breaking-rock
+https://opengameart.org/content/moving-boulder
+
+----------
+stopdj.pcm
+----------
+
+by Played N Faved
+
+CC BY 3.0
+
+https://www.youtube.com/watch?v=S-RgRxCQdvM
+
+------------------------------------------------------------------------------
+
+code/butano/agbabi.txt
+
+libagbabi is available under the [zlib license](https://www.zlib.net/zlib_license.html) :
+
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+
+------------------------------------------------------------------------------
+
+code/butano/butano.txt
+
+zlib License
+
+(C) 2020-2023 Gustavo Valiente (gustavo.valiente@prontonmail.com)
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+
+------------------------------------------------------------------------------
+
+code/butano/ctti.txt
+
+The MIT License
+
+Copyright (c) 2015 Manuel Sánchez
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+code/butano/cult-of-gba-bios.txt
+
+Copyright 2020 - 2021 DenSinH and fleroviux
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+code/butano/devkitarm-crt0.txt
+
+https://raw.githubusercontent.com/devkitPro/devkitarm-crtls/master/gba_crt0.s
+
+This Source Code Form is subject to the terms of the Mozilla Public License,
+v. 2.0. If a copy of the MPL was not distributed with this file, You can
+obtain one at https://mozilla.org/MPL/2.0/.
+
+------------------------------------------------------------------------------
+
+code/butano/etl.txt
+
+The MIT License (MIT)
+
+Copyright (c) 2016 jwellbelove, https://github.com/ETLCPP/etl, http://www.etlcpp.com
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+code/butano/gba-link-connection.txt
+
+MIT License
+
+Copyright (c) 2020 Rodrigo Alfonso
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy
+of this software and associated documentation files (the "Software"), to
+deal
+in the Software without restriction, including without limitation the
+rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+code/butano/gba-modern.txt
+
+Copyright 2019 João Baptista de Paula e Silva
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+code/butano/gbt-player.txt
+
+Copyright (c) 2009-2022 Antonio Niño Díaz <antonio_nd@outlook.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+code/butano/libtonc.txt
+
+Copyright 2005-2009 J Vijn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+code/butano/maxmod.txt
+
+/****************************************************************************
+ *                                                          __              *
+ *                ____ ___  ____ __  ______ ___  ____  ____/ /              *
+ *               / __ `__ \/ __ `/ |/ / __ `__ \/ __ \/ __  /               *
+ *              / / / / / / /_/ />  </ / / / / / /_/ / /_/ /                *
+ *             /_/ /_/ /_/\__,_/_/|_/_/ /_/ /_/\____/\__,_/                 *
+ *                                                                          *
+ *               Nintendo DS & Gameboy Advance Sound System                 *
+ *                                                                          *
+ *         Copyright (c) 2008, Mukunda Johnson (mukunda@maxmod.org)         *
+ *                                                                          *
+ * Permission to use, copy, modify, and/or distribute this software for any *
+ * purpose with or without fee is hereby granted, provided that the above   *
+ * copyright notice and this permission notice appear in all copies.        *
+ *                                                                          *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES *
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF         *
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR  *
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES   *
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN    *
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF  *
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.           *
+ ****************************************************************************/
+
+------------------------------------------------------------------------------
+
+code/butano/posprintf.txt
+
+The person or persons who have associated work with this document (the "Dedicator" or "Certifier") hereby either (a) certifies that, to the best of his knowledge, the work of authorship identified is in the public domain of the country from which the work is published, or (b) hereby dedicates whatever copyright the dedicators holds in the work of authorship identified below (the "Work") to the public domain. A certifier, moreover, dedicates any copyright interest he may have in the associated work, and for these purposes, is described as a "dedicator" below.A certifier has taken reasonable steps to verify the copyright status of this work. Certifier recognizes that his good faith efforts may not shield him from liability if in fact the work certified is not in the public domain.Dedicator makes this dedication for the benefit of the public at large and to the detriment of the Dedicator's heirs and successors. Dedicator intends this dedication to be an overt act of relinquishment in perpetuity of all present and future rights under copyright law, whether vested or contingent, in the Work. Dedicator understands that such relinquishment of all rights includes the relinquishment of all rights to enforce (by lawsuit or otherwise) those copyrights in the Work.Dedicator recognizes that, once placed in the public domain, the Work may be freely reproduced, distributed, transmitted, used, modified, built upon, or otherwise exploited by anyone for any purpose, commercial or non-commercial, and in any way, including by methods that have not yet been invented or conceived.
+
+------------------------------------------------------------------------------
+
+code/butano/ugba.txt
+
+Copyright (c) 2011-2015, 2019-2020 Antonio Niño Díaz <antonio_nd@outlook.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+code/butano/wonderful-toolchain-crt0.txt
+
+/**
+ * Copyright (c) 2022 Luna Mittelbach
+ * Copyright (c) 2023 Adrian "asie" Siekierka
+ *
+ * This software is provided 'as-is', without any express or implied
+ * warranty.  In no event will the authors be held liable for any damages
+ * arising from the use of this software.
+ *
+ * Permission is granted to anyone to use this software for any purpose,
+ * including commercial applications, and to alter it and redistribute it
+ * freely, subject to the following restrictions:
+ *
+ * 1. The origin of this software must not be misrepresented; you must not
+ *    claim that you wrote the original software. If you use this software
+ *    in a product, an acknowledgment in the product documentation would be
+ *    appreciated but is not required.
+ * 2. Altered source versions must be plainly marked as such, and must not be
+ *    misrepresented as being the original software.
+ * 3. This notice may not be removed or altered from any source distribution.
+ *
+ * Originally from https://github.com/sdk-seven/runtime .
+ * Modified for the Wonderful toolchain.
+ */
+ 
+
+------------------------------------------------------------------------------
+
+code/gsmplayer.txt
+
+https://github.com/pinobatch/gsmplayer-gba
+
+---
+
+Copyright 1992, 1993, 1994 by Jutta Degener and Carsten Bormann,
+Technische Universitaet Berlin
+
+Any use of this software is permitted provided that this notice is not
+removed and that neither the authors nor the Technische Universitaet Berlin
+are deemed to have made any representations as to the suitability of this
+software for any purpose nor are held responsible for any defects of
+this software.  THERE IS ABSOLUTELY NO WARRANTY FOR THIS SOFTWARE.
+
+As a matter of courtesy, the authors request to be informed about uses
+this software has found, about bugs in this software, and about any
+improvements that may be of general interest.
+
+Berlin, 28.11.1994
+Jutta Degener
+Carsten Bormann

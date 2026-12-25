@@ -1,0 +1,773 @@
+/* One running game: it plays, goes back in time, and is saved.
+
+   `frame` is where the machine is, `newest` the end of the history. They differ after a
+   rewind or a jump on the timeline, until the game goes on from there.
+
+   Rewinding goes to an older state, plays its frames again with the recorded keys, and
+   shows them last one first. The last seconds are kept ready, so that it begins at once.
+
+   What the game saves is written on its own, and waits for nothing else: not for packing,
+   and not for the worker of the history, which may be gone. What it has only half saved is
+   not stored, see `saves.js`. */
+
+import {BUTTONS} from "./core.js";
+import {same, SaveMemory} from "./saves.js";
+import {addMoment, deleteMoment, momentsOf, read, update, write} from "./store.js";
+
+const PICTURE = 1, SOUND = 2;
+const AHEAD = 10;            // seconds that must be left behind before a moment is made of them
+const AUTOMATIC = 20;        // such moments at most
+const SLOW = 4000;           // milliseconds until somebody is told that a save is not stored yet
+const LONG = 2000;           // milliseconds that the machine may run ahead unseen
+const LARGE = 2 << 20;       // bytes of a state that takes a while to be written
+const NO_HISTORY = 5000;     // milliseconds before a new history is tried again
+const THUMB_EVERY = 5, THUMB_WIDTH = 120;
+const FASTER = [[0, 1], [2, 2], [4, 4], [7, 8]];   // of rewinding: seconds held, frames at once
+/* `spacing` is the number of frames between two states, `recent` the seconds that are kept
+   ready, `keep` the seconds between two copies of the place where the game is, `hurry` the
+   milliseconds between two of them while the game saves, and `quiet` those after which a save
+   is complete. The state of a DS has 6 MB.
+   Rewinding it faster would need a processor that hardly anybody has. */
+const HOW = {
+  GB: {spacing: 15, recent: 2, keep: 2, hurry: 100, quiet: 500, speeds: FASTER},
+  GBA: {spacing: 15, recent: 2, keep: 2, hurry: 100, quiet: 1500, speeds: FASTER},
+  DS: {spacing: 30, recent: 1, keep: 10, hurry: 2000, quiet: 1500,
+    speeds: [[0, 1]]},
+};
+
+const whole = value => Number.isFinite(value) ? Math.trunc(value) : null;
+const seconds = () => Math.floor(Date.now() / 1000);
+const turnedRound = sound => {   // left and right stay
+  const pairs = new Int32Array(sound.buffer, 0, sound.length >> 1).slice().reverse();
+  return new Int16Array(pairs.buffer);
+};
+
+export class Player {
+  /* `send(message, moved)` tells the page something, `helper(what, values, moved)` asks the
+     worker of `history.js`, and `limits` has the minutes and bytes of the history. `unsaved`
+     is what the game has saved the last time, if it could not be stored. */
+  constructor({game, core, send, helper, limits, unsaved = null}) {
+    Object.assign(this, {game, core, send, helper, limits, unsaved, how: HOW[game.system],
+      inbox: [], wake: null, over: false, held: 0, touch: -1, paused: false, rewinding: false,
+      speed: 1, soundOn: true, rows: [], firstRow: 0, frame: 0, ran: 0, newest: 0, oldest: 0,
+      lastState: 0, bytes: 0, free: [], recent: [], thumbs: [], moments: new Map(), played: 0,
+      nextLook: 0, nextKeep: 0, nextHurry: 0, hurrying: false, hurried: null, keeping: false, kept: -1, keeps: 0, savedAt: -1, told: null,
+      toldAt: 0, unseen: 0, warned: false, complainedAt: -Infinity, deadline: 0, looking: false,
+      saving: Promise.resolve(), last: Promise.resolve(), handedOut: unsaved, alarmed: false,
+      lost: false, nextHistory: 0, lostAt: -Infinity});
+    this.back = new Rewind(this);
+    // Nobody hears a tick of 1 ms, and a timer often comes later than asked.
+    this.quick = new MessageChannel();
+  }
+  get fps() { return this.core.fps; }
+  /* The game's own time. It stands still during a pause, and never goes back. */
+  get time() { return 1000 * this.ran / this.fps; }
+
+  /* ---- beginning and end ---- */
+
+  async begin() {
+    this.saves = await SaveMemory.open(this.game.id, this.how.quiet, this.unsaved);
+    this.core.start(this.saves.data, seconds());
+    this.#beginHistory();
+    for (const {n, ...moment} of await momentsOf(this.game.id)) this.moments.set(n, moment);
+    const resumed = await this.#resume();
+    this.firstRow = this.newest = this.lastState = this.oldest = this.frame;
+    this.pixels = this.newestPixels = this.#peek();
+    const memory = this.core.battery();
+    if (resumed?.busy) this.saves.goesOn(memory, this.time);
+    else {
+      this.saves.wentBack(memory);
+      if (resumed) this.#compareSaves(memory);
+    }
+    this.#remember(true);
+    const {width, height, fps} = this.core, {title, system} = this.game;
+    this.send({type: "ready", title, system, width, height, fps, resumed: !!resumed});
+    this.#show(this.pixels);
+    this.#tellMoments();
+    this.#thumb();
+    this.#writeAbout();
+  }
+  /* Returns the place where the game was left, if it goes on there. */
+  async #resume() {
+    const {id} = this.game, place = await read("places", id);
+    if (!place) return null;
+    // The page was gone before the save was stored, but the machine still holds it.
+    const ahead = place.save > this.saves.number;
+    if (this.unsaved || place.save < this.saves.number) {
+      // The save is newer: it was imported, or the browser broke down in between.
+      const about = await read("games", id), {data, frame, when} = place;
+      await this.#tryTo(async () => this.#keepMoment({frame, when, picture: about?.cover ?? "",
+        auto: true}, place.raw ? await this.helper("pack", {data}) : data));
+      this.frame = place.frame + 1;
+      this.say("The save is newer than the place where you stopped, so the game starts from it."
+        + (this.lastMoment ? " That place is kept as a moment." : ""));
+      return null;
+    }
+    try {
+      this.core.load(place.raw ? place.data : await this.helper("unpack", {data: place.data}));
+    } catch (error) {
+      this.say(`The place where you stopped cannot be opened (${error.message}). The game `
+        + "starts from its save.");
+      return null;
+    }
+    this.frame = place.frame;
+    return {busy: place.busy || ahead};
+  }
+
+  /* Saves everything. */
+  async finish() {
+    this.over = true;
+    await this.#stopRewinding();
+    if (this.frame < this.newest) await this.#dropLater();
+    await this.#saveNow();
+    await this.last;
+  }
+  /* There may be hardly any time left, so the place is not packed. */
+  async #saveNow() {
+    const {frame, pixels, saves, time} = this, {width, height} = this.core;
+    if (this.savedAt === frame && !saves.due) return;
+    const memory = this.core.battery(), state = this.#state(), data = state.slice();
+    this.free.push(state.buffer);
+    const place = {frame, when: new Date().toISOString(), data, raw: true};
+    const chip = this.core.chip();
+    const look = more => this.#save(() => saves.look(memory, time, {chip, ...more}));
+    this.keeps++;   // one that is still being packed is too late
+    [this.kept, this.nextKeep] = [frame, performance.now() + 1000 * this.how.keep];
+    // Whether a save is complete takes long to find out for a DS game. So there the machine is
+    // written first, which can go on saving.
+    const large = data.length > LARGE;
+    const sure = !large && saves.mayBeBusy(memory) && this.#hasSaved();
+    if (await look({place, sure})) this.savedAt = frame;
+    if (large && saves.busy && this.#hasSaved()) await look({place, sure: true});
+    const cover = this.helper("picture", {pixels, width, height});
+    this.#tryTo(async () => this.#writeAbout(await cover));
+  }
+  /* Whether the game has finished writing: then nothing changes if it runs on a little. The
+     machine is put back after that. */
+  #hasSaved() {
+    const {core} = this, before = core.battery(), chip = core.chip(), state = this.#state();
+    const clock = seconds(), begun = performance.now();
+    const frames = Math.ceil(this.how.quiet / 1000 * this.fps);
+    let quiet = true;
+    for (let frame = 1; quiet && frame <= frames; frame++) {
+      core.run({held: 0, touch: -1, clock}, false);
+      quiet = core.chip() === chip;
+      if (quiet && (frame % 10 === 0 || frame === frames))
+        quiet = same(core.battery(), before) && performance.now() - begun < LONG;
+    }
+    core.load(state);
+    this.free.push(state.buffer);
+    return quiet;
+  }
+
+  /* ---- the loop ---- */
+
+  hear(message) {
+    this.inbox.push(message);
+    this.wake?.();
+  }
+  /* Until something is to do. Messages come in only while this waits. */
+  #sleep(time) {
+    // What came during the work before this has woken nobody.
+    if (this.over || this.inbox.length) return null;
+    return new Promise(done => {
+      let timer = 0;
+      const end = () => {
+        clearTimeout(timer);
+        // This may come late, when a message has ended this sleep and the next has begun.
+        if (this.wake === end) this.wake = null;
+        done();
+      };
+      this.wake = end;
+      if (time === null) return;
+      if (time > 0) timer = setTimeout(end, time);
+      else {
+        this.quick.port1.onmessage = end;
+        this.quick.port2.postMessage(0);
+      }
+    });
+  }
+
+  async run() {
+    this.deadline = performance.now();
+    while (!this.over) {
+      await this.#readInbox();
+      if (this.over) return;
+      if (this.lost && performance.now() >= this.nextHistory) await this.#newHistory();
+      if (this.paused && !this.rewinding) {
+        this.#status();
+        await this.#sleep(this.told?.waiting ? 200 : null);
+        this.deadline = performance.now();
+        continue;
+      }
+      const left = this.deadline - performance.now();
+      if (left > 0) {
+        await this.#sleep(left);
+        continue;
+      }
+      if (left < -100) this.deadline -= left;   // too far behind to catch up
+      this.deadline += 1000 / this.fps;
+      if (this.rewinding) await this.back.tick();
+      else await this.#tick();
+      this.#status();
+      await this.#sleep(0);
+    }
+  }
+
+  async #tick() {
+    if (this.frame < this.newest) await this.#dropLater();
+    const {held, touch, speed, core} = this, clock = seconds();
+    for (let left = speed; left > 0; left--) {
+      const row = {held, touch, clock};
+      core.run(row, left === 1);
+      this.rows.push(row);
+      this.frame++;
+    }
+    this.newest = this.frame;
+    this.ran += speed;
+    this.played += speed;
+    this.pixels = this.newestPixels = core.picture();
+    if (speed === 1) {
+      const sound = core.sound();
+      if (this.soundOn) this.#sound(sound);
+      this.recent.push({frame: this.frame, pixels: this.pixels, sound});
+      if (this.recent.length > this.how.recent * this.fps) this.recent.shift();
+    }
+    this.#show(this.pixels);
+    if (this.frame - this.lastState >= this.how.spacing) this.#remember();
+    const at = performance.now();
+    // The memory of a DS game is large, so it is only looked at now and then.
+    if (this.game.system !== "DS" || at >= this.nextLook) this.#hurry(at);
+    if (at >= this.nextLook) {
+      this.nextLook = at + 250;
+      if (!this.looking) this.#lookAtSave();
+      if (core.off()) {
+        this.paused = true;
+        this.say("The game has switched itself off. Restart it, or go back in time.");
+      }
+    }
+    if (at >= this.nextKeep) this.#keep();
+    if (!this.thumbs.length || this.frame - this.thumbs.at(-1) >= THUMB_EVERY * this.fps)
+      this.#thumb();
+  }
+
+  /* ---- pictures and sound ---- */
+
+  #sound(samples) {
+    if (!samples.length) return;
+    const data = new ArrayBuffer(8 + samples.byteLength), view = new DataView(data);
+    view.setUint8(0, SOUND);
+    view.setUint32(4, this.core.rate, true);
+    new Int16Array(data, 8).set(samples);
+    this.send(data, [data]);
+  }
+  soundBack(samples) { if (this.soundOn) this.#sound(turnedRound(samples)); }
+  #show(pixels, frame = this.frame) {
+    // A page that is busy gets fewer pictures. A pause ends with one that is seen.
+    if (this.unseen > 3 && !this.paused) return;
+    this.unseen++;
+    const {width, height} = this.core, data = new ArrayBuffer(12 + pixels.byteLength);
+    const view = new DataView(data);
+    view.setUint8(0, PICTURE);
+    view.setUint8(1, this.rewinding ? 1 : 0);
+    view.setUint16(2, width, true);
+    view.setUint16(4, height, true);
+    view.setUint32(8, frame, true);
+    new Uint32Array(data, 12).set(pixels);
+    this.send(data, [data]);
+  }
+  showBack(pixels, frame) { this.#show(pixels, frame); }
+  /* A picture of the machine as it is, which stays the same. `first`: the first one with
+     something on it, as a game shows nothing just after it was switched on. */
+  #peek(first = false) {
+    const {core} = this, state = this.#state(), clock = seconds(), begun = performance.now();
+    let picture = null;
+    do {
+      core.run({held: 0, touch: -1, clock});
+      picture = core.picture();
+    } while (first && picture.every(dot => dot === picture[0]) && !core.off()
+      && performance.now() - begun < LONG);
+    core.load(state);
+    this.free.push(state.buffer);
+    return picture;
+  }
+  #state() { return this.core.state(this.free.pop()); }
+
+  /* ---- history ---- */
+
+  /* What fails here is told by `lost`, and the loop then begins a new history. */
+  #beginHistory() {
+    const {minutes, bytes} = this.limits;
+    this.helper("begin", {mostBytes: bytes, mostFrames: Math.round(60 * minutes * this.fps)})
+      .catch(() => { this.lost = true; });
+  }
+  /* The history is gone. Everything it was needed for begins again from here. */
+  async #newHistory() {
+    const {back} = this, at = performance.now();
+    this.nextHistory = at + NO_HISTORY;
+    if (this.rewinding) {
+      this.rewinding = false;
+      await back.stop();
+    }
+    const {moved} = back;
+    if (moved) {   // the machine is somewhere before the picture that is shown
+      while (this.at < back.shown && this.rows[this.at - this.firstRow])
+        this.replayFrame(this.at++, true);
+      this.frame = this.at;
+      back.moved = false;
+      this.pixels = this.#peek();
+    }
+    const {frame} = this;
+    Object.assign(this, {lost: false, newest: frame, oldest: frame, firstRow: frame, rows: [],
+      recent: [], thumbs: [], bytes: 0, newestPixels: this.pixels});
+    if (at - this.lostAt > 60_000)
+      this.say("The way back was lost and begins again here. The game and its saves are not "
+        + "touched.");
+    this.lostAt = at;
+    this.#beginHistory();
+    this.#remember(true);
+    if (moved) await this.#arrived();
+    this.#show(this.pixels);
+    this.#thumb();
+  }
+  /* How to play up to a frame again, or null if the history is gone. */
+  async #reach(frame) {
+    try {
+      return await this.helper("reach", {frame});
+    } catch (error) {
+      console.warn(error);
+      this.lost = true;
+      return null;
+    }
+  }
+
+  /* Add the machine as it is now. */
+  #remember(jump = false) {
+    if (this.lost) return void (this.lastState = this.frame);
+    const state = this.#state(), {buffer, length} = state;
+    this.lastState = this.frame;
+    this.#changed(this.helper("add", {frame: this.frame, buffer, length, jump}, [buffer]));
+  }
+  /* The history has got longer or shorter. */
+  async #changed(answer) {
+    const {bytes, oldest, free} = await answer.catch(() => ({}));
+    if (bytes === undefined) return void (this.lost = true);
+    if (free && this.free.length < 3) this.free.push(free);
+    [this.bytes, this.oldest] = [bytes, Math.max(oldest, this.oldest)];
+    const drop = this.oldest - this.firstRow;
+    if (drop > 3600) {   // not at every frame: this moves the whole list
+      this.rows.splice(0, drop);
+      this.firstRow += drop;
+    }
+    while (this.thumbs.length > 1 && this.thumbs[0] < this.oldest) this.thumbs.shift();
+  }
+
+  /* The game goes on from an older frame: forget what came after it. */
+  async #dropLater() {
+    if ((this.newest - this.frame) / this.fps > AHEAD) {
+      const {newest, newestPixels} = this, start = await this.#reach(newest);
+      if (start) {
+        await this.#makeMoment(start.state, newest, newestPixels, true);
+        this.say("The point you came from is kept as a moment.");
+      }
+    }
+    if (this.lost) return this.#newHistory();
+    this.#changed(this.helper("cut", {frame: this.frame}));
+    this.rows.length = this.frame - this.firstRow;
+    this.thumbs = this.thumbs.filter(frame => frame <= this.frame);
+    this.newest = this.frame;
+    this.#remember();
+  }
+
+  replay({state, frame}) {
+    this.core.load(state);
+    this.at = frame;
+  }
+  /* From one frame to the next, as it was played. */
+  replayFrame(frame, draw) { this.core.run(this.rows[frame - this.firstRow], draw); }
+
+  /* Put the machine at a frame of the history. */
+  async #goTo(wanted) {
+    const start = await this.#reach(wanted);
+    if (!start) return this.#newHistory();
+    this.back.moved = false;
+    this.replay(start);
+    for (let frame = start.frame; frame < start.last; frame++)
+      this.replayFrame(frame, frame === start.last - 1);
+    this.frame = start.last;
+    this.pixels = start.frame < start.last ? this.core.picture() : this.#peek();
+    await this.#arrived();
+  }
+  /* The machine is now somewhere else, and so is the memory of its cartridge. */
+  async #arrived() {
+    // The place that is stored may still go on with a save that no longer counts.
+    Object.assign(this, {recent: [], savedAt: -1, hurried: null, nextKeep: 0});
+    const memory = this.core.battery();
+    await this.#save(() => this.saves.wentBack(memory));
+    this.#compareSaves(memory);
+    this.deadline = performance.now();
+  }
+  #compareSaves(memory) {
+    if (this.saves.holds(memory)) this.warned = false;
+    else if (!this.warned) {
+      this.warned = true;
+      this.say("You are now before your last save in the game. That save is still kept, until you "
+        + "save in the game again.");
+    }
+  }
+  /* Before going back: the newest point must be a state, too, and what the game has saved
+     must be written. */
+  async #leaveNewest() {
+    if (this.frame !== this.newest) return;
+    if (this.lastState !== this.frame) this.#remember();
+    await this.#saveWhole();
+  }
+
+  async #startRewinding() {
+    if (this.rewinding) return;
+    await this.#leaveNewest();
+    this.rewinding = true;
+    this.back.start();
+  }
+  async #stopRewinding() {
+    if (!this.rewinding) return;
+    this.rewinding = false;
+    const ready = await this.back.stop();
+    if (this.back.shown !== this.frame || this.back.moved) {
+      await this.#goTo(this.back.shown);
+      if (this.rows.length) this.recent = ready;   // so that going back again begins at once, too
+    }
+    this.#show(this.pixels);
+  }
+
+  /* ---- saving ---- */
+
+  /* The memory of the cartridge, one version after the other. A failure is told once, until it
+     works again, and the page gets what was not written, so that the player can have it as a
+     file. Returns whether nothing went wrong. */
+  #save(work) {
+    const failed = why => {
+      const {due} = this.saves;
+      if (!due) return;
+      if (!this.alarmed)
+        this.send({type: "note", stay: true, save: true, text: `Your save in the game is not `
+          + `stored yet: ${why}. It is tried again and again. To be safe, export it as a file.`});
+      if (this.handedOut !== due) this.send({type: "unsaved", data: due});
+      [this.handedOut, this.alarmed] = [due, true];
+    };
+    return this.saving = this.saving.then(async () => {
+      const timer = setTimeout(() => failed("this browser does not answer"), SLOW);
+      try {
+        await work();
+        if (this.saves.due || !this.handedOut) return true;
+        [this.handedOut, this.alarmed] = [null, false];
+        this.send({type: "unsaved", data: null});
+        this.say("Your save in the game is stored now.");
+        return true;
+      } catch (error) {
+        console.warn(error);
+        failed(error.message);
+        return false;
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+  }
+  /* Everything else, one thing after the other. A failure is told but ends nothing. */
+  #tryTo(work) {
+    this.last = this.last.then(work).catch(error => {
+      console.warn(error);
+      if (performance.now() - this.complainedAt < 20_000) return;
+      this.complainedAt = performance.now();
+      this.say(`Something could not be saved: ${error.message}. It is tried again.`);
+    });
+    return this.last;
+  }
+  async #lookAtSave(sure = false) {
+    const memory = this.core.battery(), chip = this.core.chip(), {time} = this;
+    if (!memory.length) return;
+    this.looking = true;
+    await this.#save(async () => {
+      if (!await this.saves.look(memory, time, {sure, chip})) return;
+      this.nextKeep = 0;   // the place belongs to a save
+      this.warned = false;
+    });
+    this.looking = false;
+  }
+  /* Before the machine becomes another one: a save that is complete is stored, although it
+     has not been quiet for long. */
+  async #saveWhole() {
+    await this.#lookAtSave();
+    if (this.saves.busy && this.#hasSaved()) await this.#lookAtSave(true);
+  }
+  /* Keep the place where the game is, for when the page is closed. */
+  async #keep() {
+    if (this.keeping || (this.kept === this.frame && this.nextKeep)) return;
+    [this.keeping, this.kept] = [true, this.frame];
+    this.nextKeep = performance.now() + 1000 * this.how.keep;
+    const {frame, pixels} = this, state = this.#state(), turn = ++this.keeps;
+    // It belongs to what was saved up to now, and not to what is saved while it is packed.
+    const save = this.saving.then(() => ({save: this.saves.number, busy: this.saves.busy}));
+    const packed = this.helper("pack", {data: state}, [state.buffer]);
+    const {width, height} = this.core, cover = this.helper("picture", {pixels, width, height});
+    await this.#tryTo(async () => {
+      const place = {frame, ...await save, when: new Date().toISOString(), data: await packed};
+      if (turn === this.keeps) await write("places", this.game.id, place);
+      await this.#writeAbout(await cover);
+    });
+    this.keeping = false;
+  }
+  /* The page may be gone at any time, and does not always get to say so. So while the game
+     saves, the machine is stored at once, as it holds what is saved up to now. */
+  #hurry(at) {
+    if (this.hurrying || at < this.nextHurry || this.saves.endless) return;
+    const memory = this.core.battery();
+    if (!this.saves.mayBeBusy(memory) || same(memory, this.hurried)) return;
+    [this.hurrying, this.hurried, this.nextHurry] = [true, memory, at + this.how.hurry];
+    const {frame} = this, state = this.#state(), data = state.slice();
+    this.free.push(state.buffer);
+    this.keeps++;   // one that is still being packed is older
+    this.saving.then(() => write("places", this.game.id, {frame, save: this.saves.number,
+      busy: true, when: new Date().toISOString(), data, raw: true}))
+      .catch(error => {
+        console.warn(error);   // it is told if the save cannot be stored either
+        this.hurried = null;
+      })
+      .then(() => { this.hurrying = false; });
+  }
+  #writeAbout(cover) {
+    const {id, about} = this.game, played = this.played / this.fps;
+    this.played = 0;
+    return update("games", id, old => ({...old, ...about, cover: cover ?? old?.cover ?? null,
+      last_played: new Date().toISOString(), seconds_played: (old?.seconds_played ?? 0) + played}));
+  }
+
+  /* ---- moments ---- */
+
+  async #keepMoment(about, data) {
+    const n = Math.max(0, ...this.moments.keys(), this.lastMoment ?? 0) + 1;
+    await addMoment(this.game.id, {n, ...about}, data);
+    this.lastMoment = n;
+    this.moments.set(n, about);
+    const automatic = [...this.moments].filter(([, {auto}]) => auto).map(([n]) => n);
+    for (const n of automatic.slice(0, -AUTOMATIC)) await this.#deleteMoment(n);
+  }
+  #makeMoment(state, frame, pixels, auto) {
+    const {width, height} = this.core, when = new Date().toISOString();
+    const data = this.helper("pack", {data: state}, [state.buffer]);
+    const picture = this.helper("picture", {pixels, width, height});
+    return this.#tryTo(async () => {
+      await this.#keepMoment({frame, when, picture: await picture, auto}, await data);
+      this.#tellMoments();
+    });
+  }
+  #saveMoment(auto = false) {
+    return this.#makeMoment(this.#state(), this.frame, this.pixels, auto);
+  }
+  async #loadMoment(n) {
+    await this.last;   // one that was made just now is still on its way
+    try {
+      const state = await this.helper("unpack", {data: await read("states", [this.game.id, n])});
+      await this.#jump();
+      this.core.load(state);
+    } catch (error) {
+      return this.say(`This moment cannot be opened: ${error.message}`);
+    }
+    await this.#landed();
+  }
+  async #deleteMoment(n) {
+    await deleteMoment(this.game.id, n);
+    this.moments.delete(n);
+    this.#tellMoments();
+  }
+  #tellMoments() {
+    const list = [...this.moments].sort(([a], [b]) => a - b)
+      .map(([n, {frame, when, picture, auto}]) => ({n, frame, when, picture, auto}));
+    this.send({type: "moments", list});
+  }
+
+  /* Before the machine becomes one that did not grow from the last frame. */
+  async #jump() {
+    await this.#leaveNewest();
+    if (this.frame < this.newest) await this.#dropLater();
+  }
+  async #landed(switchedOn = false) {
+    this.rows.push(null);   // nobody plays this one
+    this.newest = ++this.frame;
+    this.pixels = this.newestPixels = this.#peek(switchedOn && this.paused);
+    await this.#arrived();
+    this.#remember(true);
+    this.#show(this.pixels);
+    this.#thumb();
+  }
+  /* The power button. It starts from the last complete save, also if that could not be
+     stored. `restore` is the number of one in the list that it starts from instead. */
+  async #restart(restore = null) {
+    const chosen = this.saves.all[restore];
+    await this.#jump();
+    this.#saveMoment(true);
+    if (chosen && !await this.#save(() => this.saves.restore(chosen))) return;
+    this.core.start(this.saves.data, seconds());
+    await this.#landed(true);
+  }
+
+  /* ---- telling the page ---- */
+
+  say(text) { this.send({type: "note", text}); }
+  #thumb() {
+    const {frame, pixels} = this, {width, height} = this.core;
+    this.thumbs.push(frame);
+    this.helper("picture", {pixels, width, height, wide: THUMB_WIDTH})
+      .then(png => this.send({type: "thumb", frame, png}), error => console.warn(error));
+  }
+  #status() {
+    const {paused, rewinding, speed, soundOn: sound, oldest, newest} = this;
+    const frame = rewinding ? this.back.shown : this.frame;
+    const message = {paused, rewinding, speed, sound, frame, oldest, newest};
+    const at = performance.now(), {told} = this;
+    if (told && Object.keys(message).every(key => message[key] === told[key]))
+      return void (told.waiting = false);
+    const what = ["paused", "rewinding", "speed", "sound"];
+    if (told && at - this.toldAt < 200 && what.every(key => message[key] === told[key]))
+      return void (told.waiting = true);   // soon: the page does not need all of them
+    [this.told, this.toldAt] = [message, at];
+    this.send({type: "status", ...message, history_bytes: this.bytes + 100 * this.rows.length});
+  }
+
+  /* ---- what the page asks for ---- */
+
+  async #readInbox() {
+    while (this.inbox.length) {
+      const message = this.inbox.shift();
+      // Only the last of many while the timeline is dragged.
+      if (message.type === "seek" && this.inbox[0]?.type === "seek") continue;
+      await this.#answer(message);
+    }
+  }
+  async #answer({type, ...message}) {
+    const on = message.on === true;
+    if (type === "keys") {
+      const held = Array.isArray(message.held) ? message.held : [];
+      this.held = BUTTONS.reduce((sum, name, bit) => sum | held.includes(name) << bit, 0);
+    } else if (type === "touch") {
+      const x = whole(message.x), y = whole(message.y);
+      const no = this.game.system !== "DS" || x === null || y === null;
+      this.touch = no ? -1 : Math.min(Math.max(y, 0), 191) << 8 | Math.min(Math.max(x, 0), 255);
+    } else if (type === "rewind") await (on ? this.#startRewinding() : this.#stopRewinding());
+    else if (type === "pause") {
+      if (on && !this.paused) this.#keep();
+      this.paused = on;
+    } else if (type === "speed" && [1, 2, 4].includes(message.value)) {
+      this.speed = message.value;
+      this.recent = [];
+    } else if (type === "sound") this.soundOn = on;
+    else if (type === "seek" && whole(message.frame) !== null) {
+      await this.#stopRewinding();
+      await this.#leaveNewest();
+      this.paused = true;
+      await this.#goTo(Math.min(Math.max(whole(message.frame), this.oldest), this.newest));
+      this.#show(this.pixels);
+    } else if (type === "moment") {
+      await this.#stopRewinding();
+      const n = whole(message.n);
+      if (message.do === "save") this.#saveMoment();
+      else if (message.do === "load" && this.moments.has(n)) await this.#loadMoment(n);
+      else if (message.do === "delete" && this.moments.has(n))
+        await this.#tryTo(() => this.#deleteMoment(n));
+    } else if (type === "restart") {
+      await this.#stopRewinding();
+      await this.#restart();
+    } else if (type === "restore" && this.saves.all[whole(message.n)]) {
+      await this.#stopRewinding();
+      await this.#restart(whole(message.n));
+    } else if (type === "hide") {
+      await this.#stopRewinding();
+      await this.#saveNow();
+    }
+  }
+}
+
+/* The frames to show while rewinding. They are played again a little ahead. */
+class Rewind {
+  constructor(player) {
+    // The end of `ready` is shown next. `moved`: the machine is no longer where it was left.
+    Object.assign(this, {player, ready: [], shown: 0, moved: false, job: null, from: null,
+      made: [], cost: 4});
+  }
+
+  start() {
+    const {player} = this;
+    Object.assign(this, {shown: player.frame, moved: false, ready: [], from: null, made: [],
+      begun: performance.now()});
+    let wanted = player.frame - 1;
+    const first = player.recent.findLastIndex(({frame}) => frame === wanted);
+    if (first >= 0) {
+      let at = first;
+      while (at >= 0 && player.recent[at].frame === wanted) [at, wanted] = [at - 1, wanted - 1];
+      this.ready = player.recent.slice(at + 1, first + 1);
+    }
+    this.#ask(wanted + 1);
+  }
+  /* For how to play the frames before this one. */
+  #ask(frame) {
+    const job = this.job = {done: false};
+    const done = start => {
+      job.done = true;
+      return start;
+    };
+    job.answer = this.player.helper("before", {frame}).then(done, () => {
+      this.player.lost = true;
+      return done(null);
+    });
+  }
+  /* Returns what is still ready: the frames just before the one shown. */
+  async stop() {
+    await this.job?.answer;
+    this.job = this.from = null;
+    return this.ready;
+  }
+
+  async tick() {
+    const {player} = this, held = (performance.now() - this.begun) / 1000;
+    const speed = Math.max(...player.how.speeds.map(([after, speed]) => held >= after ? speed : 0));
+    let one = null;
+    for (let i = 0; i < speed; i++) {
+      while (!this.ready.length && await this.#work());
+      if (!this.ready.length) break;   // this is the oldest frame there is
+      one = this.ready.pop();
+    }
+    if (one) {
+      [this.shown, player.pixels] = [one.frame, one.pixels];
+      player.showBack(one.pixels, one.frame);
+      if (speed === 1) player.soundBack(one.sound);
+    }
+    while (this.ready.length < Math.max(45, 12 * speed) && await this.#work(player.deadline - 2));
+  }
+  /* Load a state or play one frame again. False if there is nothing to do, or no time for
+     it. */
+  async #work(until = Infinity) {
+    const {player} = this;
+    if (!this.from) {
+      if (!this.job || (until !== Infinity && !this.job.done)) return false;
+      this.from = await this.job.answer;
+      if (!this.from) {
+        this.job = null;
+        return false;
+      }
+      this.moved = true;
+      player.replay(this.from);
+      this.#ask(this.from.frame + 1);
+      return true;
+    }
+    const begun = performance.now();
+    if (begun + this.cost > until) return false;
+    player.replayFrame(player.at++, true);
+    this.made.push({frame: player.at, pixels: player.core.picture(), sound: player.core.sound()});
+    if (player.at === this.from.last) {
+      this.ready.unshift(...this.made);
+      [this.made, this.from] = [[], null];
+    }
+    this.cost = Math.max(0.9 * this.cost, performance.now() - begun);
+    return true;
+  }
+}

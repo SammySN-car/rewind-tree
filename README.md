@@ -38,9 +38,23 @@ cd rewind-tree
 Run every command below in this folder. *Libbet* is included. The parts about GBA and DS
 games need commercial games, which are not supplied.
 
-## Play it in your browser
+## Play games in your browser
 
-**[Play it now](https://sammysn-car.github.io/rewind-tree/web/).** Play the game yourself, hold
+**[Open the player](https://sammysn-car.github.io/rewind-tree/web/play/).** It has 13 free games
+to start with one click, for Game Boy, Game Boy Advance and DS. Hold **R** to run time
+backwards and play on from any point.
+
+**Play any other game too.** Have your own GB, GBA or DS game, such as a Pokémon game? Click
+**Open your own game**, choose your file and play it with rewind, sound and saves. Got a
+fan-made version? Add its patch file as well (`.ips`, `.ups`, `.bps` or `.xdelta`). Your file
+stays on your device and is never sent anywhere. Use only games you own; none of these are
+supplied here.
+
+The player was tested in Chrome on one Windows computer. DS games need a fast device.
+
+## Play the puzzle and watch the AI
+
+**[Play it now](https://sammysn-car.github.io/rewind-tree/web/).** Play the puzzle yourself, hold
 **R** to run time backwards, and watch the AI do the same.
 
 To run your own copy you need only Python, which serves the page:
@@ -279,6 +293,21 @@ python -m rewind_tree.big2small_study run --puzzles 38 --seeds 5
 This needs the game, which is [a separate download](roms/README.md). It writes to
 `runs/`; without `--puzzles` and `--seeds` it takes a few hours.
 
+## Play your own games on your computer
+
+`python -m rewind_tree.player` opens a player for Game Boy, Game Boy Advance and DS games in
+your browser. It uses the two emulator cores named in the [next
+section](#play-your-own-gba-and-ds-games-step-by-step). No commercial games are supplied.
+
+- Put your games into `roms/`. A patch (`.ips`, `.ups`, `.bps` or `.xdelta`) goes into
+  `roms/patches/` and becomes a game of its own; your original is never changed. If a patch
+  does not find its game, name it `NAME.for.ORIGINAL.ips`.
+- Hold **R** to go back in time. Save inside the game as usual: rewinding never touches
+  that save, and three older ones are kept.
+- The player answers only this computer. Your saves are in `runs/player/`.
+
+It has only been run on Windows. Press Ctrl+C in the terminal to stop it.
+
 ## Play your own GBA and DS games step by step
 
 **You need your own copy of a commercial game; none is supplied.** Everything about
@@ -384,8 +413,10 @@ Use an established emulator to play games.
 ```text
 src/rewind_tree/   game wrapper, search rules, study runner, tree viewer, step
                    player, battle coach and solver, learned player
+  player/          the player for games on your own computer
 core/              the Game Boy emulator, in Rust
 web/               the page: play, rewind and watch the AI
+  play/            the player for other games: emulator, free games, page
 tests/             checks against the game's own rules
 roms/              the bundled game, its licence and credits
 docs/              report, research notes and study results
@@ -401,7 +432,7 @@ python -m pytest
 ruff check .
 ```
 
-The tests take about 6 minutes. Around 95 skipped tests are normal: they need *Big2Small*,
+The tests take about 12 minutes. Around 110 skipped tests are normal: they need *Big2Small*,
 the GBA and DS emulator cores or the public Game Boy test programs, which are not included.
 Build [the Rust emulator](#build-the-faster-emulator) first: without it about 200 are
 skipped. The tests of the page are skipped without Chrome.
@@ -424,6 +455,12 @@ Apache-2.0).
 
 The browser page uses the typeface [Anybody](https://github.com/Etcetera-Type-Co/Anybody),
 under the [Open Font License](web/anybody-licence.txt).
+
+The player in `web/play/` contains the emulator
+[dingbat](https://github.com/mattrbeck/dingbat) by Matthew Beck (MIT); its notices are in
+[`LICENCES.txt`](web/play/engine/LICENCES.txt). The free games there belong to their authors
+and keep their own licences, some of them for non-commercial use only. Each folder in
+`web/play/games/` has a `LICENCE.txt` with the author, the terms and the source.
 
 These are used but not included:
 
