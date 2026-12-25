@@ -544,6 +544,8 @@ function fullScreen() {
   else document.documentElement.requestFullscreen?.().catch(() =>
     note("The browser does not allow full screen here."));
 }
+$("full").addEventListener("click", fullScreen);
+$("full").hidden = !document.fullscreenEnabled;   // an iPhone has none
 document.addEventListener("fullscreenchange", () => {
   const on = !!document.fullscreenElement;
   $("play").classList.toggle("full", on);

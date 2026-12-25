@@ -581,6 +581,53 @@ def test_sixty_pictures_a_second_are_all_shown(site):
         assert result["shown"] >= 0.95 * result["played"], result
 
 
+@pytest.mark.parametrize("phone", [False, True])
+def test_the_button_for_full_screen_works(site, phone):
+    """Chrome without a window never gets there, so only the asking is looked at."""
+    page = show(site, 390, 844) if phone else show(site)
+    page.js(
+        """window.asked = [];
+        Element.prototype.requestFullscreen = async function () {
+          asked.push("on");
+          Object.defineProperty(document, "fullscreenElement",
+            {value: this, configurable: true});
+          document.dispatchEvent(new Event("fullscreenchange"));
+        };
+        document.exitFullscreen = async () => {
+          asked.push("off");
+          delete document.fullscreenElement;
+          document.dispatchEvent(new Event("fullscreenchange"));
+        };
+        location.hash = "#play/lantern";
+        return 0"""
+    )
+    playing(page)
+    for wanted in (["on"], ["on", "off"]):
+        if phone:
+            page.touch("#full", 0.05)
+        else:
+            push(page, "#full")
+        until(lambda wanted=wanted: page.js("asked") == wanted)
+        on = str(len(wanted) == 1).lower()
+        page.wait(f"document.querySelector('#full').ariaPressed === '{on}'")
+    assert page.problems == []
+
+
+def test_without_full_screen_there_is_no_button_for_it(site):
+    """As on an iPhone."""
+    page, _ = site
+    code = """Object.defineProperty(Document.prototype, "fullscreenEnabled",
+        {value: false, configurable: true});"""
+    script = page("Page.addScriptToEvaluateOnNewDocument", source=code)["identifier"]
+    try:
+        show(site, 390, 844)
+        page.js("location.hash = '#play/lantern'; 0")
+        playing(page)
+        assert hidden(page, "#full")
+    finally:
+        page("Page.removeScriptToEvaluateOnNewDocument", identifier=script)
+
+
 PHONES = [(390, 844), (360, 640), (844, 390), (667, 375)]
 
 
