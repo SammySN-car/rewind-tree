@@ -77,6 +77,20 @@ function whyNoWorker({message}) {
       + "If that does not help, try a newer browser.";
 }
 
+/* Files get lost on a bad connection. So a worker that did not arrive is begun once more
+   before anybody is told, and `renew` gets the new one. */
+function listen(worker, {file, patch, hear, fail, renew}) {
+  worker.onmessage = hear;
+  worker.onerror = event => {
+    if (event.message || worker.isSecond) return fail(whyNoWorker(event));
+    worker.terminate();
+    const next = newWorker(file, patch);
+    next.isSecond = true;
+    renew(next);
+    listen(next, {file, patch, hear, fail, renew});
+  };
+}
+
 /* Looks at a file without starting it. The worker stays for a minute, as the game is usually
    opened next and need not be read again. `signal` ends all that at once. */
 export function inspect(file, patch = null, onProgress = () => {}, {signal} = {}) {
@@ -85,6 +99,7 @@ export function inspect(file, patch = null, onProgress = () => {}, {signal} = {}
     const no = problem => done({ok: false, problem, warning: null});
     if (signal?.aborted) return no("It was stopped.");
     const worker = newWorker(file, patch), mine = prepared = {worker, file, patch, found: null};
+    const renew = next => { mine.worker = next; };
     const fail = problem => {
       no(problem);
       if (prepared === mine) letGo();
@@ -92,8 +107,7 @@ export function inspect(file, patch = null, onProgress = () => {}, {signal} = {}
     mine.cancel = () => no("Another file was chosen.");
     mine.alive = whileSilent(() => fail(STUCK));
     signal?.addEventListener("abort", () => fail("It was stopped."), {once: true});
-    worker.onerror = event => fail(whyNoWorker(event));
-    worker.onmessage = async ({data: {type, ...message}}) => {
+    const hear = async ({data: {type, ...message}}) => {
       mine.alive();
       if (type === "progress") return onProgress(message);
       mine.alive.end();
@@ -104,6 +118,7 @@ export function inspect(file, patch = null, onProgress = () => {}, {signal} = {}
       const id = message.ok ? await shortId(message.id) : undefined;
       done({...message, id});
     };
+    listen(worker, {file, patch, hear, fail, renew});
   });
 }
 /* Calls `act` if there was no sign for too long. Returns what gives a sign. */
@@ -201,13 +216,14 @@ class Channel {
         prepared = null;
       } else letGo();
       const worker = this.#worker = ready?.worker ?? newWorker(file, patch);
-      worker.onerror = event => this.fail(whyNoWorker(event));
       this.alive = whileSilent(() => this.fail(STUCK));
-      worker.onmessage = ({data}) => {
+      const hear = ({data}) => {
         this.alive();
         if (data.type === "prepared") done(data);
         else this.#hear(data);
       };
+      listen(worker, {file, patch, hear, fail: problem => this.fail(problem),
+        renew: next => { this.#worker = next; }});
       if (ready?.found) done(ready.found);
       this.dropped = () => done(null);
     }).then(found => {

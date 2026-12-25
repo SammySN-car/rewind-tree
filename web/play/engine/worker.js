@@ -45,7 +45,7 @@ async function emulator() {
     progress({text: "Loading the emulator", part: size ? Math.min(1, got / size) : null});
   }
 }
-const compiled = emulator();
+const compiled = emulator().catch(emulator);   // once more, if it got lost on the way
 compiled.catch(() => {});   // it is told when it is needed
 
 async function prepare({file, patch}) {

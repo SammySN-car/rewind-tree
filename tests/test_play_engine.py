@@ -1455,7 +1455,7 @@ def test_an_emulator_that_does_not_arrive_is_told_as_that(page):
     """And not as the fault of the browser. The next try begins again."""
     lost = b'import "./nothing-here.js";'
     for how in ("inspect(it)", "open({file: it})"):
-        swap("worker.js", lost, source("worker.js"))
+        swap("worker.js", lost, lost, source("worker.js"))
         result = page.js(f"""
           const it = {file(GAME)}, told = [];
           const one = engine.{how};
@@ -1479,6 +1479,30 @@ def test_an_emulator_that_does_not_arrive_is_told_as_that(page):
     swap("worker.js", b"nothing.like.this();")
     problem = inspect(page, file(GAME))["problem"]
     assert problem.startswith("This browser cannot run the games here.")
+
+
+def test_an_emulator_that_gets_lost_once_is_fetched_again(page):
+    """A bad connection may lose a file. Nobody has to know if the second try works."""
+    lost = b'import "./nothing-here.js";'
+    broken = source("worker.js").replace(
+        b"const answer = await fetch(",
+        b"""
+      const lost = self.tries = (self.tries ?? 0) + 1;
+      if (lost === 1) throw new TypeError("Failed to fetch");
+      const answer = await fetch(""",
+    )
+    assert broken != source("worker.js")
+    for versions in ([lost, source("worker.js")], [broken]):
+        for look in ("await engine.inspect(it)", "engine.inspect(it)", "0"):
+            swap("worker.js", *versions)
+            result = page.js(f"""
+              const it = {file(GAME)}, found = {look};
+              const game = await start({{file: it}});
+              await game.frames(3);
+              await game.close();
+              return [game.ready.title, found?.ok ?? true, game.error ?? null];
+            """)
+            assert result == ["Counter", True, None]
 
 
 def test_a_game_that_does_nonsense_harms_nobody(page):
