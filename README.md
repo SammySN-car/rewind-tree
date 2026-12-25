@@ -1,5 +1,62 @@
 # Rewind Tree
 
+Play Game Boy, Game Boy Advance and DS games in your browser, and take back any mistake: hold
+one button and time runs backwards. It grew out of an [AI that rewinds its own
+mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
+
+**[Play now](https://sammysn-car.github.io/rewind-tree/web/play/)**: free games, one click, no
+account.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/player.png">
+  <img src="docs/images/player.gif" alt="A girl bounces on a bat, falls beside it and loses. The page turns blue while time runs backwards, and she bounces on as if nothing had happened">
+</picture>
+
+*A fall, taken back. The game is [Tobu Tobu Girl
+Deluxe](https://tangramgames.itch.io/tobu-tobu-girl-deluxe) by Tangram Games, [CC BY
+4.0](https://creativecommons.org/licenses/by/4.0/).*
+
+## Play in your browser
+
+There are 13 free games to start with. Their authors allow everybody to share them:
+
+| Kind | Games |
+|---|---|
+| Stories and adventures | Infinity, Dawn Will Come (horror), Europa Rescue!, Feline |
+| Action | Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night |
+| Puzzles and planning | Knight Owls, µCity, Libbet and the Magic Floor |
+| Music | BeatBeast (flashing lights), Rhythm Land |
+
+**Play any other game too.** Have your own GB, GBA or DS game, such as a Pokémon game? Click
+**Open your own game**, choose your file and play it with rewind, sound and saves. Got a
+fan-made version? Add its patch file as well (`.ips`, `.ups`, `.bps` or `.xdelta`). Your file
+stays on your device and is never sent anywhere. Use only games you own; none of these are
+supplied here.
+
+**What it can do**
+
+- **Rewind** by holding **R** or the button on the screen, or drag the strip of pictures to
+  any earlier moment.
+- **Keep a moment** before something difficult, and go back to it on another day.
+- **Continue** where you stopped. Saves inside the game are kept, too, and can be exported to
+  a file or imported from one.
+- Speeds up to 4×, full screen where the browser has it, keys you can change, and gamepads.
+- Buttons for your thumbs on a phone, upright or sideways:
+
+![The player on two phones: a DS game upright with both screens, and a Game Boy game sideways](docs/images/phones.png)
+
+*Left: [Delve](https://github.com/pandymic/delve-nds) by Michal Pandyra. Right: Tobu Tobu Girl
+Deluxe.*
+
+**Tested** in Chrome on one Windows computer, in windows of PC and phone size with simulated
+touches. It has not been tried on a real phone, or in Firefox or Safari. DS games need a fast
+device, and a phone is usually too slow for them.
+
+To play your own games from a folder on your computer instead, see [the player for your
+computer](#play-your-own-games-on-your-computer).
+
+## An AI that rewinds its mistakes
+
 An AI plays a small puzzle game with random moves. When it makes a mistake it
 rewinds and tries again, and every attempt is drawn as a tree you can click
 through.
@@ -30,6 +87,8 @@ search tree supports only *Libbet and the Magic Floor*.
 
 ## Get a copy
 
+You need this only for the AI, the tools and the player for your computer.
+
 ```sh
 git clone https://github.com/SammySN-car/rewind-tree.git
 cd rewind-tree
@@ -37,20 +96,6 @@ cd rewind-tree
 
 Run every command below in this folder. *Libbet* is included. The parts about GBA and DS
 games need commercial games, which are not supplied.
-
-## Play games in your browser
-
-**[Open the player](https://sammysn-car.github.io/rewind-tree/web/play/).** It has 13 free games
-to start with one click, for Game Boy, Game Boy Advance and DS. Hold **R** to run time
-backwards and play on from any point.
-
-**Play any other game too.** Have your own GB, GBA or DS game, such as a Pokémon game? Click
-**Open your own game**, choose your file and play it with rewind, sound and saves. Got a
-fan-made version? Add its patch file as well (`.ips`, `.ups`, `.bps` or `.xdelta`). Your file
-stays on your device and is never sent anywhere. Use only games you own; none of these are
-supplied here.
-
-The player was tested in Chrome on one Windows computer. DS games need a fast device.
 
 ## Play the puzzle and watch the AI
 
@@ -460,7 +505,9 @@ The player in `web/play/` contains the emulator
 [dingbat](https://github.com/mattrbeck/dingbat) by Matthew Beck (MIT); its notices are in
 [`LICENCES.txt`](web/play/engine/LICENCES.txt). The free games there belong to their authors
 and keep their own licences, some of them for non-commercial use only. Each folder in
-`web/play/games/` has a `LICENCE.txt` with the author, the terms and the source.
+`web/play/games/` has a `LICENCE.txt` with the author, the terms and the source. The
+pictures of the player above show Tobu Tobu Girl Deluxe (Tangram Games, CC BY 4.0) and Delve
+(Michal Pandyra).
 
 These are used but not included:
 
