@@ -1228,6 +1228,14 @@ class Desk:
         """Wait for what is still on its way to the disk."""
         self.player.disk.submit(lambda: None).result()
 
+    def keep_place(self, frames: int) -> None:
+        """Have the place kept in the next frames, and wait until it is written. While a
+        slow disk is still busy with the last one, no new one is begun."""
+        self.disk()
+        self.player.next_keep = 0
+        self.play_on(frames)
+        self.disk()
+
 
 @pytest.fixture
 def desk(tmp_path, monkeypatch) -> Desk:
@@ -1742,9 +1750,7 @@ def test_a_save_that_was_cut_off_is_offered_at_the_next_start(slow, tmp_path):
     for number in range(3):  # there are as many older ones as there can be
         slow.player.save_file.finish(slow.good[:-1] + b"%d" % number)
     slow.player.save_file.finish(slow.good)
-    slow.player.next_keep = 0
-    slow.play_on(1)
-    slow.disk()
+    slow.keep_place(1)
     slow.player.next_keep = float("inf")  # the place was kept before that save
     os.utime(tmp_path / "toy" / "place.state", (1e9, 1e9))
     memory = saved_just_now(slow, 20)
@@ -1766,10 +1772,8 @@ def test_a_save_that_was_cut_off_is_offered_at_the_next_start(slow, tmp_path):
 @pytest.mark.parametrize("how", ["close", "crash", "restart", "known"])
 def test_a_save_that_goes_on_or_is_known_is_not_offered(slow, tmp_path, how):
     into_the_middle(slow)
-    slow.player.next_keep = 0
-    slow.play_on(30)
+    slow.keep_place(30)
     if how == "crash":  # after the place was kept, and in the same save
-        slow.disk()
         slow.play_on(100)
         place = tmp_path / "toy" / "place.state"
         os.utime(place, (1e9, 1e9))
@@ -1795,8 +1799,7 @@ def test_a_save_that_ended_just_before_a_crash_still_counts(slow, tmp_path, how)
     if how == "moment":
         slow.ask("moment", do="save")
     else:
-        slow.player.next_keep = 0
-        slow.play_on(1)
+        slow.keep_place(1)
     slow.disk()  # and here the PC breaks down
     if how == "place as moment":
         (tmp_path / "toy" / "battery.sav").write_bytes(slow.good[:-1] + b"?")

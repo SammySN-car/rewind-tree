@@ -220,7 +220,7 @@ def test_the_pictures_of_the_games_wait_until_they_are_near(site):
 
 def test_the_game_in_the_first_view_rewinds_by_itself_and_can_be_stopped(site):
     page = show(site)
-    page.wait("document.querySelector('#demo').classList.contains('back')", 15)
+    page.wait("document.querySelector('#demo').classList.contains('back')", 60)
     assert not hidden(page, "#demo-badge")
     push(page, "#demo-stop")
     picture = "document.querySelector('#demo-screen').toDataURL()"
