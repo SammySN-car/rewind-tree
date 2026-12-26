@@ -1,0 +1,68 @@
+Puck Orbit, by Haroldo de Oliveira Pinheiro
+https://github.com/haroldo-ok/puck-orbit-sms
+
+`game.sms` is Puck Orbit.sms at that commit of the source,
+unmodified.
+Its licence: MIT
+
+Source: https://github.com/haroldo-ok/puck-orbit-sms, commit
+8cd246960b11ec46ad0de2ccd6e7e612a67bbe9e
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Permission is hereby granted, free of charge, to any person obtaining a copy"
+https://github.com/haroldo-ok/puck-orbit-sms/blob/8cd246960b11ec46ad0de2ccd6e7e612a67bbe9e/LICENSE
+
+pictures: "draws all of the graphics procedurally."
+https://github.com/haroldo-ok/puck-orbit-sms/blob/8cd246960b11ec46ad0de2ccd6e7e612a67bbe9e/README.md
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Haroldo de Oliveira Pinheiro
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# PUCK ORBIT (Sega Master System)
+
+An original first-person air-hockey game set on a space station. You play three
+robot opponents in a row: DOZER, VEGA and MAGNAX. The first to score 7 wins each match.
+
+## Controls
+- D-pad: move your mallet (up pushes it forward)
+- Button 2: dash (move faster)
+- Button 1: menu select / start
+- PAUSE: pause the game
+
+## 3-D glasses
+On the title screen, select "3-D GLASSES" and press left or right:
+- OFF: normal display
+- ON: SegaScope-compatible shutter glasses. Left and right eye images alternate every frame.
+- SWAP: the same, with the eyes swapped, in case the depth looks inside out on your setup
+
+Without glasses, 3-D mode looks doubled and flickery. That's expected.
+
+## Building
+You need SDCC 4.2+ and devkitSMS in ~/.devkitsms. Run `make`.
+tools/gen.py draws all of the graphics procedurally. `make playtest` runs the headless tests.

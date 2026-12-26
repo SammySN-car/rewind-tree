@@ -1,0 +1,76 @@
+Ashgrave House, by Haroldo de Oliveira Pinheiro
+https://github.com/haroldo-ok/ashgrave-house-sms
+
+`game.sms` is Ashgrave House.sms at that commit of the source,
+unmodified.
+Its licence: MIT
+
+Source: https://github.com/haroldo-ok/ashgrave-house-sms, commit
+06eacba4965c1752f584c257758848557623b861
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Permission is hereby granted, free of charge, to any person obtaining a copy"
+https://github.com/haroldo-ok/ashgrave-house-sms/blob/06eacba4965c1752f584c257758848557623b861/LICENSE
+
+pictures: "An original fixed-camera survival-horror game. Every room and actor is prerendered 3D, made by the tools here"
+https://github.com/haroldo-ok/ashgrave-house-sms/blob/06eacba4965c1752f584c257758848557623b861/README.md
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Haroldo de Oliveira Pinheiro
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# Ashgrave House (Sega Master System)
+
+An original fixed-camera survival-horror game. Every room and actor is
+prerendered 3D, made by the tools here and turned into Master System tiles.
+
+## Controls
+Up/Down walk forward/back · Left/Right turn (tank controls)
+Button 1: take / examine / attack with the held weapon · Button 2: inventory
+(equip the poker or the revolver, drink brandy, read your keys)
+
+## Route (spoilers)
+Study (poker, brandy) → Dining room (Hollow, greenhouse key) → Kitchen (revolver,
+cartridges, brandy) → Library (Hollow, brass key) → Conservatory (fast Hollow,
+bone key) → Cellar (Hollow, cartridges) → Crypt (the Warden, gate key) → front door.
+
+Optional upstairs wing: pry open the servants' stair in the kitchen with the poker →
+Gallery (Hollow, three lamps) → Edmund's bedroom (Hollow, nursery key, letter,
+cartridges) → Nursery (music box rhyme, brandy) → light the lamps in the right
+order → Attic (the Husk, signet ring). Leave with the ring for the second ending.
+
+Save by signing the guest book by the lamp in the foyer; choose 2 on the title
+screen to continue (needs a cart or emulator with battery RAM).
+
+## Build
+    python3 tools/render.py      # prerender rooms, actors, items, title (needs tools/raster)
+    python3 tools/convert.py     # palettes, tiles, banks -> gen/
+    make                         # SDCC + devkitSMS -> ashgrave.sms
+    make playtest                # headless smstest walkthrough
+
+gcc -O3 -o tools/raster tools/raster.c -lm builds the rasterizer.

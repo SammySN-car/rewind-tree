@@ -1,0 +1,143 @@
+Wickfall, by Haroldo de Oliveira Pinheiro
+https://github.com/haroldo-ok/wick-fall-sms
+
+`game.sms` is wickfall.sms at that commit of the source,
+unmodified.
+Its licence: MIT
+
+Source: https://github.com/haroldo-ok/wick-fall-sms, commit
+720c8541a7a67d42626520edcfd90172e261661e
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Permission is hereby granted, free of charge, to any person obtaining a copy"
+https://github.com/haroldo-ok/wick-fall-sms/blob/720c8541a7a67d42626520edcfd90172e261661e/LICENSE
+
+pictures: "the name, story, hero, gadgets, enemies, bosses, maps, art and music were all made for this game."
+https://github.com/haroldo-ok/wick-fall-sms/blob/720c8541a7a67d42626520edcfd90172e261661e/README.md
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Haroldo de Oliveira Pinheiro
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# WICKFALL
+
+An original exploration platformer for the **Sega Master System**, built on an extended
+version of the [Hollow Core](https://github.com/haroldo-ok/hollow-core-sms) engine with devkitSMS and SDCC.
+
+The Great Hearth under the city of Cindermoor has died, and something below is putting out the
+lights. You are **Wick**, the last clockwork lamplighter. Climb down the Great Flue, light the
+Hearth, and get back out before the deep ice thaws.
+
+It belongs to the search-and-backtrack genre, but the name, story, hero, gadgets, enemies, bosses,
+maps, art and music were all made for this game.
+
+![Screenshots](docs/screenshots.png)
+
+Load `wickfall.sms` in Emulicious, Genesis Plus GX, MEKA, RetroArch or on a flash cart (256 KB, Sega mapper, battery RAM).
+
+## Controls
+
+| Input | Action |
+|---|---|
+| D-pad | Walk; UP / DOWN climb ladders |
+| **2** | Jump (hold for higher). DOWN + 2 drops through a thin ledge |
+| **1** | Fire. UP aims up, UP + LEFT/RIGHT aims diagonally |
+| DOWN + **1** | Next weapon |
+| **PAUSE** | Map, gadgets, time |
+
+Touch a street lamp to refill, set your return point and **save to battery**.
+
+## Gadgets
+
+| Gadget | What it does |
+|---|---|
+| Ember Form | Tap DOWN twice to shrink to a live coal: crawl through one-cell gaps, ride drafts upward. UP to stand |
+| Squibs | Few but fierce; blast green copper plates. Refilled by drops and lamps |
+| Puff Valve | Second jump in mid-air |
+| Cinders | Press 1 as an ember to drop one; crumbles grey clinker |
+| Fan Wick | Three sparks at once |
+| Kindle Coil | Hold 1 until you glow, let go for a shot four times as strong |
+| Soot Hooks | Cling to walls, press 2 to kick off |
+| Flint Dash | Tap a direction twice; smashes yellow flint |
+| Mainspring | Higher jumps |
+| Oilskin | Water, even black water, can't quench you |
+| Arc Lance | Pierces foes, melts red sealing wax |
+| Ghostlight | Drifts through walls. The last foe fears it (and squibs) |
+| Hearth Key | Opens the door at the foot of the Flue |
+
+Plus 6 Energy Flasks and 14 Squib Satchels: 33 finds in six zones and 38 rooms.
+
+<details><summary>Route (spoilers)</summary>
+
+Street → down the Flue, first door left → Weeping Shaft, ladder down → **Ember Form** → crawl, drop →
+Sunken Row, crawl left → **Squibs** → copper door on the right of the Flue → Belljaw: **Puff Valve** →
+climb the Escapement → **Cinders** → clinker door on the left of the Flue → Glasshouse: **Kindle Coil**, **Soot Hooks** →
+up the sooty chimney → Mothwidow: **Flint Dash** → flint door into the Cisterns → **Mainspring**, then the Diver: **Oilskin** →
+sink through the black water → Foundry: **Arc Lance** → **Hearth Key** → the Smelter: **Ghostlight** →
+Hearth door at the bottom left of the Flue → the Snuffer → light the Hearth → up the drafts as an ember, to the lamp on the street.
+</details>
+
+## What was added to the engine
+
+* **Rooms and doorways.** The camera is locked to a room; doorways scroll to the next one, or fade when the zone changes.
+* **Six zones**, each in its own ROM bank with its own tileset, 16-colour palette and enemies (was two areas with one palette).
+* **A 16×24 hero** whose 32 frames are streamed from ROM in VBlank, so he costs 8 tiles of VRAM.
+* **Ember Form** with a real half-height hitbox, drafts, cinders, charge shots, diagonal aim, ammo.
+* **Battery saves** with a checksum, and a *continue* option.
+* **Boss rooms** with portcullises; a **timed escape** that opens flood gates and starts new drafts.
+* **Four-voice music** (bass, lead, harmony, drums), nine tunes in their own bank, sharing channels with effects.
+* **Code in a ROM bank**: the full-screen pages run from bank 5, which freed the space for all this.
+* New enemy moves: *dive* (hang and drop) and *cling* (crawl around walls). Bosses glide between phases.
+* A **carving tool** for level design (`tools/world.py`) and an autotiler with corners, edges and wall set pieces.
+
+## Building
+
+```sh
+make          # regenerate assets (checks the world, ~30 s) and build wickfall.sms
+make fast     # skip the world check; also writes docs/world.png
+make test     # everything below, about 2 minutes
+```
+
+Needs SDCC ≥ 4.2, devkitSMS in `~/.devkitsms` (SMSlib, crt0, `ihx2sms`), Python 3 (Pillow for the preview) and gcc for the tests.
+To change things, see [MODDING.md](MODDING.md).
+
+## Testing
+
+1. **explore**: the game's own `player.c` and `world.c`, compiled natively, search the whole world with controller input.
+   Every gadget must be reachable in order, with a way back to the surface, and the escape must be possible.
+2. **replay**: that exact route, by controller, on the real ROM. Wick must end every leg on the predicted pixel and every streamed tile must match the map.
+3. **features**: every weapon and gadget, save and continue, death, all five bosses with gates and drops, escape, ending.
+4. **speed**: updates per second in every room and boss phase.
+
+**Not verified:** real hardware, PAL timing, and a human playthrough. The replay keeps Wick
+invulnerable with bosses already beaten, so *difficulty balance is untested*. The tests use a copy of the `smstest`
+emulator (in `tests/smstest`, MIT) extended with route replay and the VDP's sprite-shift bit.
+
+## Credits
+
+Engine: Hollow Core by Haroldo-OK. [devkitSMS / SMSlib](https://github.com/sverx/devkitSMS) by sverx. Test emulator Z80 core by superzazu.

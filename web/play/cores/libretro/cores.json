@@ -37,8 +37,8 @@
    "gg",
    "sg"
   ],
-  "bytes": 2958838,
-  "sha256": "2fcd3db6b9e9d4a75f61e360d578489f11ce600e048ff632d8398ba132477481",
+  "bytes": 2958848,
+  "sha256": "10af11fca4ed19ed383c9f0c2ab1b715c259fba3007f2225a51243d277c39cfc",
   "sizes": [
    [
     320,
@@ -148,8 +148,11 @@
   "endings": [
    "vb"
   ],
-  "bytes": 141814,
-  "sha256": "5dd55589f9420c5a56bd64acb6b06281cef99113dbe2cbc42476aeea8bb8984f"
+  "bytes": 141856,
+  "sha256": "8c6794ea159407abad442f311d05fb7e54ddf0b21bbf35bddd815d670afc2f5e",
+  "defines": [
+   "VIRTUAL_BOY"
+  ]
  },
  "pokemini": {
   "source": "https://github.com/libretro/PokeMini",

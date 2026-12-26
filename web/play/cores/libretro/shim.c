@@ -247,6 +247,9 @@ static int16_t RETRO_CALLCONV press(unsigned port, unsigned device, unsigned ind
 #ifdef PLAYSTATION
   enum { KNOWN = 14 };   /* it has another button for each first finger */
   static const uint8_t bits[16] = {1, 3, 7, 6, 8, 9, 10, 11, 0, 2, 4, 5, 12, 13};
+#elif defined VIRTUAL_BOY
+  enum { KNOWN = 16, NO = 31 };   /* x, l2, y and r2 are the pad on the right */
+  static const uint8_t bits[16] = {1, NO, 7, 6, 8, 9, 10, 11, 0, NO, 4, 5, 2, 12, 3, 13};
 #else
   enum { KNOWN = 12 };
   static const uint8_t bits[16] = {1, 3, 7, 6, 8, 9, 10, 11, 0, 2, 4, 5};

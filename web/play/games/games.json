@@ -1376,6 +1376,339 @@
     "line": "A quick duel with fireballs in a painted field: three hits decide the round.",
     "licence_url": "firebrawl/LICENCE.txt"
    }
+  },
+  {
+   "id": "tideline-gt",
+   "title": "Tideline GT",
+   "system": "SMS",
+   "kind": "racing",
+   "file": "tideline-gt/game.sms",
+   "bytes": 4194304,
+   "sha256": "5f6bde5d077186a2ec844a50d127cf77d87974ff12c86bfb17147fdf42762465",
+   "cover": "tideline-gt/cover.png",
+   "credit": {
+    "author": "Haroldo de Oliveira Pinheiro",
+    "licence": "MIT",
+    "source_url": "https://github.com/haroldo-ok/tideline-gt-sms/tree/dbca625cb969cf9fa41aac2604df82bc00a8ce53",
+    "line": "Race along the coast, slip past the traffic and choose your road at every fork.",
+    "licence_url": "tideline-gt/LICENCE.txt"
+   }
+  },
+  {
+   "id": "knuckle-meridian",
+   "title": "Knuckle Meridian",
+   "system": "SMS",
+   "kind": "sport",
+   "warning": "Fighting, no blood.",
+   "players": 2,
+   "together": "versus",
+   "file": "knuckle-meridian/game.sms",
+   "bytes": 1048576,
+   "sha256": "cb70a37f8837fc06dbf7633679010354432e7775901d8308d0d5ce5a75631a15",
+   "cover": "knuckle-meridian/cover.png",
+   "credit": {
+    "author": "Haroldo de Oliveira Pinheiro",
+    "licence": "MIT",
+    "source_url": "https://github.com/haroldo-ok/knuckle-meridian-sms/tree/96f47eab7bb36ec0d88024359ea1353544710976",
+    "line": "Six fighters, six arenas: punch, kick, sidestep and juggle your way to the title.",
+    "licence_url": "knuckle-meridian/LICENCE.txt"
+   }
+  },
+  {
+   "id": "ashgrave-house",
+   "title": "Ashgrave House",
+   "system": "SMS",
+   "kind": "story",
+   "short": "horror",
+   "warning": "Horror, monsters.",
+   "file": "ashgrave-house/game.sms",
+   "bytes": 671744,
+   "sha256": "da252ebaefc4c1cf69810ee5b44a2ee1d6278eecdae79c494c2a857751022557",
+   "cover": "ashgrave-house/cover.png",
+   "credit": {
+    "author": "Haroldo de Oliveira Pinheiro",
+    "licence": "MIT",
+    "source_url": "https://github.com/haroldo-ok/ashgrave-house-sms/tree/06eacba4965c1752f584c257758848557623b861",
+    "line": "November 1924: look for your uncle in a dark house whose rooms are not empty.",
+    "licence_url": "ashgrave-house/LICENCE.txt"
+   }
+  },
+  {
+   "id": "wickfall",
+   "title": "Wickfall",
+   "system": "SMS",
+   "kind": "action",
+   "file": "wickfall/game.sms",
+   "bytes": 262144,
+   "sha256": "25a0c0bc679a1a9cb1e82833545c17397dc0d02a8b1bc020d4a030a6c3bf81a9",
+   "cover": "wickfall/cover.png",
+   "credit": {
+    "author": "Haroldo de Oliveira Pinheiro",
+    "licence": "MIT",
+    "source_url": "https://github.com/haroldo-ok/wick-fall-sms/tree/720c8541a7a67d42626520edcfd90172e261661e",
+    "line": "Climb down under a frozen city, find gadgets and light the great hearth again.",
+    "licence_url": "wickfall/LICENCE.txt"
+   }
+  },
+  {
+   "id": "sms-dungeon",
+   "title": "SMS Dungeon: The Lost Crown",
+   "system": "SMS",
+   "kind": "story",
+   "warning": "Skeletons and ghosts.",
+   "file": "sms-dungeon/game.sms",
+   "bytes": 1048576,
+   "sha256": "984fd78769fd9b453d9ffda9ecee0c7392c115c9a4027f76d57e346900467a89",
+   "cover": "sms-dungeon/cover.png",
+   "credit": {
+    "author": "Haroldo de Oliveira Pinheiro",
+    "licence": "MIT",
+    "source_url": "https://github.com/haroldo-ok/dungeon-crawler-sms/tree/3a6e1ad79c006c9a1e8866c423efb797d450d4fe",
+    "line": "Go down four levels, fight, trade, help lost people and take the crown from the Lich King.",
+    "licence_url": "sms-dungeon/LICENCE.txt"
+   }
+  },
+  {
+   "id": "fluxline",
+   "title": "Fluxline",
+   "system": "SMS",
+   "kind": "racing",
+   "file": "fluxline/game.sms",
+   "bytes": 2097152,
+   "sha256": "ecba34d11157c8aa1af692b2e3ad53da9d7ab63ac5150783dedf3daeccc18557",
+   "cover": "fluxline/cover.png",
+   "credit": {
+    "author": "Haroldo de Oliveira Pinheiro",
+    "licence": "MIT",
+    "source_url": "https://github.com/haroldo-ok/flux-line-sms/tree/0ea0447624c74b4f1d20c42d437cda503e2ee6ea",
+    "line": "Hover through loops and corkscrews at full speed, with missiles, mines and turbos.",
+    "licence_url": "fluxline/LICENCE.txt"
+   }
+  },
+  {
+   "id": "cinder-kite",
+   "title": "Cinder Kite",
+   "system": "SMS",
+   "kind": "action",
+   "file": "cinder-kite/game.sms",
+   "bytes": 2097152,
+   "sha256": "3822718155c47e3feb88c0ce8ac8a7a550b1df12356c15380c67053a044e8321",
+   "cover": "cinder-kite/cover.png",
+   "credit": {
+    "author": "Haroldo de Oliveira Pinheiro",
+    "licence": "MIT",
+    "source_url": "https://github.com/haroldo-ok/cinder-kite-sms/tree/84889f62af75aefbb4a354560824fccb3c02e26a",
+    "line": "Fly a glider over crystal plains, shoot everything and keep a nova bomb for later.",
+    "licence_url": "cinder-kite/LICENCE.txt"
+   }
+  },
+  {
+   "id": "azure-lancer",
+   "title": "Azure Lancer: The Drowned Spires",
+   "system": "SMS",
+   "kind": "action",
+   "file": "azure-lancer/game.sms",
+   "bytes": 2097152,
+   "sha256": "fa767f93a43efefb3c3ef004b06e43037849f400ce254e03a2f16c249b13c8b1",
+   "cover": "azure-lancer/cover.png",
+   "credit": {
+    "author": "Haroldo de Oliveira Pinheiro",
+    "licence": "MIT",
+    "source_url": "https://github.com/haroldo-ok/azure-lancer-sms/tree/60b96afde1c2f7b775d48981eb254ccf1d026abc",
+    "line": "Glide over drowned ruins, lock on to four foes at once and face the Thornwhale.",
+    "licence_url": "azure-lancer/LICENCE.txt"
+   }
+  },
+  {
+   "id": "puck-orbit",
+   "title": "Puck Orbit",
+   "system": "SMS",
+   "kind": "sport",
+   "file": "puck-orbit/game.sms",
+   "bytes": 32768,
+   "sha256": "426bfb4b3dd9a4cb29f2ca11cf72cb9b18ab15be0a79f392dcc73eda3cd70d4c",
+   "cover": "puck-orbit/cover.png",
+   "credit": {
+    "author": "Haroldo de Oliveira Pinheiro",
+    "licence": "MIT",
+    "source_url": "https://github.com/haroldo-ok/puck-orbit-sms/tree/8cd246960b11ec46ad0de2ccd6e7e612a67bbe9e",
+    "line": "Air hockey on a space station against three cheeky robots. First to seven wins.",
+    "licence_url": "puck-orbit/LICENCE.txt"
+   }
+  },
+  {
+   "id": "dragon-blaster",
+   "title": "Dragon Blaster",
+   "system": "SMS",
+   "kind": "action",
+   "warning": "Skeletons and monsters.",
+   "file": "dragon-blaster/game.sms",
+   "bytes": 180224,
+   "sha256": "3bfb4cfbfe6f1b3bb5fcdf7966f85bbf744381f3fdd98c928f99ed04a2692d45",
+   "cover": "dragon-blaster/cover.png",
+   "credit": {
+    "author": "Haroldo de Oliveira Pinheiro",
+    "licence": "MIT, some pictures CC BY-SA or CC BY",
+    "source_url": "https://github.com/haroldo-ok/dragon-blaster/tree/d40b8c97d753783993ec86715a3c0f076bec64e9",
+    "line": "You are the dragon: burn, strike and blow your way through five lands to the bone dragon.",
+    "licence_url": "dragon-blaster/LICENCE.txt"
+   }
+  },
+  {
+   "id": "last-spur",
+   "title": "Last Spur",
+   "system": "A26",
+   "kind": "story",
+   "warning": "Gun duels.",
+   "file": "last-spur/game.a26",
+   "bytes": 65536,
+   "sha256": "c00f4b3492ee34388ee737ba71c7bda4875808360961f20430173c71cf307e35",
+   "cover": "last-spur/cover.png",
+   "credit": {
+    "author": "Michael Borck",
+    "licence": "MIT",
+    "source_url": "https://github.com/retroverse-studios/last-spur/tree/da14fe95bc00861c5b86ca778f5d50e5ac3b44b6",
+    "line": "Ride through the Wild West, take jobs, cut telegraph wires and duel at high noon.",
+    "licence_url": "last-spur/LICENCE.txt"
+   }
+  },
+  {
+   "id": "please-go-on",
+   "title": "Please Go On",
+   "system": "A26",
+   "kind": "story",
+   "file": "please-go-on/game.a26",
+   "bytes": 131072,
+   "sha256": "7dca50c948fc7d3eb5dee5529dcc8a96ae42593ad11804a59430437864a24bac",
+   "cover": "please-go-on/cover.png",
+   "credit": {
+    "author": "Michael Borck",
+    "licence": "MIT, texts CC BY-NC-SA 4.0",
+    "source_url": "https://github.com/retroverse-studios/please-go-on/tree/1b7e2510b1176303b1df8565e48de5998de939e2",
+    "line": "Solve four mysteries by talking: build your questions word by word and listen well.",
+    "licence_url": "please-go-on/LICENCE.txt"
+   }
+  },
+  {
+   "id": "many-worlds",
+   "title": "Many Worlds",
+   "system": "A26",
+   "kind": "story",
+   "file": "many-worlds/game.a26",
+   "bytes": 131072,
+   "sha256": "d053bb5b84e1e1543fce2d32444e5b5436485c244deca93cdbe9f73addd6823f",
+   "cover": "many-worlds/cover.png",
+   "credit": {
+    "author": "Michael Borck",
+    "licence": "MIT, texts CC BY-NC-SA 4.0",
+    "source_url": "https://github.com/retroverse-studios/many-worlds/tree/ef4afbe42bd2f0a6753663df8e3d2786258d113a",
+    "line": "Six small worlds, one question at a time: answer left or right and live with it.",
+    "licence_url": "many-worlds/LICENCE.txt"
+   }
+  },
+  {
+   "id": "piton",
+   "title": "Piton",
+   "system": "A26",
+   "kind": "action",
+   "file": "piton/game.a26",
+   "bytes": 4096,
+   "sha256": "e54e5a358ace5dcf40c486f2e71ddadcd08cabcf21ae1d3b249042c6534776a3",
+   "cover": "piton/cover.png",
+   "credit": {
+    "author": "Michael Borck",
+    "licence": "MIT",
+    "source_url": "https://github.com/retroverse-studios/deep-six/tree/4f018544ed2ee58f6e6295bf593c8dc89aeca7af",
+    "line": "No jump button: shoot a rope into the roof and swing through a ring of 255 caves.",
+    "licence_url": "piton/LICENCE.txt"
+   }
+  },
+  {
+   "id": "soundings",
+   "title": "Soundings",
+   "system": "A26",
+   "kind": "action",
+   "file": "soundings/game.a26",
+   "bytes": 4096,
+   "sha256": "216ef6c23470447daba4c988e5678f6d5e89f6f392d68171bb32abb229029802",
+   "cover": "soundings/cover.png",
+   "credit": {
+    "author": "Michael Borck",
+    "licence": "MIT",
+    "source_url": "https://github.com/retroverse-studios/deep-six/tree/4f018544ed2ee58f6e6295bf593c8dc89aeca7af",
+    "line": "Dive down a dark trench that you only see while your sonar rings. Mind the jellyfish.",
+    "licence_url": "soundings/LICENCE.txt"
+   }
+  },
+  {
+   "id": "ridge-pce",
+   "title": "Ridge",
+   "system": "PCE",
+   "kind": "puzzle",
+   "file": "ridge-pce/game.pce",
+   "bytes": 1048576,
+   "sha256": "612d349b01b022e6701726204d07b727f2a6759ddca4b5a2216226f8fac40924",
+   "cover": "ridge-pce/cover.png",
+   "credit": {
+    "author": "Luis Montes",
+    "licence": "MIT",
+    "source_url": "https://github.com/monteslu/retro-3d-ridge/tree/65aa0781f6e86ba34bc359ed09172a1cc0d0417b",
+    "line": "Walk a little fox over the hills, turn the whole valley and find seven amber crystals.",
+    "licence_url": "ridge-pce/LICENCE.txt"
+   }
+  },
+  {
+   "id": "reef-rush-gg",
+   "title": "Reef Rush",
+   "system": "GG",
+   "kind": "racing",
+   "file": "reef-rush-gg/game.gg",
+   "bytes": 1048576,
+   "sha256": "41969afae47fd1ed1cc4c6c50289dbda6089c9bd4c212a2a6ce5dcaf07eea533",
+   "cover": "reef-rush-gg/cover.png",
+   "credit": {
+    "author": "Luis Montes",
+    "licence": "MIT",
+    "source_url": "https://github.com/monteslu/retro-3d-jetski/tree/78a7e37a4a934aa36a7e14f8f0a6f88cc976ca5f",
+    "line": "Race a jet ski round the bay, lean into the bends and fly over the ramps.",
+    "licence_url": "reef-rush-gg/LICENCE.txt"
+   }
+  },
+  {
+   "id": "virtualcraft",
+   "title": "Virtualcraft",
+   "system": "VB",
+   "kind": "action",
+   "warning": "Cartoon zombies.",
+   "hint": "The four arrow buttons on the right turn your head.",
+   "file": "virtualcraft/game.vb",
+   "bytes": 2097152,
+   "sha256": "dab4adbbee38f0584283979f313d4b6d505728ac247f09dd6d57da808c56dcac",
+   "cover": "virtualcraft/cover.png",
+   "credit": {
+    "author": "supermochi64",
+    "licence": "MIT, block sounds CC BY-SA or CC BY",
+    "source_url": "https://github.com/supermochi64/virtualcraft/tree/326f56ae16686c15710b10cff7afcd256aa94816",
+    "line": "Dig, build and fight zombies on a small island, in red and in three dimensions.",
+    "licence_url": "virtualcraft/LICENCE.txt"
+   }
+  },
+  {
+   "id": "planet-sheep",
+   "title": "Planet Sheep",
+   "system": "SG",
+   "kind": "puzzle",
+   "file": "planet-sheep/game.sg",
+   "bytes": 32768,
+   "sha256": "9ba11a96f582a2937359024cb2b01a271722d542f6ab39346cdb47382ed1234f",
+   "cover": "planet-sheep/cover.png",
+   "credit": {
+    "author": "Daniel Ölschlegel",
+    "licence": "MIT",
+    "source_url": "https://github.com/amoibos/SheepASheep/tree/7b121982d0c9f52f355320d239f754cff88c208d",
+    "line": "Take cards from the pile, three of a kind vanish. Clear the meadow before your tray is full.",
+    "licence_url": "planet-sheep/LICENCE.txt"
+   }
   }
  ]
 }

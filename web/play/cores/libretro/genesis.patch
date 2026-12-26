@@ -1,0 +1,15 @@
+diff --git a/core/vdp_ctrl.c b/core/vdp_ctrl.c
+index 3f0e1b7..171f258 100644
+--- a/core/vdp_ctrl.c
++++ b/core/vdp_ctrl.c
+@@ -1171,7 +1171,9 @@ void vdp_sms_ctrl_w(unsigned int data)
+ 
+             /* force BG cache update */
+             bg_list_index = 0x200;
+-            for (i=0;i<0x200;i++) 
++            /* While a state is loaded, the list is made afterwards. A tile marked here
++             * and not in that list would never be drawn again (Game Gear). */
++            for (i=0;!do_not_invalidate_tile_cache && i<0x200;i++)
+             {
+               bg_name_list[i] = i;
+               bg_name_dirty[i] = 0xFF;

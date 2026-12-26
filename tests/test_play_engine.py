@@ -23,7 +23,7 @@ from test_web import Page, Quiet, Server, tab
 ROOT = Path(__file__).resolve().parents[1]
 PLAY = ROOT / "web" / "play"
 GAMES = json.loads((PLAY / "games" / "games.json").read_text("utf-8"))["games"]
-THOROUGH = {"beatbeast", "delve", "the-stacks"}
+THOROUGH = {"beatbeast", "delve", "the-stacks", "waternet"}
 
 LIBRARY = """
 const from = "/web/play/engine/";

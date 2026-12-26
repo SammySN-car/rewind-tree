@@ -10,6 +10,7 @@ export const FIRST_KEYS = {
 };
 /* Where a console needs others: A, B and C beside each other, with X, Y and Z above. */
 const OTHERS = {PSX: {l2: "Digit1", r2: "Digit2"},
+  VB: {x: "KeyI", y: "KeyK", l2: "KeyJ", r2: "KeyL"},   // its pad on the right
   MD: {y: "KeyA", b: "KeyS", a: "KeyD", l: "KeyQ", x: "KeyW", r: "KeyE"}};
 /* Those of a second player, in the middle of the same keyboard. */
 const SECOND_KEYS = {up: "KeyI", down: "KeyK", left: "KeyJ", right: "KeyL", a: "KeyH", b: "KeyG",

@@ -39,7 +39,7 @@ original start-up program inside.
 |---|---|---|---|
 | `fceumm.wasm` | NES (FCEUmm) | GPL-2.0-or-later | 1,274,046 |
 | `snes9x.wasm` | Super Nintendo (Snes9x) | Snes9x licence: not for commercial use | 2,966,500 |
-| `genesis.wasm` | Mega Drive, Master System, Game Gear and SG-1000 (Genesis Plus GX) | Genesis Plus GX licence: not for commercial use | 2,958,838 |
+| `genesis.wasm` | Mega Drive, Master System, Game Gear and SG-1000 (Genesis Plus GX) | Genesis Plus GX licence: not for commercial use | 2,958,848 |
 | `pce.wasm` | PC Engine (Beetle PCE Fast (Mednafen)) | GPL-2.0-or-later | 693,226 |
 | `psx.wasm` | PlayStation (PCSX-ReARMed) | GPL-2.0-or-later | 911,506 |
 | `stella.wasm` | Atari 2600 (Stella 2014) | GPL-2.0-or-later | 1,018,458 |
@@ -47,7 +47,7 @@ original start-up program inside.
 | `handy.wasm` | Atari Lynx (Handy) | Zlib | 167,843 |
 | `ngp.wasm` | Neo Geo Pocket (Beetle NeoPop (Mednafen)) | GPL-2.0-or-later | 239,376 |
 | `wswan.wasm` | WonderSwan (Beetle Cygne (Mednafen)) | GPL-2.0-or-later | 221,836 |
-| `vb.wasm` | Virtual Boy (Beetle VB (Mednafen)) | GPL-2.0-or-later | 141,814 |
+| `vb.wasm` | Virtual Boy (Beetle VB (Mednafen)) | GPL-2.0-or-later | 141,856 |
 | `pokemini.wasm` | Pokémon mini (PokeMini) | GPL-3.0-or-later | 222,642 |
 | `potator.wasm` | Supervision (Potator) | Unlicense | 57,093 |
 
@@ -57,11 +57,15 @@ Sources, commits, options and checksums are in `libretro/cores.json`, the licenc
 A Neo Geo Pocket game saves into its cartridge, so its state grows with the first save. The
 shim takes care of that (`SAVES_IN_ROM`), or no rewind could go back past a save.
 
-Two have a patch beside `cores.json`. ProSystem did not know the instructions of the 6502 that
+Three have a patch beside `cores.json`. ProSystem did not know the instructions of the 6502 that
 its makers never wrote down, and many newer games for the Atari 7800 use them. PCSX-ReARMed has
 two changes. Its states left out a few parts of the machine, such as the timers' exact place, so
 a game could go on a little differently after a rewind. And when a game sent several lists of
-drawings that point to each other, it drew only the first, so The Stacks had no text.
+drawings that point to each other, it drew only the first, so The Stacks had no text. Genesis
+Plus GX forgot every tile when it loaded a state of a Game Gear game, so the picture stayed empty
+after a rewind.
+
+The Virtual Boy has two pads. The buttons X, Y, L2 and R2 are its right one (`VIRTUAL_BOY`).
 
 For the PlayStation the shim also adds the memory card to the states, and hands over the disc as
 a file, as this emulator reads nothing else (`PLAYSTATION`).

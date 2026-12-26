@@ -1,0 +1,139 @@
+Virtualcraft, by supermochi64
+https://github.com/supermochi64/virtualcraft
+
+`game.vb` is virtualcraft.vb from release v1.0.1 of the source,
+unmodified.
+Its licence: MIT, block sounds CC BY-SA or CC BY
+
+Source: https://github.com/supermochi64/virtualcraft, commit
+326f56ae16686c15710b10cff7afcd256aa94816
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Permission is hereby granted, free of charge, to any person obtaining a copy"
+https://github.com/supermochi64/virtualcraft/blob/326f56ae16686c15710b10cff7afcd256aa94816/LICENSE
+
+pictures: "code, textures, font and music are original work made for this project."
+https://github.com/supermochi64/virtualcraft/blob/326f56ae16686c15710b10cff7afcd256aa94816/CREDITS.md
+
+music: "Their licenses per mods/default/license.txt: CC BY-SA 3.0, CC BY 3.0 and CC0 1.0 by the Minetest Game contributors"
+https://github.com/supermochi64/virtualcraft/blob/326f56ae16686c15710b10cff7afcd256aa94816/CREDITS.md
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 supermochi64
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The block sounds in gen/sound_data.h are from Minetest Game and keep their own
+licenses (CC BY-SA 3.0, CC BY 3.0, CC0 1.0); see CREDITS.md.
+
+------------------------------------------------------------------------------
+
+# Credits
+
+Virtualcraft: code, textures, font and music are original work made for this project.
+
+Block sounds (dig, place, footsteps, glass) come from Minetest Game (https://github.com/minetest/minetest_game,
+mods/default/sounds), converted to 10 kHz PCM. Their licenses per mods/default/license.txt: CC BY-SA 3.0, CC BY 3.0 and
+CC0 1.0 by the Minetest Game contributors (sound authors listed there, among them cmusounddesign, Tomlija, lsprice,
+Iwan Gabovitch). Any shared build must keep this attribution and share the sounds under the same terms.
+
+------------------------------------------------------------------------------
+
+# Virtualcraft
+
+A block-building game for the **Virtual Boy**: a small island in an endless sea, drawn live in stereo 3D by the console's
+20 MHz CPU. Break and place blocks, build whatever you like, meet pigs, sheep and chickens, and fight zombies and boomcaps
+with your sword.
+
+<p align="center">
+  <a href="https://youtube.com/watch?v=AccXNXYPizw"><img src="screenshots/trailer.jpg" width="760" alt="Watch the Virtualcraft trailer on YouTube"></a>
+</p>
+
+<p align="center">
+  <a href="https://supermochi64.itch.io/virtualcraft"><img src="https://img.shields.io/badge/%F0%9F%8E%AE%20Play%20in%20your%20browser-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="Play Virtualcraft in your browser on itch.io"></a>
+  <a href="https://youtube.com/watch?v=AccXNXYPizw"><img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20the%20trailer-YouTube-red?style=for-the-badge&logo=youtube" alt="Watch the trailer on YouTube"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Download-virtualcraft.vb%20(2%20MB)-black?style=for-the-badge" alt="Download"></a>
+</p>
+
+![Title](screenshots/title.png)
+
+| | | |
+|---|---|---|
+| ![Meadow](screenshots/meadow.png) | ![Zombie](screenshots/zombie.png) | ![Boomcap](screenshots/boomcap.png) |
+
+## Download
+
+Get **`virtualcraft.vb`** (2 MB) from the [Releases](../../releases) page.
+
+SHA-1: `a4de2d6df76eedb4c1a32c9b32966abdd51a1865`
+
+## Playing it
+
+- **In your browser:** [supermochi64.itch.io/virtualcraft](https://supermochi64.itch.io/virtualcraft), no install needed.
+  Keyboard: WASD walk, arrow keys look, Space jump, J break, K place, Q/E pick a block, Enter pause.
+  Gamepads and phone touch controls work too.
+- **Emulators:** any Virtual Boy emulator that runs commercial games, e.g. Mednafen or RetroArch with the Beetle VB core.
+- **Flash carts:** the ROM is 2 MB, so it fits 2 MB flash carts.
+- **HyperFlash32:** optional [e-ink labels](hyperflash32/README.md) for the red, monochrome, and yellow display variants.
+
+## Controls
+
+| Button | Action |
+|---|---|
+| Left D-pad | walk |
+| Right D-pad | look around |
+| A | jump / swim |
+| L trigger | break blocks (hold), attack with the sword |
+| R trigger | place the selected block |
+| B / Select | next / previous block in the hotbar |
+| Start | pause (shows the controls) |
+
+## Features
+
+- A 64 x 64 island with meadows, forests, a stone mountain, dunes, a lake, islets and a cabin by a pond
+- Live 3D rendering into the Virtual Boy's frame buffers: textured blocks near you, a height-field far view out to the
+  horizon, both eyes drawn every picture (true stereo depth)
+- Break and place 8 kinds of blocks (grass, dirt, cobblestone, planks, logs, bricks, glass, lamps); gold ore to find
+- Pigs, sheep and chickens; zombies that chase you; boomcaps that sneak up, hiss and blow holes in the ground
+- A sword, hearts, knock-back, respawning at the cabin
+- Original music, chimney smoke, butterflies, waves on the sea
+
+## Building from source
+
+Needs `v810-gcc` (GCC 4.9.4 for the NEC V810). Then:
+
+    V810=/path/to/v810-gcc/bin ./build.sh      # -> build/virtualcraft.vb
+
+The generated data (font, sounds, pre-scaled textures, tables) is included in `gen/`. To make it again:
+`python3 tools/textures.py` (numpy) and `python3 tools/assets.py` (numpy, ffmpeg, and
+[minetest_game](https://github.com/minetest/minetest_game) cloned into `ext/mtg` for the block sounds).
+
+## Credits and license
+
+See [CREDITS.md](CREDITS.md). Code, textures, font and music: original work, MIT license ([LICENSE](LICENSE)).
+The block sounds come from Minetest Game under CC BY-SA 3.0 / CC BY 3.0 / CC0 1.0 and keep those licenses.
+
+Virtualcraft is a fan-made homebrew game, not affiliated with or endorsed by Nintendo or Mojang.
+"Virtual Boy" is a trademark of Nintendo.

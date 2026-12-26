@@ -1,0 +1,190 @@
+Dragon Blaster, by Haroldo de Oliveira Pinheiro
+https://github.com/haroldo-ok/dragon-blaster
+
+`game.sms` is dragon_blaster.v0.2.0.sms.zip from release v1.1 of the source,
+unmodified.
+Its licence: MIT, some pictures CC BY-SA or CC BY
+
+Source: https://github.com/haroldo-ok/dragon-blaster, commit
+d40b8c97d753783993ec86715a3c0f076bec64e9
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+program: "Permission is hereby granted, free of charge, to any person obtaining a copy"
+https://github.com/haroldo-ok/dragon-blaster/blob/d40b8c97d753783993ec86715a3c0f076bec64e9/LICENSE
+
+pictures: "The boss pictures are therefore derivative works under CC BY-SA 3.0 as well."
+https://github.com/haroldo-ok/dragon-blaster/blob/d40b8c97d753783993ec86715a3c0f076bec64e9/README.md
+
+pictures: "License: Creative Commons Attribution-ShareAlike 3.0 or later (CC BY-SA 3.0)"
+https://github.com/haroldo-ok/dragon-blaster/blob/d40b8c97d753783993ec86715a3c0f076bec64e9/data/img/original/stendhal/CREDITS.txt
+
+pictures: "License(s): CC-BY 3.0, OGA-BY 3.0; "Dragon Icon Pack" by Molly "Cougarmint" Willits"
+https://opengameart.org/content/dragon-icon-pack
+
+pictures: "License(s): OGA-BY 3.0, CC0; Emcee Flesher"
+https://opengameart.org/content/space-war-man-platform-shmup-set
+
+pictures: "License(s): CC-BY 4.0; DragonDePlatino"
+https://opengameart.org/content/dawnlike-16x16-universal-rogue-like-tileset-v181
+
+pictures: "License(s): CC-BY-SA 3.0; Kimmo Rundelin (kiheru)"
+https://opengameart.org/content/stendhal-dragons
+
+pictures: "License(s): CC-BY-SA 3.0; Kimmo Rundelin (kiheru)"
+https://opengameart.org/content/stendhal-death
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2021 Haroldo de Oliveira Pinheiro
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# Dragon Blaster
+
+A dragon themed shoot-em-up for the Sega Master System. Originally made for the
+[SHMUP JAM 1](https://itch.io/jam/shmup-jam-1-dragons), now grown into a full game:
+
+* 5 stages, each with its own scenery, music and enemy waves
+* 5 animated bosses with several attack patterns and an enraged second phase
+* 12 kinds of enemies, including 3 that hunt the dragon down (vampire bats,
+  burning skulls and watcher eyes)
+* 9 breath weapons (3 elements and every combination of two)
+* Intro story, stage cards, ending and credits
+* Music and sound effects
+* Lives, continues, extra lives, high score, pause
+* Cheat codes
+* Everything is data driven: see [MODDING.md](MODDING.md)
+
+## How to play
+
+| | |
+|---|---|
+| D-pad | fly |
+| Button 2 | breathe (hold for autofire) |
+| Button 1 | switch between your breath weapons / the combined one |
+| Pause | pause |
+
+Catch the elemental orbs (lightning, fire, wind). You carry two of them, and
+both together make a stronger combined breath. Shooting down every enemy of a
+wave leaves a gem, and every third perfect wave leaves an orb. Losing a life
+costs you the second orb. An extra life is awarded every 30,000 points.
+
+## Cheat codes
+
+Enter them with the d-pad on the title screen. A sound and a message confirm
+the code; entering it again switches the cheat off. Cheats stay on until the
+console is reset, continues included.
+
+| Code | Cheat | |
+|---|---|---|
+| Up Up Down Down Left Right Left Right | NINE LIVES | start (and continue) with 9 lives |
+| Left Left Right Right Up Down Up Down | DRAGON SCALES | nothing hurts the dragon |
+| Down Down Up Up Right Left Right Left | STAGE SELECT | then Left / Right on the title screen pick the first stage |
+| Up Down Up Down Left Left Right Right | ELDER BREATH | start with lightning + fire, and keep both orbs after losing a life |
+
+## Building
+
+You need:
+
+* [SDCC](https://sdcc.sourceforge.net/) 4.2 or newer
+* GNU make
+* Python 3 with [Pillow](https://python-pillow.org/) (`pip install pillow`)
+* `ihx2sms`, from [devkitSMS](https://github.com/sverx/devkitSMS), on the PATH
+
+SMSlib and PSGlib are bundled in `lib/` (header and library from the same
+devkitSMS release; replace both together if you upgrade).
+
+```
+make          # builds dragon_blaster.sms
+make test     # automated playtest, needs the smstest headless emulator
+make clean
+```
+
+BMP2Tile, Node.js and the other external converters are no longer needed:
+`tool/build_assets.py` converts every image, map, path, tune and text.
+
+## Source layout
+
+| | |
+|---|---|
+| `dragon_blaster.c` | main loop, player, power-ups, status display |
+| `actor.c` | moving and drawing objects (the two hot routines are in assembly) |
+| `shot.c`, `shots.c` | the dragon's breath weapons |
+| `enemy.c`, `bullet.c`, `boss.c` | enemies and waves, enemy bullets, bosses |
+| `map.c` | scrolling level |
+| `screens.c` | title, story, stage cards, game over |
+| `sound.c` | music and sound effects |
+| `config.h` | gameplay tuning (lives, speeds, limits, debug switches) |
+| `data/` | everything else: see [MODDING.md](MODDING.md) |
+| `tool/` | the asset pipeline |
+| `gen/` | generated C sources (not committed) |
+
+## Art resources used on this project:
+
+* Main character, enemy: https://opengameart.org/content/dragon-icon-pack
+* Lightning: https://opengameart.org/content/space-war-man-platform-shmup-set
+* Fire, wind, background: https://opengameart.org/content/dawnlike-16x16-universal-rogue-like-tileset-v181
+* Bosses, from the [Stendhal](https://stendhalgame.org) project, licensed
+  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) or later:
+  * Dracolich (bone dragon), Emerald Wyrm (green dragon) and Frost Hydra
+    (two-headed dragon): [Stendhal dragons](https://opengameart.org/content/stendhal-dragons),
+    by Kimmo Rundelin (kiheru)
+  * Infernal Reaper (golden death): [Stendhal Death](https://opengameart.org/content/stendhal-death),
+    by Kimmo Rundelin (kiheru)
+  * The Stendhal source sheets are in `data/img/original/stendhal/`; see the
+    `CREDITS.txt` there.
+
+The extra enemies, the Gazer and the stage tilesets were derived from those
+same resources by `tool/gen/make_art.py`, which also converts the Stendhal
+boss animations to Master System colours. The boss pictures are therefore
+derivative works under CC BY-SA 3.0 as well.
+
+## Tools used
+
+* A spline editor, based on Cardinal Spline, was used for editing the original enemy path:
+  * Available online at: http://www.haroldo-ok.com/cardinal-spline-js/demos/editor
+  * Source code for the editor: https://github.com/haroldo-ok/cardinal-spline-js
+* [Tiled](https://www.mapeditor.org) for the levels
+
+------------------------------------------------------------------------------
+
+These sprite sheets come from the Stendhal project (https://stendhalgame.org),
+repository https://github.com/arianne/stendhal, data/sprites/monsters/,
+commit 95f3971e9974d74b3e2cb4ad877400309fb1284e.
+
+License: Creative Commons Attribution-ShareAlike 3.0 or later (CC BY-SA 3.0)
+https://creativecommons.org/licenses/by-sa/3.0/
+
+bone_dragon.png       Dracolich           Stendhal dragons, by Kimmo Rundelin (kiheru)
+green_dragon.png      Emerald Wyrm        https://opengameart.org/content/stendhal-dragons
+twin_head_dragon.png  Frost Hydra
+golden_death.png      Infernal Reaper     Stendhal Death, by Kimmo Rundelin (kiheru)
+                                          https://opengameart.org/content/stendhal-death
+
+tool/gen/make_art.py converts the front-facing row of each sheet (row 2) to
+Master System colours: data/img/dracolich.png, boss_emerald_wyrm.png,
+boss_frost_hydra.png and boss_reaper.png. Those are derivative works and are
+distributed under the same license.

@@ -1,0 +1,193 @@
+Many Worlds, by Michael Borck
+https://github.com/retroverse-studios/many-worlds
+
+`game.a26` is downloads/many-worlds.bin at that commit of the source,
+unmodified.
+Its licence: MIT, texts CC BY-NC-SA 4.0
+
+Source: https://github.com/retroverse-studios/many-worlds, commit
+ef4afbe42bd2f0a6753663df8e3d2786258d113a
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Code, decks, screen pictures and ROMs: MIT licence"
+https://github.com/retroverse-studios/many-worlds/blob/ef4afbe42bd2f0a6753663df8e3d2786258d113a/README.md
+
+whole: "the ROM images under downloads/ are licensed separately under the MIT License: see the LICENSE file."
+https://github.com/retroverse-studios/many-worlds/blob/ef4afbe42bd2f0a6753663df8e3d2786258d113a/LICENSE-DOCS
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Michael Borck
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+(CC BY-NC-SA 4.0)
+
+Copyright (c) 2026 Michael Borck
+
+This license applies to the WRITTEN CONTENT of this project:
+
+  - README.md and everything under docs/
+  - the landing page, index.html, and its pictures under assets/
+  - the paintings under art/ and assets/art/
+
+You are free to:
+
+  Share: copy and redistribute the material in any medium or format
+  Adapt: remix, transform, and build upon the material
+
+Under the following terms:
+
+  Attribution: you must give appropriate credit, provide a link to the
+  license, and indicate if changes were made.
+
+  NonCommercial: you may not use the material for commercial purposes.
+
+  ShareAlike: if you remix, transform, or build upon the material, you
+  must distribute your contributions under the same license as the
+  original.
+
+  No additional restrictions: you may not apply legal terms or
+  technological measures that legally restrict others from doing anything
+  the license permits.
+
+This is a human-readable summary of (and not a substitute for) the license.
+The full legal text is available at:
+
+  https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+Note: everything the cartridge is built from (the source code under src/,
+the decks and their pictures under decks/ and title/, the tools and the
+tests) and the ROM images under downloads/ are licensed separately under
+the MIT License: see the LICENSE file. The lab kit under kit/ is MIT too.
+The emulator under play/ is someone else's work, under its own MIT license:
+see play/LICENSE-stellerator.md.
+
+------------------------------------------------------------------------------
+
+# Many Worlds
+
+A SwipeVerse cartridge for the Atari 2600.
+
+Six small worlds on one cartridge. A card asks a question, you answer left or right, and every answer costs you something. Your answers steer the story: some come back later. Every run is a new tale, and RESET tells the same one again. A relative of [SwipeVerse](https://swipeverse.app/), written for 24 columns.
+
+**[Play it in the browser](https://many-worlds.retroverse.studio/)** · [Download the ROM](downloads/many-worlds.bin) (128K, cartridge type 3E) · [How to play](docs/manual.md) · [Posters, box, labels, manual and hint book](https://many-worlds.retroverse.studio/#extras)
+
+<img src="assets/art/box-front.jpg" width="300" alt="The box: MANY WORLDS over a painting of a traveller on a golden road, a dragon and a rocket"> <img src="assets/title.png" width="420" alt="The title screen">
+
+The painting is how it feels. The screen is how it looks.
+
+![A card from Cat Overlord](assets/card-cat-overlord.png) ![A card from Doom Inc Intern](assets/card-doom-inc.png)
+
+**Status, 2026-12-16: build 0.4.1, an early release.** The engine and six decks of 23 to 25 cards. New in this build: a run starts from the moment fire is pressed, so no two are alike; the last cards of a run move the bars further, and further still at difficulty A; 18 new cards that an earlier answer brings back; and clearer answers. Every check below passes. Build 0.4.1 starts in scanlines, which do not flicker; up or down on the title gives the solid picture. Michael has played build 0.4, and played build 0.3 in Stella, in the browser and on a real Atari 2600 from a Harmony cartridge. The balance will change as it is played more.
+
+## The decks
+
+| Deck | You are | Stats |
+|---|---|---|
+| The Uneasy Crown | A new monarch | ARMY, GOLD, FOLK, FAITH |
+| Neon Alley | One block against the megacorps | GRID, CASH, CREW, DATA |
+| Cat Overlord | The cat | CLAWS, SNACK, STAFF, SMUG |
+| Doom Inc Intern | The new intern at a supervillain's lair | BOSS, CASH, GOONS, DOOM |
+| Pizza Rocket | A courier with a pepperoni for Neptune | HEAT, TIPS, FUEL, FAME |
+| Landfill 1983 | A game cartridge nobody is buying | HYPE, PRICE, FANS, BUGS |
+
+Each has 23 to 25 cards, of which a run shows about eleven. Each has eight ways to lose and three good endings, one of which needs something you did earlier in the run.
+
+**Adding one** is a folder with a text file and a few 96 by 25 pictures. No assembly. [docs/adding-a-deck.md](docs/adding-a-deck.md) has the format. The cartridge has room for about five more.
+
+**Suggesting one** takes no tools at all: [tell us about it](https://github.com/retroverse-studios/many-worlds/issues/new?template=suggest-a-world.yml). [CONTRIBUTING.md](CONTRIBUTING.md) says what happens next.
+
+## Build
+
+Needs dasm and Python 3.11 or later with Pillow.
+
+```
+make            # build/many-worlds.bin, exactly 131,072 bytes
+make test       # every check that needs no person
+make release    # copy the ROM to downloads/ for the web player
+make art        # draw the cartridge's own pictures again, and a sheet of them
+make shots      # the landing page's screenshots (needs Node and the atari-2600 checker)
+make extras     # the things to print, manual.html and making-of.html (needs weasyprint and the Python package markdown)
+```
+
+To see the landing page on your own computer, run `python3 -m http.server` in this folder and open `http://localhost:8000`. The player will not start from a file opened directly.
+
+## What is checked
+
+`make test` runs these.
+
+- **The game against its rules.** The ROM is driven with the joystick in a cycle-exact 6507, beside a Python copy of the rules. Two runs of every deck are compared card by card: which card the cartridge chose, the words on screen, the picture dot for dot, each stat's icon, name, bar and colour, the flags, the ending. One run of each is at difficulty A. Every frame is 262 lines and no read or write strays (`tests/test_game.py`).
+- **Both pictures.** `make test-display`, which needs Node, compares the scanline picture with the solid one on the emulator's screen, dot for dot (`tests/test_display.py`).
+- **The decks.** Every line fits the screen, and in 3,000 runs of each deck every card is shown and every run ends (`tools/deck.py`).
+- **Fairness.** Each deck played thousands of times by players of several kinds. A coin wins 13% to 23% of runs, depending on the deck. Pushing one way at every card never does better than the coin. A simulated player who goes by the words wins 88% to 97%, and 68% to 83% at difficulty A (`tools/sim.py`).
+- **The pictures.** 96 by 25, one colour a row.
+- **The kit** in `kit/` is as it was copied.
+
+`python3 kit/tools/check_page.py` checks the browser player in headless Chrome.
+
+## Read these
+
+1. [docs/manual.md](docs/manual.md): how to play.
+2. [docs/adding-a-deck.md](docs/adding-a-deck.md): the deck file, the pictures, the limits.
+3. [docs/how-it-works.md](docs/how-it-works.md): the design, the measurements, and where it differs from the first spec.
+4. [MAKING-OF.md](MAKING-OF.md): how it was made, in the order it happened.
+5. [docs/00-original-spec.md](docs/00-original-spec.md): the draft this started from, unchanged.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/game.inc` | The game: the carousel, a card, the draw, the flags, an ending, the drawing, the sound |
+| `src/cart_fixed.inc` | The kernel with a colour for every row, and the copies between a deck's slice and the picture |
+| `src/main.asm` | The cartridge's slices |
+| `decks/` | One folder a deck: `deck.toml` and `art/*.png` |
+| `title/` | The title page's words and picture |
+| `tools/deck.py` | The deck compiler, and the game's rules in Python |
+| `tools/font.py`, `icons.py` | The font, with its wide M and W, and the stats' icons |
+| `tools/art.py`, `palette.py` | Pictures: check them, convert a painting, draw a contact sheet |
+| `tools/paint.py` | Draws this cartridge's own pictures from shapes typed as text |
+| `tools/sim.py` | Plays the decks to see if they are fair |
+| `tools/shots.py` | Screenshots for the landing page |
+| `tools/extras.py` | The things to print: box, labels, posters, manual and hint book |
+| `tests/test_game.py` | The test described above |
+| `kit/` | A copy of [atari-lab-kit](https://github.com/retroverse-studios/atari-lab-kit). Not edited here |
+| `play/`, `index.html`, `assets/`, `downloads/` | The web page and the browser player |
+| `art/`, `tools/box.py` | The box and the six worlds as paintings, how each was made, and the tool that sets the type on the box |
+| `CNAME` | The page's address, for GitHub Pages |
+
+## Credits
+
+The 96 by 80 picture comes from [B3/S23](https://github.com/retroverse-studios/b3s23), and the framework from the [Atari lab kit](https://github.com/retroverse-studios/atari-lab-kit). The browser player is [Stellerator](https://github.com/6502ts/6502.ts) by Christian Speckner (`play/LICENSE-stellerator.md`). The rules are SwipeVerse's, which follow the swipe-a-card games that came before it. Steering a story with a shift register is the trick David Crane used to make Pitfall!'s jungle from one byte.
+
+## How this is made
+
+Michael Borck had the idea and sets the direction. The code, the decks, the pictures, the tests and the documents were written with generative AI. Five of the six decks were grown to their present size by separate AI sessions, each given one deck and the checks to pass. He checks the work by playing it, and does not review the code line by line. [`AI-USE.md`](AI-USE.md) has the full account. [`MAKING-OF.md`](MAKING-OF.md) tells the story: the design it started from, what was turned down, and what changed after he played.
+
+The paintings on the box and the landing page were made with a generative image model on his own machine: `art/README.md` has the prompts.
+
+Code, decks, screen pictures and ROMs: MIT licence (`LICENSE`). Documents, paintings and the landing page: CC BY-NC-SA 4.0 (`LICENSE-DOCS`). Atari is a trademark of its owner, which has no connection with this project.

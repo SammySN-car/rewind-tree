@@ -1,0 +1,102 @@
+Planet Sheep, by Daniel Ölschlegel
+https://github.com/amoibos/SheepASheep
+
+`game.sg` is planetsheep-1.0.0.sg from release v1.0.0 of the source,
+unmodified.
+Its licence: MIT
+
+Source: https://github.com/amoibos/SheepASheep, commit
+7b121982d0c9f52f355320d239f754cff88c208d
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Permission is hereby granted, free of charge, to any person obtaining a copy"
+https://github.com/amoibos/SheepASheep/blob/7b121982d0c9f52f355320d239f754cff88c208d/LICENSE
+
+pictures: "All graphics, levels and music are original."
+https://github.com/amoibos/SheepASheep/blob/7b121982d0c9f52f355320d239f754cff88c208d/README.md
+
+whole: "MIT for the game (see `LICENSE`)."
+https://github.com/amoibos/SheepASheep/blob/7b121982d0c9f52f355320d239f754cff88c208d/README.md
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Daniel Ölschlegel
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# Planet Sheep
+
+An original triple-tile matching puzzle for the Sega SG-1000 / SC-3000 and
+the ColecoVision, written in C with devkitSMS.
+
+Take free cards from the stacked board; they move to the tray. Three alike in
+the tray vanish. A full tray of seven ends the game, an empty board wins.
+Helpers (once per level): shuffle, three cards out of the tray, undo.
+
+Level 1 is an easy start. Levels 2 and 3 have 144 cards, and 10 card pairs
+are swapped after dealing: they are hard and not always solvable.
+
+All graphics, levels and music are original.
+
+## Controls
+
+| | SG-1000 / SC-3000 | ColecoVision |
+|---|---|---|
+| Move | joystick 1 or 2, cursor keys | controller 1 or 2 |
+| Take | button 1 or 2, Space, CR | left button |
+| Pause and help | Ins/Del, pause button | right button |
+
+## Building
+
+Needs SDCC (4.x), GNU Make and Python 3 with Pillow. The libraries
+(SGlib, PSGlib and crt0 from devkitSMS) are included as source in `lib/`.
+
+```
+make          # build/planetschaf.sg   (SG-1000 / SC-3000, 32 KB, no mapper)
+make cv       # build/cv/planetschaf.col (ColecoVision, 32 KB)
+make test     # host test with gcc: solvable deals, screen redraw
+```
+
+The music import also needs `tools/audio/vgm2psg.exe` (VGM to PSG, from the
+PSGlib tools), which is not part of this repository.
+
+On Windows `build.cmd` puts a scoop-installed SDCC on the PATH and runs make.
+`make shot` and `make shot-cv` take screenshots in Emulicious / Mesen 2; the
+paths at the top of those Makefile rules point to local installations.
+
+## Layout
+
+- `src/` game code: board, tray, graphics, input, sound, game flow
+- `assets/` motif sheet, UI, font, title pictures and animation, sheep, levels, music, effects
+- `tools/` asset importers (zx7 and PSG packers), level generator,
+  placeholder art scripts, ROM converter
+- `lib/` devkitSMS libraries (public domain; crt0 GPL with linking exception)
+- `PLAN.md` design notes: hardware limits, tile layout, level structure
+
+## License
+
+MIT for the game (see `LICENSE`). `lib/` keeps the devkitSMS licenses
+(`lib/LICENSES.txt`); `tools/audio/midi2vgm.py` is BSD 2-Clause.

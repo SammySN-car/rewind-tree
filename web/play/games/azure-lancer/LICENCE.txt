@@ -1,0 +1,92 @@
+Azure Lancer: The Drowned Spires, by Haroldo de Oliveira Pinheiro
+https://github.com/haroldo-ok/azure-lancer-sms
+
+`game.sms` is AzureLancer.sms at that commit of the source,
+unmodified.
+Its licence: MIT
+
+Source: https://github.com/haroldo-ok/azure-lancer-sms, commit
+60b96afde1c2f7b775d48981eb254ccf1d026abc
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Permission is hereby granted, free of charge, to any person obtaining a copy"
+https://github.com/haroldo-ok/azure-lancer-sms/blob/60b96afde1c2f7b775d48981eb254ccf1d026abc/LICENSE
+
+pictures: "the sprites are prerendered from 3D polygon models"
+https://github.com/haroldo-ok/azure-lancer-sms/blob/60b96afde1c2f7b775d48981eb254ccf1d026abc/README.md
+
+music: "small MML compiler for the original PSG score"
+https://github.com/haroldo-ok/azure-lancer-sms/blob/60b96afde1c2f7b775d48981eb254ccf1d026abc/README.md
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Haroldo de Oliveira Pinheiro
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# AZURE LANCER — The Drowned Spires
+An original on-rails flying shooter for the Sega Master System (homebrew, 2 MB ROM).
+
+## Controls
+- D-pad: move the targeting reticle (your Skyray glider follows it)
+- Button 1: fire bolts at the reticle (also shoots down enemy orbs)
+- Button 2 (hold): sweep the reticle over up to 4 targets to lock them; release to launch homing lances.
+  Multi-lock bonus: 2/3/4 locks = 200/600/1200 extra points. Lances also hit the boss for 3 damage each.
+
+## Mender Seed (power-up)
+A golden seed with spinning petals restores one heart (or gives 500 points at full health). Every 8th enemy you
+destroy drops one, and the Thornwhale sheds one when you knock it to half health. It drifts down toward you:
+fly the Skyray into it, or shoot it.
+
+## Difficulty notes (v5)
+Up to 6 enemy orbs on screen at once. The Thornwhale has 90 HP and three phases:
+1 (90-61): 2-orb volleys; 2 (60-31): 3-way fans, faster; 3 (30-0): enraged - armour turns red, WARNING flashes,
+it sweeps faster and rains orbs straight down while still firing warned fans. A Mender Seed drops at each phase change.
+
+## Difficulty notes (v4)
+Enemy orbs fly at a constant ~1.5 px per tick, so a shot from across the screen is no faster than one from straight
+ahead. Enemies only fire when you are within about 55 degrees of straight below them (no flat cross-screen shots),
+at most 3 enemy orbs are in the air at once, and you get 2 s of invulnerability after a hit.
+
+## Difficulty notes (v3)
+Stage enemies are tougher (Seekers 3 hits, Stingwings 2) and fire more often, across 161 spawns.
+The Thornwhale (now 64x48) hovers high, blinks and chimes for about 0.4 s before each volley, and fires slow orbs:
+2 per volley above half health, a 3-way fan below. Every orb can be shot down.
+
+## How it is made
+- `tools/track.c` — software polygon rasterizer. It renders the whole stage (sea spires, drowned ruins, a canyon, then
+  the boss arena) from flat-shaded 3D geometry along a spline rail, straight into SMS palette indices (1664 frames, 256x80).
+- `tools/encode_video.py` — turns the frames into per-position tile deltas (perceptual threshold, 60 tiles/position cap),
+  plus an exact "wrap" delta, so the boss arena loops with no seam. A verifier replays the emitted bytes.
+- `tools/models.c` — the sprites are prerendered from 3D polygon models (the Skyray and its rider, Seeker and
+  Stingwing enemies, the Thornwhale boss, blasts, orbs) at 4x supersampling, then downsampled and outlined.
+- `tools/build_assets.py` — sky, HUD font, title screen (a track frame + a 3D hero render + logo).
+- `tools/music.py` — small MML compiler for the original PSG score (title, stage, boss, clear, game over).
+- `src/main.c` — devkitSMS game: 30 Hz game tick, 20 positions/s rail clock, video tiles streamed with unpaced
+  OUTI copies inside VBlank (paced fallback outside it), direct sprite-table writes in Z80 asm.
+
+## Build
+Needs SDCC 4.2+ and devkitSMS (`~/.devkitsms`). `make assets` (renders everything), `make`, `make playtest`.
