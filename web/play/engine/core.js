@@ -1,6 +1,7 @@
 /* One running game in one of the emulators of `../cores/`. They all have the functions of
    `../cores/dingbat/src/lib.rs`; `../cores/libretro/shim.c` gives them to the others. */
 
+import {cartFor} from "./cart.js";
 import {SYSTEMS} from "./systems.js";
 
 export const BUTTONS = ["a", "b", "x", "y", "l", "r", "start", "select", "up", "down", "left",
@@ -28,7 +29,8 @@ function nothing(module) {
 
 export class Core {
   constructor(module, system) {
-    this.wasm = new WebAssembly.Instance(module, nothing(module)).exports;
+    const imports = {...nothing(module), cart: cartFor(() => this.wasm)};
+    this.wasm = new WebAssembly.Instance(module, imports).exports;
     this.wasm._initialize?.();
     Object.assign(this, {module, system});
     const {number, width, height, fps, rate, buttons} = SYSTEMS[system];

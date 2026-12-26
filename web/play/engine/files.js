@@ -54,7 +54,8 @@ export async function systemOf(file) {
   const head = await bytesOf(file.slice(0, HEAD));
   const ending = file.name?.split(".").at(-1).toLowerCase(), named = ENDINGS[ending];
   if (named && fits(named, head)) return named;
-  const shown = Object.keys(SYSTEMS).filter(system => IS[system] || SYSTEMS[system].is);
+  const shown = Object.keys(SYSTEMS).filter(system =>
+    !SYSTEMS[system].ending && (IS[system] || SYSTEMS[system].is));
   // The mark of a GBA game is a single byte, so that one comes last.
   const system = [...shown.filter(system => system !== "GBA"), "GBA"].find(system =>
     shows(system, head));

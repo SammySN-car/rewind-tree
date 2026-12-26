@@ -399,6 +399,9 @@ static bool fits(size_t size) {
   if (card) memcpy(memory, room_ + state, card);
   return true;
 }
+#elif defined STATES_GROW
+/* An Arduboy's flash chip is only in a state where the game has written into it. */
+static bool fits(size_t size) { return size > 0; }
 #else
 static bool fits(size_t size) { return size == retro_serialize_size(); }
 #endif

@@ -72,11 +72,12 @@ def run(*command: str, cwd: Path, log: Path | None = None) -> str:
 
 
 def get_source(folder: Path, about: dict, copies: Path | None) -> None:
-    """The source at the commit of the list. Git checks that nothing else comes."""
+    """The source at the commit of the list. Git checks that nothing else comes.
+    `parts` are sources of others that belong inside, each with a folder of its own."""
     origin = about["source"]
     if copies:
         origin = (copies / origin.rsplit("/", 1)[1]).as_posix()
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     run("git", "init", "--quiet", cwd=folder)
     run("git", "config", "core.autocrlf", "false", cwd=folder)
     run("git", "remote", "add", "origin", origin, cwd=folder)
@@ -85,6 +86,8 @@ def get_source(folder: Path, about: dict, copies: Path | None) -> None:
     run("git", "checkout", "--quiet", "FETCH_HEAD", cwd=folder)
     if run("git", "rev-parse", "HEAD", cwd=folder) != commit:
         raise RuntimeError("this is not the source that was asked for")
+    for place, part in about.get("parts", {}).items():
+        get_source(folder / place, part, copies)
 
 
 def compile_core(

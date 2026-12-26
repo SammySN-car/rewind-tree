@@ -216,5 +216,43 @@
   ],
   "bytes": 911506,
   "sha256": "fcea614202bbf2c0c7fb9d94e7091a2e2940194268c74800cb5b311cfb882e5a"
+ },
+ "wasm4": {
+  "source": "https://github.com/aduros/wasm4",
+  "commit": "a79314df03c7c859239f81a3958152c09c3aeaf9",
+  "licence": "ISC",
+  "folder": "runtimes/native",
+  "makefile": "Makefile.libretro",
+  "header": "runtimes/native/vendor/libretro/include",
+  "endings": [
+   "wasm"
+  ],
+  "options": {
+   "wasm4_audio_type": "normal",
+   "wasm4_pixel_type": "xrgb8888"
+  },
+  "bytes": 40718,
+  "sha256": "65f703a5040cb324f570ba34e3bac81fd736a2692dcc4733eacdd4131b560398"
+ },
+ "ardens": {
+  "source": "https://github.com/tiberiusbrown/Ardens",
+  "commit": "5653e15d75e61ce748699bd8f3283deac52c829f",
+  "parts": {
+   "deps/miniz": {
+    "source": "https://github.com/richgel999/miniz",
+    "commit": "ae07a3615925f252f54fecb84aee2e3cfd4f0676"
+   }
+  },
+  "defines": [
+   "STATES_GROW"
+  ],
+  "licence": "MIT",
+  "makefile": "Makefile.libretro",
+  "header": "src/libretro_core",
+  "endings": [
+   "hex"
+  ],
+  "bytes": 517864,
+  "sha256": "ef11a38e781ad8f19979d726e1d582076f27e116cd45575c13c5d19a3c2c3b67"
  }
 }
