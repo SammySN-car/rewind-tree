@@ -1,9 +1,10 @@
-/* Many machines of one game at once, for `train.py`. It speaks through its standard input and
+/* Many rounds of one game at once, for `train.py`. One machine plays them all in turns, from the
+   states where it left them: that is faster than many machines. It speaks through its standard input and
    output, in numbers without names:
 
-   in    for each machine: what each of the two players does, a byte each
-   out   for each machine and player: what they see (float32), then for each machine and player the
-         reward (float32), then for each machine: 0 it goes on, 1 it is over, 2 it was cut short,
+   in    for each round: what each of the two players does, a byte each
+   out   for each round and player: what they see (float32), then for each round and player the
+         reward (float32), then for each round: 0 it goes on, 1 it is over, 2 it was cut short,
          and four numbers about the round (float32)
 
    Before all that comes a line of 1024 letters, which says how large everything is. When a round is
@@ -84,31 +85,33 @@ async function main(id, count, seed, most) {
   const {about, rules, make} = await gameOf(id), sight = new Sight(about);
   const random = dice(+seed), skip = about.skip, held = about.actions.map(bitsOf);
   const starts = [];   // states at the beginning of rounds
-  const maker = make();
+  const machine = make(), {core} = machine;
   const more = () => {
-    const state = rules.begin(maker, random);
-    if (state) starts.push(maker.core.state().slice());
-    return !!state;
+    if (!rules.begin(machine, random)) return;
+    starts.push(core.state().slice());
   };
   for (let tries = 0; starts.length < 6 && tries < 40; tries++) more();
   if (!starts.length) throw new Error("no round has begun");
-  const all = Array.from({length: +count}, () => ({machine: make(), last: [0, 0], steps: 0}));
+  const all = Array.from({length: +count}, () => ({state: null}));
   const fresh = one => {
     // New beginnings now and then, but not always, as they take time.
     if (starts.length < 200 && random() < 0.25) more();
-    one.machine.core.load(starts[random() * starts.length | 0]);
-    Object.assign(one, {last: [0, 0], steps: 0, before: rules.score(one.machine.ram)});
+    core.load(starts[random() * starts.length | 0]);
+    Object.assign(one, {last: [0, 0], steps: 0, before: rules.score(machine.ram)});
   };
-  all.forEach(fresh);
   const size = sight.size, n = all.length;
   const seen = new Float32Array(2 * n * size), rewards = new Float32Array(2 * n),
     ends = new Float32Array(5 * n), view = new Float32Array(size);
   const out = [seen, rewards, ends].map(part => Buffer.from(part.buffer));
   const look = (one, i) => {
     for (let side = 0; side < 2; side++)
-      seen.set(sight.look(one.machine.ram, side, one.last[side], view), (2 * i + side) * size);
+      seen.set(sight.look(machine.ram, side, one.last[side], view), (2 * i + side) * size);
+    one.state = core.state(one.state?.buffer);
   };
-  all.forEach(look);
+  for (const [i, one] of all.entries()) {
+    fresh(one);
+    look(one, i);
+  }
   const {each = [64, 64], layers} = about, {flat, groups} = sight;
   const shape = JSON.stringify({size, flat, groups, each, layers, actions: held.length});
   writeAll(Buffer.from(`${shape.padEnd(1023)}\n`));
@@ -117,9 +120,10 @@ async function main(id, count, seed, most) {
   while (readAll(actions)) {
     for (const [i, one] of all.entries()) {
       const [first, second] = [actions[2 * i], actions[2 * i + 1]];
-      for (let frame = 0; frame < skip; frame++) one.machine.run(held[first], held[second]);
+      core.load(one.state);
+      for (let frame = 0; frame < skip; frame++) machine.run(held[first], held[second]);
       one.last = [first, second];
-      const now = rules.score(one.machine.ram);
+      const now = rules.score(machine.ram);
       const {reward, over} = rules.judge(one.before, now);
       rewards.set(reward, 2 * i);
       one.before = now;

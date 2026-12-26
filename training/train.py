@@ -24,7 +24,6 @@ from pathlib import Path
 import numpy as np
 import torch
 from torch import nn
-from torch.distributions import Categorical
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -139,6 +138,14 @@ class Player(nn.Module):
         return self.critic(seen).squeeze(-1)
 
 
+def pick(logits: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """An action by chance, and the logarithm of its chance."""
+    chances = logits.log_softmax(-1)
+    noise = -torch.empty_like(logits).exponential_().log()
+    did = (chances + noise).argmax(-1)
+    return did, chances.gather(-1, did.unsqueeze(-1)).squeeze(-1)
+
+
 def for_the_page(player: Player, path: Path) -> None:
     """The weights as numbers of 16 bits, by layers: see `Network` in partner.js."""
     parts = []
@@ -189,7 +196,7 @@ def main() -> None:
         player.load_state_dict(kept["player"])
         best.load_state_dict(kept["best"])
         done, pool = kept["steps"], kept["pool"]
-    older = [Player(machines.shape).to(device).requires_grad_(False) for _ in range(4)]
+    older = [Player(machines.shape).to(device).requires_grad_(False) for _ in range(2)]
     print(f"{n} machines, {size} numbers, {actions} actions, on {device}", flush=True)
 
     def change_older() -> None:
@@ -232,21 +239,18 @@ def main() -> None:
             group["lr"] = o.rate * max(0.1, 1 - done / total)
         with torch.no_grad():
             for t in range(T):
-                logits = player.actor(seen)
-                chances = Categorical(logits=logits)
-                did = chances.sample()
+                did, chance = pick(player.actor(seen))
                 for k, one in enumerate(older):
                     where = np.nonzero((side >= 0) & (who == k))[0]
                     if len(where):
                         at = torch.from_numpy(where).to(device)
                         s = torch.from_numpy(side[where]).to(device)
-                        other = Categorical(logits=one.actor(seen[at, s]))
-                        did[at, s] = other.sample()
+                        did[at, s] = pick(one.actor(seen[at, s]))[0]
                 mine = torch.ones(n, 2, device=device)
                 at = np.nonzero(side >= 0)[0]
                 mine[torch.from_numpy(at), torch.from_numpy(side[at])] = 0
                 seen_[t], did_[t], mine_[t] = seen, did, mine
-                chance_[t], value_[t] = chances.log_prob(did), player.value(seen)
+                chance_[t], value_[t] = chance, player.value(seen)
                 machines.act(did.cpu().numpy())
                 now, reward, ends = machines.see()
                 seen = torch.from_numpy(now).to(device)
@@ -284,21 +288,22 @@ def main() -> None:
         changes = []
         for _ in range(3):
             for part in flat[torch.randperm(len(flat), device=device)].split(4096):
-                chances = Categorical(logits=player.actor(all_seen[part]))
-                ratio = (chances.log_prob(all_did[part]) - all_chance[part]).exp()
+                chances = player.actor(all_seen[part]).log_softmax(-1)
+                chance = chances.gather(-1, all_did[part].unsqueeze(-1)).squeeze(-1)
+                ratio = (chance - all_chance[part]).exp()
                 g = all_gain[part]
                 g = (g - g.mean()) / (g.std() + 1e-8)
                 act = -torch.min(ratio * g, ratio.clamp(0.8, 1.2) * g).mean()
                 guess = (
                     0.5 * (player.value(all_seen[part]) - all_aim[part]).pow(2).mean()
                 )
-                spread = chances.entropy().mean()
+                spread = -(chances.exp() * chances).sum(-1).mean()
                 loss = act + 0.5 * guess - o.entropy * spread
                 best.zero_grad(set_to_none=True)
                 loss.backward()
                 nn.utils.clip_grad_norm_(player.parameters(), 0.5)
                 best.step()
-                changes.append((guess.item(), spread.item()))
+                changes.append(torch.stack((guess, spread)).detach())
         if done >= next_pool:
             next_pool = done + max(1e6, done * 0.03)
             remember()
@@ -317,7 +322,7 @@ def main() -> None:
             )
             for_the_page(player, out / f"{done // 1_000_000:04d}.bin")
         if turn % 10 == 0:
-            guess, spread = np.mean(changes, axis=0)
+            guess, spread = torch.stack(changes).mean(0).tolist()
             line = {
                 "millions": round(done / 1e6, 2),
                 "minutes": round((time.time() - begun) / 60, 1),
