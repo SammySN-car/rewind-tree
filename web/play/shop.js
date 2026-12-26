@@ -20,7 +20,6 @@ const ABOUT = {
     hint: "It cannot save by itself here, but your place and your moments are kept."},
   "tobu-tobu-girl-deluxe": {kind: "action"},
   "the-purple-night": {kind: "action"},
-  "nova-the-squirrel": {kind: "action"},
   "miniplanets": {kind: "action"},
   "thwaite": {kind: "action", short: "flashing lights", warning: FLASHING},
   "stargunner": {kind: "action"},
