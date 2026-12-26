@@ -265,6 +265,8 @@ async function look() {
   if (found.ok && found.system === "DS")
     words.push(phone.matches ? "DS games are a beta. On most phones they run too slowly."
       : "DS games are a beta and need a computer with a good processor.");
+  if (found.ok && found.system === "PSX")
+    words.push("PlayStation games are a beta: a few do not start yet.");
   const warning = words.filter(Boolean).join(" ");
   $("opening-warning").hidden = !warning;
   $("opening-warning").textContent = warning;

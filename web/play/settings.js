@@ -1,7 +1,7 @@
 /* What the player has chosen. It is kept in this browser. */
 
 const PLACE = "rewind-tree.player";
-const BUTTONS = ["a", "b", "x", "y", "l", "r", "start", "select"];
+const BUTTONS = ["a", "b", "x", "y", "l", "r", "start", "select", "l2", "r2"];
 export const FIRST_KEYS = {
   up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight",
   a: "KeyX", b: "KeyZ", x: "KeyS", y: "KeyA", l: "KeyQ", r: "KeyW",
@@ -9,7 +9,8 @@ export const FIRST_KEYS = {
   rewind: "KeyR", fast: "Space", pause: "KeyP", keep: "KeyM", full: "KeyF",
 };
 /* Where a console needs others: A, B and C beside each other, with X, Y and Z above. */
-const OTHERS = {MD: {y: "KeyA", b: "KeyS", a: "KeyD", l: "KeyQ", x: "KeyW", r: "KeyE"}};
+const OTHERS = {PSX: {l2: "Digit1", r2: "Digit2"},
+  MD: {y: "KeyA", b: "KeyS", a: "KeyD", l: "KeyQ", x: "KeyW", r: "KeyE"}};
 const FIRST = {
   sound: true, volume: 70, layout: "auto", size: "best", buttons: "auto", vibrate: "off",
   shape: "console", look: "clean",

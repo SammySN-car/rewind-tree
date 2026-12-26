@@ -597,7 +597,7 @@ $("restarting").addEventListener("close", () => {
 /* ---- settings ---- */
 
 const KEY_NAMES = [["up", "Up"], ["down", "Down"], ["left", "Left"], ["right", "Right"],
-  ["a", "A"], ["b", "B"], ["x", "X"], ["y", "Y"], ["l", "L"], ["r", "R"],
+  ["a", "A"], ["b", "B"], ["x", "X"], ["y", "Y"], ["l", "L"], ["r", "R"], ["l2", "L2"], ["r2", "R2"],
   ["start", "Start"], ["select", "Select"], ["rewind", "Rewind (hold)"],
   ["fast", "Fast (hold)"], ["pause", "Pause"], ["keep", "Keep moment"],
   ["full", "Full screen"]];
@@ -607,12 +607,12 @@ const BUTTONS = {GB: PLAIN, GBA: {...PLAIN, l: "L", r: "R"},
   DS: {...PLAIN, x: "X", y: "Y", l: "L", r: "R"}};
 /* The keys that mean something in this game, by the names that its console has for them. */
 const keyNames = () => KEY_NAMES.map(([name, text]) =>
-  /^([abxylr]|start|select)$/.test(name) ? [name, buttons[name]] : [name, text])
+  /^([abxylr]|[lr]2|start|select)$/.test(name) ? [name, buttons[name]] : [name, text])
   .filter(([, text]) => text);
 function showButtons() {
   for (const button of $("pads").querySelectorAll("[data-hold]")) {
     const name = button.dataset.hold;
-    if (!/^([abxylr]|start|select)$/.test(name)) continue;
+    if (!/^([abxylr]|[lr]2|start|select)$/.test(name)) continue;
     button.hidden = !buttons[name];
     button.textContent = buttons[name] ?? "";
   }

@@ -190,6 +190,7 @@ def build(name: str, about: dict, work: Path, copies: Path | None, jobs: int) ->
 
 
 def main() -> None:
+    os.environ["SOURCE_DATE_EPOCH"] = "0"  # or a build would have its date in it
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("names", nargs="*", help="only these emulators")
     parser.add_argument("--copies", type=Path, help="a folder with the sources")

@@ -1,14 +1,17 @@
 /* An engine for tests/test_play_page.py: it speaks like web/play/engine/client.js, but
    draws invented games and keeps its few words in localStorage. */
 
-const SIZES = {GB: [160, 144], GBA: [240, 160], DS: [256, 384]};
+const SIZES = {GB: [160, 144], GBA: [240, 160], DS: [256, 384], PSX: [320, 240]};
+// The page itself knows the buttons of the first three.
+const BUTTONS = {PSX: {b: "✕", a: "○", x: "△", y: "□", l: "L1", r: "R1", start: "Start",
+  select: "Select", l2: "L2", r2: "R2"}};
 const canvas = document.createElement("canvas");
 const pen = canvas.getContext("2d", {willReadFrequently: true});
 function draw(system, frame, touch) {
   const [w, h] = SIZES[system], high = system === "DS" ? 192 : h;
   if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
   const colours = {GB: ["#dfe6dc", "#8d9a8f", "#46524c"], DS: ["#7fc0d8", "#7fb096",
-    "#295a4b"], GBA: ["#8a7a70", "#4b5c78", "#1a343b"]}[system];
+    "#295a4b"], GBA: ["#8a7a70", "#4b5c78", "#1a343b"], PSX: ["#1c1a24", "#54432f", "#8a5a2c"]}[system];
   pen.fillStyle = colours[0];
   pen.fillRect(0, 0, w, h);
   pen.fillStyle = "#ffeebe";
@@ -84,7 +87,7 @@ export async function inspect(file, patch, progress, {signal} = {}) {
   }
   if (words.startsWith("broken"))
     return {ok: false, problem: "This file is cut off. Copy it again from where you had it."};
-  const system = {gb: "GB", gbc: "GB", gba: "GBA", nds: "DS"}[file.name.split(".").pop()];
+  const system = {gb: "GB", gbc: "GB", gba: "GBA", nds: "DS", exe: "PSX"}[file.name.split(".").pop()];
   return {ok: true, id: `own-${words.trim()}${patch ? "-patched" : ""}`, system, problem: null,
     title: file.name.replace(/\.\w+$/, "") + (patch ? " (patched)" : ""),
     warning: patch?.name.endsWith(".ips")
@@ -165,7 +168,7 @@ export async function open(what) {
   };
   let due = performance.now(), clock = 0, ticks = 0;
   const begin = () => {
-    tell({type: "ready", title, system, width, height, fps: 60, resumed: seen.frame > 0});
+    tell({type: "ready", title, system, buttons: BUTTONS[system], width, height, fps: 60, resumed: seen.frame > 0});
     tell({type: "moments", list: []});
     for (let frame = 0; frame <= seen.frame; frame += 300) thumb(frame);
     show();

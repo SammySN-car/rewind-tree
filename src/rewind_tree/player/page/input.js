@@ -6,7 +6,9 @@ import {keysOf, settings} from "./settings.js";
 const PAD = {0: "b", 1: "a", 2: "y", 3: "x", 4: "l", 5: "r", 6: "rewind", 7: "fast",
   8: "select", 9: "start", 12: "up", 13: "down", 14: "left", 15: "right"};
 const GAME = new Set(["up", "down", "left", "right", "a", "b", "x", "y", "l", "r",
-  "start", "select"]);
+  "start", "select", "l2", "r2"]);
+/* A PlayStation's pad has more buttons for the game. Then its two sticks do the rest. */
+const LARGE_PAD = {...PAD, 6: "l2", 7: "r2", 10: "rewind", 11: "fast"};
 
 export class Input {
   /* `send` gets the list of held buttons of the game when it changes; `act` gets the
@@ -57,7 +59,7 @@ export class Input {
     if (document.hasFocus())
       for (const pad of navigator.getGamepads?.() ?? []) {
         if (!pad?.connected) continue;
-        for (const [i, name] of Object.entries(PAD)) {
+        for (const [i, name] of Object.entries(this.system === "PSX" ? LARGE_PAD : PAD)) {
           const button = pad.buttons[i];
           if (button?.pressed || button?.value > 0.4) held.add(name);
         }

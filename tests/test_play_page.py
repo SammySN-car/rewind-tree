@@ -800,6 +800,22 @@ def test_a_console_can_have_its_own_keys(site):
     ]
 
 
+def test_a_playstation_has_two_more_shoulder_buttons(site, made):
+    page = show(site)
+    pick(page, made("mine.exe"))
+    start(page)
+    for code, name in (("Digit1", "l2"), ("Digit2", "r2"), ("KeyQ", "l")):
+        page.key(code)
+        until(
+            lambda name=name: (
+                said(page, "keys")[-1:] == [{"type": "keys", "held": [name]}]
+            )
+        )
+        page.key(code, "keyUp")
+        until(lambda: said(page, "keys")[-1:] == [{"type": "keys", "held": []}])
+    page.js("document.querySelector('#back')?.click()")
+
+
 def test_both_players_share_their_files():
     for name in SHARED:
         assert (PLAY / name).read_bytes() == (LOCAL / name).read_bytes(), name

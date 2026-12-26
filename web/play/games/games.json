@@ -19,6 +19,22 @@
    }
   },
   {
+   "id": "the-stacks",
+   "title": "The Stacks",
+   "system": "PSX",
+   "file": "the-stacks/game.zip",
+   "bytes": 1940904,
+   "sha256": "06df6ef7b2e25a78d4c507bae041be5198d4dc3b73afaa37e92a167f37891d2d",
+   "cover": "the-stacks/cover.png",
+   "credit": {
+    "author": "Rix",
+    "licence": "MIT",
+    "source_url": "https://github.com/rixnobis/the-stacks/tree/534b9272bc39ebd0e73874438f5e2b480af3affd",
+    "line": "Archivist by night: carry the chained books home before your candle is out, and stay unseen.",
+    "licence_url": "the-stacks/LICENCE.txt"
+   }
+  },
+  {
    "id": "blind-jump",
    "title": "Blind Jump",
    "system": "GBA",
@@ -112,6 +128,118 @@
     "source_url": "https://github.com/sgadrat/super-tilt-bro/tree/a0b25e56ec8bde7bea623573b76343fdd3d584bc",
     "line": "Knock the others off the platforms. With a story, an arcade mode and fights for two.",
     "licence_url": "super-tilt-bro/LICENCE.txt"
+   }
+  },
+  {
+   "id": "astro-wing-starfighter",
+   "title": "Astro Wing: Starfighter",
+   "system": "A78",
+   "file": "astro-wing-starfighter/game.a78",
+   "bytes": 49280,
+   "sha256": "f12c9f4f4b95d31f113850720f4c9a06327ec60e8e2b02a06a55a542d9f5f35e",
+   "cover": "astro-wing-starfighter/cover.png",
+   "credit": {
+    "author": "Jason Rowe",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/jasonfrowe/Astrowing/tree/100d83401d01a4fe8ef044a6ae5d24e9d6022a65",
+    "line": "Turn, thrust and drift through six sectors, and win back five relics from the empire.",
+    "licence_url": "astro-wing-starfighter/LICENCE.txt"
+   }
+  },
+  {
+   "id": "cheril-perils-classic",
+   "title": "Cheril Perils Classic",
+   "system": "SG",
+   "file": "cheril-perils-classic/game.sg",
+   "bytes": 49152,
+   "sha256": "ef6ae32487d47f6aa8e09d7d072b58efe8aa3b6bf76f2449eadf19da132847f7",
+   "cover": "cheril-perils-classic/cover.png",
+   "credit": {
+    "author": "The Mojon Twins",
+    "licence": "LGPL 3",
+    "source_url": "https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac",
+    "line": "Jump through the city, the woods and beyond, and switch off all the resonators.",
+    "licence_url": "cheril-perils-classic/LICENCE.txt"
+   }
+  },
+  {
+   "id": "jet-paco",
+   "title": "Jet Paco",
+   "system": "SG",
+   "file": "jet-paco/game.sg",
+   "bytes": 49152,
+   "sha256": "0cbd1429f1cfee4dce0eb5cff524fe56b0f7c5109d30041e196b26786b777580",
+   "cover": "jet-paco/cover.png",
+   "credit": {
+    "author": "The Mojon Twins",
+    "licence": "LGPL 3",
+    "source_url": "https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac",
+    "line": "A special agent with a jet pack looks for crystals in three missions, or his partner does.",
+    "licence_url": "jet-paco/LICENCE.txt"
+   }
+  },
+  {
+   "id": "sgt-helmet-training-day",
+   "title": "Sgt. Helmet: Training Day",
+   "system": "SG",
+   "file": "sgt-helmet-training-day/game.sg",
+   "bytes": 49152,
+   "sha256": "52bc8daeb76c879277389df50b6d6a622b2fdfe59e8a4581fdf3a70fe4a83bc8",
+   "cover": "sgt-helmet-training-day/cover.png",
+   "credit": {
+    "author": "The Mojon Twins",
+    "licence": "LGPL 3",
+    "source_url": "https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac",
+    "line": "Fight through the camp seen from above, find the bombs and get out again.",
+    "licence_url": "sgt-helmet-training-day/LICENCE.txt"
+   }
+  },
+  {
+   "id": "suta-suta-counterattack",
+   "title": "Suta-Suta Counterattack",
+   "system": "PCE",
+   "file": "suta-suta-counterattack/game.pce",
+   "bytes": 311296,
+   "sha256": "42de4bb5acab63b8fc6d8aedc0d1c833a0ea0c75a88cffdeea8a2f26e64c1b8b",
+   "cover": "suta-suta-counterattack/cover.png",
+   "credit": {
+    "author": "yhzmr442 (Gorimuchu)",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/yhzmr442/P.C.Engine/tree/353d8856afc54e96e20e8ab72189662ac04f24fb",
+    "line": "Fly out into space in 3D and shoot what comes at you. In Japanese, but easy to follow.",
+    "licence_url": "suta-suta-counterattack/LICENCE.txt"
+   }
+  },
+  {
+   "id": "suta-suta-invasion",
+   "title": "Suta-Suta Invasion",
+   "system": "PCE",
+   "file": "suta-suta-invasion/game.pce",
+   "bytes": 311296,
+   "sha256": "d131c788b67288aa5f3ae15980e69bb91f91a320a49230284fe46b5f055ea72d",
+   "cover": "suta-suta-invasion/cover.png",
+   "credit": {
+    "author": "yhzmr442 (Gorimuchu)",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/yhzmr442/P.C.Engine/tree/353d8856afc54e96e20e8ab72189662ac04f24fb",
+    "line": "Walk over the plains in 3D and shoot the enemy bases. In Japanese, but easy to follow.",
+    "licence_url": "suta-suta-invasion/LICENCE.txt"
+   }
+  },
+  {
+   "id": "vuengine-platformer-demo",
+   "title": "VUEngine Platformer Demo",
+   "system": "VB",
+   "file": "vuengine-platformer-demo/game.vb",
+   "bytes": 2097152,
+   "sha256": "d249aac8ee41a7a86fd74890f3e6a11e1e52b8456cda652d1ea67002a2ecb3fd",
+   "cover": "vuengine-platformer-demo/cover.png",
+   "credit": {
+    "author": "Jorge Eremiev and Christian Radke",
+    "licence": "MIT",
+    "source_url": "https://github.com/VUEngine/VUEngine-Platformer-Demo/tree/7eaef36351a91c0e10f8df6f33f32f4c2e7791c4",
+    "line": "Run and jump through Splish Splash Hills for keys and coins, all in red.",
+    "licence_url": "vuengine-platformer-demo/LICENCE.txt"
    }
   },
   {
@@ -468,6 +596,22 @@
     "source_url": "https://github.com/furrtek/Airaki/tree/462b1582aadd24ed2f3e81abcf6ae19e4917a03a",
     "line": "Push swords and shields into rows to beat one monster after another.",
     "licence_url": "airaki/LICENCE.txt"
+   }
+  },
+  {
+   "id": "waternet",
+   "title": "Waternet",
+   "system": "GG",
+   "file": "waternet/game.gg",
+   "bytes": 65536,
+   "sha256": "ab9f288e2b556263cddd7856deb67269cfe08ac1e6729ca9e44c5e2c19bb1d8c",
+   "cover": "waternet/cover.png",
+   "credit": {
+    "author": "Willems Davy",
+    "licence": "MIT",
+    "source_url": "https://github.com/joyrider3774/waternet/tree/c2877d4cdb3fac17047847ce0565ab0e8b095c89",
+    "line": "Turn or push the pipes until the water runs through all of them. With five difficulties.",
+    "licence_url": "waternet/LICENCE.txt"
    }
   },
   {

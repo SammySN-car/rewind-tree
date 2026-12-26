@@ -1,6 +1,6 @@
 # The engine of the player for other games
 
-It runs games for 18 consoles in the browser, and can take back any moment of them. The page
+It runs games for 19 consoles in the browser, and can take back any moment of them. The page
 only uses `client.js`. There is no build step for the files here, and nothing is sent anywhere.
 
 | File | What it does |
@@ -23,16 +23,16 @@ only uses `client.js`. There is no build step for the files here, and nothing is
 ## Going back in time
 
 The emulator repeats itself exactly if it gets the same buttons and the same time of day. So
-the history keeps those for each frame, and a whole state 4 times a second (2 for DS). To go
-back, it loads a state and plays the frames after it again. The clock that a game sees comes
+the history keeps those for each frame, and a whole state 4 times a second (2 for DS and
+PlayStation). To go back, it loads a state and plays the frames after it again. The clock that a game sees comes
 from the history too, not from the computer.
 
 A few of the emulators are not that exact. In our tests the pictures after going back were the same, but
 the sound of Mega Drive, Neo Geo Pocket and Virtual Boy games can differ a little for a moment.
 
-On a device with 8 GB of memory the history has 10 minutes, or 5 for DS, and at most 192 MB.
+On a device with 8 GB of memory the history has 10 minutes, or 5 for DS and PlayStation, and at most 192 MB.
 With less memory it is shorter. If its worker stops, a new one begins with an empty history. Going back runs up to 8 times as fast as playing if the button is
-held, but always at normal speed for DS.
+held, but always at normal speed for DS and never above 2× for PlayStation.
 
 ## What is kept, and when
 
@@ -42,7 +42,7 @@ always finds its save.
 | | |
 |---|---|
 | Saves of the game itself | When the game has written nothing for half a second (GBA and DS: 1.5 seconds) of its own time, with 3 older versions |
-| The place where you are | Every 2 seconds (10 for DS), on pause, when the page is hidden or closed, and as soon as the game begins to save |
+| The place where you are | Every 2 seconds (10 for DS and PlayStation), on pause, when the page is hidden or closed, and as soon as the game begins to save |
 | Moments | At once. The 20 newest automatic ones are kept, and all of your own |
 | The game's file | Only if you ask for it |
 
@@ -62,7 +62,7 @@ A game can only run in one tab. Another tab that opens it lets the first one sav
 
 ## The AI
 
-`pilot.js` plays any game but those for DS, whose files are too large to be there twice. It sees only
+`pilot.js` plays any game but those for DS and discs above 64 MB, which are too large to be there twice. It sees only
 pictures, made very small, and remembers them. One that it has not seen before is progress. While one step
 is played, it tries ways to go on from there on a second machine that nobody sees, and takes the way with the
 most new pictures. When nothing new comes for a while, or the game is back at its beginning, it goes back in

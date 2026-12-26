@@ -41,7 +41,8 @@ const IS = {
   DS: head => head.length >= HEAD
     && crc16(head.subarray(0, 0x15E)) === viewOf(head).getUint16(0x15E, true),
 };
-const fits = (system, head) => (IS[system] ?? SYSTEMS[system].is ?? (() => true))(head);
+const shows = (system, head) => (IS[system] ?? SYSTEMS[system].is ?? (() => true))(head);
+const fits = (system, head) => shows(system, head) || !!SYSTEMS[system].maybe?.(head);
 /* How long the file has to be at least, as it says itself. */
 const LENGTH = {
   GB: head => head[0x148] <= 8 ? 0x8000 << head[0x148] : 0,
@@ -56,7 +57,7 @@ export async function systemOf(file) {
   const shown = Object.keys(SYSTEMS).filter(system => IS[system] || SYSTEMS[system].is);
   // The mark of a GBA game is a single byte, so that one comes last.
   const system = [...shown.filter(system => system !== "GBA"), "GBA"].find(system =>
-    fits(system, head));
+    shows(system, head));
   return system ?? named ?? (ending === "bin" && file.size <= SMALL ? "A26" : null);
 }
 /* Why this cannot be a whole game, or null. */

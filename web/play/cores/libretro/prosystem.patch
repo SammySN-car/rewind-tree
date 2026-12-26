@@ -1,0 +1,123 @@
+diff --git a/core/Sally.c b/core/Sally.c
+index dede0ca..3fb60b9 100644
+--- a/core/Sally.c
++++ b/core/Sally.c
+@@ -25,6 +25,7 @@
+  */
+ #include "Sally.h"
+ #include "Memory.h"
++#include <boolean.h>
+ #include "Pair.h"
+ 
+ uint8_t sally_a = 0;
+@@ -742,6 +743,102 @@ static void sally_TYA(void)
+    sally_Flags(sally_a);
+ }
+ 
++/* The instructions that the makers of the 6502 never wrote down. Many newer games use them.
++ * Each does what two of the others do, with the same address. The few that depend on the
++ * temperature of the chip only take their time and their bytes here. */
++static void sally_Unofficial(void)
++{
++   const uint8_t row = sally_opcode >> 5, mode = (sally_opcode >> 2) & 7;
++   const bool stores = row == 4, loads = row == 5;
++   static const uint8_t cycles[8] = {8, 5, 2, 6, 8, 6, 7, 7};
++   static const uint8_t quick[8] = {6, 3, 2, 4, 5, 4, 4, 4};
++
++   if((sally_opcode & 3) == 3)
++   {
++      sally_cycles = stores || loads ? quick[mode] : cycles[mode];
++      switch(mode)
++      {
++         case 0: sally_IndirectX(); break;
++         case 1: sally_ZeroPage(); break;
++         case 2: sally_Immediate(); break;
++         case 3: sally_Absolute(); break;
++         case 4: sally_IndirectY(); if(loads) sally_Delay(sally_y); break;
++         case 5: if(stores || loads) sally_ZeroPageY(); else sally_ZeroPageX(); break;
++         case 6: sally_AbsoluteY(); if(loads) sally_Delay(sally_y); break;
++         case 7: if(stores || loads) sally_AbsoluteY(); else sally_AbsoluteX();
++                 if(loads) sally_Delay(sally_y); break;
++      }
++      if(mode == 2)
++      {
++         const uint8_t data = memory_Read(sally_address.w);
++         switch(row)
++         {
++            case 0: case 1:   /* ANC */
++               sally_AND();
++               sally_p = (sally_p & ~SALLY_FLAG.C) | (sally_a >> 7);
++               break;
++            case 2: sally_AND(); sally_LSRA(); break;   /* ALR */
++            case 3:   /* ARR */
++               sally_AND();
++               sally_RORA();
++               sally_p &= ~(SALLY_FLAG.C | SALLY_FLAG.V);
++               sally_p |= (sally_a >> 6) & 1;
++               if(((sally_a >> 6) ^ (sally_a >> 5)) & 1)
++                  sally_p |= SALLY_FLAG.V;
++               break;
++            case 4: sally_a = sally_x & data; sally_Flags(sally_a); break;
++            case 5: sally_AND(); sally_x = sally_a; break;
++            case 6:   /* SBX */
++            {
++               const uint8_t both = sally_a & sally_x;
++               sally_p = (sally_p & ~SALLY_FLAG.C) | (both >= data);
++               sally_x = both - data;
++               sally_Flags(sally_x);
++               break;
++            }
++            case 7: sally_SBC(); break;
++         }
++         return;
++      }
++      switch(row)
++      {
++         case 0: sally_ASL(); sally_ORA(); break;
++         case 1: sally_ROL(); sally_AND(); break;
++         case 2: sally_LSR(); sally_EOR(); break;
++         case 3: sally_ROR(); sally_ADC(); break;
++         case 4:
++            if(mode < 4 || mode == 5)
++               memory_Write(sally_address.w, sally_a & sally_x);
++            break;
++         case 5: sally_LDA(); sally_x = sally_a; break;
++         case 6: sally_DEC(); sally_CMP(); break;
++         case 7: sally_INC(); sally_SBC(); break;
++      }
++      return;
++   }
++   /* The rest does nothing. */
++   if((sally_opcode & 0x1f) == 0x1a)
++   {
++      sally_cycles = 2;
++      return;
++   }
++   if((sally_opcode & 0x1f) == 0x12 || (sally_opcode & 0x9f) == 0x02)
++      return;   /* these stop the processor */
++   sally_cycles = quick[mode];
++   switch(mode)
++   {
++      case 0: case 2: sally_Immediate(); break;
++      case 1: case 5: sally_ZeroPage(); break;
++      case 3: sally_Absolute(); break;
++      default:
++         sally_AbsoluteX();
++         if(sally_opcode != 0x9c && sally_opcode != 0x9e)
++            sally_Delay(sally_x);
++         else
++            sally_cycles = 5;
++   }
++}
++
+ void sally_Reset(void)
+ {
+    sally_a = 0;
+@@ -1509,6 +1606,7 @@ uint32_t sally_ExecuteInstruction(void)
+          break;
+ 
+       default:
++         sally_Unofficial();
+          break;
+    }
+ 

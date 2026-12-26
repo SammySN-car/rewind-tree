@@ -23,7 +23,7 @@
   ],
   "common": "libretro/libretro-common",
   "bytes": 2966132,
-  "sha256": "dcf09e8b77fd5d8d532f294f4e673d5f621bf668abec78d49fdeb981ce4f16fc"
+  "sha256": "7abed35b69b7601717f43fa19762e1b9b85153e4d839177a5b121d8c24947ca6"
  },
  "genesis": {
   "source": "https://github.com/libretro/Genesis-Plus-GX",
@@ -97,8 +97,8 @@
   "endings": [
    "a78"
   ],
-  "bytes": 91833,
-  "sha256": "790a4e982cd20f2a47b684f3e02eccfe3d780fba8d17c597fd692f2d16bfc959"
+  "bytes": 94066,
+  "sha256": "7218dbf55b4d914ff745776ccae4009b77fca5ebf6836796dd1ab181defab3d1"
  },
  "handy": {
   "source": "https://github.com/libretro/libretro-handy",
@@ -179,5 +179,42 @@
   ],
   "bytes": 57057,
   "sha256": "f7712fa9e365c74b4760af6a6f887d213a5a5775e51ce54d767339f759148a2a"
+ },
+ "psx": {
+  "source": "https://github.com/libretro/pcsx_rearmed",
+  "commit": "e18c57469424764a191275868fa292da5899cb42",
+  "defines": [
+   "PLAYSTATION"
+  ],
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile.libretro",
+  "header": "deps/libretro-common/include",
+  "make": [
+   "GIT_VERSION="
+  ],
+  "endings": [
+   "exe"
+  ],
+  "link": [
+   "-Wl,--wrap=fopen",
+   "-sUSE_ZLIB=1"
+  ],
+  "options": {
+   "pcsx_rearmed_bios": "HLE",
+   "pcsx_rearmed_drc": "disabled",
+   "pcsx_rearmed_memcard1": "libretro",
+   "pcsx_rearmed_memcard2": "none",
+   "pcsx_rearmed_rgb32_output": "enabled",
+   "pcsx_rearmed_scale_hires": "enabled",
+   "pcsx_rearmed_vibration": "disabled"
+  },
+  "sizes": [
+   [
+    320,
+    240
+   ]
+  ],
+  "bytes": 911383,
+  "sha256": "bda9987a40bf9bd98769dcabd4b289c319e05b4df4c6c9b5a1847a6c31eeecc7"
  }
 }

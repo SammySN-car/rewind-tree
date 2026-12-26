@@ -23,7 +23,7 @@ from test_web import Page, Quiet, Server, tab
 ROOT = Path(__file__).resolve().parents[1]
 PLAY = ROOT / "web" / "play"
 GAMES = json.loads((PLAY / "games" / "games.json").read_text("utf-8"))["games"]
-THOROUGH = {"beatbeast", "delve"}
+THOROUGH = {"beatbeast", "delve", "the-stacks"}
 
 LIBRARY = """
 const from = "/web/play/engine/";
@@ -228,10 +228,16 @@ def test_the_games_and_the_emulator_are_what_the_lists_say():
     assert {game["system"] for game in GAMES} == {
         *("GB", "GBA", "DS", "NES", "MD", "SMS", "NGP"),
         *("SNES", "LYNX", "A26", "SV"),
+        *("PSX", "A78", "SG", "GG", "PCE", "VB"),
     }
     for game in GAMES:
         data = (PLAY / "games" / game["file"]).read_bytes()
-        assert (len(data), sha(data)) == (game["bytes"], game["sha256"]), game["id"]
+        assert len(data) == game["bytes"], game["id"]
+        if game["file"].endswith(".zip"):
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                (disc,) = (name for name in archive.namelist() if name.endswith(".bin"))
+                data = archive.read(disc)
+        assert sha(data) == game["sha256"], game["id"]
         assert (PLAY / "games" / game["cover"]).read_bytes()[:4] == b"\x89PNG"
         credit = game["credit"]
         licence = (PLAY / "games" / credit["licence_url"]).read_text("utf-8")
@@ -268,12 +274,16 @@ LYNX = b"LYNX\0\4\0\0\1".ljust(64, b"\0") + bytes(256 << 10)
 A26 = bytes.fromhex(  # it draws lines, and another colour in each picture
     "a90285028500850285028502a9008500e680a5808509a2ff8502cad0fb4c00f0"
 ).ljust(4092, b"\xea") + bytes.fromhex("00f000f0")
-A78 = (
-    (b"\1ATARI7800".ljust(49, b"\0") + (32768).to_bytes(4, "big")).ljust(100, b"\0")
-    + b"ACTUAL CART DATA STARTS HERE"
-    + bytes.fromhex("78e680a58085204c0180").ljust(32762, b"\xea")
-    + bytes.fromhex("008000800080")
-)
+
+
+def a78(program: str) -> bytes:
+    head = b"\1ATARI7800".ljust(49, b"\0") + (32768).to_bytes(4, "big")
+    code = bytes.fromhex(program).ljust(32762, b"\xea")
+    start = b"ACTUAL CART DATA STARTS HERE"
+    return head.ljust(100, b"\0") + start + code + bytes.fromhex("008000800080")
+
+
+A78 = a78("78e680a58085204c0180")
 CARTRIDGES = {  # of zeros, if nothing else is said: they start, and do nothing much
     "A26": ("own.a26", A26),
     "A78": ("own.a78", A78),
@@ -287,6 +297,32 @@ CARTRIDGES = {  # of zeros, if nothing else is said: they start, and do nothing 
     "VB": ("own.vb", bytes(65536)),
     "WS": ("own.ws", bytes(65536)),
 }
+
+
+def test_the_ai_waits_for_a_game_that_is_still_loading(page):
+    """A black screen for a minute is no mistake. Going back would only repeat it."""
+    result = page.js("""
+      const {Pilot} = await import("/web/play/engine/pilot.js");
+      const {BUTTONS} = parts.core;
+      const pilot = new Pilot({names: ["a", "b", "start"], bits: BUTTONS, fps: 60});
+      const screen = {width: 24, height: 20, dots: new Uint32Array(480),
+        picture() { return this.dots; }};
+      const look = seconds => {
+        let back = 0;
+        for (let i = 0; i < 60 * seconds; i++) {
+          pilot.next();
+          back += pilot.see(screen);
+        }
+        return back;
+      };
+      const loading = look(60);
+      for (let i = 0; i < 6; i++) {   // the game begins, and then nothing happens
+        screen.dots.fill(0xFFFFFFFF, 0, 80 * (i + 1));
+        look(1);
+      }
+      return [loading, look(30) > 0];
+    """)
+    assert result == [0, True]
 
 
 def test_every_console_is_tried(page):
@@ -314,6 +350,87 @@ def test_a_cartridge_of_every_other_console_starts_and_goes_back(page, system):
       return [system, ai, wrong, await game.close()];
     """)
     assert result == [system, True, None, None]
+
+
+def test_an_atari_7800_knows_the_instructions_that_nobody_wrote_down(page):
+    """LAX, SAX, SBX, DCP and ISC, and one that does nothing. Their results are in its
+    memory, and that is in a state."""
+    game = a78(
+        "78 a95a 8590 a9a5 8591 a93c 8580"
+        "a780 8692 a9f0 8793 a9ff cb0c 8694 c780 a580 8595"
+        "38 a910 e780 8596 0400 8597 4c2a80"
+    )
+    result = page.js(f"""
+      const {{Core}} = await import("/web/play/engine/core.js");
+      const wasm = await (await fetch("/web/play/cores/prosystem.wasm")).arrayBuffer();
+      const core = new Core(await WebAssembly.compile(wasm), "A78");
+      const rom = new Uint8Array(await {file(game)}.arrayBuffer());
+      core.room(rom.length).set(rom);
+      core.start(null, 1.7e9);
+      for (let n = 0; n < 3; n++) core.run({{held: 0, touch: -1, clock: 1.7e9}});
+      return [...core.state()].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    """)
+    assert "5aa53c30303bd4d4" in result
+
+
+def test_a_playstation_draws_every_list_of_a_chain(page):
+    """The text of this game comes in lists of its own, and each ends with the address
+    of the next one. Here only the title is yellow."""
+    result = page.js("""
+      const game = await start("the-stacks");
+      const yellow = data => {
+        let dots = 0;
+        for (const dot of new Uint32Array(data, 12)) {
+          const [red, green, blue] = [dot & 255, dot >> 8 & 255, dot >> 16 & 255];
+          dots += red > 220 && green > 140 && blue < 100;
+        }
+        return dots;
+      };
+      let most = 0;
+      const hear = game.channel.onmessage;
+      game.channel.onmessage = message => {
+        if (message instanceof ArrayBuffer && new DataView(message).getUint8(0) !== 2)
+          most = Math.max(most, yellow(message));
+        hear(message);
+      };
+      await until(() => game.last?.frame > 660, 60);
+      await game.close();
+      return most;
+    """)
+    assert result > 150
+
+
+def test_the_state_of_a_playstation_has_its_memory_card(page):
+    result = page.js("""
+      const {Core} = await import("/web/play/engine/core.js"), clock = 1.7e9;
+      const {unpacked} = await import("/web/play/engine/zip.js");
+      const get = async name => (await fetch(`/web/play/${name}`)).arrayBuffer();
+      const file = new File([await get("games/the-stacks/game.zip")], "game.zip");
+      const disc = new Uint8Array(await (await unpacked(file)).arrayBuffer());
+      const module = await WebAssembly.compile(await get("cores/psx.wasm"));
+      const core = new Core(module, "PSX");
+      core.room(disc.length).set(disc);
+      core.start(new Uint8Array(131072).fill(7), clock);
+      const run = count => {
+        for (let n = 0; n < count; n++)
+          core.run({held: n >> 3 & 1, touch: -1, clock}, false);
+      };
+      run(30);
+      const before = core.state(), saved = core.battery();
+      core.start(new Uint8Array(131072).fill(9), clock);
+      run(5);
+      const other = core.battery();
+      core.load(before);
+      const again = core.battery();
+      run(300);
+      const one = core.sound().slice(), then = core.battery();
+      core.load(before);
+      run(300);
+      const same = (a, b) => a.length === b.length && a.every((one, n) => one === b[n]);
+      return [saved[9], other[9], again[9], same(saved, again),
+        same(then, core.battery()), same(one, core.sound())];
+    """)
+    assert result == [7, 9, 7, True, True, True]
 
 
 def test_a_neo_geo_pocket_goes_back_past_a_save(page):
@@ -1583,6 +1700,13 @@ def test_files_that_are_no_whole_game(page):
     ):
         found = inspect(page, file(data, name))
         assert not found["ok"] and words in found["problem"], (name, found)
+    for data, name in (
+        (bytes(5000), "disc.iso"),
+        (b"PS-X EXE".ljust(4096, b"\0"), "game.bin"),
+        (b"\0" + b"\xff" * 10 + b"\0" + bytes(4692), "disc.bin"),
+    ):
+        found = inspect(page, file(data, name))
+        assert found["ok"] and found["system"] == "PSX", (name, found)
     large = f"new File([{file(GAME)}, new Uint8Array(9 << 20)], 'large.gb')"
     assert "too large" in inspect(page, large)["problem"]
     assert page.js("return (await engine.games()).every(({own}) => !own)")

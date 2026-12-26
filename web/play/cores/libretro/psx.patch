@@ -1,0 +1,189 @@
+diff --git a/libpcsxcore/cdrom.c b/libpcsxcore/cdrom.c
+index 5b95bdf..e38a7b8 100644
+--- a/libpcsxcore/cdrom.c
++++ b/libpcsxcore/cdrom.c
+@@ -1812,6 +1812,10 @@ int cdrFreeze(void *f, int Mode) {
+ 	return 0;
+ }
+ 
++void cdrFreezeExact(void *f, int Mode) {
++	gzfreeze(&cdr, sizeof(cdr));
++}
++
+ void LidInterrupt(void) {
+ 	getCdInfo();
+ 	cdrLidSeekInterrupt();
+diff --git a/libpcsxcore/misc.c b/libpcsxcore/misc.c
+index 1072f04..bcf6684 100644
+--- a/libpcsxcore/misc.c
++++ b/libpcsxcore/misc.c
+@@ -776,6 +776,35 @@ struct misc_save_data {
+ 
+ #define EX_SCREENPIC_SIZE (128 * 96 * 3)
+ 
++// What the older format of the states leaves out or rounds, so that a game which goes back
++// to a state does exactly the same again.
++extern unsigned char McdFlag[2];
++void cdrFreezeExact(void *f, int Mode);
++int GPUfreezeExact(void *data, int save);
++int SPUfreezeExact(void *data, int save);
++
++static void exactFreeze(void *f, int Mode) {
++	u32 buf[1200], magic = 0x74636178;
++
++	gzfreeze(&magic, sizeof(magic));
++	if (magic != 0x74636178)
++		return;
++	gzfreeze(&psxRegs.psxNextCounter, 12);
++	gzfreeze(&psxRegs.gteBusyCycle,
++		offsetof(psxRegisters, ptrs) - offsetof(psxRegisters, gteBusyCycle));
++	gzfreeze(McdFlag, sizeof(McdFlag));
++	gzfreeze(rcnts, sizeof(Rcnt) * 4);
++	psxRegs.event_cycles[PSXINT_RCNT] = psxRegs.psxNextsCounter + psxRegs.psxNextCounter;
++	cdrFreezeExact(f, Mode);
++	assert(GPUfreezeExact(NULL, 1) <= sizeof(buf));
++	if (Mode == 1) GPUfreezeExact(buf, 1);
++	gzfreeze(buf, GPUfreezeExact(NULL, 1));
++	if (Mode == 0) GPUfreezeExact(buf, 0);
++	if (Mode == 1) SPUfreezeExact(buf, 1);
++	gzfreeze(buf, SPUfreezeExact(NULL, 1));
++	if (Mode == 0) SPUfreezeExact(buf, 0);
++}
++
+ int SaveState(const char *file) {
+ 	struct misc_save_data *misc = (void *)(psxRegs.ptrs.psxH + 0xf000);
+ 	struct origin_info oi = { 0, };
+@@ -867,6 +896,7 @@ int SaveState(const char *file) {
+ 	mdecFreeze(f, 1);
+ 	ndrc_freeze(f, 1);
+ 	padFreeze(f, 1);
++	exactFreeze(f, 1);
+ 
+ 	memset(misc, 0xff, sizeof(*misc));
+ 	SaveFuncs.close(f);
+@@ -1002,6 +1032,7 @@ int LoadState(const char *file) {
+ 		psxMemOnIsolate((psxRegs.CP0.n.SR >> 16) & 1);
+ 
+ 	psxCpu->Notify(R3000ACPU_NOTIFY_AFTER_LOAD_STATE, NULL);
++	exactFreeze(f, 0);
+ 
+ 	result = 0;
+ cleanup:
+diff --git a/libpcsxcore/psxdma.c b/libpcsxcore/psxdma.c
+index 6904c43..89a095d 100644
+--- a/libpcsxcore/psxdma.c
++++ b/libpcsxcore/psxdma.c
+@@ -134,7 +134,7 @@ static u32 gpuDmaChainSize(u32 addr) {
+ #endif
+ 
+ void psxDma2(u32 madr, u32 bcr, u32 chcr) { // GPU
+-	u32 *ptr, madr_next, *madr_next_p;
++	u32 *ptr, madr_next;
+ 	u32 words, words_left, words_max, words_copy;
+ 	s32 cycles_last_cmd = 0;
+ 	int do_walking;
+@@ -198,10 +198,11 @@ void psxDma2(u32 madr, u32 bcr, u32 chcr) { // GPU
+ 			do_walking = Config.GpuListWalking;
+ 			if (do_walking < 0)
+ 				do_walking = Config.hacks.gpu_slow_list_walking;
+-			madr_next_p = do_walking ? &madr_next : NULL;
++			if (do_walking)
++				madr_next = 0;
+ 
+ 			cycles_sum = GPU_dmaChain((u32 *)psxRegs.ptrs.psxM, madr & 0x1fffff,
+-					madr_next_p, &cycles_last_cmd);
++					&madr_next, &cycles_last_cmd);
+ 
+ 			HW_DMA2_MADR = SWAPu32(madr_next);
+ 
+diff --git a/plugins/dfsound/freeze.c b/plugins/dfsound/freeze.c
+index 046ec9a..2a284bd 100644
+--- a/plugins/dfsound/freeze.c
++++ b/plugins/dfsound/freeze.c
+@@ -243,6 +243,20 @@ static void load_register(unsigned long reg, unsigned int cycles)
+ // SPUFREEZE: called by main emu on savestate load/save
+ ////////////////////////////////////////////////////////////////////////
+ 
++int SPUfreezeExact(void *data, int save)
++{
++ int *all = data;
++ if (!data) return 2 * sizeof(*all);
++ if (save) {
++  all[0] = spu.cdClearSamples;
++  all[1] = spu.dwChannelDead;
++ } else {
++  spu.cdClearSamples = all[0];
++  spu.dwChannelDead = all[1];
++ }
++ return 2 * sizeof(*all);
++}
++
+ long DoFreeze(int ulFreezeMode, struct SPUFreeze * pF, unsigned short **ram,
+  void * pF2, unsigned int cycles)
+ {
+diff --git a/plugins/gpulib/gpu.c b/plugins/gpulib/gpu.c
+index 4ffc813..b5707c4 100644
+--- a/plugins/gpulib/gpu.c
++++ b/plugins/gpulib/gpu.c
+@@ -971,6 +971,7 @@ long GPUdmaChain(uint32_t *rambase, uint32_t start_addr,
+   int len, left, count, ld_count = 32;
+   int cpu_cycles_sum = 0;
+   int cpu_cycles_last = 0;
++  int walking = progress_addr && !(*progress_addr & 0x800000);
+ 
+   preload(rambase + (start_addr & 0x1fffff) / 4);
+ 
+@@ -1012,7 +1013,7 @@ long GPUdmaChain(uint32_t *rambase, uint32_t start_addr,
+       }
+     }
+ 
+-    if (progress_addr) {
++    if (walking) {
+       // hack for bios boot logo race (must be not too fast or too slow)
+       if (gpu.status & PSX_GPU_STATUS_DHEIGHT)
+         cpu_cycles_sum += 5;
+@@ -1037,8 +1038,9 @@ long GPUdmaChain(uint32_t *rambase, uint32_t start_addr,
+   gpu.state.last_list.cycles = cpu_cycles_sum + cpu_cycles_last;
+   gpu.state.last_list.addr = start_addr;
+ 
++  // The mark at the end can have the address of another list in it.
+   if (progress_addr)
+-    *progress_addr = addr;
++    *progress_addr = walking || (addr & 0x800000) ? addr : 0xffffff;
+   *cycles_last_cmd = cpu_cycles_last;
+   return cpu_cycles_sum;
+ }
+@@ -1124,6 +1126,33 @@ long GPUfreeze(uint32_t type, GPUFreeze_t *freeze, uint16_t **vram_ptr)
+   return 1;
+ }
+ 
++// a picture that is on its way into or out of the memory, and half a command
++int GPUfreezeExact(void *data, int save)
++{
++  struct {
++    uint32_t gp0, regs[16], last_vram_read_frame;
++    char dma[sizeof(gpu.dma)], dma_start[sizeof(gpu.dma_start)];
++    char last_list[sizeof(gpu.state.last_list)];
++    int cmd_len;
++    uint32_t cmd_buffer[CMD_BUFFER_LEN];
++  } *all = data;
++  if (!data)
++    return sizeof(*all);
++#define EXACT(to, from) \
++  if (save) memcpy(&all->to, &gpu.from, sizeof(all->to)); \
++  else memcpy(&gpu.from, &all->to, sizeof(all->to))
++  EXACT(gp0, gp0);
++  EXACT(regs, regs);
++  EXACT(dma, dma);
++  EXACT(dma_start, dma_start);
++  EXACT(cmd_len, cmd_len);
++  EXACT(cmd_buffer, cmd_buffer);
++  EXACT(last_list, state.last_list);
++  EXACT(last_vram_read_frame, state.last_vram_read_frame);
++#undef EXACT
++  return sizeof(*all);
++}
++
+ static void GPUupdateLace(void)
+ {
+   int delay_vout_update = 0;

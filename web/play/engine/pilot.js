@@ -14,6 +14,7 @@ const AHEAD = 1.2;      // seconds that a way is tried
 const PATIENCE = 5, LONGEST = 25;   // seconds without anything new: at first, and after failures
 const FIRST_BACK = 3, LAST_BACK = 60;   // seconds
 const INTRO = 4;        // seconds whose pictures are the beginning of the game
+const LOADING = 3;      // pictures, such as a black one and a sign
 const LOOK = 6;         // frames between two looks at the picture
 
 /* Numbers from a seed, so that a run can be repeated. */
@@ -150,6 +151,8 @@ export class Pilot {
     const again = this.first.has(look) && frames > 3 * INTRO * fps
       && ++this.home > 3 * fps / LOOK;
     if (!this.first.has(look)) this.home = 0;
+    // A game that has shown next to nothing is still loading: going back would start that again.
+    if (this.found <= LOADING) return 0;
     if (!again && frames - this.fresh < Math.min(LONGEST, PATIENCE * 1.5 ** this.fails) * fps) return 0;
     const back = this.back;
     this.back = Math.min(LAST_BACK, back * 1.6);

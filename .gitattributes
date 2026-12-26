@@ -14,5 +14,12 @@
 *.a26 binary
 *.lnx binary
 *.sv binary
+*.a78 binary
+*.gg binary
+*.sg binary
+*.pce binary
+*.vb binary
+*.ws binary
+*.min binary
 *.zip binary
 *.woff2 binary

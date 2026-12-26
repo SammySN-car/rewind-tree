@@ -3,6 +3,7 @@
 
 import {load} from "./load.js";
 import {alone, forget as forgetIn, read, readAll, update, write} from "./store.js";
+import {unpacked} from "./zip.js";
 import {nextSave, restored, versions} from "./saves.js";
 
 const GAMES = new URL("../games/", import.meta.url);
@@ -206,7 +207,7 @@ class Channel {
     const parts = await load(new URL(`${file}?${sha256.slice(0, 8)}`, GAMES))
       .catch(error => { throw new Error(`The game could not be loaded: ${error.message}.`); });
     // Its name tells which console it is for: not every game says so itself.
-    return new File(parts, file.split("/").at(-1));
+    return unpacked(new File(parts, file.split("/").at(-1)));
   }
 
   #prepare(file, patch) {
@@ -311,7 +312,7 @@ function limits(system) {
   const memory = Math.min(8,
     navigator.deviceMemory ?? (matchMedia("(pointer: coarse)").matches ? 3 : 8));
   const minutes = memory >= 8 ? 10 : memory >= 4 ? 5 : 2;
-  return {minutes: system === "DS" ? minutes / 2 : minutes, bytes: memory * 24 << 20};
+  return {minutes: ["DS", "PSX"].includes(system) ? minutes / 2 : minutes, bytes: memory * 24 << 20};
 }
 
 async function fileOf(id) {

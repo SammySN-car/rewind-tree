@@ -10,6 +10,7 @@
 
 const TV = {screen: "tv", line: 2048 / 7}, ATARI = {screen: "tv", line: 1920 / 7};
 const LCD = {screen: "lcd"};
+const SIGNS = {"✕": "Cross", "○": "Circle", "△": "Triangle", "□": "Square"};
 
 export const LOOKS = {
   GB: {...LCD, name: "Game Boy", case: "#6d6c78", trim: "#b03a72", faces: "#a02a62",
@@ -32,6 +33,8 @@ export const LOOKS = {
     pad: "row"},
   PCE: {...TV, name: "PC Engine", case: "#e9e5da", trim: "#e0592a", faces: "#5c5a57",
     pad: "row"},
+  PSX: {...TV, name: "PlayStation", case: "#b9bbc0", trim: "#5b5e68",
+    faces: {a: "#e2574f", b: "#6d9ee0", x: "#38b58f", y: "#dd86b4"}, pad: "cross", line: 320},
   A26: {...ATARI, name: "Atari 2600", case: "#6b3f1f", trim: "#e2902f", faces: "#d6401f",
     pad: "one"},
   A78: {...ATARI, name: "Atari 7800", case: "#2a2a2d", trim: "#b9bcc2", faces: "#d6401f",
@@ -73,13 +76,13 @@ export function dress(play, pads, system, buttons) {
   // Six buttons stand together under one thumb. Else l and r are for the first fingers.
   if (six) side.prepend(find("l"), find("x"), find("r"));
   else {
-    left.prepend(find("l"));
-    right.prepend(find("r"));
+    left.prepend(find("l2"), find("l"));
+    right.prepend(find("r2"), find("r"));
     // Only four at a cross need x and y there. What a console has besides two is small.
     for (const name of ["y", "x"])
       (look.pad === "cross" ? side : right).prepend(find(name));
   }
-  for (const name of ["l", "r", "a", "b", "x", "y"]) {
+  for (const name of ["l", "r", "a", "b", "x", "y", "l2", "r2"]) {
     const button = find(name), face = side.contains(button);
     button.classList.toggle("small", !face);
     button.classList.toggle("face", face);
@@ -87,8 +90,11 @@ export function dress(play, pads, system, buttons) {
     set(button, "--colour", colour);
     set(button, "--on-colour", on(colour));
   }
-  for (const [name, text] of Object.entries(buttons))
+  for (const [name, text] of Object.entries(buttons)) {
     find(name)?.classList.toggle("long", text.length > 2);
+    if (find(name)) find(name).ariaLabel = SIGNS[text] ?? text;
+    find(name)?.classList.toggle("sign", text in SIGNS);
+  }
 }
 
 /* What the console's own screen did to a picture, drawn over it once it is large. */

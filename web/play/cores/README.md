@@ -31,8 +31,8 @@ the script says so and ends with an error, and `--any` lets another version of R
 
 They have the interface of [libretro](https://www.libretro.com/), and `libretro/shim.c` gives each the same
 few functions that dingbat.wasm has. So the page plays, saves and rewinds them all in one way. None needs
-anything from the browser, and none contains a console maker's program code: the Pokémon mini and the
-Neo Geo Pocket have free replacements for it. Vectrex is missing for that reason, as its emulator has the
+anything from the browser, and none contains a console maker's program code: the PlayStation, the Pokémon
+mini and the Neo Geo Pocket have free replacements for it. Vectrex is missing for that reason, as its emulator has the
 original start-up program inside.
 
 | File | Consoles | Licence | Bytes |
@@ -41,8 +41,9 @@ original start-up program inside.
 | `snes9x.wasm` | Super Nintendo (Snes9x) | Snes9x licence: not for commercial use | 2,966,132 |
 | `genesis.wasm` | Mega Drive, Master System, Game Gear and SG-1000 (Genesis Plus GX) | Genesis Plus GX licence: not for commercial use | 2,958,574 |
 | `pce.wasm` | PC Engine (Beetle PCE Fast (Mednafen)) | GPL-2.0-or-later | 693,000 |
+| `psx.wasm` | PlayStation (PCSX-ReARMed) | GPL-2.0-or-later | 911,383 |
 | `stella.wasm` | Atari 2600 (Stella 2014) | GPL-2.0-or-later | 1,018,312 |
-| `prosystem.wasm` | Atari 7800 (ProSystem) | GPL-2.0-or-later | 91,833 |
+| `prosystem.wasm` | Atari 7800 (ProSystem) | GPL-2.0-or-later | 94,066 |
 | `handy.wasm` | Atari Lynx (Handy) | Zlib | 167,710 |
 | `ngp.wasm` | Neo Geo Pocket (Beetle NeoPop (Mednafen)) | GPL-2.0-or-later | 239,316 |
 | `wswan.wasm` | WonderSwan (Beetle Cygne (Mednafen)) | GPL-2.0-or-later | 221,652 |
@@ -55,6 +56,15 @@ Sources, commits, options and checksums are in `libretro/cores.json`, the licenc
 
 A Neo Geo Pocket game saves into its cartridge, so its state grows with the first save. The
 shim takes care of that (`SAVES_IN_ROM`), or no rewind could go back past a save.
+
+Two have a patch beside `cores.json`. ProSystem did not know the instructions of the 6502 that
+its makers never wrote down, and many newer games for the Atari 7800 use them. PCSX-ReARMed has
+two changes. Its states left out a few parts of the machine, such as the timers' exact place, so
+a game could go on a little differently after a rewind. And when a game sent several lists of
+drawings that point to each other, it drew only the first, so The Stacks had no text.
+
+For the PlayStation the shim also adds the memory card to the states, and hands over the disc as
+a file, as this emulator reads nothing else (`PLAYSTATION`).
 
 To build them again you need Git, GNU make, Python and Emscripten 7.0.5 on the path:
 

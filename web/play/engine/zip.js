@@ -1,9 +1,13 @@
 /* The first game in a .zip file, as a file of its own. Everything stays on this device. */
 
 const END = 0x06054B50, ENTRY = 0x02014B50, LOCAL = 0x04034B50;
-const LONGEST_END = 22 + 65535, LARGEST = 512 << 20;
+const LONGEST_END = 22 + 65535, LARGEST = 800 << 20;
 
 const viewOf = async part => new DataView(await part.arrayBuffer());
+
+/* A free game that is a disc comes in the archive that its author made, as it is much smaller. */
+export const unpacked = async file =>
+  file.name.endsWith(".zip") ? unzip(file, name => name.endsWith(".bin")) : file;
 
 /* `wanted` tells by its name whether a file in there is of use. Returns null if none is. */
 export async function unzip(file, wanted) {

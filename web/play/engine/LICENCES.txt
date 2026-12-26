@@ -49,6 +49,10 @@ with a copy of this site has to leave them out.
   GPL-2.0-or-later
   https://github.com/libretro/beetle-pce-fast-libretro
   commit 2e08e70fdb558ad865b738d48ffab5b03c4716e7
+- psx.wasm: PCSX-ReARMed, for the PlayStation
+  GPL-2.0-or-later. It has libchdr (BSD), zlib, the LZMA SDK (public domain) and zstd (BSD) in it
+  https://github.com/libretro/pcsx_rearmed
+  commit e18c57469424764a191275868fa292da5899cb42
 - stella.wasm: Stella 2014, for the Atari 2600
   GPL-2.0-or-later
   https://github.com/libretro/stella2014-libretro

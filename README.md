@@ -1,6 +1,6 @@
 # Rewind Tree
 
-Play games for 18 old consoles in your browser, and take back any mistake: hold one button
+Play games for 19 old consoles in your browser, and take back any mistake: hold one button
 and time runs backwards. Or let an AI play them. It grew out of an [AI that rewinds its own
 mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
 
@@ -18,13 +18,13 @@ Deluxe](https://tangramgames.itch.io/tobu-tobu-girl-deluxe) by Tangram Games, [C
 
 ## Play in your browser
 
-There are 39 free games to start with. Their authors allow everybody to share them:
+There are 48 free games to start with. Their authors allow everybody to share them:
 
 | Kind | Games |
 |---|---|
-| Stories and adventures | Infinity, Blind Jump, Labirinth, Dorotea (flashing lights), Scorching Light (horror), Dawn Will Come (horror), Europa Rescue!, Feline, Annalog, Duckslayer Adventures |
-| Action | Super Tilt Bro., Dusky Dungeon, Attack on Voxelburg, The Hat Chooses the Wizard, Shock Lobster, Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night, Nova the Squirrel, Miniplanets, Thwaite (flashing lights), Stargunner, GothicVania Cemetery, Bot Manager, Tree Jumper, Turtle Bay |
-| Puzzles and planning | Galactic Quest, µCity Advance, Airaki!, Knight Owls, µCity, Libbet and the Magic Floor, RHDE: Furniture Fight, Concentration Room, Circuit Dominion, 2048 |
+| Stories and adventures | Infinity, The Stacks (PlayStation), Blind Jump, Labirinth, Dorotea (flashing lights), Scorching Light (horror), Dawn Will Come (horror), Europa Rescue!, Feline, Annalog, Duckslayer Adventures |
+| Action | Super Tilt Bro., Astro Wing: Starfighter, Cheril Perils Classic, Jet Paco, Sgt. Helmet: Training Day, Suta-Suta Counterattack, Suta-Suta Invasion, VUEngine Platformer Demo, Dusky Dungeon, Attack on Voxelburg, The Hat Chooses the Wizard, Shock Lobster, Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night, Nova the Squirrel, Miniplanets, Thwaite (flashing lights), Stargunner, GothicVania Cemetery, Bot Manager, Tree Jumper, Turtle Bay |
+| Puzzles and planning | Galactic Quest, µCity Advance, Airaki!, Waternet, Knight Owls, µCity, Libbet and the Magic Floor, RHDE: Furniture Fight, Concentration Room, Circuit Dominion, 2048 |
 | Music | BeatBeast (flashing lights), Rhythm Land |
 
 **Play any other game too.** Have your own game for one of the consoles below, such as a Pokémon
@@ -40,17 +40,18 @@ supplied here.
 | Nintendo | Game Boy, Game Boy Color, Game Boy Advance, DS (beta), NES, Super Nintendo, Virtual Boy, Pokémon mini |
 | Sega | Mega Drive, Master System, Game Gear, SG-1000 |
 | Atari | 2600, 7800, Lynx |
+| Sony | PlayStation (beta) |
 | Others | PC Engine, Neo Geo Pocket, WonderSwan, Supervision |
 
-They run in [13 emulators by other people](web/play/cores/README.md), each with its own licence.
+They run in [14 emulators by other people](web/play/cores/README.md), each with its own licence.
 Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
 
 **What it can do**
 
-- **Let the AI play** any game but those for DS. It looks for pictures it has not seen, tries out
-  what comes next where you cannot see it, and rewinds when it is stuck. It explores better than
-  chance in most games we tried, but it does not understand them ([how it
-  works](web/play/engine/README.md#the-ai)). Press any button to take over.
+- **Let the AI play** any game but those for DS and very large discs. It looks for pictures
+  it has not seen, tries out what comes next where you cannot see it, and rewinds when it is
+  stuck. It explores better than chance in most games we tried, but it does not understand them
+  ([how it works](web/play/engine/README.md#the-ai)). Press any button to take over.
 - **Rewind** by holding **R** or the button on the screen, or drag the strip of pictures to
   any earlier moment.
 - **Keep a moment** before something difficult, and go back to it on another day.
@@ -75,7 +76,10 @@ Bro.](https://github.com/sgadrat/super-tilt-bro) by Sylvain Gadrat and
 **Tested** in Chrome on one Windows computer, in windows of PC and phone size with simulated
 touches. The newer consoles were tried with a few free games or test programs each, so expect
 some games not to work. It has not been tried on a real phone, or in Firefox or Safari. DS
-games need a fast device, and a phone is usually too slow for them.
+games need a fast device, and a phone is usually too slow for them. PlayStation games run with
+a free stand-in for the console's own start-up program, so a few do not work; a disc has to be
+one file (`.chd`, `.pbp`, `.iso`, `.bin` or `.exe`), and `.chd` also keeps music that is on
+tracks of its own.
 
 To play your own games from a folder on your computer instead, see [the player for your
 computer](#play-your-own-games-on-your-computer).

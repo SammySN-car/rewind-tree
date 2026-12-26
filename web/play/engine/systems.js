@@ -34,6 +34,15 @@ export const SYSTEMS = {
     most: 4 * MB, buttons: {b: "1", a: "2", start: "Start"}},
   SG: {name: "SG-1000", short: "SG-1000", core: "genesis", number: 3, endings: ["sg"],
     most: MB, buttons: {b: "1", a: "2", start: "Pause"}},
+  PSX: {name: "PlayStation", short: "PlayStation", core: "psx", number: 0,
+    endings: ["exe", "ps-exe", "chd", "pbp", "iso", "img"], most: 800 * MB,
+    is: head => text(head, 0, "PS-X EXE") || text(head, 0, "MComprHD")
+      || text(head, 0, "\0PBP")
+      || head.length > 12 && head.subarray(0, 12).every((byte, i) => byte === (i % 11 ? 255 : 0)),
+    // Some discs begin with nothing, so here the name of the file has to tell.
+    maybe: head => head.length > 12 && head.every(byte => !byte),
+    buttons: {b: "✕", a: "○", x: "△", y: "□", l: "L1", r: "R1", start: "Start",
+      select: "Select", l2: "L2", r2: "R2"}},
   PCE: {name: "PC Engine", short: "PC Engine", core: "pce", number: 0, endings: ["pce"],
     most: 4 * MB, buttons: {b: "II", a: "I", start: "Run", select: "Select"}},
   A26: {name: "Atari 2600", short: "Atari 2600", core: "stella", number: 0,

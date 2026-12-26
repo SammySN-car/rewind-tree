@@ -3,6 +3,7 @@
 
 import {inspect, open} from "./engine/client.js";
 import {load} from "./engine/load.js";
+import {unpacked} from "./engine/zip.js";
 
 const GAMES = new URL("games/", import.meta.url);
 
@@ -42,7 +43,7 @@ async function download({file, bytes}, signal, tell) {
     // Asks whether the file has changed, but does not load it twice.
     const parts = await load(new URL(file, GAMES), {signal, cache: "no-cache",
       progress: got => progress(Math.min(1, got / bytes))});
-    return new File(parts, file.split("/").at(-1));
+    return await unpacked(new File(parts, file.split("/").at(-1)));
   } catch (error) {
     console.warn(error);
     throw new Error("The game could not be loaded. Look at your connection, then try again.");

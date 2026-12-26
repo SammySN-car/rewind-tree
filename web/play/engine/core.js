@@ -4,7 +4,9 @@
 import {SYSTEMS} from "./systems.js";
 
 export const BUTTONS = ["a", "b", "x", "y", "l", "r", "start", "select", "up", "down", "left",
-  "right"];
+  "right", "l2", "r2"];
+
+const TWICE = 64 << 20;
 
 /* The emulator has stopped for good, or refuses the game. */
 export class CoreError extends Error {}
@@ -50,8 +52,8 @@ export class Core {
 
   /* Switch on, with a save file if there is one. */
   start(save, clock) {
-    // The game's bytes for a `twin`. That of a DS game is too large to be there twice.
-    if (this.game && this.system !== "DS") this.rom = this.game.slice();
+    // The game's bytes for a `twin`. Some games are too large to be there twice.
+    if (this.game && this.system !== "DS" && this.game.length <= TWICE) this.rom = this.game.slice();
     this.game = null;
     const length = save?.length ?? 0;
     if (length) this.#view(this.#call("room", length) >>> 0, length).set(save);

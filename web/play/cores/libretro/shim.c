@@ -39,6 +39,21 @@ static double clock_;
 static int zone_;
 static char why[256];
 
+#ifdef PLAYSTATION
+/* A PlayStation's emulator reads the disc while it plays, by the name of a file. That is the
+   only one there is, and what the page has given stands for it. */
+FILE *__wrap_fopen(const char *restrict name, const char *restrict how) {
+  return strncmp(name, "/game.", 6) || how[0] != 'r' ? NULL : fmemopen(rom, rom_size, "rb");
+}
+static const char *file_name(void) {
+  static const char *const kinds[][2] = {{"PS-X EXE", "/game.exe"}, {"MComprHD", "/game.chd"},
+                                         {"\0PBP", "/game.pbp"}};
+  for (size_t i = 0; i < sizeof kinds / sizeof *kinds; i++)
+    if (rom_size > 8 && !memcmp(rom, kinds[i][0], i == 2 ? 4 : 8)) return kinds[i][1];
+  return "/game.bin";
+}
+#endif
+
 static void *more(void *old, size_t size) {
   void *new = realloc(old, size ? size : 1);
   if (!new) abort();
@@ -229,13 +244,19 @@ static void RETRO_CALLCONV hear_one(int16_t left, int16_t right) {
 static void RETRO_CALLCONV look(void) {}
 static int16_t RETRO_CALLCONV press(unsigned port, unsigned device, unsigned index, unsigned id) {
   /* The bits of `held_` in the order of BUTTONS in `core.js`. */
+#ifdef PLAYSTATION
+  enum { KNOWN = 14 };   /* it has another button for each first finger */
+  static const uint8_t bits[16] = {1, 3, 7, 6, 8, 9, 10, 11, 0, 2, 4, 5, 12, 13};
+#else
+  enum { KNOWN = 12 };
   static const uint8_t bits[16] = {1, 3, 7, 6, 8, 9, 10, 11, 0, 2, 4, 5};
+#endif
   (void)index;
   if (port || (device & RETRO_DEVICE_MASK) != RETRO_DEVICE_JOYPAD) return 0;
-  if (id < 12) return held_ >> bits[id] & 1;
+  if (id < KNOWN) return held_ >> bits[id] & 1;
   if (id != RETRO_DEVICE_ID_JOYPAD_MASK) return 0;
   int all = 0;
-  for (int i = 0; i < 12; i++) all |= (held_ >> bits[i] & 1) << i;
+  for (int i = 0; i < KNOWN; i++) all |= (held_ >> bits[i] & 1) << i;
   return all;
 }
 
@@ -279,12 +300,17 @@ OUT(start) bool page_start(unsigned system, size_t save, double clock, int zone)
     retro_init();
     ready = true;
   }
+#ifdef PLAYSTATION
+  struct retro_game_info game = {.path = file_name()};
+  (void)names, (void)copy, (void)system;
+#else
   /* Some emulators change what they are given. */
   copy = more(copy, rom_size);
   memcpy(copy, rom, rom_size);
   const unsigned known = sizeof names / sizeof *names;
   struct retro_game_info game = {.path = names[system < known ? system : 0], .data = copy,
                                  .size = rom_size};
+#endif
 #ifdef RETRO_ENVIRONMENT_GET_GAME_INFO_EXT
   game_ = (struct retro_game_info_ext){.full_path = game.path, .dir = "/", .name = "game",
     .ext = strrchr(game.path, '.') + 1, .data = copy, .size = rom_size,
@@ -338,6 +364,15 @@ static uint8_t *room_out(size_t size) {
 OUT(out) uint8_t *page_out(void) { return out_; }
 OUT(state) size_t page_state(void) {
   size_t size = running ? retro_serialize_size() : 0;
+#ifdef PLAYSTATION
+  /* The memory card is not in its states. A game that has just saved would find that save
+     also after going back to before it. */
+  size_t card;
+  const uint8_t *memory = memory_of(&card);
+  if (!size || !retro_serialize(room_out(size + card), size)) return out_size = 0;
+  if (card) memcpy(out_ + size, memory, card);
+  return out_size;
+#endif
   memset(room_out(size), 0, size);
   if (!size || !retro_serialize(out_, size)) out_size = 0;
   return out_size;
@@ -352,6 +387,14 @@ static bool fits(size_t size) {
   memcpy(ngpc_rom.data, ngpc_rom.orig_data, ngpc_rom.length);
   static uint8_t nothing[64];   /* a list of no changes */
   do_flash_read(nothing);
+  return true;
+}
+#elif defined PLAYSTATION
+static bool fits(size_t size) {
+  size_t card, state = retro_serialize_size();
+  uint8_t *memory = memory_of(&card);
+  if (size != state + card || memcmp(room_, "STv4 PCSX", 9)) return false;
+  if (card) memcpy(memory, room_ + state, card);
   return true;
 }
 #else

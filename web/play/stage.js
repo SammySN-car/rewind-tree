@@ -81,6 +81,7 @@ export const PLAY = `  <canvas class="wake" id="wake" aria-hidden="true"></canva
 
   <div class="pads" id="pads" hidden>
     <div class="pad left">
+      <button class="button small" data-hold="l2" hidden>L2</button>
       <button class="button small" data-hold="l">L</button>
       <div class="cross" id="cross">
         <button class="button" data-hold="up" aria-label="Up"><svg class="i"><use href="#i-arrow"/></svg></button>
@@ -91,6 +92,7 @@ export const PLAY = `  <canvas class="wake" id="wake" aria-hidden="true"></canva
       <button class="button small" data-hold="select">Select</button>
     </div>
     <div class="pad right">
+      <button class="button small" data-hold="r2" hidden>R2</button>
       <button class="button small" data-hold="r">R</button>
       <div class="faces">
         <button class="button" data-hold="x">X</button>

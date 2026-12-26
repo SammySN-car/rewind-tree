@@ -257,6 +257,7 @@ progress::-moz-progress-bar { background: var(--now); }
 [data-pad=six] .faces [data-hold=a] { grid-area: 2 / 3; }
 .pads [data-hold][hidden] { display: none; }
 .faces .long { font-size: 13px; }
+.faces .sign { font: 28px/1 system-ui, sans-serif; }
 [data-pad=one] .faces .long { font-size: 18px; }
 /* The colours that they had. A pressed one is smaller, whatever its colour. */
 .pads .face:not(.on) { background: var(--colour); color: var(--on-colour);
