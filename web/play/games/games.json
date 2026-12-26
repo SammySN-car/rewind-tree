@@ -393,23 +393,6 @@
    }
   },
   {
-   "id": "nova-the-squirrel",
-   "title": "Nova the Squirrel",
-   "system": "NES",
-   "kind": "action",
-   "file": "nova-the-squirrel/game.nes",
-   "bytes": 262160,
-   "sha256": "e4780e90b9d1587489bfb797d2ca395be21371ea9262fa9f87f99324ec6960ab",
-   "cover": "nova-the-squirrel/cover.png",
-   "credit": {
-    "author": "NovaSquirrel",
-    "licence": "CC BY-NC-SA 4.0, program GPL 3 or later",
-    "source_url": "https://github.com/NovaSquirrel/NovaTheSquirrel/tree/02a3913f72713ec2e3d1c34fbd39541cd45179a0",
-    "line": "Run and jump through many levels, and borrow abilities from your enemies.",
-    "licence_url": "nova-the-squirrel/LICENCE.txt"
-   }
-  },
-  {
    "id": "miniplanets",
    "title": "Miniplanets",
    "system": "MD",

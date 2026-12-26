@@ -18,12 +18,12 @@ Deluxe](https://tangramgames.itch.io/tobu-tobu-girl-deluxe) by Tangram Games, [C
 
 ## Play in your browser
 
-There are 48 free games to start with. Their authors allow everybody to share them:
+There are 47 free games to start with. Their authors allow everybody to share them:
 
 | Kind | Games |
 |---|---|
 | Stories and adventures | Infinity, The Stacks (PlayStation), Blind Jump, Labirinth, Dorotea (flashing lights), Scorching Light (horror), Dawn Will Come (horror), Europa Rescue!, Feline, Annalog, Duckslayer Adventures |
-| Action | Super Tilt Bro., Astro Wing: Starfighter, Cheril Perils Classic, Jet Paco, Sgt. Helmet: Training Day, Suta-Suta Counterattack, Suta-Suta Invasion, VUEngine Platformer Demo, Dusky Dungeon, Attack on Voxelburg, The Hat Chooses the Wizard, Shock Lobster, Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night, Nova the Squirrel, Miniplanets, Thwaite (flashing lights), Stargunner, GothicVania Cemetery, Bot Manager, Tree Jumper, Turtle Bay |
+| Action | Super Tilt Bro., Astro Wing: Starfighter, Cheril Perils Classic, Jet Paco, Sgt. Helmet: Training Day, Suta-Suta Counterattack, Suta-Suta Invasion, VUEngine Platformer Demo, Dusky Dungeon, Attack on Voxelburg, The Hat Chooses the Wizard, Shock Lobster, Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night, Miniplanets, Thwaite (flashing lights), Stargunner, GothicVania Cemetery, Bot Manager, Tree Jumper, Turtle Bay |
 | Puzzles and planning | Galactic Quest, µCity Advance, Airaki!, Waternet, Knight Owls, µCity, Libbet and the Magic Floor, RHDE: Furniture Fight, Concentration Room, Circuit Dominion, 2048 |
 | Music | BeatBeast (flashing lights), Rhythm Land |
 
