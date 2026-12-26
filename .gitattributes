@@ -10,4 +10,9 @@
 *.nes binary
 *.sms binary
 *.ngc binary
+*.sfc binary
+*.a26 binary
+*.lnx binary
+*.sv binary
+*.zip binary
 *.woff2 binary

@@ -1,6 +1,6 @@
 # The engine of the player for other games
 
-It runs games for 19 consoles in the browser, and can take back any moment of them. The page
+It runs games for 18 consoles in the browser, and can take back any moment of them. The page
 only uses `client.js`. There is no build step for the files here, and nothing is sent anywhere.
 
 | File | What it does |
@@ -12,6 +12,7 @@ only uses `client.js`. There is no build step for the files here, and nothing is
 | `helper.js` | How the first asks the second, and what happens if that one has stopped |
 | `core.js` | An emulator, one of `../cores/*.wasm` |
 | `systems.js` | The consoles: which emulator, which files, which buttons |
+| `load.js` | Gets files from this site, again if the connection falls asleep |
 | `pilot.js` | The AI that plays any of these games |
 | `zip.js` | Finds the game in a .zip file |
 | `files.js` | Reading a game's file and checking it |

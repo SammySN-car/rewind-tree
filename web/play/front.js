@@ -41,7 +41,7 @@ const howLong = seconds => {
 /* ---- the lists ---- */
 
 /* Small screens have the shape of one of these; the others were made for a television. */
-const SHAPES = {GB: "gb", GBA: "gba", DS: "ds", GG: "gb", NGP: "gb", SV: "gb", VEC: "gb",
+const SHAPES = {GB: "gb", GBA: "gba", DS: "ds", GG: "gb", NGP: "gb", SV: "gb",
   LYNX: "gba", WS: "gba", VB: "gba", PM: "gba"};
 /* The last picture or the game's own one, or its first letter. */
 function picture(game) {

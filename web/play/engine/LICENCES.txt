@@ -73,10 +73,6 @@ with a copy of this site has to leave them out.
   GPL-2.0-or-later
   https://github.com/libretro/beetle-vb-libretro
   commit 3d8052cfee21bf3987545edc684c37f150155d4f
-- vecx.wasm: vecx, for the Vectrex
-  GPL-3.0
-  https://github.com/libretro/libretro-vecx
-  commit bbeb008965d2d80938339c86a08439b1eff736bf
 - pokemini.wasm: PokeMini, for the Pokémon mini
   GPL-3.0-or-later
   https://github.com/libretro/PokeMini

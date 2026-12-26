@@ -226,7 +226,8 @@ def sha(data: bytes) -> str:
 
 def test_the_games_and_the_emulator_are_what_the_lists_say():
     assert {game["system"] for game in GAMES} == {
-        *("GB", "GBA", "DS", "NES", "MD", "SMS", "NGP")
+        *("GB", "GBA", "DS", "NES", "MD", "SMS", "NGP"),
+        *("SNES", "LYNX", "A26", "SV"),
     }
     for game in GAMES:
         data = (PLAY / "games" / game["file"]).read_bytes()
@@ -284,7 +285,6 @@ CARTRIDGES = {  # of zeros, if nothing else is said: they start, and do nothing 
     "SNES": ("own.sfc", bytes(32768)),
     "SV": ("own.sv", bytes(16384)),
     "VB": ("own.vb", bytes(65536)),
-    "VEC": ("own.vec", b"g GCE 2026\x80" + bytes(4000)),
     "WS": ("own.ws", bytes(65536)),
 }
 
@@ -1621,15 +1621,46 @@ def test_an_emulator_that_does_not_arrive_is_told_as_that(page):
     assert problem.startswith("This browser cannot run the games here.")
 
 
+def test_a_download_that_falls_asleep_is_asked_for_again(page):
+    result = page.js("""
+      const {load} = await import("/web/play/engine/load.js");
+      const real = {fetch, setTimeout}, asked = [], later = setTimeout.bind(window);
+      window.setTimeout = (what, time) => later(what, time === 8000 ? 60 : time);
+      const answers = [[1, 2, "sleep"], [1, 2, 3, "end"]];
+      window.fetch = async (address, {signal}) => {
+        const steps = answers[Math.min(asked.push(address) - 1, answers.length - 1)];
+        return new Response(new ReadableStream({start(stream) {
+          signal.addEventListener("abort", () => stream.error(signal.reason));
+          for (const step of steps)
+            if (step === "end") stream.close();
+            else if (step !== "sleep") stream.enqueue(new Uint8Array([step]));
+        }}));
+      };
+      const parts = await load("one"), whole = parts.map(part => part[0]);
+      answers.splice(0, 2, ["sleep"]);
+      const before = asked.length;
+      const none = await load("two").catch(error => error.message);
+      const times = asked.length - before, stop = new AbortController();
+      const left = load("three", {signal: stop.signal}).catch(() => "left");
+      stop.abort();
+      Object.assign(window, real);
+      return [whole, before, none, times, await left, asked.length - before - times];
+    """)
+    assert result == [[1, 2, 3], 2, "nothing came any more", 3, "left", 1]
+
+
 def test_an_emulator_that_gets_lost_once_is_fetched_again(page):
     """A bad connection may lose a file. Nobody has to know if the second try works."""
     lost = b'import "./nothing-here.js";'
     broken = source("worker.js").replace(
-        b"const answer = await fetch(",
+        b"/* The worker that plays",
         b"""
-      const lost = self.tries = (self.tries ?? 0) + 1;
-      if (lost === 1) throw new TypeError("Failed to fetch");
-      const answer = await fetch(""",
+      const real = self.fetch;
+      self.fetch = (...all) => {
+        self.fetch = real;
+        return Promise.reject(new TypeError("Failed to fetch"));
+      };
+      /* The worker that plays""",
     )
     assert broken != source("worker.js")
     for versions in ([lost, source("worker.js")], [broken]):

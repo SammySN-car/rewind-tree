@@ -29,6 +29,12 @@ const ABOUT = {
   "knight-owls": {kind: "puzzle"},
   "ucity": {kind: "puzzle"},
   "libbet": {kind: "puzzle"},
+  "gothicvania-cemetery": {kind: "action"},
+  "circuit-dominion": {kind: "puzzle"},
+  "bot-manager": {kind: "action"},
+  "tree-jumper": {kind: "action"},
+  "turtle-bay": {kind: "action"},
+  "2048": {kind: "puzzle"},
   "beatbeast": {kind: "music", short: "flashing lights", warning: FLASHING},
   "rhythm-land": {kind: "music"},
 };

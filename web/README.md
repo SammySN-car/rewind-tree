@@ -31,7 +31,7 @@ copy, because each has to work alone; a test compares them.
 
 ## The player for other games
 
-`play/` runs games for 19 consoles in the browser, with the same rewind: free games that come
+`play/` runs games for 18 consoles in the browser, with the same rewind: free games that come
 with it, or a file that the visitor opens. The file is read on the visitor's device and is not
 sent anywhere. Open <http://localhost:8000/web/play/> with the server from above.
 

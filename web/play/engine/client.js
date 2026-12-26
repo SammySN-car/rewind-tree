@@ -1,6 +1,7 @@
 /* The engine as the page sees it: the list of games, opening one, and what is kept of them.
    The games run in workers, see `worker.js`. */
 
+import {load} from "./load.js";
 import {alone, forget as forgetIn, read, readAll, update, write} from "./store.js";
 import {nextSave, restored, versions} from "./saves.js";
 
@@ -202,10 +203,10 @@ class Channel {
       unsaved: unsaved.get(id)});
   }
   async #fetch({file, sha256}) {
-    const answer = await fetch(new URL(`${file}?${sha256.slice(0, 8)}`, GAMES));
-    if (!answer.ok) throw new Error(`The game could not be loaded (${answer.status}).`);
+    const parts = await load(new URL(`${file}?${sha256.slice(0, 8)}`, GAMES))
+      .catch(error => { throw new Error(`The game could not be loaded: ${error.message}.`); });
     // Its name tells which console it is for: not every game says so itself.
-    return new File([await answer.blob()], file.split("/").at(-1));
+    return new File(parts, file.split("/").at(-1));
   }
 
   #prepare(file, patch) {

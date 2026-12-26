@@ -31,7 +31,9 @@ the script says so and ends with an error, and `--any` lets another version of R
 
 They have the interface of [libretro](https://www.libretro.com/), and `libretro/shim.c` gives each the same
 few functions that dingbat.wasm has. So the page plays, saves and rewinds them all in one way. None needs
-anything from the browser, and none contains a console maker's program code.
+anything from the browser, and none contains a console maker's program code: the Pokémon mini and the
+Neo Geo Pocket have free replacements for it. Vectrex is missing for that reason, as its emulator has the
+original start-up program inside.
 
 | File | Consoles | Licence | Bytes |
 |---|---|---|---|
@@ -45,7 +47,6 @@ anything from the browser, and none contains a console maker's program code.
 | `ngp.wasm` | Neo Geo Pocket (Beetle NeoPop (Mednafen)) | GPL-2.0-or-later | 239,552 |
 | `wswan.wasm` | WonderSwan (Beetle Cygne (Mednafen)) | GPL-2.0-or-later | 221,652 |
 | `vb.wasm` | Virtual Boy (Beetle VB (Mednafen)) | GPL-2.0-or-later | 141,696 |
-| `vecx.wasm` | Vectrex (vecx) | GPL-3.0 | 88,486 |
 | `pokemini.wasm` | Pokémon mini (PokeMini) | GPL-3.0-or-later | 222,582 |
 | `potator.wasm` | Supervision (Potator) | Unlicense | 57,057 |
 

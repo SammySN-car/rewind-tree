@@ -1,6 +1,6 @@
 # Rewind Tree
 
-Play games for 19 old consoles in your browser, and take back any mistake: hold one button
+Play games for 18 old consoles in your browser, and take back any mistake: hold one button
 and time runs backwards. Or let an AI play them. It grew out of an [AI that rewinds its own
 mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
 
@@ -18,13 +18,13 @@ Deluxe](https://tangramgames.itch.io/tobu-tobu-girl-deluxe) by Tangram Games, [C
 
 ## Play in your browser
 
-There are 21 free games to start with. Their authors allow everybody to share them:
+There are 27 free games to start with. Their authors allow everybody to share them:
 
 | Kind | Games |
 |---|---|
 | Stories and adventures | Infinity, Dawn Will Come (horror), Europa Rescue!, Feline, Annalog, Duckslayer Adventures |
-| Action | Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night, Nova the Squirrel, Miniplanets, Thwaite (flashing lights), Stargunner |
-| Puzzles and planning | Knight Owls, µCity, Libbet and the Magic Floor, RHDE: Furniture Fight, Concentration Room |
+| Action | Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night, Nova the Squirrel, Miniplanets, Thwaite (flashing lights), Stargunner, GothicVania Cemetery, Bot Manager, Tree Jumper, Turtle Bay |
+| Puzzles and planning | Knight Owls, µCity, Libbet and the Magic Floor, RHDE: Furniture Fight, Concentration Room, Circuit Dominion, 2048 |
 | Music | BeatBeast (flashing lights), Rhythm Land |
 
 **Play any other game too.** Have your own game for one of the consoles below, such as a Pokémon
@@ -40,9 +40,9 @@ supplied here.
 | Nintendo | Game Boy, Game Boy Color, Game Boy Advance, DS (beta), NES, Super Nintendo, Virtual Boy, Pokémon mini |
 | Sega | Mega Drive, Master System, Game Gear, SG-1000 |
 | Atari | 2600, 7800, Lynx |
-| Others | PC Engine, Neo Geo Pocket, WonderSwan, Vectrex, Supervision |
+| Others | PC Engine, Neo Geo Pocket, WonderSwan, Supervision |
 
-They run in [14 emulators by other people](web/play/cores/README.md), each with its own licence.
+They run in [13 emulators by other people](web/play/cores/README.md), each with its own licence.
 Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
 
 **What it can do**
@@ -65,9 +65,9 @@ Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
 Deluxe.*
 
 **Tested** in Chrome on one Windows computer, in windows of PC and phone size with simulated
-touches. The newer consoles were tried with a few free games or test programs each, SG-1000 and
-Supervision only with an empty cartridge, so expect some games not to work. It has not been tried on a real phone, or in Firefox or Safari. DS games need a fast
-device, and a phone is usually too slow for them.
+touches. The newer consoles were tried with a few free games or test programs each, so expect
+some games not to work. It has not been tried on a real phone, or in Firefox or Safari. DS
+games need a fast device, and a phone is usually too slow for them.
 
 To play your own games from a folder on your computer instead, see [the player for your
 computer](#play-your-own-games-on-your-computer).

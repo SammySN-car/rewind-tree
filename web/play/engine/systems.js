@@ -52,8 +52,6 @@ export const SYSTEMS = {
     endings: ["wsc", "ws"], most: 16 * MB, buttons: {a: "A", b: "B", start: "Start"}},
   VB: {name: "Virtual Boy", short: "Virtual Boy", core: "vb", number: 0, endings: ["vb"],
     most: 16 * MB, buttons: {...PLAIN, l: "L", r: "R"}},
-  VEC: {name: "Vectrex", short: "Vectrex", core: "vecx", number: 0, endings: ["vec"],
-    most: MB / 4, is: head => text(head, 0, "g GCE"), buttons: {a: "1", b: "2", x: "3", y: "4"}},
   PM: {name: "Pokémon mini", short: "Pokémon mini", core: "pokemini", number: 0,
     endings: ["min"], most: 2 * MB, buttons: {a: "A", b: "B", r: "C", l: "Shake"}},
   SV: {name: "Watara Supervision", short: "Supervision", core: "potator", number: 0,

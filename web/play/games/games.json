@@ -341,6 +341,102 @@
     "line": "Fly through space and shoot whatever comes. A demo of what this small console can do.",
     "licence_url": "stargunner/LICENCE.txt"
    }
+  },
+  {
+   "id": "gothicvania-cemetery",
+   "title": "GothicVania Cemetery",
+   "system": "SNES",
+   "file": "gothicvania-cemetery/game.sfc",
+   "bytes": 524288,
+   "sha256": "11d32045c69839309490676fe2dd46e3385806f79c8dad279c2d1f4ffa6027df",
+   "cover": "gothicvania-cemetery/cover.png",
+   "credit": {
+    "author": "Tom Donohue",
+    "licence": "MIT, pictures CC0",
+    "source_url": "https://github.com/donth77/snes-homebrew/tree/f94da8b5b79b019a9250fdae4b1667737d30412d",
+    "line": "Fight ghosts and skeletons through a graveyard at night. Pictures by ansimuz.",
+    "licence_url": "gothicvania-cemetery/LICENCE.txt"
+   }
+  },
+  {
+   "id": "circuit-dominion",
+   "title": "Circuit Dominion",
+   "system": "SNES",
+   "file": "circuit-dominion/game.sfc",
+   "bytes": 1048576,
+   "sha256": "9c7f7758a7d43d4dac74b08a58e0243ca4114fd1b35c914964a8e0a75839a0f9",
+   "cover": "circuit-dominion/cover.png",
+   "credit": {
+    "author": "VibezZzCoder",
+    "licence": "CC BY-NC-ND 4.0, with more permissions",
+    "source_url": "https://github.com/VibezZzCoder/Circuit-Dominion-SNES-Edition/tree/def3359893cb7f10b673d131c577db5529bad8ca",
+    "line": "Move robots over a board like chess, and fight a duel for each square.",
+    "licence_url": "circuit-dominion/LICENCE.txt"
+   }
+  },
+  {
+   "id": "bot-manager",
+   "title": "Bot Manager",
+   "system": "SNES",
+   "file": "bot-manager/game.sfc",
+   "bytes": 524288,
+   "sha256": "ccd2939364b9eb9c7498144b439e1ca7d08a5b904f614eeda5af76ae2c4dc637",
+   "cover": "bot-manager/cover.png",
+   "credit": {
+    "author": "waterys419",
+    "licence": "MIT licence",
+    "source_url": "https://github.com/waterys419/bot-manager/tree/c87980804d0ebc8dc301f0b396b1fdb9731a5319",
+    "line": "The life of a programmer in small, quick games: catch code and dodge bugs.",
+    "licence_url": "bot-manager/LICENCE.txt"
+   }
+  },
+  {
+   "id": "tree-jumper",
+   "title": "Tree Jumper",
+   "system": "LYNX",
+   "file": "tree-jumper/game.lnx",
+   "bytes": 27590,
+   "sha256": "dded012c69f5536b0b3046d23e378465c7d06aa18718a3cdc9e0f7220d4da77a",
+   "cover": "tree-jumper/cover.png",
+   "credit": {
+    "author": "OldAtAtari",
+    "licence": "GPL 3 or later",
+    "source_url": "https://github.com/OldAtAtari/TreeJumper/tree/a5134a5e0a3bbf8ccf9e6ab7b12390bbfa1cb299",
+    "line": "Run and jump over the trees. Small and simple, made to learn the console.",
+    "licence_url": "tree-jumper/LICENCE.txt"
+   }
+  },
+  {
+   "id": "turtle-bay",
+   "title": "Turtle Bay",
+   "system": "A26",
+   "file": "turtle-bay/game.a26",
+   "bytes": 2048,
+   "sha256": "0c635f6f2d6075fb25ebe23a00596a1b84151b7f98f509a39ca6bdf91d3ebdbc",
+   "cover": "turtle-bay/cover.png",
+   "credit": {
+    "author": "Lukas Myers",
+    "licence": "GPL 3 or later",
+    "source_url": "https://github.com/unlink2/turtlebay/tree/422b97c336f7079ec0d5897cc3cd7090351c98c7",
+    "line": "A turtle hurries through mazes, in two kilobytes. The colours change with every room.",
+    "licence_url": "turtle-bay/LICENCE.txt"
+   }
+  },
+  {
+   "id": "2048",
+   "title": "2048",
+   "system": "SV",
+   "file": "2048/game.sv",
+   "bytes": 32768,
+   "sha256": "b435589b79446229c4dda7d112d76a4b0a2c7bf4e5775388176488c7bde10063",
+   "cover": "2048/cover.png",
+   "credit": {
+    "author": "vrodin",
+    "licence": "GPL 3 or later",
+    "source_url": "https://github.com/vrodin/2048-supervision/tree/b105e3df7bde7d5380933cdf0f59c69136602329",
+    "line": "Push equal numbers together until you reach 2048. Without sound.",
+    "licence_url": "2048/LICENCE.txt"
+   }
   }
  ]
 }

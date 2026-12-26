@@ -3,6 +3,7 @@
 
 import {Core, CoreError} from "./core.js";
 import {BadFile, readGame, systemOf} from "./files.js";
+import {load} from "./load.js";
 import {Helper} from "./helper.js";
 import {BadPatch} from "./patches.js";
 import {Player} from "./player.js";
@@ -31,23 +32,16 @@ function problemOf(error) {
   return `This game could not be opened: ${error.message}.`;
 }
 
-async function emulator(name) {
-  const answer = await fetch(new URL(`../cores/${name}.wasm`, import.meta.url));
-  if (!answer.ok) throw new Error(`the emulator could not be loaded (${answer.status})`);
-  // The length is known only if the file does not come packed.
-  const size = answer.headers.get("Content-Encoding") ? 0
-    : Number(answer.headers.get("Content-Length"));
-  const parts = [], reader = answer.body.getReader();
-  for (let got = 0; ;) {
-    const {done, value} = await reader.read();
-    if (done) return WebAssembly.compile(await new Blob(parts).arrayBuffer());
-    parts.push(value);
-    got += value.length;
-    progress({text: "Loading the emulator", part: size ? Math.min(1, got / size) : null});
-  }
+async function compiled(name) {
+  const parts = await load(new URL(`../cores/${name}.wasm`, import.meta.url), {
+    progress(got, {headers}) {
+      // The length is known only if the file does not come packed.
+      const size = headers.get("Content-Encoding") ? 0 : Number(headers.get("Content-Length"));
+      progress({text: "Loading the emulator", part: size ? Math.min(1, got / size) : null});
+    },
+  }).catch(error => { throw new Error(`the emulator could not be loaded, ${error.message}`); });
+  return WebAssembly.compile(await new Blob(parts).arrayBuffer());
 }
-/* Once more, if it got lost on the way. */
-const compiled = name => emulator(name).catch(() => emulator(name));
 
 async function prepare({file, patch}) {
   try {
