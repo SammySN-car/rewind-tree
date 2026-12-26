@@ -844,6 +844,25 @@
     "line": "Push equal numbers together until you reach 2048. Without sound.",
     "licence_url": "2048/LICENCE.txt"
    }
+  },
+  {
+   "id": "jeznes",
+   "title": "JezNES",
+   "system": "NES",
+   "kind": "puzzle",
+   "players": 2,
+   "together": "coop",
+   "file": "jeznes/game.nes",
+   "bytes": 40976,
+   "sha256": "6d3ec2a9f63d63df2b7771e60315d79f4b008198dce36e643a702295994dba57",
+   "cover": "jeznes/cover.png",
+   "credit": {
+    "author": "Taylor Woll",
+    "licence": "MIT",
+    "source_url": "https://github.com/boingoing/jeznes/tree/6554ee4d5819852aaea0806705e050e8a76d66c4",
+    "line": "Build walls between bouncing balls and clear three quarters of the field, alone or together.",
+    "licence_url": "jeznes/LICENCE.txt"
+   }
   }
  ]
 }

@@ -54,6 +54,7 @@ class Machines:
         for program in self.programs:
             self.shape = json.loads(self._read(program, 1024))
         self.size, self.actions = self.shape["size"], self.shape["actions"]
+        self.teacher = self.shape.pop("teacher")
 
     @staticmethod
     def _read(program: subprocess.Popen, length: int) -> bytearray:
@@ -66,16 +67,24 @@ class Machines:
             at += got
         return data
 
-    def see(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        n, seen, rewards, ends = self.each, [], [], []
-        length = 4 * (2 * n * self.size + 2 * n + 5 * n)
+    def see(self) -> list[np.ndarray]:
+        n, parts = self.each, []
+        length = 4 * (2 * n * self.size + 2 * n + 5 * n + 2 * n)
         for program in self.programs:
             data = np.frombuffer(self._read(program, length), np.float32)
             first = 2 * n * self.size
-            seen.append(data[:first].reshape(n, 2, self.size))
-            rewards.append(data[first : first + 2 * n].reshape(n, 2))
-            ends.append(data[first + 2 * n :].reshape(n, 5))
-        return np.concatenate(seen), np.concatenate(rewards), np.concatenate(ends)
+            seen, rewards, ends, taught = np.split(
+                data, [first, first + 2 * n, first + 7 * n]
+            )
+            parts.append(
+                (
+                    seen.reshape(n, 2, self.size),
+                    rewards.reshape(n, 2),
+                    ends.reshape(n, 5),
+                    taught.reshape(n, 2),
+                )
+            )
+        return [np.concatenate(part) for part in zip(*parts, strict=True)]
 
     def act(self, actions: np.ndarray) -> None:
         for i, program in enumerate(self.programs):
@@ -169,6 +178,15 @@ def main() -> None:
     parser.add_argument("--gamma", type=float, default=0.995)
     parser.add_argument("--entropy", type=float, default=0.01)
     parser.add_argument("--older", type=float, default=0.3, help="part of the rounds")
+    parser.add_argument(
+        "--taught", type=float, default=0, help="millions of steps with a teacher"
+    )
+    parser.add_argument(
+        "--others",
+        type=float,
+        default=0,
+        help="part of the rounds with somebody idle or with the teacher",
+    )
     parser.add_argument("--seconds", type=int, default=90, help="the longest round")
     parser.add_argument("--save", type=float, default=5, help="millions of steps")
     parser.add_argument("--minutes", type=float, default=0, help="stop after this time")
@@ -219,18 +237,28 @@ def main() -> None:
         remember()
     change_older()
     # Which side an older version plays in each machine, or -1, and which one.
-    side = np.where(rng.random(n) < o.older, rng.integers(0, 2, n), -1)
-    who = rng.integers(0, len(older), n)
+    IDLE, TEACHER = len(older), len(older) + 1
+
+    def somebody(count: int) -> tuple[np.ndarray, np.ndarray]:
+        chance = rng.random(count)
+        which = rng.integers(0, len(older), count)
+        strangers = rng.integers(IDLE, TEACHER + bool(machines.teacher), count)
+        which = np.where(chance < o.others, strangers, which)
+        there = chance < o.others + o.older
+        return np.where(there, rng.integers(0, 2, count), -1), which
+
+    side, who = somebody(n)
     T, total = o.rollout, int(o.steps * 1e6)
     seen_ = torch.zeros(T, n, 2, size, device=device)
     did_ = torch.zeros(T, n, 2, dtype=torch.long, device=device)
     chance_, reward_, value_ = (torch.zeros(T, n, 2, device=device) for _ in range(3))
+    taught_ = torch.zeros(T, n, 2, dtype=torch.long, device=device)
     over_, mine_ = torch.zeros(T, n, device=device), torch.zeros(T, n, 2, device=device)
     against: deque = deque(maxlen=400)  # how rounds with an older version went
     rounds: deque = deque(maxlen=400)
     begun, began_at = time.time(), done
     next_save, next_pool = done + o.save * 1e6, done + 1e6
-    seen, _, _ = machines.see()
+    seen, _, _, taught = machines.see()
     seen = torch.from_numpy(seen).to(device)
     turn = 0
     while done < total and not (o.minutes and time.time() - begun > 60 * o.minutes):
@@ -246,13 +274,21 @@ def main() -> None:
                         at = torch.from_numpy(where).to(device)
                         s = torch.from_numpy(side[where]).to(device)
                         did[at, s] = pick(one.actor(seen[at, s]))[0]
+                advice = torch.from_numpy(taught.astype(np.int64)).to(device)
+                taught_[t] = advice
+                for k in (IDLE, TEACHER):
+                    where = np.nonzero((side >= 0) & (who == k))[0]
+                    if len(where):
+                        at = torch.from_numpy(where).to(device)
+                        s = torch.from_numpy(side[where]).to(device)
+                        did[at, s] = 0 if k == IDLE else advice[at, s].clamp(min=0)
                 mine = torch.ones(n, 2, device=device)
                 at = np.nonzero(side >= 0)[0]
                 mine[torch.from_numpy(at), torch.from_numpy(side[at])] = 0
                 seen_[t], did_[t], mine_[t] = seen, did, mine
                 chance_[t], value_[t] = chance, player.value(seen)
                 machines.act(did.cpu().numpy())
-                now, reward, ends = machines.see()
+                now, reward, ends, taught = machines.see()
                 seen = torch.from_numpy(now).to(device)
                 reward_[t] = torch.from_numpy(reward.copy()).to(device)
                 over = ends[:, 0]
@@ -263,11 +299,10 @@ def main() -> None:
                 for i in np.nonzero(over)[0]:
                     a, b = ends[i, 1:3]
                     rounds.append(ends[i].copy())
-                    if side[i] >= 0:
+                    if side[i] >= 0 and who[i] < IDLE:
                         won = np.sign(a - b) * (1 if side[i] == 1 else -1)
                         against.append(won)
-                    side[i] = rng.integers(0, 2) if rng.random() < o.older else -1
-                    who[i] = rng.integers(0, len(older))
+                    side[i], who[i] = (one[0] for one in somebody(1))
             last = player.value(seen)
             gain = torch.zeros(n, 2, device=device)
             gains = torch.zeros(T, n, 2, device=device)
@@ -280,6 +315,9 @@ def main() -> None:
         done += T * n * 2
         flat = mine_.reshape(-1).nonzero().squeeze(-1)
         all_seen, all_did = seen_.reshape(-1, size), did_.reshape(-1)
+        all_taught = taught_.reshape(-1)
+        # The teacher matters less and less.
+        lesson = max(0.0, 1 - done / (o.taught * 1e6)) if o.taught else 0.0
         all_chance, all_gain, all_aim = (
             chance_.reshape(-1),
             gains.reshape(-1),
@@ -299,6 +337,11 @@ def main() -> None:
                 )
                 spread = -(chances.exp() * chances).sum(-1).mean()
                 loss = act + 0.5 * guess - o.entropy * spread
+                if lesson:
+                    advice = all_taught[part]
+                    known = (advice >= 0).float()
+                    likely = chances.gather(-1, advice.clamp(min=0).unsqueeze(-1))
+                    loss = loss - lesson * (likely.squeeze(-1) * known).mean()
                 best.zero_grad(set_to_none=True)
                 loss.backward()
                 nn.utils.clip_grad_norm_(player.parameters(), 0.5)

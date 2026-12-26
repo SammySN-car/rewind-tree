@@ -62,3 +62,69 @@ export function judge(before, now) {
 const left = houses => houses.reduce((sum, house) => sum + house, 0);
 export const about = ({houses, ammo, state}) =>
   [left(houses), left(houses), ammo[0] + ammo[1], state === REWARD ? 1 : 0];
+
+/* Somebody who plays by rules, for the first lessons: which buttons they would hold now. They look
+   for the missile that hits first and that nobody has dealt with, and shoot at where it will be.
+   A firework flies 4 dots a frame and then burns for 27 frames, 12 dots around it. */
+const MARK_X = 0x4de, MARK_Y = 0x4e2, SPEED = 0x4e4, KEYS = 0x34, FIRED = 0x80;
+const MISSILES = {x: 0x3e8, y: 0x410, dx: [0x438, 0x44c], dy: [0x460, 0x474], type: 0x49c,
+  target: 0x4b0, time: 0x4c4, aim: 0x4d8}, BALLOON = 2, OWN = 4, ALL = 20;
+const BURNING = {x: 0x4ee, y: 0x4f6, time: 0x4fe}, LONG = 27, SILO_X = [64, 192], SILO_Y = 176;
+const HIT = 200, SIDEWAYS = {left: 8, right: 248};
+export function teach(ram, side) {
+  const speed = (high, low) => ((ram[high] << 8 | ram[low]) << 16 >> 16) / 256;
+  const x = ram[MARK_X + side], y = ram[MARK_Y + side];
+  const across = speed(SPEED + 2 + side, SPEED + side);
+  const down = speed(SPEED + 6 + side, SPEED + 4 + side);
+  const fires = [];   // where, and from when to when
+  for (let i = 0; i < OWN; i++) if (ram[MISSILES.y + i]) {
+    const from = ram[MISSILES.time + i];
+    fires.push([ram[MISSILES.target + i], ram[MISSILES.aim + i], from, from + LONG]);
+  }
+  for (let i = 0; i < 8; i++) if (ram[BURNING.time + i] < LONG)
+    fires.push([ram[BURNING.x + i], ram[BURNING.y + i], 0, LONG - ram[BURNING.time + i]]);
+  let best = null;
+  for (let i = OWN; i < ALL; i++) {
+    if (!ram[MISSILES.y + i]) continue;
+    const balloon = ram[MISSILES.type + i] === BALLOON;
+    if (!balloon && !ram[HOUSES + ram[MISSILES.target + i]]) continue;
+    const from = [ram[MISSILES.x + i], ram[MISSILES.y + i] + (balloon ? 5 : 0)];
+    const by = [speed(...[MISSILES.dx[0] + i, MISSILES.dx[1] + i]),
+      speed(...[MISSILES.dy[0] + i, MISSILES.dy[1] + i])];
+    const at = t => [from[0] + by[0] * t, from[1] + by[1] * t];
+    const caught = fires.some(([fx, fy, start, end]) => {
+      for (let t = start + 2; t < end; t += 2) {
+        const [mx, my] = at(t);
+        if (Math.hypot(mx - fx, my - fy) < 10) return true;
+      }
+      return false;
+    });
+    if (caught) continue;
+    const left = balloon ? 60 : (HIT - from[1]) / Math.max(by[1], 0.01);
+    let when = 8, move = 0, aim;
+    for (let again = 0; again < 4; again++) {
+      aim = at(when);
+      const far = Math.max(Math.abs(aim[0] - x), Math.abs(aim[1] - y));
+      move = far < 3 ? 0 : far < 85 ? Math.sqrt(2 * far / 0.157) * 0.8 : 26 + (far - 52) / 4;
+      when = move + Math.hypot(aim[0] - SILO_X[side], aim[1] - SILO_Y) / 4 + 8;
+    }
+    if (aim[0] < SIDEWAYS.left - 4 || aim[0] > SIDEWAYS.right + 2 || aim[1] < 14) continue;
+    if (aim[1] > 186 && when > left) continue;   // too late
+    const [falls] = at(left);
+    const others = Math.abs(falls - SILO_X[side]) > Math.abs(falls - SILO_X[1 - side]);
+    const worth = left + 1.5 * move + (others ? 70 : 0);
+    if (!best || worth < best.worth) best = {worth, aim};
+  }
+  const [to, height] = best ? [best.aim[0], Math.min(best.aim[1], SILO_Y)] : [SILO_X[side], 110];
+  const names = [];
+  const steer = (far, fast, less, more) => {
+    const rest = far - fast * Math.abs(fast) / 1.25 - 4 * fast;   // it takes a while to stop
+    if (Math.abs(rest) > 4) names.push(rest < 0 ? less : more);
+  };
+  steer(to - x, across, "left", "right");
+  steer(height - y, down, "up", "down");
+  const near = Math.hypot(to - x - 3 * across, height - y - 3 * down) < 7;
+  // The button has to come up before the next shot.
+  if (best && near && ram[AMMO + side] && !(ram[KEYS + side] & FIRED)) names.push("a");
+  return names;
+}

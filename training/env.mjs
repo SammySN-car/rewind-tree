@@ -5,7 +5,8 @@
    in    for each round: what each of the two players does, a byte each
    out   for each round and player: what they see (float32), then for each round and player the
          reward (float32), then for each round: 0 it goes on, 1 it is over, 2 it was cut short,
-         and four numbers about the round (float32)
+         and four numbers about the round (float32), then for each round and player what the
+         game's teacher would do now, or -1 if there is none (float32)
 
    Before all that comes a line of 1024 letters, which says how large everything is. When a round is
    over the machine is put at the start of another one before it is seen. */
@@ -101,11 +102,14 @@ async function main(id, count, seed, most) {
   };
   const size = sight.size, n = all.length;
   const seen = new Float32Array(2 * n * size), rewards = new Float32Array(2 * n),
-    ends = new Float32Array(5 * n), view = new Float32Array(size);
-  const out = [seen, rewards, ends].map(part => Buffer.from(part.buffer));
+    ends = new Float32Array(5 * n), taught = new Float32Array(2 * n).fill(-1);
+  const view = new Float32Array(size);
+  const out = [seen, rewards, ends, taught].map(part => Buffer.from(part.buffer));
   const look = (one, i) => {
-    for (let side = 0; side < 2; side++)
+    for (let side = 0; side < 2; side++) {
       seen.set(sight.look(machine.ram, side, one.last[side], view), (2 * i + side) * size);
+      if (rules.teach) taught[2 * i + side] = held.indexOf(bitsOf(rules.teach(machine.ram, side)));
+    }
     one.state = core.state(one.state?.buffer);
   };
   for (const [i, one] of all.entries()) {
@@ -113,7 +117,7 @@ async function main(id, count, seed, most) {
     look(one, i);
   }
   const {each = [64, 64], layers} = about, {flat, groups} = sight;
-  const shape = JSON.stringify({size, flat, groups, each, layers, actions: held.length});
+  const shape = JSON.stringify({teacher: !!rules.teach, size, flat, groups, each, layers, actions: held.length});
   writeAll(Buffer.from(`${shape.padEnd(1023)}\n`));
   writeAll(Buffer.concat(out));
   const actions = Buffer.alloc(2 * n);

@@ -10,10 +10,14 @@
      one     which of `of` values it has; two addresses with `of: [a, b]` make a pair
      bits    each bit by itself
      apart   the distance to the same field of the other player, near and far
+     free    how far it is to the next wall on the left, on the right, above and below, and whether
+             there is one here. The places are those of x and y in dots, and `map` says where the
+             tiles are, how `wide` a row of them is, and how a `wall` looks: [bits, their value]
    Fields with `both: address` are the same for everybody.
 
    Of some things there are `many`, such as missiles: `count` of them, `step` addresses apart. One
-   is there if the byte at `there` is not `gone`. Their fields have `both`, or `at` if each player
+   is there if the byte at `there` is not `gone`, or if the byte at `below` says that there are
+   more. Their fields have `both`, or `at` if each player
    has some, and one more kind:
      from    the distance from a player, who is at `at`, to the thing, which is at `both` */
 
@@ -41,6 +45,19 @@ function reader(field) {
     return [8, (ram, [place], _, out, to) => {
       for (let bit = 0; bit < 8; bit++) out[to + bit] = ram[place] >> bit & 1;
     }];
+  if (kind === "free") {
+    const {at: start, wide, wall: [bits, value]} = field.map;
+    return [5, (ram, [across, down], _, out, to) => {
+      const here = start + (ram[down] >> 3) * wide + (ram[across] >> 3);
+      const wall = place => (ram[place] & bits) === value;
+      for (const [i, step] of [-1, 1, -wide, wide].entries()) {
+        let far = 0;
+        while (far < wide && !wall(here + step * (far + 1))) far++;
+        out[to + i] = far / by;
+      }
+      out[to + 4] = wall(here) ? 1 : 0;
+    }];
+  }
   if (kind === "one") {
     const many = [of].flat(), size = many.reduce((all, one) => all * one, 1);
     return [size, (ram, places, _, out, to) => {
@@ -78,11 +95,11 @@ export class Sight {
     // And what it did last, as it takes a moment until that shows.
     this.before = size;
     this.flat = size += actions.length;
-    this.groups = many.map(({count, step = 1, there, gone = 0, fields}) => {
+    this.groups = many.map(({count, step = 1, there, gone = 0, below, fields}) => {
       const from = size, owned = Array.isArray(there);
       for (const turned of owned ? [false, true] : [false])
         for (let i = 0; i < count; i++) {
-          const thing = {to: size, gone, turned, parts: [],
+          const thing = {to: size, gone, below, number: i, turned, parts: [],
             there: (owned ? there : [there, there]).map(place => place + i * step)};
           size += 2;   // whether it is there, and whether it is the player's own
           for (const field of fields) {
@@ -112,9 +129,9 @@ export class Sight {
       read(ram, places[me], places[1 - me], out, to);
     }
     out[this.before + last] = 1;
-    for (const {to, there, gone, turned, parts} of this.things) {
+    for (const {to, there, gone, below, number, turned, parts} of this.things) {
       const owner = turned ? 1 - side : side;
-      if (ram[there[owner]] === gone) continue;
+      if (below === undefined ? ram[there[owner]] === gone : number >= ram[below]) continue;
       out[to] = 1;
       out[to + 1] = turned ? 0 : 1;
       for (const part of parts) {
