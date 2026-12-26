@@ -65,11 +65,15 @@ export class Core {
       rate: Math.round(rate())});
   }
 
+  /* How many play. Some games ask whether there is a second controller. */
+  plug(players) { this.wasm.players?.(this.plugged = players); }
+
   /* Another machine with the same game, for trying things out, or null. */
   twin(clock) {
     if (!this.rom) return null;
     const twin = new Core(this.module, this.system);
     twin.room(this.rom.length).set(this.rom);
+    twin.plug(this.plugged ?? 1);
     twin.start(null, clock);
     twin.rom = null;
     return twin;

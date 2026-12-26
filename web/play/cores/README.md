@@ -41,7 +41,7 @@ original start-up program inside.
 | `snes9x.wasm` | Super Nintendo (Snes9x) | Snes9x licence: not for commercial use | 2,966,500 |
 | `genesis.wasm` | Mega Drive, Master System, Game Gear and SG-1000 (Genesis Plus GX) | Genesis Plus GX licence: not for commercial use | 2,958,848 |
 | `pce.wasm` | PC Engine (Beetle PCE Fast (Mednafen)) | GPL-2.0-or-later | 693,226 |
-| `psx.wasm` | PlayStation (PCSX-ReARMed) | GPL-2.0-or-later | 911,506 |
+| `psx.wasm` | PlayStation (PCSX-ReARMed) | GPL-2.0-or-later | 911,708 |
 | `stella.wasm` | Atari 2600 (Stella 2014) | GPL-2.0-or-later | 1,018,458 |
 | `prosystem.wasm` | Atari 7800 (ProSystem) | GPL-2.0-or-later | 94,135 |
 | `handy.wasm` | Atari Lynx (Handy) | Zlib | 167,843 |
@@ -68,7 +68,8 @@ after a rewind.
 The Virtual Boy has two pads. The buttons X, Y, L2 and R2 are its right one (`VIRTUAL_BOY`).
 
 For the PlayStation the shim also adds the memory card to the states, and hands over the disc as
-a file, as this emulator reads nothing else (`PLAYSTATION`).
+a file, as this emulator reads nothing else (`PLAYSTATION`). Its second pad is only plugged in
+while somebody plays with it: some games would wait for that player for ever.
 
 To build them again you need Git, GNU make, Python and Emscripten 7.0.5 on the path:
 

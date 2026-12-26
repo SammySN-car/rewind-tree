@@ -129,15 +129,15 @@
   },
   {
    "id": "super-tilt-bro",
-   "partner": {
-    "as": "opponent",
-    "how": "Choose Local in the game's menu. The AI picks its own fighter."
-   },
    "title": "Super Tilt Bro.",
    "system": "NES",
    "kind": "action",
    "players": 2,
    "together": "versus",
+   "partner": {
+    "as": "opponent",
+    "how": "Choose Local in the game's menu. The AI picks its own fighter."
+   },
    "file": "super-tilt-bro/game.nes",
    "bytes": 524304,
    "sha256": "847155bb712e474f71554174c9d9ed402bf651b13ff1e4afc9a42ec69cd03d8d",
@@ -1399,7 +1399,6 @@
    "title": "Knuckle Meridian",
    "system": "SMS",
    "kind": "sport",
-   "warning": "Fighting, no blood.",
    "players": 2,
    "together": "versus",
    "file": "knuckle-meridian/game.sms",
@@ -1420,7 +1419,7 @@
    "system": "SMS",
    "kind": "story",
    "short": "horror",
-   "warning": "Horror, monsters.",
+   "warning": "This is a horror game. It is not for children.",
    "file": "ashgrave-house/game.sms",
    "bytes": 671744,
    "sha256": "da252ebaefc4c1cf69810ee5b44a2ee1d6278eecdae79c494c2a857751022557",
@@ -1455,7 +1454,6 @@
    "title": "SMS Dungeon: The Lost Crown",
    "system": "SMS",
    "kind": "story",
-   "warning": "Skeletons and ghosts.",
    "file": "sms-dungeon/game.sms",
    "bytes": 1048576,
    "sha256": "984fd78769fd9b453d9ffda9ecee0c7392c115c9a4027f76d57e346900467a89",
@@ -1541,7 +1539,6 @@
    "title": "Dragon Blaster",
    "system": "SMS",
    "kind": "action",
-   "warning": "Skeletons and monsters.",
    "file": "dragon-blaster/game.sms",
    "bytes": 180224,
    "sha256": "3bfb4cfbfe6f1b3bb5fcdf7966f85bbf744381f3fdd98c928f99ed04a2692d45",
@@ -1559,7 +1556,6 @@
    "title": "Last Spur",
    "system": "A26",
    "kind": "story",
-   "warning": "Gun duels.",
    "file": "last-spur/game.a26",
    "bytes": 65536,
    "sha256": "c00f4b3492ee34388ee737ba71c7bda4875808360961f20430173c71cf307e35",
@@ -1679,7 +1675,6 @@
    "title": "Virtualcraft",
    "system": "VB",
    "kind": "action",
-   "warning": "Cartoon zombies.",
    "hint": "The four arrow buttons on the right turn your head.",
    "file": "virtualcraft/game.vb",
    "bytes": 2097152,
@@ -1732,7 +1727,6 @@
    "title": "Nothing Left to Claim",
    "system": "GB",
    "kind": "story",
-   "warning": "It is set in a night club. Smoking, drinking and theft are part of the story.",
    "file": "nothing-left-to-claim/game.gbc",
    "bytes": 1048576,
    "sha256": "ede46adbe811ea0a848b31623640957a711d10e48dbdb476c93136bc0f3cc6af",
@@ -1802,7 +1796,7 @@
    "system": "GB",
    "kind": "story",
    "short": "horror",
-   "warning": "Spooky: a ghost hunts you in dark rooms.",
+   "warning": "This is a horror game. It is not for children.",
    "file": "poltersprite/game.gb",
    "bytes": 262144,
    "sha256": "54f8ebd124b5ff552b3aa25ba64d4edda3b55217292a8239c5e09feec2e89c41",
@@ -1820,7 +1814,6 @@
    "title": "Ciao Nonna",
    "system": "GB",
    "kind": "story",
-   "warning": "It is about a death and family quarrels.",
    "file": "ciao-nonna/game.gb",
    "bytes": 262144,
    "sha256": "e3252a01bf56409f9dd90e5e18916f7b7b7594fb016fe91d9ca519283dfc02a7",
@@ -1924,7 +1917,6 @@
    "title": "Dead Dungeon",
    "system": "GB",
    "kind": "action",
-   "warning": "Cartoon fighting.",
    "file": "dead-dungeon/game.gb",
    "bytes": 262144,
    "sha256": "cadb6439ccff3f352aa9d5282ae12a0ec3302bf4af0e543aa855ed48797646aa",
@@ -2011,7 +2003,7 @@
    "system": "GBA",
    "kind": "action",
    "short": "horror",
-   "warning": "Zombies, bites and a little pixel blood. It is not for small children.",
+   "warning": "It is about zombies, with bites and a little blood. It is not for children.",
    "file": "pocket-outbreak/game.gba",
    "bytes": 1844028,
    "sha256": "14b341231e4f35e776d2853512240aa944d775a76abd347d46ebc6ac2ffff2ed",
@@ -2080,7 +2072,6 @@
    "title": "Crypt Sweeper",
    "system": "GBA",
    "kind": "puzzle",
-   "warning": "Cartoon skeletons and monsters",
    "file": "crypt-sweeper/game.gba",
    "bytes": 4194304,
    "sha256": "01f9ed2445d1951688dee85eb1137c8f21020f4a21e0e70b34cf6b8fa81ff285",
@@ -2234,7 +2225,6 @@
    "title": "Mordoboy",
    "system": "GBA",
    "kind": "action",
-   "warning": "Cartoon fist fights",
    "file": "mordoboy/game.gba",
    "bytes": 2528564,
    "sha256": "11e564d2ae444d9b04e1d2e818c83753d6129c6428ebd9c188dade7bf0269a2c",
@@ -2262,6 +2252,184 @@
     "source_url": "https://github.com/Deft-Spade/Solar-Guard/tree/7418bdbeccbc62366e1abd57526402990973d9a8",
     "line": "Pick a ship and fly five missions: clear space junk, escort a transport, fight pirates.",
     "licence_url": "solar-guard/LICENCE.txt"
+   }
+  },
+  {
+   "id": "hushwell",
+   "title": "Hushwell",
+   "system": "DS",
+   "kind": "story",
+   "short": "horror",
+   "warning": "This is a horror game. It is not for children. It has flashing lights, which can cause seizures in people with photosensitive epilepsy. There are sudden loud sounds, too.",
+   "file": "hushwell/game.bin",
+   "bytes": 1046160,
+   "sha256": "23b0dcd93f480bc5d1f94b7f0cf827fab82cfecc01a3e7431aea7a8df3088c18",
+   "cover": "hushwell/cover.png",
+   "credit": {
+    "author": "Devgyurak",
+    "licence": "Apache 2.0",
+    "source_url": "https://github.com/devgyurak/cleancart.nds/tree/1e7a23c98b935abde8f90bf9871166d524e35ec8",
+    "line": "Creep through a dark sanatorium above a well while something listens for your steps.",
+    "licence_url": "hushwell/LICENCE.txt"
+   }
+  },
+  {
+   "id": "corvane",
+   "title": "Corvane",
+   "system": "DS",
+   "kind": "action",
+   "short": "flashing lights",
+   "warning": "It has flashing lights, which can cause seizures in people with photosensitive epilepsy.",
+   "file": "corvane/game.bin",
+   "bytes": 1172844,
+   "sha256": "138577a8c77527779ed790df25d32e9dca1018ae8f3136977cf092a6b883dab8",
+   "cover": "corvane/cover.png",
+   "credit": {
+    "author": "Devgyurak",
+    "licence": "Apache 2.0",
+    "source_url": "https://github.com/devgyurak/cleancart.nds/tree/2deae77cda26ab2ef6d90ee361847ade2de7dcd0",
+    "line": "Fly a hover fighter over five fronts, lock on by radar and bring down the big bosses.",
+    "licence_url": "corvane/LICENCE.txt"
+   }
+  },
+  {
+   "id": "wolveslayer",
+   "title": "WolveSlayer",
+   "system": "DS",
+   "kind": "action",
+   "hint": "The door of the first house is easy to miss.",
+   "file": "wolveslayer/game.bin",
+   "bytes": 5438464,
+   "sha256": "0a4469ee79405141bac4b5b4e5d911cb25b5be0501bc0d9ebcccd8d85e44bbc2",
+   "cover": "wolveslayer/cover.png",
+   "credit": {
+    "author": "Christian Hoffmann, Firehazard Studio and Antonio Niño Díaz",
+    "licence": "MIT",
+    "source_url": "https://codeberg.org/SkyLyrac/wolveslayer",
+    "line": "Leave the inn at dusk, sword in hand, and hunt the great wolf through forest and temple.",
+    "licence_url": "wolveslayer/LICENCE.txt"
+   }
+  },
+  {
+   "id": "waimanu-daring-slides",
+   "title": "Waimanu: Daring Slides",
+   "system": "DS",
+   "kind": "action",
+   "file": "waimanu-daring-slides/game.bin",
+   "bytes": 1754176,
+   "sha256": "27e30346154f2fe1655f472ebfca0a36e990cfb0a5ee5bc5719b51ba1039783b",
+   "cover": "waimanu-daring-slides/cover.png",
+   "credit": {
+    "author": "Disjointed Studio",
+    "licence": "CC BY-NC-ND 3.0",
+    "source_url": "http://disjointedstudio.blogspot.com/p/games.html",
+    "line": "Be a round blue penguin and slide ice blocks to squash cheeky jelly invaders.",
+    "licence_url": "waimanu-daring-slides/LICENCE.txt"
+   }
+  },
+  {
+   "id": "punch-a-rooney",
+   "title": "Punch-A-Rooney",
+   "system": "DS",
+   "kind": "sport",
+   "file": "punch-a-rooney/game.bin",
+   "bytes": 13714432,
+   "sha256": "7ea804a7ee2097089046fefa47aad65d466dc79df8aaa33bfe76840251d9a3b7",
+   "cover": "punch-a-rooney/cover.png",
+   "credit": {
+    "author": "seaners42",
+    "licence": "Apache 2.0, pictures and music CC BY-NC-SA 4.0",
+    "source_url": "https://github.com/seaners42/Punch-A-Rooney/tree/1804ff4b57e6943b74cbd9e264843906668a58ae",
+    "line": "Read your rival, dodge, block and punch your way up a career of five odd boxers.",
+    "licence_url": "punch-a-rooney/LICENCE.txt"
+   }
+  },
+  {
+   "id": "zoomer-ds",
+   "title": "Zoomer DS",
+   "system": "DS",
+   "kind": "puzzle",
+   "file": "zoomer-ds/game.bin",
+   "bytes": 1527808,
+   "sha256": "97293269dfd6b23d3e8180cc95a2775b6e520bdeaceb7d463d230f4aa54e57e1",
+   "cover": "zoomer-ds/cover.png",
+   "credit": {
+    "author": "hjcoggan",
+    "licence": "MIT",
+    "source_url": "https://github.com/hjcoggan/zoomer-ds/tree/5a09628deac728796c693f5e95bc4d059ef3e135",
+    "line": "Turn the stone frog and pop the rolling chain of balls before it reaches the pit.",
+    "licence_url": "zoomer-ds/LICENCE.txt"
+   }
+  },
+  {
+   "id": "weka-invaders",
+   "title": "Weka Invaders",
+   "system": "SMS",
+   "kind": "action",
+   "file": "weka-invaders/game.sms",
+   "bytes": 294912,
+   "sha256": "49030dd3b969178c2bcdb6351f8b455a57ffcc41920d837c47a8b4b98f0a1e65",
+   "cover": "weka-invaders/cover.png",
+   "credit": {
+    "author": "Disjointed Studio",
+    "licence": "CC BY-NC-ND 3.0",
+    "source_url": "http://disjointedstudio.blogspot.com/p/games.html",
+    "line": "Shoot the blocks, flush out the jelly aliens and shake them off the floor in 40 levels.",
+    "licence_url": "weka-invaders/LICENCE.txt"
+   }
+  },
+  {
+   "id": "midnight-circuit",
+   "title": "Midnight Circuit",
+   "system": "DS",
+   "kind": "racing",
+   "file": "midnight-circuit/game.bin",
+   "bytes": 1196096,
+   "sha256": "4758e6e6ac1717bf83a52829118fa6d876cc9cb16887b247535f52c576eb293c",
+   "cover": "midnight-circuit/cover.png",
+   "credit": {
+    "author": "dallonby",
+    "licence": "GPL 2 or later",
+    "source_url": "https://github.com/dallonby/midnight-circuit-ds/tree/c4963520f7630f0e965b739c1205c005c2969777",
+    "line": "Race parcels across a neon city at night while the police try to box you in.",
+    "licence_url": "midnight-circuit/LICENCE.txt"
+   }
+  },
+  {
+   "id": "elevane",
+   "title": "Elevane",
+   "system": "DS",
+   "kind": "puzzle",
+   "file": "elevane/game.bin",
+   "bytes": 465260,
+   "sha256": "e394861ecda16dc40bba4de61d6c003ce1dcc930e7a9a07fa70bdbc900a1b5c9",
+   "cover": "elevane/cover.png",
+   "credit": {
+    "author": "Devgyurak",
+    "licence": "Apache 2.0",
+    "source_url": "https://github.com/devgyurak/cleancart.nds/tree/5a2860ac7465908c12fba59223a636bf1a60e413",
+    "line": "Carve a block of cubes until its shadows match the drawings, over forty little orders.",
+    "licence_url": "elevane/LICENCE.txt"
+   }
+  },
+  {
+   "id": "nitroxide",
+   "title": "NitroXide",
+   "system": "PSX",
+   "kind": "sport",
+   "hint": "R2 drives. It is a large game of 46 MB.",
+   "players": 2,
+   "together": "versus",
+   "file": "nitroxide/game.zip",
+   "bytes": 48705215,
+   "sha256": "ced4c3a7732ba031ede72709356ed066a1911d2607f192380590319c65cd3d1a",
+   "cover": "nitroxide/cover.png",
+   "credit": {
+    "author": "Bonnie Studios",
+    "licence": "GPL 2 or later, music and cars CC BY 4.0",
+    "source_url": "https://github.com/EBonura/nitroxide/tree/cb51cd716cf28636d96c5b9aa7c17916c2b7f376",
+    "line": "Football with rocket cars: drive, jump and boost the ball into the goal.",
+    "licence_url": "nitroxide/LICENCE.txt"
    }
   }
  ]

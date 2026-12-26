@@ -302,6 +302,8 @@ export class Player {
     this.partners = sides.map(side => new Partner({...found, side,
       bit: name => BUTTONS.indexOf(name) + side * PLAYER}));
     this.second = found ? `${who} ${whole(level)}` : who;
+    this.core.plug(who === "nobody" ? 1 : 2);
+    this.mind?.plug(this.core.plugged);
   }
   #together(held) {
     if (!this.partners.length) return held;

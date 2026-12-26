@@ -285,6 +285,16 @@ static uint8_t *memory_of(size_t *size) {
   return memory;
 }
 
+/* How many play. Some games wait for whoever has the second pad of a PlayStation, so it is only
+   plugged in when somebody does. */
+static int players = 1;
+OUT(players) void page_players(int count) {
+  players = count;
+#ifdef PLAYSTATION
+  if (running)
+    retro_set_controller_port_device(1, count > 1 ? RETRO_DEVICE_JOYPAD : RETRO_DEVICE_NONE);
+#endif
+}
 /* `system` is not needed, as each emulator is a file of its own; some of them know several
    consoles by the ending of the name. */
 OUT(start) bool page_start(unsigned system, size_t save, double clock, int zone) {
@@ -337,6 +347,7 @@ OUT(start) bool page_start(unsigned system, size_t save, double clock, int zone)
   running = true;
   for (unsigned port = 0; port < 2; port++)
     retro_set_controller_port_device(port, RETRO_DEVICE_JOYPAD);
+  page_players(players);
   picture_ = more(picture_, 4 * width_ * height_);
   for (unsigned i = 0; i < width_ * height_; i++) picture_[i] = 0xFF000000u;
   size_t size;
