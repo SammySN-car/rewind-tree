@@ -5,6 +5,7 @@ import {SYSTEMS} from "./systems.js";
 
 export const BUTTONS = ["a", "b", "x", "y", "l", "r", "start", "select", "up", "down", "left",
   "right", "l2", "r2"];
+export const PLAYER = BUTTONS.length;   // the bits of each player
 
 const TWICE = 64 << 20;
 
@@ -74,7 +75,8 @@ export class Core {
     return twin;
   }
 
-  /* One frame. `held` has a bit for each of BUTTONS, `touch` is y * 256 + x or -1. */
+  /* One frame. `held` has a bit for each of BUTTONS, and from the bit PLAYER on those of a
+     second player. `touch` is y * 256 + x or -1. */
   run({held, touch, clock}, draw = true) {
     if (clock !== this.clock) [this.clock, this.zone] = [clock, zoneAt(clock)];
     this.#call("run", held, touch, clock, this.zone, draw);
@@ -103,6 +105,11 @@ export class Core {
   load(state) {
     this.#view(this.#call("room", state.length) >>> 0, state.length).set(state);
     if (!this.#call("load", state.length)) throw new CoreError(this.#why());
+  }
+  /* The memory of the console itself, not a copy, or null. It is gone when more is needed. */
+  ram() {
+    const length = this.wasm.ram_len?.() ?? 0;
+    return length ? this.#view(this.wasm.ram() >>> 0, length) : null;
   }
   battery() { return this.#out(this.#call("battery")).slice(); }
   /* Changes while a DS game uses the chip of its save memory, also if that stays the same. */

@@ -79,6 +79,12 @@
     <section class="part" id="free" aria-labelledby="free-title">
       <h2 id="free-title">Free games</h2>
       <p class="under">Their authors allow everybody to play and share them.</p>
+      <form class="finder" id="finder" role="search" hidden>
+        <input class="field-of" type="search" id="find" placeholder="Find a game"
+          aria-label="Find a game" autocomplete="off">
+        <select class="field-of" id="of-console" aria-label="Console"></select>
+        <label class="only"><input type="checkbox" id="for-two"> For two players</label>
+      </form>
       <nav class="kinds" id="kinds" aria-label="Kinds of games" hidden></nav>
       <p class="say waiting" id="front-says" role="status">Getting the list of games…</p>
       <div id="free-list"></div>

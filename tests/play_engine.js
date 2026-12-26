@@ -39,9 +39,15 @@ const cover = (system, frame) => { draw(system, frame); return canvas.toDataURL(
 const FREE = [["lantern", "Lantern Hill", "GB", "Climb a hill before the lights go out."],
   ["kites", "Kite Season", "GBA", "Fly between the houses and land where you began."],
   ["tide", "Low Tide", "DS", "Draw a way over the sand with your finger."],
-  // One that the page itself knows something about: see `shop.js`.
-  ["dawn-will-come", "Night Walk", "GB", "Find the way home."]];
-const BYTES = {"dawn-will-come": 20 << 20};
+  ["night-walk", "Night Walk", "GB", "Find the way home.", {kind: "story", short: "horror",
+    warning: "This is a horror game. It is not for children."}]];
+// A shop with many games, for the shelves and the search.
+if (localStorage.getItem("many"))
+  for (let i = 1; i <= 24; i++)
+    FREE.push([`many-${i}`, `Number ${i}`, ["GB", "GBA"][i % 2], `It is game ${i} of many.`,
+      {kind: i <= 14 ? "action" : "racing", ...i % 6 ? {} : {players: 2, together: "coop"},
+        ...i === 6 ? {partner: {as: "teammate"}} : {}}]);
+const BYTES = {"night-walk": 20 << 20};
 const credit = line => ({author: "A. Nobody", licence: "MIT", line,
   licence_url: "https://example.org/licence", source_url: "https://example.org/"});
 const base = {playable: true, problem: null, last_played: null, seconds_played: 0,
@@ -62,7 +68,7 @@ export async function support() { return engine.lacks; }
 export async function storage() { return {used: 3_400_000, available: 2_000_000_000}; }
 export async function games() {
   const all = read();
-  return [...FREE.map(([id, title, system, line]) => ({...base, id, title, system,
+  return [...FREE.map(([id, title, system, line, more]) => ({...base, ...more, id, title, system,
     file: `fake/${id}.gb`, bytes: BYTES[id] ?? 4000, cover: cover(system, 90), own: false, needs_file: false, credit: credit(line),
     ...all[id]})),
     ...Object.entries(all).filter(([, game]) => game.own).map(([id, game]) =>

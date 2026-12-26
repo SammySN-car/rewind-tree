@@ -96,6 +96,7 @@ html:has(#play:not([hidden])) { overscroll-behavior: none; }   /* no reload by p
 .tools .round { padding: 0; }
 .tools [aria-pressed=true], .tools [aria-expanded=true] { background: none;
   color: inherit; border-color: transparent; }
+#second.together { color: var(--now); }
 .tools [aria-expanded=true] { background: var(--raised); color: var(--ink); }
 .screens-of { margin-right: 8px; }
 .volume { display: flex; align-items: center; margin-right: 8px; }
@@ -308,6 +309,15 @@ dialog > .row { margin-top: 22px; justify-content: flex-end; }
 .choices label { display: grid; gap: 3px; font-size: 13px; color: var(--soft); }
 .choices select { font-size: 15px; }
 #settings h3 { font-size: 17px; }
+.who { display: grid; gap: 4px; margin: 14px -10px 14px; }
+.who label { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 10px;
+  border-radius: 10px; cursor: pointer; color: var(--soft); }
+.who label:has(:checked) { background: var(--track); }
+.who input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--now); }
+.who b { display: block; color: var(--ink); }
+.level { display: grid; gap: 3px; font-size: 13px; color: var(--soft); }
+.level select { font-size: 15px; }
+dialog form > .row { margin-top: 22px; justify-content: flex-end; }
 #key-help, .pad-help { color: var(--soft); margin: 2px 0 10px; }
 .pad-help { margin: 14px 0; }
 .keys { columns: 3; column-gap: 32px; }

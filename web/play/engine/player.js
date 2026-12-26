@@ -10,10 +10,12 @@
    and not for the worker of the history, which may be gone. What it has only half saved is
    not stored, see `saves.js`. */
 
-import {BUTTONS} from "./core.js";
+import {BUTTONS, PLAYER} from "./core.js";
+import {partnerOf, Partner} from "./partner.js";
 import {Pilot} from "./pilot.js";
 import {same, SaveMemory} from "./saves.js";
 import {addMoment, deleteMoment, momentsOf, read, update, write} from "./store.js";
+import {SYSTEMS} from "./systems.js";
 
 const PICTURE = 1, SOUND = 2;
 const AHEAD = 10;            // seconds that must be left behind before a moment is made of them
@@ -38,7 +40,12 @@ const HOW = {
   PSX: {spacing: 30, recent: 1, keep: 10, hurry: 2000, quiet: 1500, speeds: [[0, 1], [2, 2]]},
 };
 
+const FIRST = (1 << PLAYER) - 1;   // the bits of the first player
+const WHO = ["nobody", "friend", "ai", "both"];
+
 const whole = value => Number.isFinite(value) ? Math.trunc(value) : null;
+const bitsOf = names => Array.isArray(names)
+  ? BUTTONS.reduce((sum, name, bit) => sum | names.includes(name) << bit, 0) : 0;
 const seconds = () => Math.floor(Date.now() / 1000);
 const turnedRound = sound => {   // left and right stay
   const pairs = new Int32Array(sound.buffer, 0, sound.length >> 1).slice().reverse();
@@ -57,7 +64,8 @@ export class Player {
       nextLook: 0, nextKeep: 0, nextHurry: 0, hurrying: false, hurried: null, keeping: false, kept: -1, keeps: 0, savedAt: -1, told: null,
       toldAt: 0, unseen: 0, warned: false, complainedAt: -Infinity, deadline: 0, looking: false,
       saving: Promise.resolve(), last: Promise.resolve(), handedOut: unsaved, alarmed: false,
-      lost: false, nextHistory: 0, lostAt: -Infinity, pilot: null, mind: null, goal: null});
+      lost: false, nextHistory: 0, lostAt: -Infinity, pilot: null, mind: null, goal: null,
+      second: "nobody", partners: [], invited: 0});
     this.back = new Rewind(this);
     // Nobody hears a tick of 1 ms, and a timer often comes later than asked.
     this.quick = new MessageChannel();
@@ -86,7 +94,10 @@ export class Player {
     const {width, height, fps, buttons} = this.core, {title, system} = this.game;
     this.send({type: "ready", title, system, width, height, fps, buttons,
       plain: system === "SV" || system === "GB" && !(this.core.rom?.[0x143] & 0x80),
-      ai: !!this.core.rom, resumed: !!resumed});
+      ai: !!this.core.rom, resumed: !!resumed,
+      // Whether there is a second controller, and somebody who has learned this game.
+      players: SYSTEMS[system].players ?? 1, partner: this.game.partner ?? null,
+      id: this.game.slug ?? this.game.id});
     this.#show(this.pixels);
     this.#tellMoments();
     this.#thumb();
@@ -231,7 +242,7 @@ export class Player {
     const {held, touch, speed, core} = this, clock = seconds();
     let mistake = 0;
     for (let left = speed; left > 0 && !mistake; left--) {
-      const row = {held: this.pilot ? this.#ask(clock) : held, touch, clock};
+      const row = {held: this.pilot ? this.#ask(clock) : this.#together(held), touch, clock};
       core.run(row, left === 1);
       this.rows.push(row);
       this.frame++;
@@ -267,6 +278,43 @@ export class Player {
     }
     if (!this.thumbs.length || this.frame - this.thumbs.at(-1) >= THUMB_EVERY * this.fps)
       this.#thumb();
+  }
+
+  /* ---- the second player ---- */
+
+  /* `who` it is: nobody, a friend at this computer, or an AI that has learned this game at some
+     `level`. With "both" it also plays for the first one, until somebody presses a button.
+     Its buttons are kept with the player's own, so time runs backwards for all of them. */
+  async #invite({who, level}) {
+    if (!WHO.includes(who)) return;
+    const turn = ++this.invited;
+    let found = null;
+    if (who === "ai" || who === "both")
+      try {
+        if (!this.game.partner) throw new Error("it has not learned this game");
+        found = await partnerOf(this.game.slug, whole(level));
+      } catch (error) {
+        return this.say(`The AI could not be loaded: ${error.message}.`);
+      }
+    if (turn !== this.invited) return;   // somebody has chosen again in the meantime
+    this.held &= FIRST;
+    const sides = {ai: [1], both: [0, 1]}[who] ?? [];
+    this.partners = sides.map(side => new Partner({...found, side,
+      bit: name => BUTTONS.indexOf(name) + side * PLAYER}));
+    this.second = found ? `${who} ${whole(level)}` : who;
+  }
+  #together(held) {
+    if (!this.partners.length) return held;
+    const ram = this.core.ram();
+    return this.partners.reduce((sum, partner) => sum | partner.next(ram),
+      this.partners.length > 1 ? 0 : held);
+  }
+  /* Somebody takes the first controller from the AI that has played with itself. */
+  #takeOver() {
+    if (this.partners.length < 2) return;
+    this.partners.shift();
+    this.second = this.second.replace("both", "ai");
+    this.say("You play now, together with the AI.");
   }
 
   /* ---- the AI ---- */
@@ -682,11 +730,12 @@ export class Player {
   #status() {
     const {paused, rewinding, speed, soundOn: sound, oldest, newest} = this;
     const frame = rewinding ? this.back.shown : this.frame;
-    const ai = !!this.pilot, message = {paused, rewinding, speed, sound, ai, frame, oldest, newest};
+    const ai = !!this.pilot, {second} = this;
+    const message = {paused, rewinding, speed, sound, ai, second, frame, oldest, newest};
     const at = performance.now(), {told} = this;
     if (told && Object.keys(message).every(key => message[key] === told[key]))
       return void (told.waiting = false);
-    const what = ["paused", "rewinding", "speed", "sound", "ai"];
+    const what = ["paused", "rewinding", "speed", "sound", "ai", "second"];
     if (told && at - this.toldAt < 200 && what.every(key => message[key] === told[key]))
       return void (told.waiting = true);   // soon: the page does not need all of them
     [this.told, this.toldAt] = [message, at];
@@ -707,14 +756,18 @@ export class Player {
     if (["seek", "restart", "restore"].includes(type)) await this.#letItPlay(false);
     const on = message.on === true;
     if (type === "keys") {
-      const held = Array.isArray(message.held) ? message.held : [];
-      this.held = BUTTONS.reduce((sum, name, bit) => sum | held.includes(name) << bit, 0);
-      if (this.held) await this.#letItPlay(false);
+      const friend = this.second === "friend" ? bitsOf(message.friend) : 0;
+      this.held = bitsOf(message.held) | friend << PLAYER;
+      if (!this.held) return;
+      this.#takeOver();
+      await this.#letItPlay(false);
     } else if (type === "touch") {
       const x = whole(message.x), y = whole(message.y);
       const no = this.game.system !== "DS" || x === null || y === null;
       this.touch = no ? -1 : Math.min(Math.max(y, 0), 191) << 8 | Math.min(Math.max(x, 0), 255);
     } else if (type === "ai") await this.#letItPlay(on);
+    // The game does not wait until the AI is loaded.
+    else if (type === "second") this.#invite(message);
     else if (type === "rewind") await (on ? this.#startRewinding() : this.#stopRewinding());
     else if (type === "pause") {
       if (on && !this.paused) this.#keep();

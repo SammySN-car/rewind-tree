@@ -1,7 +1,7 @@
 /* Keys, gamepads and on-screen buttons. Each of them holds its own set of names, so that
    letting go of one never lets go of another. */
 
-import {keysOf, settings} from "./settings.js";
+import {friendKeysOf, keysOf, settings} from "./settings.js";
 
 const PAD = {0: "b", 1: "a", 2: "y", 3: "x", 4: "l", 5: "r", 6: "rewind", 7: "fast",
   8: "select", 9: "start", 12: "up", 13: "down", 14: "left", 15: "right"};
@@ -11,11 +11,13 @@ const GAME = new Set(["up", "down", "left", "right", "a", "b", "x", "y", "l", "r
 const LARGE_PAD = {...PAD, 6: "l2", 7: "r2", 10: "rewind", 11: "fast"};
 
 export class Input {
-  /* `send` gets the list of held buttons of the game when it changes; `act` gets the
-     other names, such as "rewind", and whether they are pressed. */
+  /* `send` gets the lists of held buttons of the game when they change, the player's and those
+     of a friend, who plays if `together` is set; `act` gets the other names, such as
+     "rewind", and whether they are pressed. */
   constructor(send, act) {
     Object.assign(this, {send, act, sources: {key: new Set(), pad: new Set(),
-      touch: new Set()}, held: new Set(), hands: new Map(), system: ""});
+      touch: new Set()}, friend: {key: new Set(), pad: new Set()}, together: false,
+      held: new Set(), theirs: "", hands: new Map(), system: ""});
     addEventListener("blur", () => this.letGo());
     document.addEventListener("visibilitychange", () => document.hidden && this.letGo());
   }
@@ -27,12 +29,14 @@ export class Input {
     const before = this.held, changed = [...now].filter(name => !before.has(name))
       .concat([...before].filter(name => !now.has(name)));
     this.held = now;
-    if (changed.some(name => GAME.has(name)))
-      this.send([...now].filter(name => GAME.has(name)));
+    const theirs = [...new Set([...this.friend.key, ...this.friend.pad])];
+    if (changed.some(name => GAME.has(name)) || theirs.join() !== this.theirs)
+      this.send([...now].filter(name => GAME.has(name)), theirs);
+    this.theirs = theirs.join();
     for (const name of changed) if (!GAME.has(name)) this.act(name, now.has(name));
   }
   letGo() {
-    for (const source of Object.values(this.sources)) source.clear();
+    for (const source of [this.sources, this.friend].flatMap(Object.values)) source.clear();
     this.hands.clear();
     this.marks?.();
     this.update();
@@ -44,21 +48,30 @@ export class Input {
   }
   /* Returns whether the key means something here. */
   key(event, down) {
-    const name = this.nameOf(event.code);
+    let name = this.nameOf(event.code), held = this.sources.key;
+    if (!name && this.together) {
+      const keys = friendKeysOf(this.system);
+      [name, held] = [Object.keys(keys).find(name => keys[name] === event.code), this.friend.key];
+    }
     if (!name) return false;
-    if (down) this.sources.key.add(name);
-    else this.sources.key.delete(name);
+    if (down) held.add(name);
+    else held.delete(name);
     this.update();
     return true;
   }
 
-  /* Call this once per screen refresh. */
+  /* Call this once per screen refresh. A friend gets the second gamepad, or the only one,
+     as the keys are left for the player then. */
   pads() {
-    const held = this.sources.pad, before = [...held].join();
-    held.clear();
+    const {pad: mine} = this.sources, {pad: theirs} = this.friend;
+    const before = [...mine, "|", ...theirs].join();
+    mine.clear();
+    theirs.clear();
+    const all = [...navigator.getGamepads?.() ?? []].filter(pad => pad?.connected);
     if (document.hasFocus())
-      for (const pad of navigator.getGamepads?.() ?? []) {
-        if (!pad?.connected) continue;
+      for (const [n, pad] of all.entries()) {
+        const friends = this.together && (n > 0 || all.length === 1);
+        const held = {add: name => (friends && GAME.has(name) ? theirs : mine).add(name)};
         for (const [i, name] of Object.entries(this.system === "PSX" ? LARGE_PAD : PAD)) {
           const button = pad.buttons[i];
           if (button?.pressed || button?.value > 0.4) held.add(name);
@@ -69,7 +82,7 @@ export class Input {
         if (y < -0.5) held.add("up");
         if (y > 0.5) held.add("down");
       }
-    if ([...held].join() !== before) this.update();
+    if ([...mine, "|", ...theirs].join() !== before) this.update();
   }
 
   /* Buttons under `box`. A finger may slide from one to the next, and on the cross

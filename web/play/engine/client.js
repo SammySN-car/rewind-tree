@@ -194,13 +194,15 @@ class Channel {
     const listed = (await freeGames().catch(() => [])).find(({sha256}) => sha256 === found.id);
     const {id, system, icon} = found, title = listed?.title ?? found.title;
     if (!listed) visit.set(id, {file, patch});
+    // The name of its folder is also that of what an AI has learned about it.
+    const slug = listed?.id ?? null, partner = listed?.partner ?? null;
     const about = {id, system, title, icon, bytes: file.size + (patch?.size ?? 0),
       file: file.name ?? null, patch: patch?.name ?? null, base: null};
     await Promise.all(closing);   // the same game may only just have been left
     if (this.#over) return;
     this.content = id;
     running.set(id, this);
-    this.#worker.postMessage({do: "play", game: {id, system, title, about}, limits: limits(system),
+    this.#worker.postMessage({do: "play", game: {id, system, title, about, slug, partner}, limits: limits(system),
       unsaved: unsaved.get(id)});
   }
   async #fetch({file, sha256}) {

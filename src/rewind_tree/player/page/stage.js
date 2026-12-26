@@ -12,6 +12,7 @@ export const ICONS = `<svg hidden aria-hidden="true">
   <symbol id="i-full" viewBox="0 0 16 16"><path d="M2.5 6V3.5a1 1 0 0 1 1-1H6m4 0h2.5a1 1 0 0 1 1 1V6m0 4v2.5a1 1 0 0 1-1 1H10m-4 0H3.5a1 1 0 0 1-1-1V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-again" viewBox="0 0 16 16"><path d="M8 1.7v5.8M4.7 3.8a5.6 5.6 0 1 0 6.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-set" viewBox="0 0 16 16"><path d="M2 4.5h6m5 0h1M2 11.5h1m5 0h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10.5" cy="4.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="5.5" cy="11.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-two" viewBox="0 0 16 16"><circle cx="5.2" cy="5" r="2.7"/><path d="M.6 13.2c0-2.6 2-4.3 4.6-4.3s4.6 1.7 4.6 4.3c0 .5-.3.8-.8.8H1.4c-.5 0-.8-.3-.8-.8z"/><path d="M10 2.6a2.5 2.5 0 1 1 .6 4.8M11.5 9.2c2.2.2 3.7 1.7 3.7 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
 </svg>`;
 
 export const PLAY = `  <canvas class="wake" id="wake" aria-hidden="true"></canvas>
@@ -28,6 +29,8 @@ export const PLAY = `  <canvas class="wake" id="wake" aria-hidden="true"></canva
           <option value="top">Large upper screen</option>
           <option value="lower">Large lower screen</option>
         </select></label>
+      <button class="button bare" id="second" hidden><svg class="i" aria-hidden="true"><use
+        href="#i-two"/></svg><span>Second player</span></button>
       <button class="button bare" id="show-moments" aria-expanded="false"
         aria-controls="moments"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg
         ><span>Moments</span></button>
@@ -137,6 +140,30 @@ export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-titl
     <button class="button now" value="restart">Restart</button></form>
 </dialog>
 
+<dialog id="seconds" aria-labelledby="seconds-title">
+  <h2 id="seconds-title">Who is the second player?</h2>
+  <form method="dialog">
+    <div class="who">
+      <label id="with-ai"><input type="radio" name="who" value="ai"><span><b>The AI</b>
+        <span id="ai-how"></span></span></label>
+      <label><input type="radio" name="who" value="friend"><span><b>A friend beside you</b>
+        <span id="friend-how"></span></span></label>
+      <label><input type="radio" name="who" value="nobody"><span><b>Nobody</b>
+        You play alone.</span></label>
+      <label id="with-both"><input type="radio" name="who" value="both"><span><b>Just watch</b>
+        The AI plays for both. Press any button to take over.</span></label>
+    </div>
+    <label class="level" id="level-of">How well the AI plays
+      <select class="field-of" id="level">
+        <option value="1">Easy: it has only just begun to learn</option>
+        <option value="2">Medium: it knows its way around</option>
+        <option value="3">Hard: as good as it became</option>
+      </select></label>
+    <div class="row"><button class="button" value="" formnovalidate>Cancel</button>
+      <button class="button now" value="play">Play</button></div>
+  </form>
+</dialog>
+
 <dialog id="settings" aria-labelledby="settings-title">
   <div class="dialog-top"><h2 id="settings-title">Settings</h2>
     <form method="dialog"><button class="button" id="settings-done">Done</button></form></div>
@@ -181,6 +208,8 @@ export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-titl
   <p id="key-help">Choose one, then press the new key.</p>
   <div class="keys" id="key-list"></div>
   <p class="pad-help" id="own-keys"></p>
+  <div id="friend-keys" hidden><h3>Keys of the second player</h3>
+    <div class="keys" id="friend-list"></div></div>
   <p class="pad-help">A gamepad works as soon as you press one of its buttons. Its left trigger
     rewinds, its right trigger plays fast.</p>
   <div class="row"><button class="button" id="first-keys">Use the first keys again</button>

@@ -243,7 +243,7 @@ static void RETRO_CALLCONV hear_one(int16_t left, int16_t right) {
 }
 static void RETRO_CALLCONV look(void) {}
 static int16_t RETRO_CALLCONV press(unsigned port, unsigned device, unsigned index, unsigned id) {
-  /* The bits of `held_` in the order of BUTTONS in `core.js`. */
+  /* The bits of `held_` in the order of BUTTONS in `core.js`, 14 for each player. */
 #ifdef PLAYSTATION
   enum { KNOWN = 14 };   /* it has another button for each first finger */
   static const uint8_t bits[16] = {1, 3, 7, 6, 8, 9, 10, 11, 0, 2, 4, 5, 12, 13};
@@ -252,11 +252,12 @@ static int16_t RETRO_CALLCONV press(unsigned port, unsigned device, unsigned ind
   static const uint8_t bits[16] = {1, 3, 7, 6, 8, 9, 10, 11, 0, 2, 4, 5};
 #endif
   (void)index;
-  if (port || (device & RETRO_DEVICE_MASK) != RETRO_DEVICE_JOYPAD) return 0;
-  if (id < KNOWN) return held_ >> bits[id] & 1;
+  if (port > 1 || (device & RETRO_DEVICE_MASK) != RETRO_DEVICE_JOYPAD) return 0;
+  const unsigned held = held_ >> 14 * port;
+  if (id < KNOWN) return held >> bits[id] & 1;
   if (id != RETRO_DEVICE_ID_JOYPAD_MASK) return 0;
   int all = 0;
-  for (int i = 0; i < KNOWN; i++) all |= (held_ >> bits[i] & 1) << i;
+  for (int i = 0; i < KNOWN; i++) all |= (held >> bits[i] & 1) << i;
   return all;
 }
 
@@ -331,7 +332,8 @@ OUT(start) bool page_start(unsigned system, size_t save, double clock, int zone)
   fewer = rate_ > 96000 ? (unsigned)(rate_ / 44100) : 1;
   rate_ /= fewer;
   running = true;
-  retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
+  for (unsigned port = 0; port < 2; port++)
+    retro_set_controller_port_device(port, RETRO_DEVICE_JOYPAD);
   picture_ = more(picture_, 4 * width_ * height_);
   for (unsigned i = 0; i < width_ * height_; i++) picture_[i] = 0xFF000000u;
   size_t size;
@@ -411,6 +413,13 @@ OUT(battery) size_t page_battery(void) {
   uint8_t *memory = memory_of(&size);
   if (size) memcpy(room_out(size), memory, size);
   return size;
+}
+/* The console's own memory, in which an AI sees where everything is. */
+OUT(ram) const uint8_t *page_ram(void) {
+  return running ? retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM) : NULL;
+}
+OUT(ram_len) size_t page_ram_len(void) {
+  return page_ram() ? retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM) : 0;
 }
 OUT(chip) double page_chip(void) { return 0; }
 OUT(off) bool page_off(void) { return false; }

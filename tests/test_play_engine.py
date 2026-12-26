@@ -524,6 +524,102 @@ def test_what_the_ai_does_is_not_stored(page):
     assert result == [True, False]
 
 
+# --- The second player ----------------------------------------------------------------
+
+FIGHT = """
+  const game = await start("super-tilt-bro");
+  const both = async (held, friend, frames = 4) => {
+    game.send("keys", {held, friend});
+    await game.frames(frames);
+    game.send("keys", {held: [], friend: []});
+    await game.frames(8);
+  };
+"""
+
+
+def test_a_friend_plays_with_the_second_controller(page):
+    result = page.js(
+        FIGHT
+        + """
+      const {players} = game.ready;
+      game.send("second", {who: "friend"});
+      await until(() => game.status.second === "friend");
+      await game.frames(100);
+      const from = game.last.frame, seen = [];
+      for (let i = 0; i < 3; i++) await both(["start"], []);
+      // The other one joins, and moves its own mark.
+      for (let i = 0; i < 6; i++) {
+        await both([], ["right"]);
+        await game.frames(20);
+        seen.push(game.last.sum);
+      }
+      // Time runs backwards for both, over the same pictures.
+      await game.pause();
+      const first = new Map(game.seen);
+      game.pictures.length = 0;
+      game.send("rewind", {on: true});
+      await until(() => game.last?.back && game.last.frame < from);
+      game.send("rewind", {on: false});
+      const wrong = game.pictures.filter(({frame, back, sum}) =>
+        back && first.has(frame) && first.get(frame) !== sum).length;
+      const shown = game.pictures.filter(({back}) => back).length;
+      await game.close();
+      return [players, new Set(seen).size > 2, wrong, shown > 100];
+    """
+    )
+    assert result == [2, True, 0, True]
+
+
+def test_the_ai_joins_a_game_that_it_has_learned(page):
+    result = page.js(
+        FIGHT
+        + """
+      const {partner} = game.ready;
+      game.send("second", {who: "ai", level: 3});
+      await until(() => game.status.second === "ai 3");
+      await game.frames(100);
+      // It chooses its fighter by itself, and fights somebody who does nothing.
+      const menu = async (...held) => { await both(held, []); await game.frames(20); };
+      for (let i = 0; i < 3; i++) await menu("start");
+      for (let i = 0; i < 12; i++) await menu("a");
+      await game.frames(300);
+      const seen = new Set();
+      for (let i = 0; i < 20; i++) {
+        await game.frames(6);
+        seen.add(game.last.sum);
+      }
+      // Two of them fight each other until somebody takes over.
+      game.send("second", {who: "both", level: 1});
+      await until(() => game.status.second === "both 1");
+      await game.frames(30);
+      game.send("keys", {held: ["left"]});
+      await until(() => game.status.second === "ai 1");
+      game.send("second", {who: "nobody"});
+      await until(() => game.status.second === "nobody");
+      const {error = null} = game;
+      await game.close();
+      return [partner.as, seen.size > 8, error, game.notes];
+    """
+    )
+    assert result[:3] == ["opponent", True, None]
+    assert result[3] == ["You play now, together with the AI."]
+
+
+def test_a_game_without_an_ai_says_so(page):
+    result = page.js("""
+      const game = await start("miniplanets");
+      game.send("second", {who: "ai", level: 3});
+      await until(() => game.notes.length);
+      const {partner, players} = game.ready, {second} = game.status;
+      await game.close();
+      const other = await start("libbet"), alone = other.ready.players;
+      await other.close();
+      return [partner, players, second, alone, game.notes[0]];
+    """)
+    assert result[:4] == [None, 2, "nobody", 1]
+    assert result[4].startswith("The AI could not be loaded")
+
+
 def test_a_ds_game_has_no_ai(page):
     result = page.js("""
       const game = await start("delve"), {ai} = game.ready;

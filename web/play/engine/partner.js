@@ -1,0 +1,239 @@
+/* The AI that plays along with somebody: beside them or against them, as another player of the
+   same console. It was trained for one game (see `../../../training/`), and is a small network that
+   gets a few numbers from the console's memory and says which buttons to hold next.
+
+   `about` is `../partners/<game>.json`: where those numbers are, what they mean, and which buttons
+   there are to choose from. The training uses this file too, so both see the same.
+
+   A field says where it is for each player, as `at: [mine, theirs]`. Its kinds:
+     number  bytes from low to high, `signed`, minus `minus`, divided by `by`
+     one     which of `of` values it has; two addresses with `of: [a, b]` make a pair
+     bits    each bit by itself
+     apart   the distance to the same field of the other player, near and far
+   Fields with `both: address` are the same for everybody.
+
+   Of some things there are `many`, such as missiles: `count` of them, `step` addresses apart. One
+   is there if the byte at `there` is not `gone`. Their fields have `both`, or `at` if each player
+   has some, and one more kind:
+     from    the distance from a player, who is at `at`, to the thing, which is at `both` */
+
+const FAR = 8;   // no number is larger than this
+
+/* A function that writes a field into `out` from `to` on, and how many numbers it needs. */
+function reader(field) {
+  const {kind = "number", by = 1, minus = 0, signed = false, of} = field;
+  const value = (ram, places) => {
+    let sum = 0;
+    for (let i = places.length - 1; i >= 0; i--) sum = sum * 256 + ram[places[i]];
+    const top = 256 ** places.length;
+    return signed && sum >= top / 2 ? sum - top : sum;
+  };
+  const cut = number => number > FAR ? FAR : number < -FAR ? -FAR : number;
+  if (kind === "number")
+    return [1, (ram, mine, _, out, to) => { out[to] = cut((value(ram, mine) - minus) / by); }];
+  if (kind === "apart" || kind === "from")
+    return [2, (ram, mine, theirs, out, to) => {
+      const apart = value(ram, theirs) - value(ram, mine) - minus;
+      out[to] = cut(apart / by);
+      out[to + 1] = cut(8 * apart / by);
+    }];
+  if (kind === "bits")
+    return [8, (ram, [place], _, out, to) => {
+      for (let bit = 0; bit < 8; bit++) out[to + bit] = ram[place] >> bit & 1;
+    }];
+  if (kind === "one") {
+    const many = [of].flat(), size = many.reduce((all, one) => all * one, 1);
+    return [size, (ram, places, _, out, to) => {
+      let which = 0;
+      for (const [i, count] of many.entries())
+        which = which * count + Math.min(ram[places[i]], count - 1);
+      out[to + which] = 1;
+    }];
+  }
+  throw new Error(`no such kind of field: ${kind}`);
+}
+const listed = places => [places].flat();
+const moved = (places, by) => listed(places).map(place => place + by);
+
+/* What one player sees: `flat` numbers, and then those of the things of which there are many. */
+export class Sight {
+  constructor({fields, actions, many = []}) {
+    this.parts = [];
+    this.things = [];
+    let size = 0;
+    const add = (field, turned, places, list = this.parts) => {
+      const [length, read] = reader(field);
+      list.push({read, places, turned, to: size});
+      size += length;
+    };
+    for (const field of fields) {
+      if (field.both !== undefined) {
+        add(field, false, [listed(field.both), listed(field.both)]);
+        continue;
+      }
+      const places = field.at.map(listed);
+      add(field, false, places);
+      if (field.kind !== "apart") add(field, true, places);
+    }
+    // And what it did last, as it takes a moment until that shows.
+    this.before = size;
+    this.flat = size += actions.length;
+    this.groups = many.map(({count, step = 1, there, gone = 0, fields}) => {
+      const from = size, owned = Array.isArray(there);
+      for (const turned of owned ? [false, true] : [false])
+        for (let i = 0; i < count; i++) {
+          const thing = {to: size, gone, turned, parts: [],
+            there: (owned ? there : [there, there]).map(place => place + i * step)};
+          size += 2;   // whether it is there, and whether it is the player's own
+          for (const field of fields) {
+            const at = field.at?.map(places => field.kind === "from" ? listed(places)
+              : moved(places, i * step));
+            if (field.kind !== "from")
+              add(field, turned, at ?? Array(2).fill(moved(field.both, i * step)), thing.parts);
+            else for (const other of [false, true]) {
+              const thing_ = field.of ? field.of.map(places => moved(places, i * step))
+                : Array(2).fill(moved(field.both, i * step));
+              add(field, other, at, thing.parts);
+              Object.assign(thing.parts.at(-1), {against: thing_, owner: turned});
+            }
+          }
+          this.things.push(thing);
+        }
+      const all = count * (owned ? 2 : 1);
+      return {count: all, width: (size - from) / all};
+    });
+    this.size = size;
+  }
+  /* `side` is 0 for the first player and 1 for the second. */
+  look(ram, side, last, out) {
+    out.fill(0);
+    for (const {read, places, turned, to} of this.parts) {
+      const me = turned ? 1 - side : side;
+      read(ram, places[me], places[1 - me], out, to);
+    }
+    out[this.before + last] = 1;
+    for (const {to, there, gone, turned, parts} of this.things) {
+      const owner = turned ? 1 - side : side;
+      if (ram[there[owner]] === gone) continue;
+      out[to] = 1;
+      out[to + 1] = turned ? 0 : 1;
+      for (const part of parts) {
+        const me = part.turned ? 1 - side : side;
+        part.read(ram, part.places[me], part.against?.[owner], out, part.to);
+      }
+    }
+    return out;
+  }
+}
+
+/* Numbers of 16 bits, from the file of a network. */
+const half = bits => {
+  const sign = bits & 0x8000 ? -1 : 1, power = bits >> 10 & 31, rest = bits & 1023;
+  return sign * (power ? 2 ** (power - 15) * (1 + rest / 1024) : 2 ** -14 * rest / 1024);
+};
+
+/* Layers that are all connected, with nothing below zero between them. Of many things each one
+   goes through the same `each` layers, and the largest numbers of all of them go on: then it does
+   not matter how many there are and in which order. */
+export class Network {
+  constructor(sight, {layers, each = [64, 64], actions}, data) {
+    const numbers = Float32Array.from(new Uint16Array(data), half);
+    let at = 0;
+    const make = sizes => sizes.slice(1).map((to, i) => {
+      const from = sizes[i];
+      return {from, to, weights: numbers.subarray(at, at += from * to),
+        bias: numbers.subarray(at, at += to), out: new Float32Array(to)};
+    });
+    this.flat = sight.flat;
+    this.groups = sight.groups.map(({count, width}) => ({count, width, layers: make([width, ...each])}));
+    const wide = this.groups.length * each.at(-1);
+    this.together = new Float32Array(sight.flat + wide);
+    this.layers = make([sight.flat + wide, ...layers, actions.length]);
+    if (at !== numbers.length) throw new Error("this is another network");
+  }
+  #through(layers, input, last) {
+    for (const [i, {from, to, weights, bias, out}] of layers.entries()) {
+      out.set(bias);
+      // Most of what is seen is zero.
+      for (let a = 0; a < from; a++) {
+        const value = input[a];
+        if (!value) continue;
+        const row = a * to;
+        for (let b = 0; b < to; b++) out[b] += value * weights[row + b];
+      }
+      if (last || i < layers.length - 1) for (let b = 0; b < to; b++) if (out[b] < 0) out[b] = 0;
+      input = out;
+    }
+    return input;
+  }
+  /* How much it is for each action. */
+  run(input) {
+    const {together} = this;
+    together.fill(0);
+    together.set(input.subarray(0, this.flat));
+    let at = this.flat, to = this.flat;
+    for (const {count, width, layers} of this.groups) {
+      const size = layers.at(-1).to;
+      for (let i = 0; i < count; i++, at += width) {
+        if (!input[at]) continue;
+        const out = this.#through(layers, input.subarray(at, at + width), true);
+        for (let b = 0; b < size; b++) if (out[b] > together[to + b]) together[to + b] = out[b];
+      }
+      to += size;
+    }
+    return this.#through(this.layers, together, false);
+  }
+}
+
+/* The one who plays. It decides after every `skip` frames, as in its training, and holds its
+   buttons until then. In the menus it follows the first of the rules `menu` whose places in the
+   memory have these values, and otherwise it waits for the others. */
+export class Partner {
+  /* `side` is 0 for the first player and 1 for the second, `bit` the number of a button. */
+  constructor({about, network, side, bit, random = Math.random}) {
+    const bits = names => names.reduce((sum, name) => sum | 1 << bit(name), 0);
+    Object.assign(this, {about, network, side, bits, random, sight: new Sight(about),
+      buttons: about.actions.map(bits), last: 0, held: 0, left: 0, rest: 0});
+    this.view = new Float32Array(this.sight.size);
+  }
+  /* The buttons for the next frame. */
+  next(ram) {
+    if (this.left-- > 0) return this.held;
+    const {about, side} = this, is = places => places.every(([place, value]) =>
+      ram[Array.isArray(place) ? place[side] : place] === value);
+    if (is(about.plays)) {
+      this.left = about.skip - 1;
+      this.last = this.#choose(this.network.run(this.sight.look(ram, side, this.last, this.view)));
+      return this.held = this.buttons[this.last];
+    }
+    [this.last, this.held, this.left] = [0, 0, 3];
+    // A button is let go before the next one, and nobody hurries through a menu.
+    if (this.rest-- > 0) return 0;
+    const rule = about.menu.find(rule => is(rule.when));
+    if (!rule) return 0;
+    this.rest = rule.rest ?? 5;
+    return this.held = this.bits([rule.press[this.random() * rule.press.length | 0]]);
+  }
+  /* By chance, but what is worth more comes more often. */
+  #choose(worth) {
+    const most = Math.max(...worth), sure = this.about.sure ?? 1;
+    const chances = Array.from(worth, one => Math.exp(sure * (one - most)));
+    let left = this.random() * chances.reduce((sum, one) => sum + one, 0);
+    const which = chances.findIndex(chance => (left -= chance) < 0);
+    return Math.max(0, which);
+  }
+}
+
+const PARTNERS = new URL("../partners/", import.meta.url), LEVELS = 3;
+/* What is needed for the partner of a game, `level` from 1 to 3. */
+export async function partnerOf(id, level) {
+  const get = async name => {
+    const answer = await fetch(new URL(name, PARTNERS));
+    if (!answer.ok) throw new Error(`there is no ${name}`);
+    return answer;
+  };
+  if (!(level >= 1 && level <= LEVELS)) throw new Error("there is no such level");
+  const [about, data] = await Promise.all([get(`${id}.json`).then(one => one.json()),
+    get(`${id}-${level}.bin`).then(one => one.arrayBuffer())]);
+  return {about, network: new Network(new Sight(about), about, data)};
+}

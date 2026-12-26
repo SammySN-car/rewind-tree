@@ -6,7 +6,8 @@ import {dress} from "./console.js";
 import {Input, keyName} from "./input.js";
 import {Link} from "./link.js";
 import {Screen} from "./screen.js";
-import {changeKey, firstKeys, keep, keysOf, settings} from "./settings.js";
+import {changeFriendKey, changeKey, firstKeys, friendKeysOf, keep, keysOf, settings}
+  from "./settings.js";
 import {Sound} from "./sound.js";
 import {DIALOGS, ICONS, PLAY} from "./stage.js";
 import {Tape} from "./tape.js";
@@ -46,7 +47,8 @@ const sound = new Sound(asleep => {
 const screen = new Screen($("screens"), $("upper"), $("lower"), $("stage"));
 const wake = new Wake($("wake"), $("screens"));
 const tape = new Tape($("tape"), seek, () => $("screens").focus());
-const input = new Input(held => tell({type: "keys", held}), act);
+const input = new Input((held, friend) =>
+  tell({type: "keys", held, ...input.together && {friend}}), act);
 input.screen($("pads"), $("cross"));
 input.hold($("rewind"), "rewind", true);
 screen.onTouch(at => tell({type: "touch", x: at?.x ?? null, ...at && {y: at.y}}));
@@ -111,6 +113,7 @@ function ready(message) {
   live = true;
   ({fps, system} = message);
   buttons = message.buttons ?? BUTTONS[system];
+  meet(message);
   $("ai").hidden = !message.ai;
   input.system = system;
   showButtons();
@@ -379,6 +382,7 @@ function showStatus() {
   $("ai").ariaPressed = String(!!state.ai);
   $("ai").classList.toggle("now", !!state.ai);
   write($("ai").querySelector("span"), state.ai ? "Stop the AI" : "Let the AI play");
+  showSecond();
   $("paused").hidden = !paused || back > 0;
   write($("paused").querySelector("span"), ago < 1 ? "Paused" : `${clock(ago)} back`);
   $("play").classList.toggle("undone", paused && ago >= 1);
@@ -594,6 +598,65 @@ $("restarting").addEventListener("close", () => {
   if ($("restarting").returnValue === "restart") tell({type: "restart"});
 });
 
+/* ---- the second player ---- */
+
+/* What the engine tells: whether there can be one, and whether an AI has learned this game. */
+let game = {players: 1, partner: null, id: ""};
+const AS = {teammate: "It is on your side.", opponent: "It plays against you.",
+  both: "It plays with you or against you, as you choose in the game."};
+const NAMES = {friend: "With a friend", ai: "With the AI", both: "AI and AI"};
+function meet({players = 1, partner = null, id = ""}) {
+  game = {players, partner, id};
+  $("second").hidden = players < 2;
+  input.together = false;
+  if (players < 2) return;
+  const [who, level] = settings.seconds[id]?.split(" ") ?? [];
+  if (who && (partner || who === "friend")) invite(who, level);
+  // It is the reason why many come to such a game, so it asks once.
+  else if (partner && !who) askSecond();
+}
+function invite(who, level) {
+  input.letGo();
+  input.together = who === "friend";
+  tell({type: "second", who, level: Number(level)});
+}
+function askSecond() {
+  const [who = "nobody", level = 2] = (settings.seconds[game.id] ?? (game.partner ? "ai 2" : ""))
+    .split(" ").filter(Boolean);
+  $("with-ai").hidden = $("with-both").hidden = !game.partner;
+  write($("ai-how"), `It has taught itself this game. ${AS[game.partner?.as] ?? ""}`);
+  const keys = friendKeysOf(system), name = one => keyName(keys[one]);
+  const main = [...keyNames()].filter(([one]) => /^[abxy]$/.test(one));
+  write($("friend-how"), `On the same keyboard with ${["up", "left", "down", "right"].map(name)
+    .join(" ")} and ${main.map(([one, text]) => `${name(one)} for ${text}`).join(", ")}, or with `
+    + "a gamepad.");
+  for (const one of $("seconds").querySelectorAll("[name=who]")) one.checked = one.value === who;
+  $("level").value = level;
+  showLevel();
+  $("seconds").returnValue = "";
+  openDialog($("seconds"));
+}
+const chosenWho = () => $("seconds").querySelector("[name=who]:checked")?.value ?? "nobody";
+function showLevel() { $("level-of").hidden = !/ai|both/.test(chosenWho()); }
+$("second").addEventListener("click", () => live && askSecond());
+$("seconds").addEventListener("change", showLevel);
+$("seconds").addEventListener("close", () => {
+  if ($("seconds").returnValue !== "play") {
+    if (!settings.seconds[game.id]) remember("nobody");
+    return;
+  }
+  const who = chosenWho(), level = $("level").value;
+  remember(/ai|both/.test(who) ? `${who} ${level}` : who);
+  invite(who, level);
+  if (who !== "nobody" && game.partner?.how) note(game.partner.how);
+});
+function remember(second) { keep({seconds: {...settings.seconds, [game.id]: second}}); }
+function showSecond() {
+  const [who] = (state.second ?? "nobody").split(" ");
+  write($("second").querySelector("span"), NAMES[who] ?? "Second player");
+  $("second").classList.toggle("together", who in NAMES);
+}
+
 /* ---- settings ---- */
 
 const KEY_NAMES = [["up", "Up"], ["down", "Down"], ["left", "Left"], ["right", "Right"],
@@ -621,23 +684,31 @@ function showButtons() {
   write($("own-keys"), `The keys for the console's buttons are only for ${
     $("play").dataset.made} games. The others are the same everywhere.`);
 }
-let choosing = null;
+let choosing = null;   // the name of a button, with a "2" before it for the second player
 function showKeys() {
   write($("rewind-key"), keyName(keysOf(system).rewind));
-  $("key-list").replaceChildren(...keyNames()
+  $("friend-keys").hidden = !input.together;
+  showKeyList($("key-list"), keyNames(), keysOf(system));
+  const theirs = Object.entries(friendKeysOf(system)).map(([name, code]) => [`2${name}`, code]);
+  showKeyList($("friend-list"), keyNames().filter(([name]) => `2${name}` in
+    Object.fromEntries(theirs)).map(([name, text]) => [`2${name}`, text]),
+  Object.fromEntries(theirs));
+}
+function showKeyList(list, names, keys) {
+  list.replaceChildren(...names
     .map(([name, text]) => {
       const line = document.createElement("div"), button = document.createElement("button");
       const label = document.createElement("span");
       label.textContent = text;
       button.className = "button";
       button.dataset.key = name;
-      button.textContent = name === choosing ? "Press a key" : keyName(keysOf(system)[name]);
+      button.textContent = name === choosing ? "Press a key" : keyName(keys[name]);
       button.ariaLabel = `${text}: ${button.textContent}`;
       button.classList.toggle("now", name === choosing);
       button.addEventListener("click", () => {
         choosing = choosing === name ? null : name;
         showKeys();
-        $("key-list").querySelector(`[data-key=${name}]`).focus();
+        list.querySelector(`[data-key="${name}"]`).focus();
       });
       line.append(label, button);
       return line;
@@ -645,10 +716,14 @@ function showKeys() {
 }
 function choose(code) {
   // They change places, so none is without a key.
-  const name = choosing, other = changeKey(system, name, code), keys = keysOf(system);
+  const chosen = choosing, friends = chosen[0] === "2", name = friends ? chosen.slice(1) : chosen;
+  const other = (friends ? changeFriendKey : changeKey)(system, name, code);
+  if (other === "first")
+    return write($("key-help"), `${keyName(code)} is a key of the first player. Press another.`);
+  const keys = (friends ? friendKeysOf : keysOf)(system);
   choosing = null;
   showKeys();
-  $("key-list").querySelector(`[data-key=${name}]`)?.focus();
+  $("settings").querySelector(`[data-key="${chosen}"]`)?.focus();
   const title = one => [...keyNames(), ...KEY_NAMES].find(([key]) => key === one)[1];
   write($("key-help"), other ? `${title(other)} is now on ${keyName(keys[other])}.`
     : "Choose one, then press the new key.");

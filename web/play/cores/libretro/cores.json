@@ -8,8 +8,8 @@
   "endings": [
    "nes"
   ],
-  "bytes": 1273232,
-  "sha256": "bb5468029eb0f8dce26d3ba2560ed48f427b326a95e3a1647b1fd58d6a948c3f"
+  "bytes": 1274046,
+  "sha256": "17149ac1d29c488a791716b2caeb6332ca0b31e68c012973f5cb05bd1e2cb858"
  },
  "snes9x": {
   "source": "https://github.com/libretro/snes9x",
@@ -22,8 +22,8 @@
    "sfc"
   ],
   "common": "libretro/libretro-common",
-  "bytes": 2966132,
-  "sha256": "7abed35b69b7601717f43fa19762e1b9b85153e4d839177a5b121d8c24947ca6"
+  "bytes": 2966500,
+  "sha256": "eb18a06b27ee80fffb20ee46f026e36ea4fc2bc31f14c5ad462b4a6d2e3505a5"
  },
  "genesis": {
   "source": "https://github.com/libretro/Genesis-Plus-GX",
@@ -37,8 +37,8 @@
    "gg",
    "sg"
   ],
-  "bytes": 2958574,
-  "sha256": "a1e613515b027aad7caffa5e2a1ac050e30fbf6d846c966bd5432f5ee0bff987",
+  "bytes": 2958838,
+  "sha256": "2fcd3db6b9e9d4a75f61e360d578489f11ce600e048ff632d8398ba132477481",
   "sizes": [
    [
     320,
@@ -67,8 +67,8 @@
   "endings": [
    "pce"
   ],
-  "bytes": 693000,
-  "sha256": "2dcf77de5305cace9df37293f470408bdde9e17c318f38953c3dc312a672ac52"
+  "bytes": 693226,
+  "sha256": "7571238c7c00e0d89ccb0bc416c75f0288397edab3f2f4a907ce6ba79040ad63"
  },
  "stella": {
   "source": "https://github.com/libretro/stella2014-libretro",
@@ -85,8 +85,8 @@
    "-DNDEBUG",
    "-sSUPPORT_LONGJMP=wasm"
   ],
-  "bytes": 1018312,
-  "sha256": "c3665a544130bf51423e66cc537932a240dd29218ff8f33ea48cdf05bd713ad5"
+  "bytes": 1018458,
+  "sha256": "a21a5da6506702c3a3fc3025339e451af0806da317935c483f7f66a2e8bc0efc"
  },
  "prosystem": {
   "source": "https://github.com/libretro/prosystem-libretro",
@@ -97,8 +97,8 @@
   "endings": [
    "a78"
   ],
-  "bytes": 94066,
-  "sha256": "7218dbf55b4d914ff745776ccae4009b77fca5ebf6836796dd1ab181defab3d1"
+  "bytes": 94135,
+  "sha256": "cc88581646e553960cd41c2cd234c0fb700c4256386e7d91771d631a3bad9094"
  },
  "handy": {
   "source": "https://github.com/libretro/libretro-handy",
@@ -109,8 +109,8 @@
   "endings": [
    "lnx"
   ],
-  "bytes": 167710,
-  "sha256": "9fadb47db06e07e73465efb0e89866dc4c66d9a14a14f0caa8a41749f0b7de35"
+  "bytes": 167843,
+  "sha256": "7fb3c3dad19ef59949a4989fcaa9ce1bc154f3666a9722e25afc79e8dae5b5eb"
  },
  "ngp": {
   "source": "https://github.com/libretro/beetle-ngp-libretro",
@@ -124,8 +124,8 @@
   "endings": [
    "ngc"
   ],
-  "bytes": 239316,
-  "sha256": "3e9bec77bea10911f47cb79621896014c7e07aaba3ac5a3b90a70de6e2068e32"
+  "bytes": 239376,
+  "sha256": "0061b5026a032d8c85b5e3d7248c4537431833ae9cca793fa66b445f0300a460"
  },
  "wswan": {
   "source": "https://github.com/libretro/beetle-wswan-libretro",
@@ -136,8 +136,8 @@
   "endings": [
    "wsc"
   ],
-  "bytes": 221652,
-  "sha256": "b758dc7cf798193187585682a79a40e380e65961aa78109249f7611939f5c15b"
+  "bytes": 221836,
+  "sha256": "960c7970c9645e9e3cac5c967cf69f2d6f2e64456d9e86a853f7db7cf52dec22"
  },
  "vb": {
   "source": "https://github.com/libretro/beetle-vb-libretro",
@@ -148,8 +148,8 @@
   "endings": [
    "vb"
   ],
-  "bytes": 141696,
-  "sha256": "33d2fa997b53234127c869d2bf0b87a11bde623762041df7ba55d2c68dde393a"
+  "bytes": 141814,
+  "sha256": "5dd55589f9420c5a56bd64acb6b06281cef99113dbe2cbc42476aeea8bb8984f"
  },
  "pokemini": {
   "source": "https://github.com/libretro/PokeMini",
@@ -160,8 +160,8 @@
   "endings": [
    "min"
   ],
-  "bytes": 222582,
-  "sha256": "b203479074de081897ea4cf5db6b431260a2e6975e723f701a343e87bcb42719",
+  "bytes": 222642,
+  "sha256": "e1a5a143cfbe4e862262f9f4addd4a1a3432f0ad944f2c691167401a0d7bccfc",
   "options": {
    "pokemini_video_scale": "1x",
    "pokemini_lcdfilter": "none"
@@ -177,8 +177,8 @@
   "endings": [
    "sv"
   ],
-  "bytes": 57057,
-  "sha256": "f7712fa9e365c74b4760af6a6f887d213a5a5775e51ce54d767339f759148a2a"
+  "bytes": 57093,
+  "sha256": "539191af4b309593331ba2b02d9a3af2585f0b4135bbd58cade467875868c3c5"
  },
  "psx": {
   "source": "https://github.com/libretro/pcsx_rearmed",
@@ -214,7 +214,7 @@
     240
    ]
   ],
-  "bytes": 911383,
-  "sha256": "bda9987a40bf9bd98769dcabd4b289c319e05b4df4c6c9b5a1847a6c31eeecc7"
+  "bytes": 911506,
+  "sha256": "fcea614202bbf2c0c7fb9d94e7091a2e2940194268c74800cb5b311cfb882e5a"
  }
 }

@@ -1,0 +1,78 @@
+{
+ "skip": 4,
+ "layers": [256, 256],
+ "each": [64, 64],
+ "plays": [[60, 2]],
+ "menu": [],
+ "fields": [
+  {"name": "x", "at": [[1246], [1247]], "minus": 128, "by": 128},
+  {"name": "y", "at": [[1250], [1251]], "minus": 128, "by": 64},
+  {"name": "x apart", "at": [[1246], [1247]], "kind": "apart", "by": 128},
+  {"name": "y apart", "at": [[1250], [1251]], "kind": "apart", "by": 128},
+  {"name": "speed across", "at": [[1252, 1254], [1253, 1255]], "signed": true, "by": 1024},
+  {"name": "speed down", "at": [[1256, 1258], [1257, 1259]], "signed": true, "by": 1024},
+  {"name": "fireworks", "at": [[996], [997]], "by": 15},
+  {"name": "buttons", "at": [[52], [53]], "kind": "bits"},
+  {"name": "house 1", "both": 972, "kind": "one", "of": 3},
+  {"name": "house 2", "both": 973, "kind": "one", "of": 3},
+  {"name": "house 3", "both": 974, "kind": "one", "of": 3},
+  {"name": "house 4", "both": 975, "kind": "one", "of": 3},
+  {"name": "house 5", "both": 976, "kind": "one", "of": 3},
+  {"name": "house 6", "both": 977, "kind": "one", "of": 3},
+  {"name": "house 7", "both": 978, "kind": "one", "of": 3},
+  {"name": "house 8", "both": 979, "kind": "one", "of": 3},
+  {"name": "house 9", "both": 980, "kind": "one", "of": 3},
+  {"name": "house 10", "both": 981, "kind": "one", "of": 3},
+  {"name": "house 11", "both": 982, "kind": "one", "of": 3},
+  {"name": "house 12", "both": 983, "kind": "one", "of": 3},
+  {"name": "missiles to come", "both": 773, "by": 20},
+  {"name": "their speed", "both": 772, "by": 40},
+  {"name": "until the next", "both": 1260, "by": 30}
+ ],
+ "many": [
+  {"name": "missiles", "count": 16, "there": 1044, "fields": [
+   {"name": "x", "both": 1004, "minus": 128, "by": 128},
+   {"name": "y", "both": 1044, "minus": 128, "by": 64},
+   {"name": "x from the mark", "kind": "from", "at": [[1246], [1247]], "both": 1004, "by": 128},
+   {"name": "y from the mark", "kind": "from", "at": [[1250], [1251]], "both": 1044, "by": 128},
+   {"name": "speed across", "both": [1104, 1084], "signed": true, "by": 256},
+   {"name": "speed down", "both": [1144, 1124], "signed": true, "by": 256},
+   {"name": "type", "both": 1184, "kind": "one", "of": 4},
+   {"name": "falls on", "both": 1204, "kind": "one", "of": 12}
+  ]},
+  {"name": "own fireworks", "count": 2, "step": 2, "there": [1040, 1041], "fields": [
+   {"name": "x", "at": [[1000], [1001]], "minus": 128, "by": 128},
+   {"name": "y", "at": [[1040], [1041]], "minus": 128, "by": 64},
+   {"name": "goes to x", "at": [[1200], [1201]], "minus": 128, "by": 128},
+   {"name": "goes to y", "at": [[1240], [1241]], "minus": 128, "by": 64},
+   {"name": "time", "at": [[1220], [1221]], "by": 30}
+  ]},
+  {"name": "explosions", "count": 8, "there": 1278, "gone": 255, "fields": [
+   {"name": "x", "both": 1262, "minus": 128, "by": 128},
+   {"name": "y", "both": 1270, "minus": 128, "by": 64},
+   {"name": "time", "both": 1278, "by": 16},
+   {"name": "x from the mark", "kind": "from", "at": [[1246], [1247]], "both": 1262, "by": 128},
+   {"name": "y from the mark", "kind": "from", "at": [[1250], [1251]], "both": 1270, "by": 128}
+  ]}
+ ],
+ "actions": [
+  [],
+  ["left"],
+  ["right"],
+  ["up"],
+  ["down"],
+  ["up", "left"],
+  ["up", "right"],
+  ["down", "left"],
+  ["down", "right"],
+  ["a"],
+  ["left", "a"],
+  ["right", "a"],
+  ["up", "a"],
+  ["down", "a"],
+  ["up", "left", "a"],
+  ["up", "right", "a"],
+  ["down", "left", "a"],
+  ["down", "right", "a"]
+ ]
+}

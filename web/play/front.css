@@ -52,6 +52,12 @@
 .part h2 { font-size: 24px; }
 .under { color: var(--soft); margin-top: 4px; }
 .part h3 { font-size: 18px; margin-top: 34px; scroll-margin-top: 16px; outline: none; }
+.finder { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
+.finder #find { flex: 0 1 300px; min-height: 44px; }
+.finder #of-console { min-height: 44px; }
+.only { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.only input { width: 18px; height: 18px; accent-color: var(--now); }
+.more { margin-top: 26px; }
 .kinds { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; }
 .kinds a { padding-block: 4px; }
 /* Each item is a little wider than its picture if there is room for its words. */

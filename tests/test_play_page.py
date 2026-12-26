@@ -53,7 +53,7 @@ class Files(Quiet):
         self.end_headers()
         self.wfile.write(f"free {name}".encode())
         with contextlib.suppress(ConnectionError):
-            for _ in range(200 if name == "dawn-will-come" and self.server.slow else 0):
+            for _ in range(200 if name == "night-walk" and self.server.slow else 0):
                 self.wfile.write(b" " * 100_000)
                 time.sleep(0.05)
             return
@@ -182,6 +182,41 @@ def test_the_first_view_says_what_this_is_and_offers_games(site):
     push(page, "#last a.now")
     playing(page)
     page.wait("document.querySelector('#note').textContent.includes('you stopped')")
+    assert page.problems == []
+
+
+def test_many_games_stand_on_shelves_and_can_be_found(site):
+    page = show(site)
+    assert hidden(page, "#finder")  # four games need no search
+    page.js("localStorage.setItem('many', '1'); location.reload()")
+    page.wait("document.querySelectorAll('#free-list h3').length === 5")
+    count = "document.querySelectorAll('%s').length"
+    assert page.js(count % "#kind-together + ul li") == 4
+    assert "GB, AI teammate" in text(page, "#kind-together + ul li")
+    assert "2 players" in text(page, "#kind-together + ul li:nth-child(2)")
+    # A long shelf shows some of its games, and the others when somebody asks.
+    assert page.js(count % "#kind-action + ul li") == 8
+    page.js("document.querySelector('#kind-action ~ .more').click()")
+    assert page.js(count % "#kind-action + ul li") == 14
+    assert page.js("document.activeElement.textContent.includes('Number 9')")
+    assert page.js(count % "#kind-action ~ .more") == 0
+
+    def look(**values):
+        ids = {"words": "find", "console": "of-console", "two": "for-two"}
+        for name, value in values.items():
+            page.js(f"""{{
+              const field = document.getElementById("{ids[name]}");
+              field["{"checked" if name == "two" else "value"}"] = {json.dumps(value)};
+              field.dispatchEvent(new Event("input", {{bubbles: true}}));
+            }}""")
+        return text(page, "#free-list h3"), page.js(count % "#free-list li")
+
+    assert look(words="  number 2") == ("7 games", 7)  # 2, and 20 to 24, and 12
+    assert look(console="GBA") == ("2 games", 2)
+    assert look(words="", console="", two=True) == ("4 games", 4)
+    assert look(words="racing 18") == ("1 game", 1)
+    assert look(words="nothing like it")[0].startswith("No game fits")
+    assert look(words="", two=False)[1] == 4 + 14 + 8 + 1 + 3
     assert page.problems == []
 
 

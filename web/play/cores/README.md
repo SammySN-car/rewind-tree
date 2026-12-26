@@ -37,19 +37,19 @@ original start-up program inside.
 
 | File | Consoles | Licence | Bytes |
 |---|---|---|---|
-| `fceumm.wasm` | NES (FCEUmm) | GPL-2.0-or-later | 1,273,232 |
-| `snes9x.wasm` | Super Nintendo (Snes9x) | Snes9x licence: not for commercial use | 2,966,132 |
-| `genesis.wasm` | Mega Drive, Master System, Game Gear and SG-1000 (Genesis Plus GX) | Genesis Plus GX licence: not for commercial use | 2,958,574 |
-| `pce.wasm` | PC Engine (Beetle PCE Fast (Mednafen)) | GPL-2.0-or-later | 693,000 |
-| `psx.wasm` | PlayStation (PCSX-ReARMed) | GPL-2.0-or-later | 911,383 |
-| `stella.wasm` | Atari 2600 (Stella 2014) | GPL-2.0-or-later | 1,018,312 |
-| `prosystem.wasm` | Atari 7800 (ProSystem) | GPL-2.0-or-later | 94,066 |
-| `handy.wasm` | Atari Lynx (Handy) | Zlib | 167,710 |
-| `ngp.wasm` | Neo Geo Pocket (Beetle NeoPop (Mednafen)) | GPL-2.0-or-later | 239,316 |
-| `wswan.wasm` | WonderSwan (Beetle Cygne (Mednafen)) | GPL-2.0-or-later | 221,652 |
-| `vb.wasm` | Virtual Boy (Beetle VB (Mednafen)) | GPL-2.0-or-later | 141,696 |
-| `pokemini.wasm` | Pokémon mini (PokeMini) | GPL-3.0-or-later | 222,582 |
-| `potator.wasm` | Supervision (Potator) | Unlicense | 57,057 |
+| `fceumm.wasm` | NES (FCEUmm) | GPL-2.0-or-later | 1,274,046 |
+| `snes9x.wasm` | Super Nintendo (Snes9x) | Snes9x licence: not for commercial use | 2,966,500 |
+| `genesis.wasm` | Mega Drive, Master System, Game Gear and SG-1000 (Genesis Plus GX) | Genesis Plus GX licence: not for commercial use | 2,958,838 |
+| `pce.wasm` | PC Engine (Beetle PCE Fast (Mednafen)) | GPL-2.0-or-later | 693,226 |
+| `psx.wasm` | PlayStation (PCSX-ReARMed) | GPL-2.0-or-later | 911,506 |
+| `stella.wasm` | Atari 2600 (Stella 2014) | GPL-2.0-or-later | 1,018,458 |
+| `prosystem.wasm` | Atari 7800 (ProSystem) | GPL-2.0-or-later | 94,135 |
+| `handy.wasm` | Atari Lynx (Handy) | Zlib | 167,843 |
+| `ngp.wasm` | Neo Geo Pocket (Beetle NeoPop (Mednafen)) | GPL-2.0-or-later | 239,376 |
+| `wswan.wasm` | WonderSwan (Beetle Cygne (Mednafen)) | GPL-2.0-or-later | 221,836 |
+| `vb.wasm` | Virtual Boy (Beetle VB (Mednafen)) | GPL-2.0-or-later | 141,814 |
+| `pokemini.wasm` | Pokémon mini (PokeMini) | GPL-3.0-or-later | 222,642 |
+| `potator.wasm` | Supervision (Potator) | Unlicense | 57,093 |
 
 Sources, commits, options and checksums are in `libretro/cores.json`, the licence texts in
 `libretro/licences/`. **Snes9x and Genesis Plus GX may not be used commercially.**

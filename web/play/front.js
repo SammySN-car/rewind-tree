@@ -4,7 +4,7 @@
 import * as engine from "./engine/client.js";
 import {playFree} from "./download.js";
 import {forgetSettings} from "./settings.js";
-import {about, shelves} from "./shop.js";
+import {about, search, shelves} from "./shop.js";
 import {closeGame, note, openGame} from "./view.js";
 import {ENDINGS, SYSTEMS} from "./engine/systems.js";
 import {unzip} from "./engine/zip.js";
@@ -57,6 +57,7 @@ function picture(game) {
     src: game.cover, alt: "", onerror: letter}));
   return frame;
 }
+const PARTNERS = {teammate: "teammate", opponent: "opponent", both: "teammate or opponent"};
 const address = game => `#play/${encodeURIComponent(game.id)}`;
 const missing = game => game.needs_file && !files.has(game.id);
 function manage(game) {
@@ -68,8 +69,9 @@ function manage(game) {
 function item(game) {
   const played = game.last_played ? `played for ${howLong(game.seconds_played)}` : "";
   const large = !game.own && game.bytes >= LARGE && size(game.bytes);
-  const facts = [game.system === "DS" ? "DS (beta)" : nameOf(game.system), large, about(game).short,
-    played, missing(game) && "choose the file again to go on",
+  const facts = [game.system === "DS" ? "DS (beta)" : nameOf(game.system),
+    game.partner ? `AI ${PARTNERS[game.partner.as]}` : game.players > 1 && "2 players", large,
+    about(game).short, played, missing(game) && "choose the file again to go on",
     !game.playable && (game.problem ?? "cannot be played here")].filter(Boolean).join(", ");
   const item = make("li", {}, make(game.playable ? "a" : "div",
     game.playable ? {href: address(game)} : {}, picture(game),
@@ -118,16 +120,53 @@ function show() {
   const mine = games.filter(game => game.own).sort((a, b) => time(b) - time(a));
   $("mine-part").hidden = !mine.length;
   $("mine").replaceChildren(...mine.map(item));
-  const kinds = shelves(games.filter(game => !game.own));
+  showFree();
+}
+
+/* ---- the shelves of free games ---- */
+
+const FEW = 8;             // games of a shelf that are shown at first
+const opened = new Set();  // shelves that show all of theirs
+function showFree() {
+  const free = games.filter(game => !game.own), many = free.length > FEW;
+  $("finder").hidden = !many;
+  const systems = [...new Set(free.map(game => game.system))];
+  const menu = $("of-console"), chosen = menu.value;
+  menu.replaceChildren(make("option", {value: "", textContent: "All consoles"}),
+    ...Object.keys(SYSTEMS).filter(system => systems.includes(system)).map(system =>
+      make("option", {value: system, textContent: SYSTEMS[system].name})));
+  menu.value = systems.includes(chosen) ? chosen : "";
+  const words = $("find").value.trim(), two = $("for-two").checked;
+  if (many && (words || menu.value || two)) {
+    const found = search(free, words, menu.value, two), count = found.length;
+    $("kinds").hidden = true;
+    $("free-list").replaceChildren(make("section", {},
+      make("h3", {role: "status", textContent: count ? `${count} game${count > 1 ? "s" : ""}`
+        : "No game fits. Try fewer words, or open your own file."}),
+      make("ul", {className: "shelf"}, ...found.map(item))));
+    return;
+  }
+  const kinds = shelves(free);
   $("free-list").replaceChildren(...kinds.map(({kind, title, games}) => {
     const heading = make("h3", {id: `kind-${kind}`, textContent: title, tabIndex: -1});
-    return make("section", {}, ...kinds.length > 1 ? [heading] : [],
-      make("ul", {className: "shelf"}, ...games.map(item)));
+    const all = opened.has(kind) || games.length <= FEW + 1;
+    const list = make("ul", {className: "shelf"}, ...games.slice(0, all ? undefined : FEW).map(item));
+    const more = make("button", {className: "button more", type: "button",
+      textContent: `Show all ${games.length}`, ariaLabel: `Show all ${games.length}: ${title}`});
+    more.addEventListener("click", () => {
+      opened.add(kind);
+      list.append(...games.slice(FEW).map(item));
+      more.remove();
+      list.children[FEW].querySelector("a")?.focus();
+    });
+    return make("section", {}, ...kinds.length > 1 ? [heading] : [], list, ...all ? [] : [more]);
   }));
   $("kinds").hidden = kinds.length < 2;
   $("kinds").replaceChildren(...kinds.map(({kind, title}) =>
     make("a", {href: `#kind-${kind}`, textContent: title})));
 }
+$("finder").addEventListener("submit", event => event.preventDefault());
+$("finder").addEventListener("input", showFree);
 async function load() {
   $("front-says").classList.remove("waiting");
   try {
