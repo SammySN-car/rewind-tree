@@ -1987,6 +1987,282 @@
     "line": "The number crossword: 80 puzzles, from small to hard, in a quiet zen garden.",
     "licence_url": "kakuro-gb/LICENCE.txt"
    }
+  },
+  {
+   "id": "inheritors",
+   "title": "Inheritors of the Oubliette",
+   "system": "GBA",
+   "kind": "story",
+   "file": "inheritors/game.gba",
+   "bytes": 10592124,
+   "sha256": "1d8b4617be75a8b7b6c5c2975ef0213ed37da669c460d967d4259b6a25d22b2e",
+   "cover": "inheritors/cover.png",
+   "credit": {
+    "author": "Mahou Shoujo Magical Moestar and one60hp",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/DrLancer-X/inheritors-of-the-oubliette/tree/b818c22d819cdd2ba9c255744f6a14b23d5a2a53",
+    "line": "Lead two spirit fighters through a 3D dungeon and win turn-based battles with its creatures.",
+    "licence_url": "inheritors/LICENCE.txt"
+   }
+  },
+  {
+   "id": "pocket-outbreak",
+   "title": "Pocket Outbreak",
+   "system": "GBA",
+   "kind": "action",
+   "short": "horror",
+   "warning": "Zombies, bites and a little pixel blood. It is not for small children.",
+   "file": "pocket-outbreak/game.gba",
+   "bytes": 1844028,
+   "sha256": "14b341231e4f35e776d2853512240aa944d775a76abd347d46ebc6ac2ffff2ed",
+   "cover": "pocket-outbreak/cover.png",
+   "credit": {
+    "author": "Mihai",
+    "licence": "MIT",
+    "source_url": "https://github.com/altmihai31/pocket-outbreak/tree/ca916d6d9f2a57cb7530c0e483cc3b8f2d4c42be",
+    "line": "Search houses, craft, build barricades, drive cars and see how many days you survive.",
+    "licence_url": "pocket-outbreak/LICENCE.txt"
+   }
+  },
+  {
+   "id": "anguna",
+   "title": "Anguna: Warriors of Virtue",
+   "system": "GBA",
+   "kind": "story",
+   "file": "anguna/game.gba",
+   "bytes": 1710888,
+   "sha256": "cd3b969d5ed6b38b2039c11b894d6db2fc3fad209a7fd046bee241cc66069851",
+   "cover": "anguna/cover.png",
+   "credit": {
+    "author": "Nathan Tolbert, art by Chris Hildenbrand",
+    "licence": "Free to share, with its readme",
+    "source_url": "https://www.bitethechili.com/anguna",
+    "line": "Escape from prison, explore the land and its dungeons, find weapons and beat the dragon.",
+    "licence_url": "anguna/LICENCE.txt"
+   }
+  },
+  {
+   "id": "dustline",
+   "title": "Dustline",
+   "system": "GBA",
+   "kind": "action",
+   "file": "dustline/game.gba",
+   "bytes": 1975140,
+   "sha256": "c7d5b6772b588efa9bc9aa1066dd9148571bd732e830cf166224373739108725",
+   "cover": "dustline/cover.png",
+   "credit": {
+    "author": "Marc Bielert",
+    "licence": "CC BY-SA 4.0",
+    "source_url": "https://github.com/abhuva/dustline/tree/48e0fa7514e67f3f0590fc31f5e0a9dc6bf20490",
+    "line": "Slide an armed car through the desert, fight raiders, take jobs and improve your car.",
+    "licence_url": "dustline/LICENCE.txt"
+   }
+  },
+  {
+   "id": "dungeon-puzzlers-lament",
+   "title": "The Dungeon Puzzler's Lament",
+   "system": "GBA",
+   "kind": "puzzle",
+   "file": "dungeon-puzzlers-lament/game.gba",
+   "bytes": 695148,
+   "sha256": "26156cfca304e74015b8bd73737bb73272b0d63230d57901ece136794c0a8361",
+   "cover": "dungeon-puzzlers-lament/cover.png",
+   "credit": {
+    "author": "Gwilym Inzani and Corwin Kuiper",
+    "licence": "MPL 2.0, pictures and music CC BY 4.0",
+    "source_url": "https://github.com/agbrs/agb",
+    "line": "The hero walks a fixed path; place keys, doors and items so they survive the dungeon.",
+    "licence_url": "dungeon-puzzlers-lament/LICENCE.txt"
+   }
+  },
+  {
+   "id": "crypt-sweeper",
+   "title": "Crypt Sweeper",
+   "system": "GBA",
+   "kind": "puzzle",
+   "warning": "Cartoon skeletons and monsters",
+   "file": "crypt-sweeper/game.gba",
+   "bytes": 4194304,
+   "sha256": "01f9ed2445d1951688dee85eb1137c8f21020f4a21e0e70b34cf6b8fa81ff285",
+   "cover": "crypt-sweeper/cover.png",
+   "credit": {
+    "author": "Sean Connelly and Casey Dean",
+    "licence": "0BSD",
+    "source_url": "https://github.com/velipso/cryptsweeper/tree/6445c714c769c4ff6de300cd36cacec190d04456",
+    "line": "Read the numbers, fight monsters in the right order, level up and stop Death himself.",
+    "licence_url": "crypt-sweeper/LICENCE.txt"
+   }
+  },
+  {
+   "id": "collie-defence",
+   "title": "Collie Defense",
+   "system": "GBA",
+   "kind": "action",
+   "file": "collie-defence/game.gba",
+   "bytes": 1207868,
+   "sha256": "ef3eb807ff0c083f64668157dd3f616ac4ec6396a79c3479af7702ddc43c6be4",
+   "cover": "collie-defence/cover.png",
+   "credit": {
+    "author": "Vayan and team",
+    "licence": "GPL 3, pictures CC BY-SA 4.0, music CC0",
+    "source_url": "https://github.com/vayan/collie-defense/tree/8570b9d5bff8448d8686a79be5e59f3932aef585",
+    "line": "Build towers along the path and keep the foxes away from your sheep.",
+    "licence_url": "collie-defence/LICENCE.txt"
+   }
+  },
+  {
+   "id": "powder",
+   "title": "Powder",
+   "system": "GBA",
+   "kind": "story",
+   "file": "powder/game.gba",
+   "bytes": 2278832,
+   "sha256": "20bf244560265e8215ea9df2d23c3c85a93bb49f1a91010a230d0d125cc3b654",
+   "cover": "powder/cover.png",
+   "credit": {
+    "author": "Jeff Lait",
+    "licence": "Its own: free to share unchanged, without payment",
+    "source_url": "http://www.zincland.com/powder",
+    "line": "Explore an endless dungeon, find magic items, choose a god and try to survive.",
+    "licence_url": "powder/LICENCE.txt"
+   }
+  },
+  {
+   "id": "sleep-paradox",
+   "title": "Sleep Paradox",
+   "system": "GBA",
+   "kind": "story",
+   "file": "sleep-paradox/game.gba",
+   "bytes": 691208,
+   "sha256": "15cd5d5ccf78abddc5b388784da421d0212f233660322d3d696cee5dffe216d9",
+   "cover": "sleep-paradox/cover.png",
+   "credit": {
+    "author": "staticlinkage, Urigamiart, Nikku4211 and Locusbelmont",
+    "licence": "MIT, pictures CC0",
+    "source_url": "https://github.com/chrislewisdev/sleep-paradox/tree/6fe444efd70e9802c05679879b4a18feef84d674",
+    "line": "Slip into a dream school, talk to classmates, swing your sword and fight what hides there.",
+    "licence_url": "sleep-paradox/LICENCE.txt"
+   }
+  },
+  {
+   "id": "butano-fighter",
+   "title": "Butano Fighter",
+   "system": "GBA",
+   "kind": "action",
+   "file": "butano-fighter/game.gba",
+   "bytes": 3482456,
+   "sha256": "343782e77ce2bf61d27928e2eb86a2238b67145df194fb7dae3dddcd1a13009c",
+   "cover": "butano-fighter/cover.png",
+   "credit": {
+    "author": "GValiente",
+    "licence": "zlib, pictures and music CC BY-NC-SA 4.0",
+    "source_url": "https://gvaliente.itch.io/butano-fighter",
+    "line": "Fly over dwarf land, dodge bullets, collect power-ups and beat the big bosses.",
+    "licence_url": "butano-fighter/LICENCE.txt"
+   }
+  },
+  {
+   "id": "lander-advance",
+   "title": "Lander Advance",
+   "system": "GBA",
+   "kind": "action",
+   "file": "lander-advance/game.gba",
+   "bytes": 260716,
+   "sha256": "b075f41a0f6bfe19ff83cdea04b920a25c83ae97df0d144e31072784e2b1be9b",
+   "cover": "lander-advance/cover.png",
+   "credit": {
+    "author": "Ernesto and Pierluca De Felice, Raffaele Colamarino and Raffaele Aucelli",
+    "licence": "MIT, pictures and sound CC BY 4.0",
+    "source_url": "https://edefelice.itch.io/lander-advance",
+    "line": "Look down from your cockpit, brake with care and set the lander gently on the Moon.",
+    "licence_url": "lander-advance/LICENCE.txt"
+   }
+  },
+  {
+   "id": "space-labyrinth",
+   "title": "Space Labyrinth!",
+   "system": "GBA",
+   "kind": "action",
+   "file": "space-labyrinth/game.gba",
+   "bytes": 749528,
+   "sha256": "d2477902e23f60c7608221cecec7f9cdbe5edcccf3c15a928324d636fea59d90",
+   "cover": "space-labyrinth/cover.png",
+   "credit": {
+    "author": "Generic Brand Systems",
+    "licence": "CC BY-NC-ND 4.0",
+    "source_url": "https://generic-brand.itch.io/space-labyrinth",
+    "line": "Run through the maze, blast robots and aliens, free your friends before the time runs out.",
+    "licence_url": "space-labyrinth/LICENCE.txt"
+   }
+  },
+  {
+   "id": "picrova",
+   "title": "Picrova",
+   "system": "GBA",
+   "kind": "puzzle",
+   "file": "picrova/game.gba",
+   "bytes": 219968,
+   "sha256": "b8bdb44a4b4a01043019ddc4888ed67165a286957ba4a946f3f3ee2aeb00f33a",
+   "cover": "picrova/cover.png",
+   "credit": {
+    "author": "Guandor",
+    "licence": "MIT",
+    "source_url": "https://github.com/Guandor/Picrova/tree/7b3f35b584d30f1885bac6e25fe18109d9ad12db",
+    "line": "Use the numbers beside the grid to fill the right squares; there is always a new puzzle.",
+    "licence_url": "picrova/LICENCE.txt"
+   }
+  },
+  {
+   "id": "hyperspace-roll",
+   "title": "Hyperspace Roll",
+   "system": "GBA",
+   "kind": "puzzle",
+   "file": "hyperspace-roll/game.gba",
+   "bytes": 6948016,
+   "sha256": "de5a61698452d5f409970f1f5e042d0d4ace21ccc0ea7d2a770b8c311b8f3c57",
+   "cover": "hyperspace-roll/cover.png",
+   "credit": {
+    "author": "Corwin Kuiper and Gwilym Inzani",
+    "licence": "MPL 2.0, pictures and music CC BY-SA 4.0",
+    "source_url": "https://github.com/agbrs/agb",
+    "line": "Roll your dice to shoot and shield, then build better dice after each space battle.",
+    "licence_url": "hyperspace-roll/LICENCE.txt"
+   }
+  },
+  {
+   "id": "mordoboy",
+   "title": "Mordoboy",
+   "system": "GBA",
+   "kind": "action",
+   "warning": "Cartoon fist fights",
+   "file": "mordoboy/game.gba",
+   "bytes": 2528564,
+   "sha256": "11e564d2ae444d9b04e1d2e818c83753d6129c6428ebd9c188dade7bf0269a2c",
+   "cover": "mordoboy/cover.png",
+   "credit": {
+    "author": "lipucka",
+    "licence": "MIT, pictures and music CC BY 4.0",
+    "source_url": "https://codeberg.org/lipucka/MORDOBOY-GBA",
+    "line": "Fight your way down a rainy street, one hard punch at a time.",
+    "licence_url": "mordoboy/LICENCE.txt"
+   }
+  },
+  {
+   "id": "solar-guard",
+   "title": "Solar Guard",
+   "system": "GBA",
+   "kind": "action",
+   "file": "solar-guard/game.gba",
+   "bytes": 4272776,
+   "sha256": "cfd07990e0fa05611fb36b3230d68cea4b65ae11482e822b5b6f97a32a8b88b0",
+   "cover": "solar-guard/cover.png",
+   "credit": {
+    "author": "Deft Spade",
+    "licence": "GPL 3, some pictures CC BY or CC BY-SA",
+    "source_url": "https://github.com/Deft-Spade/Solar-Guard/tree/7418bdbeccbc62366e1abd57526402990973d9a8",
+    "line": "Pick a ship and fly five missions: clear space junk, escort a transport, fight pirates.",
+    "licence_url": "solar-guard/LICENCE.txt"
+   }
   }
  ]
 }

@@ -1,0 +1,140 @@
+Mordoboy, by lipucka
+https://codeberg.org/lipucka/MORDOBOY-GBA
+
+`game.gba` is Short street brawler in black, white and grey,
+unmodified.
+Its licence: MIT, pictures and music CC BY 4.0
+
+Source: https://codeberg.org/lipucka/MORDOBOY-GBA, commit
+GBA Jam 2026
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+program: "MIT License Copyright (c) 2026 lipucka"
+https://codeberg.org/lipucka/MORDOBOY-GBA
+
+pictures: "Asset license: Creative Commons Attribution v4.0 International"
+https://lipucka.itch.io/mordoboy-gba
+
+music: "Asset license: Creative Commons Attribution v4.0 International"
+https://lipucka.itch.io/mordoboy-gba
+
+------------------------------------------------------------------------------
+
+Assets License
+
+All assets in this repository/distribution, including but not limited to
+graphics, textures, sprites, user interface art, music, sound effects,
+voice recordings and other creative media, are licensed under the
+Creative Commons Attribution 4.0 International License.
+
+You may obtain a copy of the license at:
+https://creativecommons.org/licenses/by/4.0/
+
+Copyright (c) 2026 lipucka
+
+When using or redistributing the assets, you must give appropriate credit,
+provide a link to the license, and indicate if changes were made.
+
+Suggested attribution format:
+
+МОРДОБОЙ assets by lipucka are licensed under CC BY 4.0.
+Source: https://codeberg.org/lipucka/MORDOBOY-GBA
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 lipucka
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+View all by lipucka lipucka
+Follow lipucka Follow Following lipucka Following
+Add To Collection Collection
+Comments
+Submission to GBA Jam 2026
+Related games Related
+MORDOBOY GBA
+
+A downloadable game
+Download
+
+An arcade fighting game for GBA!!!
+The Dudes™ are attacking! Strike them down!
+
+Made for GBAjam 2026 with Butano Engine!
+Also here's the source code.
+
+Known technical problems
+(fixed in post-jam version):
+
+Rare audio crash
+Save system doesn't set
+the sound volume at the start of the game
+
+More information
+Status Released
+Rating Rated 4.0 out of 5 stars
+
+(2 total ratings )
+
+Author lipucka
+Genre Action , Fighting
+Tags Arcade , Game Boy Advance , Game Boy ROM , Pixel Art
+Code license MIT License
+Asset license Creative Commons Attribution v4.0 International
+Average session A few minutes
+Languages English , Russian
+Content No generative AI was used
+Jams GBA Jam 2026
+
+Download
+Download MORDOBOY.gba 2.4 MB
+
+Download MORDOBOY_jam.gba 2.4 MB
+
+Install instructions
+You need a Game Boy Advance emulator (or a real one) to play this game!
+
+Comments
+Log in with itch.io to leave a comment.
+
+candied fruit 74 days ago (+1)
+очень прикольно. Хотелось бы развития механик. Есть будущее у этого
+
+Reply
+
+6TELOIV 102 days ago (+1)
+This game goes so hard. Auramaxxing. The moveset is so diverse for such a simple concept
+
+Reply
+
+Lur 103 days ago (+1)
+BEAT EM UP BEAT EM UP BEAT EM UP!!!!!!!! ❤️
+
+Reply
+
+slithersss 103 days ago (+2)
+W faps
+
+Reply
+
+itch.io · View all by lipucka · Report · Embed Games › Action › Free

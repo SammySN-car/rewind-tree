@@ -1,0 +1,440 @@
+Butano Fighter, by GValiente
+https://gvaliente.itch.io/butano-fighter
+
+`game.gba` is Shooter seen from above,
+unmodified.
+Its licence: zlib, pictures and music CC BY-NC-SA 4.0
+
+Source: https://gvaliente.itch.io/butano-fighter, commit
+d09cd3552e54145194d6af3f4f6ef7293be5d0ce
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+program: "zlib License"
+https://github.com/GValiente/butano/blob/master/LICENSE
+
+pictures: "Asset license: Creative Commons Attribution_NonCommercial_ShareAlike v4.0 International"
+https://gvaliente.itch.io/butano-fighter
+
+music: "Licensed under the Attribution Non-commercial Share Alike license"
+https://github.com/GValiente/butano/blob/master/games/butano-fighter/credits/music.txt
+
+------------------------------------------------------------------------------
+
+zlib License
+
+(C) 2020-2026 Gustavo Valiente (gustavo.valiente@prontonmail.com)
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+
+------------------------------------------------------------------------------
+
+- butano images
+    By Sun Ladder
+    Licensed under the Creative Commons Attribution-Share Alike 3.0 Unported license
+    https://commons.wikimedia.org/wiki/File:ButaneGasCylinder_WhiteBack.jpg
+
+- mountain_clouds.bmp
+    By Luis Zuno (@ansimuz)
+    License (CC0) http://creativecommons.org/publicdomain/zero/1.0/
+    ansimuz.com
+
+- big_map.bmp
+    By Tiao Ferreira
+    License (CC BY-SA 3.0) https://creativecommons.org/licenses/by-sa/3.0/
+    https://opengameart.org/content/cidade-gba-city-gba
+
+- GBA images
+    By Evan-Amos
+    Released into the public domain
+	https://commons.wikimedia.org/wiki/File:Nintendo-Game-Boy-Advance-Purple-FL.jpg
+
+- everything else
+    The assets in this repository are created at Sparklin Labs by Pixel-boy: https://twitter.com/2pblog1
+    Their creation is funded by your support on Patreon (http://patreon.com/SparklinLabs) and through donations (http://sparklinlabs.itch.io/superpowers) Thanks!
+
+    Attribution/Licensing:
+            Creative Commons Zero: http://creativecommons.org/publicdomain/zero/1.0/
+            Attribution is not required but appreciated. Placing a link to http://superpowers-html5.com/ somewhere would be awesome :)
+
+------------------------------------------------------------------------------
+
+- battle_clean.it
+	By Spring in collaboration with VinsCool
+	Licensed under the CC0 license
+	https://opengameart.org/content/haydenwoffle-it-soundtrack
+
+- cyberrid.mod
+	By jester/sanity
+	Licensed under the Attribution Non-commercial Share Alike license
+	https://modarchive.org/index.php?request=view_by_moduleid&query=40293
+
+- minor_boss_r.it
+	By Spring/Spring Enterprises
+	Licensed under the CC-BY 4.0 license
+	https://opengameart.org/content/minor-boss-r
+
+- soda7_xcopy_ohc.s3m
+	By Soda7
+	Licensed under the Attribution Non-commercial No Derivatives license
+	https://modarchive.org/index.php?request=view_by_moduleid&query=174106
+
+- stardstm.mod
+	By jester/sanity
+	Licensed under the Attribution Non-commercial Share Alike license
+	https://modarchive.org/index.php?request=view_by_moduleid&query=59344
+
+- galgox_snowheart_melody.xm
+	By Galgox, Robyn, MiDoRi, and ViLXDRYAD
+	Licensed under the Attribution Non-commercial Share Alike license
+	https://modarchive.org/index.php?request=view_by_moduleid&query=182155
+
+- basic_instinct.mod
+	By jes ^ ter
+	Licensed under the Attribution Non-commercial Share Alike license
+	https://modarchive.org/index.php?request=view_by_moduleid&query=34603
+
+- fruit.mod
+	By jester/sanity
+	Licensed under the Attribution Non-commercial Share Alike license
+	https://modarchive.org/index.php?request=view_by_moduleid&query=43649
+
+------------------------------------------------------------------------------
+
+The assets in this repository are created at Sparklin Labs by Pixel-boy: https://twitter.com/2pblog1
+Their creation is funded by your support on Patreon (http://patreon.com/SparklinLabs) and through donations (http://sparklinlabs.itch.io/superpowers) Thanks!
+
+Originally downloaded from https://github.com/sparklinlabs/superpowers-asset-packs
+
+Attribution/Licensing:
+	Creative Commons Zero: http://creativecommons.org/publicdomain/zero/1.0/
+	Attribution is not required but appreciated. Placing a link to http://superpowers-html5.com/ somewhere would be awesome :)
+
+Also available at http://opengameart.org/content/superpowers-assets-sound-effects
+
+------------------------------------------------------------------------------
+
+View all by GValiente GValiente
+Follow GValiente Follow Following GValiente Following
+Add To Collection Collection
+Comments
+Related games Related
+Butano Fighter
+
+This is Butano Fighter!
+
+Stay alive while you shoot at everything that moves! What else do you need?
+
+The full source code and creative commons assets of this Game Boy Advance game are included with Butano engine .
+
+BTW, the latest release (built with Butano 6.7.0) allows to enable or disable rumble in the title menu.
+
+More information
+Status Released
+Platforms HTML5
+Rating Rated 4.2 out of 5 stars
+
+(12 total ratings )
+
+Author GValiente
+Genre Shooter
+Tags Game Boy , Game Boy Advance , Homebrew , Open Source
+Code license zlib License
+Asset license Creative Commons Attribution_NonCommercial_ShareAlike v4.0 International
+Average session A few minutes
+Languages English
+Links Source code
+
+Download
+Download butano-fighter.zip 1.7 MB
+
+Install instructions
+The game is a Game Boy Advance ROM, so load it with a GBA emulator like mGBA or run it on a real GBA with a flash cart.
+
+Comments
+Log in with itch.io to leave a comment.
+
+Tom 325 days ago
+Seems bugged on real hardware, I can’t get past a black screen once the game has started.
+
+Reply
+
+GValiente 323 days ago (1 edit)
+It works on my GBA Micro with an EZ-Flash Omega. It also works on my GBA SP with an EZ-Flash Omega DE.
+
+Reply
+
+Michael Chase 1 year ago
+Hi G,
+First off, love the Butano engine. I have been working in it for the last year on a portfolio project and the clear documentation and structure have made it a joy to work with. Second, a question - I'm trying to embed my GBA game on itch.io using gba.ninja. I am NOT an HTML coder, but I'm wondering if I am missing a piece - is the "embedded template" by hot_pengu and exelotl open source?
+
+Reply
+
+GValiente 1 year ago
+Thanks!
+AFAIK the embedded template isn't open source.
+
+Reply
+
+Deleted post 1 year ago
+Deleted 1 year ago
+Reply
+
+Michael Chase 1 year ago
+Thanks for the response! It looks like a few other creators on itch.io are using it as well. Do you know if the template can be licensed or commissioned? I'd be happy to pay to use it.
+
+Reply
+
+Michael Chase 1 year ago
+You can disregard this, I was able to get in touch with hot_pengu. Cheers!
+
+Reply
+
+manurmad 1 year ago
+Loved this game! I played the set on RetroAchievements and mastered it. Where can I find the soundtrack? The soundtrack is amazing.
+
+Reply
+
+GValiente 1 year ago
+Thanks! I didn't know it had RetroAchievements, so cool :)
+Music and sound effects are here: https://github.com/GValiente/butano/tree/master/games/butano-fighter/audio
+
+Reply
+
+brunojenso84000 2 years ago
+Thanks for implementing rumble!
+
+Reply
+
+Erickyx-SCn13 2 years ago
+This game is pretty silly, but it's good!
+
+Reply
+
+GValiente 2 years ago
+Thanks!
+
+Reply
+
+SnowyCocoon 5 years ago (1 edit) (+2)
+That's a great game! Very nice music, graphics and gameplay! And its all done for GBA. Respect man
+
+Reply
+
+GValiente 5 years ago
+Thanks!
+
+Reply
+
+itch.io · View all by GValiente · Report · Embed Games › Shooter › Free
+
+------------------------------------------------------------------------------
+
+zlib License
+
+(C) 2020-2021 Gustavo Valiente (gustavo.valiente@prontonmail.com)
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+
+------------------------------------------------------------------------------
+
+The MIT License
+
+Copyright (c) 2015 Manuel Sánchez
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+Hardware Routines for reading a Secure Digital card
+using the Supercard SD
+Copyright (c) 2006 Michael "Chishm" Chisholm
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+ 1. Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+ 2. Redistributions in binary form must reproduce the above copyright notice,
+    this list of conditions and the following disclaimer in the documentation and/or
+    other materials provided with the distribution.
+ 3. The name of the author may not be used to endorse or promote products derived
+    from this software without specific prior written permission.
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR IMPLIED
+WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+
+The MIT License (MIT)
+
+Copyright (c) 2016 jwellbelove, https://github.com/ETLCPP/etl, http://www.etlcpp.com
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2020 Rodrigo Alfonso
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy
+of this software and associated documentation files (the "Software"), to
+deal
+in the Software without restriction, including without limitation the
+rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+Copyright 2019 João Baptista de Paula e Silva
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+Copyright 2005-2009 J Vijn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+/****************************************************************************
+ *                                                          __              *
+ *                ____ ___  ____ __  ______ ___  ____  ____/ /              *
+ *               / __ `__ \/ __ `/ |/ / __ `__ \/ __ \/ __  /               *
+ *              / / / / / / /_/ />  </ / / / / / /_/ / /_/ /                *
+ *             /_/ /_/ /_/\__,_/_/|_/_/ /_/ /_/\____/\__,_/                 *
+ *                                                                          *
+ *               Nintendo DS & Gameboy Advance Sound System                 *
+ *                                                                          *
+ *         Copyright (c) 2008, Mukunda Johnson (mukunda@maxmod.org)         *
+ *                                                                          *
+ * Permission to use, copy, modify, and/or distribute this software for any *
+ * purpose with or without fee is hereby granted, provided that the above   *
+ * copyright notice and this permission notice appear in all copies.        *
+ *                                                                          *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES *
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF         *
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR  *
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES   *
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN    *
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF  *
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.           *
+ ****************************************************************************/
+
+------------------------------------------------------------------------------
+
+The person or persons who have associated work with this document (the "Dedicator" or "Certifier") hereby either (a) certifies that, to the best of his knowledge, the work of authorship identified is in the public domain of the country from which the work is published, or (b) hereby dedicates whatever copyright the dedicators holds in the work of authorship identified below (the "Work") to the public domain. A certifier, moreover, dedicates any copyright interest he may have in the associated work, and for these purposes, is described as a "dedicator" below.
+
+A certifier has taken reasonable steps to verify the copyright status of this work. Certifier recognizes that his good faith efforts may not shield him from liability if in fact the work certified is not in the public domain.
+
+Dedicator makes this dedication for the benefit of the public at large and to the detriment of the Dedicator's heirs and successors. Dedicator intends this dedication to be an overt act of relinquishment in perpetuity of all present and future rights under copyright law, whether vested or contingent, in the Work. Dedicator understands that such relinquishment of all rights includes the relinquishment of all rights to enforce (by lawsuit or otherwise) those copyrights in the Work.
+
+Dedicator recognizes that, once placed in the public domain, the Work may be freely reproduced, distributed, transmitted, used, modified, built upon, or otherwise exploited by anyone for any purpose, commercial or non-commercial, and in any way, including by methods that have not yet been invented or conceived.

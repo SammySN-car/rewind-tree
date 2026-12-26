@@ -1,0 +1,291 @@
+Crypt Sweeper, by Sean Connelly and Casey Dean
+https://github.com/velipso/cryptsweeper
+
+`game.gba` is Minesweeper mixed with a role-playing game,
+unmodified.
+Its licence: 0BSD
+
+Source: https://github.com/velipso/cryptsweeper, commit
+6445c714c769c4ff6de300cd36cacec190d04456
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+program: "Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted."
+https://github.com/velipso/cryptsweeper/blob/main/LICENSE
+
+pictures: "Crypt Sweeper made by: Sean Connelly and Casey Dean from Pocket Pulp."
+https://github.com/velipso/cryptsweeper
+
+music: "L. Beethoven - Moonlight Sonata"
+https://github.com/velipso/cryptsweeper
+
+------------------------------------------------------------------------------
+
+BSD Zero Clause License
+
+Copyright (c) 2024 by Sean Connelly (https://sean.fun)
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+
+------------------------------------------------------------------------------
+
+Crypt Sweeper
+=============
+
+Death has discovered a loophole in their contract: no humans means no job - and early retirement!
+Battle monsters strategically placed across a haunted graveyard, uncover enemy patterns, and and
+foil Death’s twisted plan to end humanity.
+
+## Credits
+
+Crypt Sweeper made by:
+
+Sean Connelly and Casey Dean from [Pocket Pulp](https://pulp.biz).
+
+### Special Thanks
+
+[Daniel Benmergui](https://danielben.itch.io/) - Creator of
+[DragonSweeper](https://danielben.itch.io/dragonsweeper) which inspired this game
+
+L. Beethoven - Moonlight Sonata
+
+[Adigun A. Pollack](https://bsky.app/profile/adigunpolack.bsky.social) -
+[AAP-64 Palette](https://lospec.com/palette-list/aap-64)
+
+Build Instructions
+==================
+
+This project used [gba-bootstrap](https://github.com/AntonioND/gba-bootstrap) as a starting point.
+
+You will need to install the ARM GCC via:
+
+```bash
+# Mac OSX
+brew install gcc-arm-embedded
+
+# Linux
+sudo apt install gcc-arm-none-eabi
+
+# Windows
+# Download from:
+#   https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads
+```
+
+Then, run `make`:
+
+```bash
+make
+```
+
+And the ROM will be output to `tgt/cryptsweeper.gba`.
+
+------------------------------------------------------------------------------
+
+View all by Pocket Pulp Pocket Pulp
+Follow Pocket Pulp Follow Following Pocket Pulp Following
+Add To Collection Collection
+Comments
+Devlog
+Related games Related
+Crypt Sweeper
+
+A downloadable game
+Download Now Name your own price
+
+About the Game
+
+Crypt Sweeper is a brand new spooky puzzle game for the Game Boy Advance. It is available in physical format ( GBA cart ), and digital download for emulators and systems capable of playing ROM files (PC, RetroPie, Analogue Pocket, etc).
+
+Death has discovered a loophole in their contract: no humans means no job - and early retirement! Battle monsters strategically placed across a haunted graveyard, uncover enemy patterns, and and foil Death’s twisted plan to end humanity.
+
+The game blends the classic puzzle mechanics of Minesweeper with RPG-inspired progression. Players explore a tile-based graveyard, carefully revealing squares to identify hidden monsters. Defeating monsters earns experience points to level up, but strategic planning is crucial, as each encounter costs health points.
+
+Features
+
+Minesweeper-inspired combat
+
+Strategic gameplay: uncover monster patterns and manage HP/EXP
+
+Multiple enemy types with unique and subtle behavior
+
+Five difficulty levels, each with special victory scenes
+
+Unlock secrets, collect hidden books, and discover alternative challenges
+
+Charming pixel-art graphics and quirky humor
+
+In-game tutorial helps new players quickly master the mechanics
+
+How to Play
+
+Download the ROM and open it in an emulator like mGBA , or flash it to a GBA cart to play on original hardware.
+
+Controls
+
+Controller Keyboard
+Move D-Pad Arrows
+Select/Attack Monster/Collect Exp A X
+Mark Tile B Z
+Level Up Select Backspace
+See Inventory Start Enter
+
+Game Play
+
+Spend your hearts by killing monsters and collecting HP.
+
+Restore your hearts by leveling up or collecting a heart from a chest.
+
+Level up to 13 hearts to kill Death.
+
+Avoid the mines, they are instant death.
+
+Pick up books to learn about the monsters and gain an edge.
+
+Credits
+
+Crypt Sweeper made by:
+
+Sean Connelly and Casey Dean
+
+©2025 Pocket Pulp, LLC
+
+All Rights Reserved
+
+www.pulp.biz
+
+Special Thanks
+
+Daniel Benmergui - Creator of DragonSweeper which inspired this game
+
+L. Beethoven - Moonlight Sonata
+
+Adigun A. Pollack - AAP-64 Palette
+
+More information
+Status Released
+Rating Rated 5.0 out of 5 stars
+
+(2 total ratings )
+
+Author Pocket Pulp
+Genre Puzzle
+Tags Game Boy Advance , gba-rom , Homebrew , Minesweeper , Monsters , Pixel Art , Relaxing , Retro , Short , Spooky
+Content No generative AI was used
+
+Download
+Download Now Name your own price
+
+Click download now to get access to the following files:
+CryptSweeper.gba 4 MB
+
+Development log
+Minor bug fix Dec 14, 2025
+
+Comments
+Log in with itch.io to leave a comment.
+
+bleepo1 263 days ago
+Incredible! Now my completionist ass needs to know how to unlock all the books!
+For the enemies, is it just to leave their experience uncollected? Does it require a specific difficulty?
+
+Reply
+
+velipso 262 days ago
+Some enemies only show up on harder difficulties, but yes the basic strategy for most books is to kill the enemy, but leave the EXP uncollected. That doesn't guarantee you'll get the book, but it helps. Most enemies are available on Easy, so best to knock those out there. Good luck!
+
+Reply
+
+AnnieBanani 363 days ago
+Thank you for this game, I really love it! But quick question: Are these block tiles random? Or is there a specific rule to them? 😅
+
+Reply
+
+Pocket Pulp 363 days ago
+If you destroy a wall, it costs as much HP as you can afford (though there are different tiers), and gives you one less XP (i.e., takes 4 HP, gives 3 XP). Hope that makes sense, glad you enjoy the game!
+
+Reply
+
+AlperenDragon 1 year ago
+If it is possible, i would like to provide turkish translation! I really love the game design.
+
+Reply
+
+Pocket Pulp 1 year ago
+Thank you! You can totally do a Turkish translation. The game is opensource, so you can fork the repo. You can get the code and files here.
+
+Reply
+
+DeGekkeLamas 1 year ago
+Fun game! Maybe one day I can get over my skill issue and actually beat the easy difficulty consistently
+
+Reply
+
+Pocket Pulp 1 year ago
+You can do it! Let us know if you want some tips or tricks! Thank you for letting us know what you think of the game.
+
+Reply
+
+jamesbarratt 253 days ago
+I would like some tips and tricks! Love the game by the way, but wow am I bad at it so far.
+
+Reply
+
+velipso 250 days ago
+It's normal to be bad at first :-).
+Always play the easiest difficulty until you start beating it consistently.
+If you think about it, you are essentially trading HP for EXP. So you want to maximize the impact of each HP.
+Ideally you will use your HP to uncover unknown cells. But you want to do it intelligently. If some dirt says 8, and you have 6 HP, and a 2 monster is revealed, then you know it's safe to hit all the unknown cells around the dirt. If a 5 is revealed, then you know the remaining one is 1 -- so don't reveal it, just mark it.
+This is the sort of thinking you must do.
+Always open chests immediately, but don't refill your hearts until you've spent them all.
+Some monsters are special, like the mummy -- try to figure out the pattern of how the mummy is placed. Then you can locate the mummy early, kill it, and get a nice bonus.
+Good luck!
+
+Reply
+
+Pocket Pulp 236 days ago
+Hey! Thanks for playing our game, and double thanks for letting us know what you think of it. We have more tips and tricks on the Crypt Sweeper channel on our Retro Releases Discord. Heads up, there are some spoilers on there. We left you an invite at pulp.biz/discord.
+
+Reply
+
+BrewOtaku - The Homebrew Gaming Magazine 1 year ago
+Just discovered, awesome! :) LOoks nice
+
+Reply
+
+Pocket Pulp 1 year ago
+Thanks! We hope you have fun playing!
+
+Reply
+
+jgkspsx 1 year ago
+I got this on cartridge at MGC and it is so good and a solid challenge even on easier difficulties.
+
+Reply
+
+Pocket Pulp 1 year ago
+You are awesome! We're so happy you are enjoying it. Thank you for letting us know.
+
+Reply
+
+bitMagine 1 year ago
+Good old minesweeper with a twist. A very challenging one and we love it! Thank you for the game. Keep up the good job!
+
+Reply
+
+Pocket Pulp 1 year ago
+Thank you for the comment! We're glad you enjoyed it.
+
+Reply
+
+itch.io · View all by Pocket Pulp · Report · Embed Games › Puzzle › Free

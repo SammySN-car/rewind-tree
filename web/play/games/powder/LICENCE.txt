@@ -1,0 +1,471 @@
+Powder, by Jeff Lait
+http://www.zincland.com/powder
+
+`game.gba` is Large roguelike: a new dungeon every time,
+unmodified.
+Its licence: Its own: free to share unchanged, without payment
+
+Source: http://www.zincland.com/powder, commit
+118
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "You are free to transfer copies of POWDER to others, provided they remain unaltered, and the transfer is performed without payment."
+http://www.zincland.com/powder/release/powder118.zip (LICENSE.TXT)
+
+whole: "Keep the distribution intact.  This means keeping this license."
+http://www.zincland.com/powder/release/powder118.zip (LICENSE.TXT)
+
+pictures: "Adam Bolt's (16x16) graphics may be redistributed and used for any purpose, with or without modification."
+https://github.com/angband/angband/blob/4.2-release/docs/copying.rst
+
+------------------------------------------------------------------------------
+
+The development of POWDER has been influenced, both directly and
+indirectly, from many sources.
+
+This document is by no means exhaustive.  The release notes for the
+individual versions is likely more complete.
+
+--------------------
+:Influential People:
+--------------------
+
+Everyone who has posted on rec.games.roguelike.* while I've
+lurked there :>
+
+---------------
+:Bug Reporters:
+---------------
+
+R. Alan Monroe, Gottardo Zancani (Zak), James Parker, Ben Shadwick,
+Lauri Vallo, Casey Robinson, Janne Joensuu, Stu, Igor D. WonderLlama,
+Victor Rehorst, copx, Florian 'The Outrider' Piesche, Andrew Walker,
+Kelly Bailey, Bill (hotpoo), Carsten Brockmann, Alexander (Monsterz),
+PBP, Jorge Gonzalez, Brandon Mullins, Lars Radmacher, Cheese Lottery,
+Andrew Poandl, Syrra, Erik Piper, David Damerell, Clare Boothby,
+Elias Erkamo, Guy Banay, Arthur Littlefield, James (darkspoon), Mark
+Ehlke, Elias Erkamo, Yann Vernier, Fancy Carrot, Richard Quirk, Peter
+Biocini, Akoi Meexx, David Hong, Martin Read, JCM, Brendan, Ben Hjelt,
+Grothias, Kaddar, John Overmars, Ciaran Walsh, Michal Bielinski,
+Kantaphon Tongmee, Rachel Elizabeth Dillon, Matthew Rollins, Rapacity,
+Nick Sabo, Markus Maier, Tomo, Matt, TemporalParadox, wing, Michael
+Brough, Deozaan, elcugo, Zappa Penguin, Colin Pritchard, sparrohawc, Zach
+Firth, R. Dan Henry, Xaintrix, stabwound, Oohara Yuuma, Eilu, Robert,
+Iain McCord, Mark Rushakoff, Korgoth, Malte Helmert, The Rani, Peter
+Roozemaal, Robert Hamaker, FEG, Bridget Farace, David R. Schultz,
+Tobias Pierce, Vladimir Stalin, Narius Varigor, jockmo 42, Cuboidz,
+Meddyan, Stefan O'Rear, Pikadude No. 1, Teun Peelen, Roger Bolton,
+Mikko Karttunen, SparroHawc, Ambvai, Erik Spigel, Joe B, Strange Child,
+Kayvon, Stefan O'Rear, Gwazi01, Will Weinzettl, Johaan Strojandogg,
+Nicholas Young, Lawrence T. Levine, Garron Bailey, Michal Skrzypek,
+Garron, Eris Discordia, Nathan Bogue, Inu, Kender, Mental Mouse,
+Patrick Don't have one, Matt_S, Sam Spencer, Alex Marsh, Robert Barber,
+Mattock, Lorenzo Batallones, Konstantin Stupnik, Paul Nguyen,
+sulai, Claudio, B. Perry, Julian Agloro, Aapo Rantalainen,
+Paul Strickland, Michael Gindt, Mike Ratzlaff, Gurkan Sengun,
+Don Collins, Christopher Ames.
+
+---------------
+:Patch Writers:
+---------------
+
+Richard Quirk, Ciaran Walsh, Marvin Sanchez, Oohara Yuuma, Peter Roozemaal,
+Derek S. Ray, David Parker, Ilya Kasnacheev, Andreas Bohm, Zasenko Sergey,
+Joe Buck, Michael Sterrett, Matthew Wyatt.
+
+-----------------
+:Tileset Artists:
+-----------------
+
+Adam Bolt, Akoi Meexx, Andrea Menga, Zak, Kelly Bailey, Markus Maier,
+Ibson the Grey, Chris Lomaka.
+
+---------------
+:Special Notes:
+---------------
+
+Adam Bolt: Unsurprisingly, the tiles in the Adam Bolt tileset came
+from Adam Bolt's tileset.
+
+Akoi Meexx: The Akoi Meexx tileset, which is now the default POWDER
+tileset.
+
+Andrea Menga (Widar): The Nethackish Tileset.
+
+Bill Blake: The PS3 Port
+
+Ben Shadwick: Another use for bottles of water, skill level
+notification, and many other valuable suggestions.
+
+Casey Robinson: [Select] to do a one time command on Start menu.
+
+Darshan Shaligram: Character Dump option.
+
+David Parker: Port of POWDER to the GP2X.
+
+Emanuel Schleussinger: Creator of HAM, the library for the GBA that
+made this much, much, easier.
+
+Erik Piper: Numerous UI suggestions for both SDL and GBA versions which
+I used.
+
+Gottardo Zancani (Zak): Binding [L] and [R] buttons.  Cool maps.
+Compiling the Adam Bolt tilesets.
+
+Hansjorg Malthaner: Sunfire Spell.
+
+Ilya Kasnacheev: WinCE port.
+
+Igor D. WonderLlama: Second ascension post on rec.games.roguelike.misc (063).
+
+Jose Ignacio Rodriguez Fernandez: Push to multilingualism.  Reminder
+to invalidate games on death.
+
+Jonathan Buchanan: The Wii Port
+
+Kantaphon Tongmee: Discussion on god code.
+
+Kelly Bailey: The ASCII Tileset.
+
+Lauri Vallo: First [POWDER] post on rec.games.roguelike.misc.  First
+ascension post on rec.games.roguelike.misc.  Inspirational rumours for
+the Blue Dragon Cavern.  Now all I need are fortune cookies of some
+sort...
+
+Markus Maier: Bevy of font redesigns.
+
+Marvin Sanchez: Port of POWDER to PSP.
+
+R. Alan Monroe: Suggestions for UI improvements.  Most of which I
+haven't used, but know that I should.  (One day I'll get around to
+proportional fonts...)
+
+R. Dan Henry: Reminding me the inventory screen is ugly.
+
+Richard Quirk: Submitted (the first) code patches for improved DS
+behaviour.
+
+5parrow: Mouse movement algorithm on rec.games.roguelike.nethack.
+
+Takuji Nishimura and Makoto Matsumoto: The most excellent Mersenne
+Twister.
+
+Tim Jordan: Character sheet improvements.
+
+Magne Groenhuis: Item teleportation.
+
+Victor Rehorst: Requesting better Pogoshell support.
+
+William Franklin: Proper death of Skeletons.
+
+Will Shattuck: Plain text key assignment list.
+
+-------------------
+:Influential Games:
+-------------------
+
+Nethack
+
+The first roguelike I played.  POWDER seeks to build a similar world
+of interoperability, where one can say "The dev team thought of
+everything!"  Seeks is the operative word here.
+
+ADOM
+
+While my introduction to Nethack was a finished game, I had the chance
+to play ADOM as it evolved.  This gave a good insight into the
+development process.
+
+Crawl
+
+Started POWDER without having played this.  However, when I returned
+to the roguelike newsgroups after many years absence, I found everyone
+talking about Crawl.  From what I've read, for good reasons.  Thus,
+I've read up on spoilers for Crawl, seeking always the key pieces of
+game design that can be lifted into POWDER.  Sticky Flames, for
+example, comes from here.  After playing Crawl for a bit, I also was
+motivated to change the shadow code to highlight LOS.
+
+------------------------------------------------------------------------------
+
+THE POWDER LICENSE:
+-------------------
+
+POWDER is copyright 2003-2009 by Jeff Lait.
+All rights reserved.
+
+Note
+----
+The Adam Bolt tileset are copyright by Adam Bolt and are licensed
+separately.  Other tilesets are creations of the respective creators -
+download the latest artpack for details.
+
+MSVCP71.DLL and MSVCR71.DLL are owned and licensed entirely by
+Microsoft.  They are redistributed with POWDER as per their edicts.  I'd
+rather not have to include them.
+
+Simple DirectMedia Layer (SDL) library is licensed under the GNU
+Lesser General Public License (LGPL).  POWDER conforms to the third
+clause - where you downloaded this should also have been a link to
+download a source tarball.
+
+Information about SDL can be found at:
+http://www.libsdl.org/
+
+Information about the LGPL license can be found at:
+http://www.libsdl.org/license.php
+http://www.gnu.org.copyleft/lgpl.html
+
+Information about the Mersenne Twister can be found at:
+http://www.math.sci.hiroshima-u.ac.jp/~m-mat/MT/emt.html
+
+Execution
+---------
+You are allowed to execute the POWDER binary, either by running it in
+an emulator or on hardware.
+
+Duplication
+-----------
+You are allowed to duplicate the POWDER distribution provided you:
+1) Keep the distribution intact.  This means keeping this license.
+2) Do not charge for the act of duplication, nor for the medium of
+duplication above the rate which you paid to acquire it.
+3) Do not add to the distribution in a manner which obscures the
+original author.
+4) Do not modify the POWDER binary nor accompanying files.  This
+includes, but is not limited to, the removal of any licensing or
+copyright information embedded in the files.
+
+An exception is made when duplicating to a cartridge or similar device
+for purpose of executing the binary on hardware.  In this case, the
+binary alone needs to be duplicated (as that is all that is practical)
+An exception is made for patching the binary to run on certain
+platforms.
+
+Transfer
+--------
+You are free to transfer copies of POWDER to others, provided they
+remain unaltered, and the transfer is performed without payment.  You
+are encouraged to instead show people to the author's current web site
+where the latest version may be acquired.
+
+Reverse Engineering
+-------------------
+You are strongly discouraged from reverse engingeering the POWDER
+binary.  If you have questions about how an algorithm worked, contact
+the author who will likely freely answer.  If would like the source,
+check the download site where it is available.
+
+Disclaimer
+----------
+Neither the author, nor anyone associated with the distribution of
+this binary to your system, is responsible for any damage done to your
+computer, console, or handheld.  This includes, but is not limited
+to, loss of data, work, time, or hardware.
+
+In some, or all, places, a limitation of liability may not be
+possible.  It is your responsibility to verify that within your
+jurisdiction the above disclaimer fully exempts the author from all
+liability.  If it does not, all earlier rights of execution,
+duplication, and transfer are rescinded.
+
+ALL CAPS
+--------
+THIS SECTION OF THE LICENSING AGREEMENT IS WRITTEN IN ALL CAPS TO MAKE
+IT APPEAR MORE LEGAL.  IT ISN'T.  INSTEAD, IT IS JUST A FRIENDLY
+REMINDER TO ENJOY POWDER AND TO CONTACT THE AUTHOR IF YOU PLAY IT.
+EVEN IF YOU HATE THE GAME.  POWDER IS A LABOUR OF LOVE WHICH HAS PAID
+FOR ITSELF IN THE AUTHOR'S OWN ENJOYMENT, YET THERE IS NO REASON WHY
+IT CANNOT EARN EVEN MORE DIVIDENDS OF HAPPINESS BY BRINGING JOY TO THE
+LIVES OF OTHERS.
+
+------------------------------------------------------------------------------
+
+Welcome to POWDER!
+
+This is the distribution of the POWDER roguelike created by me (Jeff
+Lait) for the Gameboy Advance.  There's not much in this README,
+primarily because I've been to lazy to turn questions into a FAQ, but
+also because I'm relying on the built-in help to provide proper
+documentation.
+
+Check out:
+http://www.zincland.com/powder
+
+If that website is gone, I recommend mashing all the keys on your GBA
+until you find out what controls what.
+
+To get in game help on the Gameboy, while playing hit [Start], scroll
+down to Options..., then select Help.  The Gameboy help option will
+explain how the Gameboy buttons work.
+
+If you want to work on POWDER, please contact me!  I am not adverse to
+outside input - the tilesets other than classic are all from POWDER
+players.  Special room maps are also relatively easy to build.  Coding is
+also an option - POWDER's source is available on the zincland website.
+Please read COPYING.TXT in the source distribution for details.
+
+Thanks to Will Shattuck, we now have a key-assignment list for those
+playing the PC versions of POWDER:
+
+==========================
+POWDER Key Assignments
+
+=========
+Movement:
+=========
+
+ k      8
+h.l or 4.6 or arrow keys
+ j      2
+
+Both > and < can be used to climb ladders, dive into or swim out of
+pools, or climb into or out of pits.
+
+By default, you attack things when you move into them.  If you change your
+safewalk status, either permamently with the safe walk option, or temporarily
+by hitting Ctrl, you will not attack when you try to move into creatures.
+Shift-moving will swap in that direction.  Alt-moving will jump.
+
+===========
+Other Keys:
+===========
+
+[ENTER], Space, 5 = select current entry, bring up context menu,
+Esc, 0 = cancel current entry or menu
+
+These can be pressed when walking around the map.
+
+? = Help
+i = Inventory
+O = Options Menu
+o = Open
+c = Close
+e = Eat
+B = Breathe (Not very interesting in your default state)
+W = Move (Also not very interesting... usually)
+<, > = Climb up (<) or down (>)
+, or g = Pick up Item
+S = Swap position with a creature.
+R = Go to sleep and rest.
+q = Release control of possessed creature.
+s = search
+. or w or 5 = Wait
+r = Run until you see something interesting.
+x = Look.  Get detailed monster info by looking at them.
+z = Cast a spell
+J = Jump
+m or X = Mini-map
+N = Name a creature
+C = Command a creature
+_ = Pray.
+F = Forget Something.  Useful when you have run out of skill/spell slots.
+f = Fire quivered item
+p or ^p = Previous message
+v = View message history
+V = Command List
+& = Make a wish
+
+=====================
+Inventory Quick Keys:
+=====================
+
+Instead of using the context sensitive menu in the inventory menu, you
+can hit these keys directly.
+
+w = Wear or Wield
+T = Take off
+d = Drop
+e = Eat or Quaff
+r = Read.  When reading a book, hit 'i' or '?' to get info on that spell or
+skill.
+! = Dip
+z = Zap
+f = Mark as a favorite.  Favorite items are outlined yellow and sorted first.
+q = Put in Quiver.  Quiverred items are 'f'ired.  They are also
+autopicked up for free when you walk over them.
+t = Throw
+n = Name
+s = Sort inventory
+S = Split Stack
+x = Examine
+
+==========================
+POWDER Status Line
+
+S12H010/01M010/00X932L02 LR AB
+^ ^^ ^   ^^ ^   ^^ ^ ^ ^   ^
+| || |   || |   || | | |   \-- Button mappings on GBA, Zinc on SDL
+| || |   || |   || | | \------ Current Dungeon Level
+| || |   || |   || | \-------- Ladder icon
+| || |   || |   || \---------- Experience, new level every 1000
+| || |   || |   |\------------ X for Experience
+| || |   || |   \------------- Magic Level, +1 spell slot per level
+| || |   || \----------------- Magic Points
+| || |   |\------------------- Purple Wizard Hat
+| || |   \-------------------- Physical Level, +1 skill slot per level
+| || \------------------------ Hit Points
+| |\-------------------------- Red Heart
+| \--------------------------- AC: How much armour you have
+\----------------------------- Shield
+
+
+If you have read this, please contact me at:
+
+jmlait@zincland.com
+
+------------------------------------------------------------------------------
+
+===============================
+Copying and licence information
+===============================
+
+Angband is free software; you can redistribute it and/or modify it under the
+terms of either the `GNU General Public License, version 2 <http://www.gnu.org/licenses/gpl-2.0.html>`_ as published by the Free Software Foundation, or the "Angband licence":
+
+  Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
+
+  This software may be copied and distributed for educational, research, and not for profit purposes provided that this copyright and statement are included in all such copies.  Other copyrights may also apply.
+
+
+With the following exceptions:
+
+* The SDL runtime libraries (if provided with your copy of the game) are under
+  the following licence:
+
+    The Simple DirectMedia Layer (SDL for short) is a cross-platform library designed to make it easy to write multi-media software, such as games and emulators.
+
+    The Simple DirectMedia Layer library source code is available from: http://www.libsdl.org/
+
+    This library is distributed under the terms of the GNU LGPL license: http://www.gnu.org/copyleft/lesser.html
+
+* Adam Bolt's (16x16) graphics may be redistributed and used for any purpose, with or without modification.
+
+* David Gervais' (32x32) graphics may be redistributed, modified, and used only under the terms of the `Creative Commons Attribution 3.0 <http://creativecommons.org/licenses/by/3.0/>`_ licence.
+
+* Shockbolt's (64x64) graphics are distributed under the following licence:
+
+    The Shockbolt Angband 64x64/128x64 tileset is copyright (C) Raymond Gaustadnes 2012.  It can be found in the file lib/tiles/shockbolt/64x64.png.
+
+    Permission is granted to:
+
+    * use the tileset with in-development and released versions of Angband
+    * distribute and make copies of the tileset with in-development and released versions of Angband, as long as no fee is charged for it
+    * incorporate tiles designed by the author for variants of Angband and use and distribute them with Angband under the terms above
+
+    Permission is not granted to:
+
+    * modify the tileset without the author's permission.
+    * incorporate tiles designed for ToME that do not appear in the Angband tileset.
+    * use or distribute the tileset with other games or projects.  If you want to use and distribute the tileset with other games or projects, you must obtain explicit permission from the author.  Non-commercial games or projects may be granted permission to use them, and if so, use will be allowed as long as the game or project remains non-commercial.  To use them in commercial games, a non-exclusive licence must be acquired from the author.
+
+  Currently some of the tiles in the 64x64.png tilesheet were resized from tiles made by David Gervais for the 32x32 set.
+
+* The sounds are licenced under the Creative Commons Attribution 4.0 licence.  They were created by Dubtrain <angband@dubtrain.com>. You can find them in Wave format at http://www.dubtrain.com/angband/.
+
+* The font files are all by Leon Marrick and/or Sheldon Simms III and/or Nick McConnell, all of whom have agreed to their Angband work being released under the GPL.
+
+It is considered good practice to retain this statement for derivatives, rather than (e.g.) redistributing Adam Bolt's tiles under the GPL, or choosing to make a variant which is only under one of the Angband or GPL licences.  This allows easier sharing of changes between variants.

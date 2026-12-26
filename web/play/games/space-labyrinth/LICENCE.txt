@@ -1,0 +1,156 @@
+Space Labyrinth!, by Generic Brand Systems
+https://generic-brand.itch.io/space-labyrinth
+
+`game.gba` is Arcade shooter in mazes, in the manner of the early eighties,
+unmodified.
+Its licence: CC BY-NC-ND 4.0
+
+Source: https://generic-brand.itch.io/space-labyrinth, commit
+1.0
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Licensed under CC BY-NC-ND 4.0 — share a copy with your friend!"
+https://generic-brand.itch.io/space-labyrinth
+
+------------------------------------------------------------------------------
+
+View all by Generic Brand Creator
+Follow Generic Brand Follow Following Generic Brand Following
+Add To Collection Collection
+Comments
+Related games Related
+Space Labyrinth!
+
+A downloadable game
+Download Now Name your own price
+
+Space Labyrinth! is a retro-style arcade maze shooter game for the Nintendo Game Boy Advance and compatible systems. The game ROM can be played in both emulators and on original hardware using a flashcart or other programmable device.
+
+This game uses SRAM to save high scores, game options, and settings. Emulators will generate a ".sav" file alongside the ROM.
+
+Scenario
+
+The year is 299X. You are the leader of a research station in the far reaches of the alpha quadrant. The Bot army and their alien specimens have invaded and taken your friends hostage. With a photon phaser in hand, and a whole lot of guts, you set out on a deadly rescue mission and kick the Bots back to space... or die trying!
+
+Controls
+
+Button Use
+
+D-Pad Move; navigate menus
+
+B Fire photon phaser
+
+A Select menu option
+
+L Hold down to run at double speed
+
+R Hold down to stop moving, then use the D-pad to aim in the desired direction
+
+Start Pause the game
+
+Select Unused
+
+Gameplay
+
+Objective
+
+On each level, you must rescue each survivor and get to the exit before the timer runs out. Watch out for enemies and other obstacles as you navigate the winding maze. No two levels are alike, so you'll always be on your toes
+
+As you progress and gain a higher score, the difficulty increases. UFO enemies will spawn after level 10, and Bots will randomly spawn after level 30. Every 4 levels has a special obstacle or arrangement. The game continues indefinitely until you lose all of your lives. Can you get a high score?
+
+Enemies
+
+The Bots
+
+Robo-grunt — walk slowly to your last location; not terribly bright
+
+Cyborg — don't move often, but they can fire at you fast
+
+Super-Cyborg — Cyborg's faster and meaner big brother
+
+Sentry — mini-tanks constantly on the move and fire if you are in their line of sight
+
+All Bots explode when destroyed. Don't get caught in the blast!
+
+The Aliens
+
+Drone — weak and easily defeated, but they might run into you when you're not looking
+
+Heidi — these somewhat-bashful creatures like to turn invisible unless they are in your line of sight
+
+Roswell — the newest, and most powerful, of the alien specimens
+
+UFO — fast moving, unpredictable, AND spawn randomly! Only appear after level 10
+
+All aliens, except for the UFO, drop puddles of corrosive acid blood when destroyed. A few shots of your phaser will clean them up.
+
+Props and Obstacles
+
+In addition to pesky enemies, there are other props and obstacles you should keep an eye out.
+
+Alien egg — after a while will hatch into a drone. Best to shoot them before they hatch
+
+Computer — exerts control over any kind of Bot. Destroying it will destroy all Bots in the level
+
+Factory — generates a new Bot every so often. Watch for a growing red circle in the level. Destroying the factory will stop enemy spawning
+
+Electrodes — flashing concentrated beams of energy that'll get in your way. A few shots from your phaser will take care of them
+
+Shocker — will give your feet a nasty jolt. Cycles between On and Off states
+
+Ghost Walls — disappearing walls that always get in your way at the most inconvenient times. Indestructable
+
+Customizing Play
+
+Many game options are available to customize your game to make it easier or more difficult. You can access these options by selecting "Game Options" from the main menu. Game options may not be adjusted during gameplay.
+
+Lives — how many starting lives (3, 4, 5). Default: 3 lives
+
+Extra Life — how many points it takes to earn an extra life (1000, 2500, 5000, 10000, or None). Default: 5000 points
+
+Level Timer — how long the level timer lasts, in seconds (60, 90, 120, Off). Default: 90
+
+Enemies Shoot — if On, Cyborgs, Super-Cyborgs, and Sentries will fire at you. Default: On
+
+Enemies Explode — if On, Bots will explode and aliens will leave acid puddles. Default: On
+
+Friendly Fire — if On, energy blasts shot by Bots will destroy other enemies (you will still get points). Default: On
+
+Settings
+
+Adjust the game to your liking. You can access the Settings menu from the main menu, or at any time during gameplay from the pause menu.
+
+Sounds Effects — turn sound effects On or Off. Default: On
+
+Video Mode — adjust how the game renders color output. Color, Black & White, and Inverted modes are available. Default: Color
+
+Clear High Scores — resets high score table to default values
+
+Copyright © 2026 Generic Brand Systems, LLC . Licensed under CC BY-NC-ND 4.0 — share a copy with your friend!
+
+More information
+Status Released
+Author Generic Brand
+Genre Action
+Made with Aseprite , Tiled , ChipTone
+Tags 2D , Arcade , Game Boy Advance , Game Boy ROM , Homebrew , maze , Retro , Shoot 'Em Up , Singleplayer
+Asset license Creative Commons Attribution_NonCommercial_NoDerivatives v4.0 International
+Average session A few minutes
+Languages English
+Inputs Keyboard , Xbox controller , Gamepad (any) , Joystick , Playstation controller
+Accessibility High-contrast
+Content No generative AI was used
+
+Download
+Download Now Name your own price
+
+Click download now to get access to the following files:
+Space Labyrinth (U) (v1.0).gba 731 kB
+
+Leave a comment
+Log in with itch.io to leave a comment.
+
+itch.io · View all by Generic Brand · Report · Embed Games › Action › Free
