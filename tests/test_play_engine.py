@@ -634,7 +634,9 @@ def test_a_ds_game_has_no_ai(page):
 
 @pytest.mark.parametrize("first", range(0, len(GAMES), 8))
 def test_every_free_game_starts(page, first):
-    result = page.js(f"const first = {first};" """
+    result = page.js(
+        f"const first = {first};"
+        """
       const found = [], games = (await engine.games()).slice(first, first + 8);
       for (const {id, title, system, bytes, cover, credit} of games) {
         const game = await start(id);
@@ -646,7 +648,8 @@ def test_every_free_game_starts(page, first):
         await game.close();
       }
       return found;
-    """)
+    """
+    )
     assert result == ["right"] * len(GAMES[first : first + 8])
 
 
