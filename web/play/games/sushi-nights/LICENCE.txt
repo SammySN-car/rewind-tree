@@ -1,0 +1,72 @@
+Sushi Nights, by Zalo, Kirblue, MaikelOrtega and Sergio de Prado
+https://github.com/Zal0/SushiNights
+
+`game.gb` is ROM from Homebrew Hub (hh.gbdev.io),
+unmodified.
+Its licence: MIT
+
+Source: https://github.com/Zal0/SushiNights, commit
+11bfad461858a071d755a816547ba06cb022865e
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Permission is hereby granted, free of charge, to any person obtaining a copy of this software ... to use, copy, modify, merge, publish, distribute"
+https://github.com/Zal0/SushiNights/blob/HEAD/LICENSE
+
+pictures: "Credits: Zalo, Kirblue, MaikelOrtega_, sergiodeprado (the team; all in the MIT repository)"
+https://github.com/Zal0/SushiNights
+
+music: "Credits: Zalo, Kirblue, MaikelOrtega_, sergiodeprado (the team; all in the MIT repository)"
+https://github.com/Zal0/SushiNights
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2021 Zalo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# Sushi Nights
+![](docs/bgb00005.png) ![](docs/bgb00001.png) ![](docs/ninjarope.gif) ![](docs/bgb00003.png) ![](docs/bgb00004.png)
+
+Nights are tough in Neo Sushi City, and hunger spares no one. Only the most hardboiled of sheeps can safely deliver sushi fast enough to save the starving inhabitants of this ravaged metropolis.
+Play as Hitsuji-kun, and use your trusty grappling hook to swing through buildings and alleys, locate the sushi, and deliver it to your targets.
+
+Controls
+
+    A: Jump
+    B: Grappling hook / release
+    Left-Right: Move / swing (while hanging from your grappling hook)
+    Up-Down:  Reel-in and reel-out (while hanging from your grappling hook)
+
+Credits
+
+- [Zalo](https://twitter.com/Zal0)
+- [Kirblue](https://twitter.com/Kirblue)
+- [MaikelOrtega_](https://twitter.com/MaikelOrtega_)
+- [sergiodeprado](https://twitter.com/sergiodeprado)
+
+Made for the [#gbcompo21](https://itch.io/jam/gbcompo21)
+
+Powered by [ZGB](https://github.com/Zal0/ZGB)

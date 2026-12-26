@@ -1,0 +1,378 @@
+Ciao Nonna, by Crescendo
+https://crescendo.itch.io/ciao-nonna
+
+`game.gb` is The file the author runs on the itch page; English and Italian,
+unmodified.
+Its licence: LGPL 3, pictures and music CC BY 4.0
+
+Source: https://crescendo.itch.io/ciao-nonna
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+program: "Code license: GNU Lesser General Public License v3.0 (LGPL)"
+https://crescendo.itch.io/ciao-nonna
+
+pictures: "Asset license: Creative Commons Attribution v4.0 International"
+https://crescendo.itch.io/ciao-nonna
+
+music: "Asset license: Creative Commons Attribution v4.0 International"
+https://crescendo.itch.io/ciao-nonna
+
+------------------------------------------------------------------------------
+
+View all by Crescendo Crescendo
+Follow Crescendo Follow Following Crescendo Following
+Add To Collection Collection
+Comments
+Devlog
+Submission to Queer Games Bundle 2022
+Submission to Queer Games Bundle 2025 Submissions
+Related games Related
+Ciao Nonna
+
+Run game
+
+Download Now
+WEB CONTROLS:
+
+Enter: Start
+Z: A
+X: B
+
+Ofelia left her hometown years ago, estranged from her mother and most of the family; her grandmother her only link to the past she cut ties with.
+
+But as she receives the news her grandmother has passed away, Ofelia has to return to Tor Marina once more...
+
+Built with GBStudio for the I Can't Draw But Want To Make A Game (Again) Game Jam; winner in best story/setting .
+
+Spanish/Basque Translation: Gabriel Fiallegas Medina ( Basajaun Games )
+Arabian Translation Patch : Omar Hamza
+
+More information
+Updated 11 days ago
+Status Released
+Platforms HTML5
+Rating Rated 4.7 out of 5 stars
+
+(37 total ratings )
+
+Author Crescendo
+Genre Adventure
+Made with Aseprite , Tiled , MilkyTracker , GB Studio
+Tags Exploration , Female Protagonist , Game Boy , Game Boy ROM , Lesbian , LGBT , LGBTQIA , Queer , storygame , weird
+Code license GNU Lesser General Public License v3.0 (LGPL)
+Asset license Creative Commons Attribution v4.0 International
+Average session A few minutes
+Languages English
+Accessibility Color-blind friendly , High-contrast
+Content No generative AI was used
+Jams Queer Games Bundle 2022 , Queer Games Bundle 2025 Submissions
+
+Download
+Download Now Name your own price
+
+Click download now to get access to the following files:
+ciao-nonna2.2_EN_IT.gb 256 kB
+
+ciao-nonna2.2_ES_EUS.gb 256 kB
+
+Development log
+Ciao Nonna Now Available in Arabic! 11 days ago
+
+2.2 Changelog and Spanish/Basque Translation! Jun 30, 2023
+
+Soundtrack out! Jan 23, 2023
+
+Changelog 2.1 Jun 22, 2020
+
+Changelog 2.0 Jun 20, 2020
+
+Changelog 1.1 Jun 09, 2020
+
+Ciao Nonna - A Postmortem Jun 09, 2020
+
+Comments
+Log in with itch.io to leave a comment.
+
+Nayuk 47 days ago (+1)
+Oso estetika polita, asko gustatu zait argazkiak ateratzeana!! :)
+
+Reply
+
+Crescendo 46 days ago
+Eskerrik asko! Pozten nau gustatu izanak Pozgarria da jakitea ere euskarazko itzulpena estimatzen dela!
+
+Reply
+
+₊ ⊹₍ᐢᐢ₎ 𝑩𝒖𝒏𝒏𝒚🥕 ༘⋆ 357 days ago
+I loved it! Really good storytelling there and also your sprites are cute! The cats are my fav ♪(^∇^*)
+
+Reply
+
+Crescendo 353 days ago
+Thank you!! The little kitties were fun to pixel...
+
+Reply
+
+peabeanmilk 1 year ago (+1)
+this was brilliantly written and an enjoyable game as well ahhh
+
+Reply
+
+Crescendo 1 year ago
+thank youuu I’m glad you liked it!
+
+Reply
+
+Farfama 1 year ago (+1)
+Touching small story about navigating negative memories and places to remember those we love.
+
+Reply
+
+Trevcorn42 1 year ago (+1)
+I completely love this no doubt
+
+Reply
+
+stan xikers<3 1 year ago (+1)
+this made me cry....omg great work:)
+
+Reply
+
+Crescendo 1 year ago (+1)
+thank you so much! I'm happy it moved you so much :')
+
+Reply
+
+LilithTheEighth 1 year ago (+1)
+fucking beautiful
+
+Reply
+
+Crescendo 1 year ago
+thank you!!
+
+Reply
+
+LostKatana 2 years ago
+I could provide a German translation if you want.
+
+Reply
+
+Crescendo 2 years ago
+Thank you but there is no more budget for additional translations, sorry 🙇‍♀️
+
+Reply
+
+LostKatana 2 years ago
+I don't mind not getting payed. I offered that because I want to provide some help to a cool game.
+
+Reply
+
+Crescendo 2 years ago
+Aaaah thank you so much! Actually that'd be really cool, I'm also moving to a German-speaking country in the next months so I'd love to try and read a translation of something I've written in a language I'm learning. Unfortunately I really can't handle the programming side as I'm busy with the relocation, but if you're still interested in a couple of months I'd love to work on it together!
+
+Reply
+
+LostKatana 2 years ago
+Sure! I'll drop you an e-mail.
+
+Reply
+
+Edenwilq 342 days ago
+Oh my godness, I would absoluty love a germal translatuon 😍 looking forward to it, and thanks for your work 😊🙏
+
+Reply
+
+chiarob 2 years ago
+Non saprei cosa aggiungere che non abbiano già detto altri commenti, però grazie per averlo creato <3
+
+Reply
+
+Crescendo 2 years ago
+Grazie di cuore! <3
+
+Reply
+
+rw1n3df41ry 2 years ago (+1)
+ho pianto tbh stupendo
+
+Reply
+
+memi 2 years ago
+ti ho appena trovato e fai giochi italiani E lesbici??? la rappresentazione di cui avevo bisogno x reale
+
+Reply
+
+Crescendo 2 years ago
+sii il cambiamento che vuoi nel mondo (grazie!)
+
+Reply
+
+KyleLikes_TomKenny 2 years ago
+crescendo when i press on English language on your game it still in french please fix that problem thx
+
+Reply
+
+Crescendo 2 years ago
+Hi, you're probably pressing B instead of A (on keyboard: X instead of Z)
+
+Reply
+
+KimPine 2 years ago (+1)
+piango :,)
+
+Reply
+
+yippeeee! 3 years ago (1 edit) (+1)
+loved it, made me cry. it's a really good game <3
+
+Reply
+
+Crescendo 3 years ago (+1)
+thanks a lot!! ❤
+
+Reply
+
+Far Away Times 3 years ago (+1)
+This was really nice, sweet little story about going back to a place with a lot of painful memories and remembering the parts of it that weren't so painful.
+
+Reply
+
+Banya 4 years ago
+Questo gioco è davvero commovente ;\\\;
+Best story\setting davvero meritato, credo che tutti noi giocatori ci siamo affezionati alla nonnina di Ofelia. O abbiamo pensato alla nostra nonna...
+
+Reply
+
+Crescendo 4 years ago
+grazie mille!! Spero che ogni ricordo rievocato fosse felice!
+
+Reply
+
+quaackboy 4 years ago (+1)
+Pazzesco cosa un paio di sprite monocromatici che si muovono e un paio di dialoghi riescano a fare ai sentimenti di un mf
+
+Reply
+
+Crescendo 4 years ago
+Grazie Sbobon spero che tu stia bene
+
+Reply
+
+Scratching the Itch Podcast 6 years ago (+1)
+We just discussed your game on our podcast! Come check us out!
+
+Episode 18: GB Studio Games
+
+http://scrachingtheitch.libsyn.com/
+
+Reply
+
+Crescendo 6 years ago
+It took me a while to listen, but thank you so much for your kind words! On the topic of the art, I did it all myself (title screen included). I consider myself "ok at drawing for being someone who doesn't draw a lot" but certainly not good, and I used this jam to not stress too much about my skills. It felt good. Would recommend.
+If you're looking for a topic for another episode, by the way, there will be a "I Can't Write" jam soon! That might give you some nice games to play :)
+P.S. I wanted to comment on libsyn but I don't have a FB account...
+
+Reply
+
+Cross!Alex21 6 years ago (+1)
+Congrats on the best story telling game in the jam!
+
+Reply
+
+Crescendo 6 years ago
+Thank you!!
+
+Reply
+
+S_Fang 6 years ago (+1)
+Even if the jam was about people who cannot draw, the scenery was quite functional at being lovely (even if the city was full of backwater pricks), so you could understand why grandma loved that.
+
+Thanks for making the game, even if it was short.
+
+P.S. there is a bug when you answer wrongly at the quiz: the dialogues changes from italian to english until the quiz is done.
+A fix wouldn’t be awful.
+
+Reply
+
+Crescendo 6 years ago
+Thank you for playing and also for the bug report! Will fix it ASAP :)
+
+Reply
+
+Scario88 6 years ago (+1)
+So sad, so lovely.. Thank you for making it
+
+Reply
+
+Crescendo 6 years ago
+Thank YOU for playing it :]
+
+Reply
+
+angrysmile 6 years ago (1 edit) (+1)
+This is such a beautiful story. Thank you so much for that experience! A trip down memory lane with the gameboy game but at the same time a story that hits close to home about losing a nana.Love this, thank you so much for making it. Super bonus points for the .gb file!!
+
+Reply
+
+Crescendo 6 years ago
+Thank you! You're so kind!
+
+Reply
+
+Healy 6 years ago (+1)
+Aw man, this is a really touching game! I liked the protagonist's sorta love/hate relationship to her hometown.
+
+Reply
+
+Crescendo 6 years ago
+Thank you! I'm glad you found it touching :3
+
+Reply
+
+UU Soft 6 years ago (+1)
+This game is awesome dude i like the simple colors, and music fits the game. Keep it up AMICO
+
+Reply
+
+Crescendo 6 years ago
+thanks FRIEND
+
+Reply
+
+strongasyouwere 6 years ago (+1)
+A sweet, tender game about nostalgia and dealing with loss. I loved the aesthetic and I really felt like it added something to the story; being a 90's kid I relate times spent with my Nonna to times spent playing on my Game Boy, so it kind of thematically makes sense! I loved it! I wanna find more games like this.
+
+Reply
+
+Crescendo 6 years ago
+Thank you man! ♥
+
+Reply
+
+Staffbane 6 years ago (+1)
+This game is really well made. Despite it's length, lack of sound and colour it makes up for it in narrative. Some words seems kind of oddly placed not sure if those were lost in translation or intentional. Good job! I hope sooner or later I make a point and click game as awe-inspiring as yours.
+
+Reply
+
+Crescendo 6 years ago
+Thank you! Oddly placed words might be either because I'm not native or because I had to cut lines to a minimum; I wanted each textbox to work standalone and two lines are shorter than I expected, haha.
+
+Reply
+
+Moonstairs Studio 6 years ago (+1)
+I loved this game so much! Do you have any other games? I would like to see them.
+And also are you Italian or do you like the culture? I ask because I see a lot of references (maybe it's just me...).
+
+Reply
+
+Crescendo 6 years ago (1 edit)
+I'm Italian! I've made a few other games (most with artists more competent than me), you can find them all on my profile!
+
+Reply
+
+itch.io · View all by Crescendo · Report · Embed · Updated 11 days ago
+Games › Adventure › Free

@@ -1,0 +1,169 @@
+Poltersprite, by Inkus Alters
+https://inkusalters.itch.io/poltersprite
+
+`game.gb` is The file the author runs on the itch page. NON-COMMERCIAL,
+unmodified.
+Its licence: GPL 3, pictures and music CC BY-NC-SA 4.0
+
+Source: https://inkusalters.itch.io/poltersprite, commit
+6570979d37272101b6726fc99339492e5c41e8b1
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Poltersprite © 2024-2025 by Inkus Alters is licensed under CC BY-NC-SA 4.0. Code is licensed under GNU General Public License v3 (GPL-3)"
+https://github.com/inkusalters/Poltersprite
+
+pictures: "hand-drawn sprites with original music and sfx"
+https://github.com/inkusalters/Poltersprite
+
+music: "hand-drawn sprites with original music and sfx"
+https://github.com/inkusalters/Poltersprite
+
+------------------------------------------------------------------------------
+
+# Poltersprite
+
+**Inkus Alters 2024-2025**
+
+**Created for GitHub Game Off 2024 entry**
+**Ranked 127th out of 521 total entries**
+
+Poltersprite is a simple ghost investigation game for the original Game Boy.
+Explore your choice of a haunted house or haunted carnival and use your equipment to gather evidence and identify the ghost.
+Make sure you get out alive! Find somewhere to hide if the ghost starts to hunt!
+
+To fit the time constraints of the Game Jam, the game initially hosted 4 ghost types, 4 evidence types, and 1 location with 5 rooms. As of May 5th, the game contains 3 additional ghost types, 1 additional evidence type, and 1 new location with 8 unique rooms, as well as various new accessibility features (button prompts, popups warning of hunts rather than relying on audio cues, larger journal text), a complete rework of the inventory and journal, and (finally) a way to gain back some lost sanity for those struggling with the drop. You'll be able to use the truck computer to look at cat photos in your downtime to calm yourself and regain 20% sanity as many times as you may need to complete the job (15% in hard mode).
+
+The game features a hard mode for added challenge, providing 2 evidence instead of 3, speeding up sanity drain, slowing the player, and speeding up the ghost. Additionally, 2 of the 3 hiding spots get blocked off, and sanity restoration is limited to 3 uses rather than normal mode's infinite uses.
+
+The game has a point system and will display your score at the end of every game if you choose to view it. See if you can beat your friends' scores! Scores are not saved to the game and I don't plan on adding the feature, but you are welcome to do as you wish with the project file including making a leaderboard if you so wish.
+
+The game also features hand-drawn sprites with original music and sfx, and with the newest update, comes with a printable foldable game manual to keep with you on the job as reference, like Game Boy games are intended to be played!
+
+This is distributed as a Game Boy ROM. You may flash it to a cartridge or use any Gameboy emulator to play!
+The project was created in GB Studio, with graphics created by hand in LibreSprite and Tiled.
+The GB Studio project files are included as well, to open up modding.
+
+If you enjoy the game, please rate it on itch.io or leave a tip on my Ko-fi so I can get to making physical cartridges: https://ko-fi.com/inkusalters
+
+Poltersprite © 2024-2025 by Inkus Alters is licensed under CC BY-NC-SA 4.0
+
+Code is licensed under GNU General Public License v3 (GPL-3)
+
+You may download any listed version of the project files to use for your own projects/modding as long as the appropriate licenses, credits, and references to this repo are included. Assets may be modified but not used commercially.
+
+------------------------------------------------------------------------------
+
+View all by Inkus Alters Inkus Alters
+Follow Inkus Alters Follow Following Inkus Alters Following
+Add To Collection Collection
+Comments
+Devlog
+Submission to Game Off 2024
+Submission to 🤡Clown Jam!🤡
+Submission to Spring Cleaning Jam 2025
+Related games Related
+Poltersprite
+
+Download Now
+You've been called out to identify the ghost haunting a house- and now, a haunted carnival as well! Use a range of equipment to gather evidence to identify the ghost type, explore a set of hand-drawn pixel art rooms, and escape alive to win! Make sure to find a safe hiding place if the ghost starts to hunt!
+
+This is a short replayable game made in GB Studio for #GitHubGameOff 2024 with original assets. See how high of a score you can get! The download includes a .gb ROM file and can be played with any Gameboy emulator- or flashed to a cartridge, as well as a .cia file that can be used with a modded 3DS.
+
+The GB Studio project is included in the GitHub documentation for modding- have fun!
+
+Haunted Carnival is here! Enjoy a new map with 8 unique rooms, 3 new ghost types, a new piece of evidence, additional accessibility features, sanity restoration by looking at cat photos, completely redone inventory and journal systems, and now a way to play on 3DS!
+
+Physical copies packed into a cassette case containing a Game Boy cartridge, game manual, stickers, and USB with backup files are now available on my Ko-Fi.
+
+Controls
+
+Keyboard: Gamepad - Function
+
+Arrow Keys/WSAD: Directional pad - Movement
+
+Shift: Select - Inventory
+
+Enter: Start - Journal
+
+Z/J/Alt: A button - Interact/Enter hiding spots
+
+X/K/Ctrl: B button - Use items/Leave hiding spots
+
+New Journal Navigation: Up and down arrows to navigate through options, left and right arrows to switch pages, A button to make a selection.
+
+Known Issues
+
+Nothing yet! Let me know if you find anything weird :)
+
+Cheat Code
+
+As part of one of the jam wild cards, a cheat code was added to the game from day 1. Using it speeds up the player, reveals the ghost type, and awards extra points. The cheat code works on both maps!
+
+Stand in the center of the summoning circle and press Select. You may need to wander a bit, but in a certain spot you will notice that your inventory does not open. Enter the following sequence:
+
+Up, up, down, down, left, right, left, right, B, A
+
+Press Start. If you entered the sequence correctly, a dialog box will inform you of the ghost type. If you make a mistake, you must start the sequence from the beginning. You can cancel this by pressing Select again.
+
+More information
+Status Released
+Platforms HTML5
+Rating Rated 4.9 out of 5 stars
+
+(9 total ratings )
+
+Author Inkus Alters
+Genre Survival
+Made with Tiled , GB Studio
+Tags 8-Bit , Arcade , Game Boy ROM , Ghosts , Horror , No AI , Pixel Art , Short , Singleplayer , Working Simulator
+Code license GNU General Public License v3.0 (GPL)
+Asset license Creative Commons Attribution_NonCommercial_ShareAlike v4.0 International
+Average session A few minutes
+Languages English
+Inputs Keyboard , Gamepad (any) , Smartphone
+Accessibility Color-blind friendly
+Links GitHub
+Content No generative AI was used
+Jams Game Off 2024 , 🤡Clown Jam!🤡 , Spring Cleaning Jam 2025
+
+Download
+Download Now Name your own price
+
+Click download now to get access to the following files:
+Poltersprite2.0.4.gb 256 kB
+
+Poltersprite.cia 3.2 MB
+
+Poltersprite Game Manual Printable.png 2.8 MB
+
+Development log
+Poltersprite Cartridges Are Here! Jul 07, 2025
+
+Bug Fix Jun 29, 2025
+
+Physical Carts Soon 👀 Jun 28, 2025
+
+Small Patch May 05, 2025
+
+Haunted Carnival Is Here! May 05, 2025
+
+Adding A Map - Modding Guide Mar 06, 2025
+
+Quick Enhancements Jan 16, 2025
+
+1.0.0 Nov 29, 2024
+
+View all posts
+
+Comments
+Log in with itch.io to leave a comment.
+
+BriPolarbear 244 days ago (+1)
+This is an amazing and fun game. I really feel like I am playing on my gameboy as a kid and hunting down the ghosts as if playing phas, but better. 11/10
+
+Reply
+
+itch.io · View all by Inkus Alters · Report · Embed Games › Survival › Free

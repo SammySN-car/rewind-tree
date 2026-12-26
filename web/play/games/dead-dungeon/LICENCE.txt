@@ -1,0 +1,155 @@
+Dead Dungeon, by Robert Doman
+https://robert-doman.itch.io/dead-dungeon
+
+`game.gb` is The file the author runs on the itch page,
+unmodified.
+Its licence: GPL 3, pictures and music CC BY 4.0
+
+Source: https://robert-doman.itch.io/dead-dungeon
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+program: "Code license: GNU General Public License v3.0 (GPL)"
+https://robert-doman.itch.io/dead-dungeon
+
+pictures: "Asset license: Creative Commons Attribution v4.0 International"
+https://robert-doman.itch.io/dead-dungeon
+
+music: "Asset license: Creative Commons Attribution v4.0 International"
+https://robert-doman.itch.io/dead-dungeon
+
+------------------------------------------------------------------------------
+
+View all by Robert Doman Robert Doman
+Follow Robert Doman Follow Following Robert Doman Following
+Add To Collection Collection
+Comments
+Submission to Game Boy Competition 2021
+Related games Related
+Dead Dungeon
+
+Run Game Boy ROM
+
+Download Now
+Dead Dungeon is a game about fighting through a dungeon to level up, improve your skills and beat the final boss.
+
+This game was made for the Game Boy Competition 2021 and is intended to be played on a Game Boy Color. The projects files are also downloadable!
+
+Controls
+
+Action Game Boy Keyboard
+Move
+D-Pad Arrow Keys
+
+Skip Text A Z
+Start Game
+Start Enter
+Interact A Z
+Attack B X
+Place Bomb
+Select Shift
+
+More information
+Status Released
+Platforms HTML5
+Rating Rated 3.6 out of 5 stars
+
+(13 total ratings )
+
+Author Robert Doman
+Genre Action
+Made with GIMP , GB Studio
+Tags 2D , 8-Bit , Game Boy , Game Boy ROM , Homebrew , Pixel Art , Retro , Roguelite , Singleplayer , Top-Down
+Code license GNU General Public License v3.0 (GPL)
+Asset license Creative Commons Attribution v4.0 International
+Average session A few minutes
+Languages English
+Inputs Keyboard , Touchscreen
+Accessibility Subtitles
+Jams Game Boy Competition 2021
+
+Download
+Download Now Name your own price
+
+Click download now to get access to the following files:
+Dead Dungeon Game Boy ROM 256 kB
+
+Dead Dungeon Project Files 927 kB
+
+Comments
+Log in with itch.io to leave a comment.
+
+Fusion Games 5 years ago
+can you send me the embed code so i can make the game playable in my site pls?
+
+Reply
+
+HomebrewRaider 5 years ago
+U add music later to the game?
+
+Reply
+
+Robert Doman 5 years ago
+Maybe, but probably not! For now I am busy with other projects
+
+Reply
+
+HomebrewRaider 5 years ago (+1)
+Okay :) thank u for ur answer :) I love ur games (:
+
+Reply
+
+DMGpage 5 years ago (+1)
+Hi, I have the following problem: if you don't defeat the final boss right away, the bombs won't be available to me afterwards. They cannot be selected using either the Select button or Shift. Also, I can not buy new bombs, since I already own them.
+
+Reply
+
+Robert Doman 5 years ago
+That is a very annoying bug, thank you for bringing it to my attention, I will try and fix it
+
+Reply
+
+2think design studio 5 years ago (+1)
+Love the aesthetics and the main character. Just finished it last night. I wanted to share a weird bug I had. When you enter a door while using the sword the next level does not let you use it anymore. Want to see more of this!
+
+Reply
+
+Robert Doman 5 years ago
+Thank you for the bug report! I swear I fixed that bug but obviously not! The game isn't as good as yours, but I'm glad you like it anyway!
+
+Reply
+
+TheSuperLake 5 years ago (+1)
+It's a game boy rogue lite, I love that :)))
+You have an awesome game, and I can't wait to see what comes of it!
+
+Reply
+
+Robert Doman 5 years ago
+Glad you enjoyed it! I definitely want to improve on the idea soon!
+
+Reply
+
+redoctorok 5 years ago (+1)
+I LOVE THE ART. hOPEFULLY YOU KEEP WORKING ON THIS AFTER THE JAM. iT IS FUN NOW BUT IT COULD BE REALLY GREAT.
+
+Reply
+
+Robert Doman 5 years ago
+Definitely! I want to remake it fully, I want to reconsider everything that makes it fun and make it a full game, maybe even put it on a cartridge! Thank you for playing!
+
+Reply
+
+H0lyhandgrenade 5 years ago (+2)
+This game's neat, it plays well =D Early impression to me is the hit points are a lil' confusing- When I just had one, I thought it was a tall thin 0, and when I found points I was wondering why the 0 hadn't changed. I understood when I got more hp though so it's not a big deal :>
+
+Reply
+
+Robert Doman 5 years ago
+I think you're right, there are a few more things that feel half baked that I didn't test too. Thank you for playing and sharing your views!
+
+Reply
+
+itch.io · View all by Robert Doman · Report · Embed Games › Action › Free

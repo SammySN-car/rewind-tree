@@ -1,0 +1,196 @@
+Alignment: Gravity Station, by Brad Flaugher
+https://github.com/bradflaugher/alignment
+
+`game.gb` is Release file,
+unmodified.
+Its licence: MIT
+
+Source: https://github.com/bradflaugher/alignment, commit
+fdb515e730a04612b4dc71c0a6ead610dcd167df
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "Permission is hereby granted, free of charge, to any person obtaining a copy of this software ... to use, copy, modify, merge, publish, distribute"
+https://github.com/bradflaugher/alignment/blob/HEAD/LICENSE
+
+pictures: "assets/ | pixel art, music sources and the sector maps (in the MIT repository)"
+https://github.com/bradflaugher/alignment
+
+music: "assets/ | pixel art, music sources and the sector maps (in the MIT repository)"
+https://github.com/bradflaugher/alignment
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Brad Flaugher
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+<h1 align="center">ALIGNMENT</h1>
+
+<p align="center">
+  <b>A gravity-flipping mech action game for the Game Boy and Game Boy Color.</b><br>
+  <i>Sister cartridge to Infinite Best, Open World and Speedy Purple Peter.</i>
+</p>
+
+<p align="center">
+  <img src="docs/screens/gameplay.gif" width="480" alt="Gameplay: the mech fights through the hangar bay">
+</p>
+
+<p align="center">
+  <img src="docs/screens/cgb_title.png" width="240" alt="Title screen">
+  <img src="docs/screens/cgb_sector2_2.png" width="240" alt="Sector 2: Reactor Core">
+  <img src="docs/screens/cgb_sector1_boss.png" width="240" alt="The Sentinel">
+</p>
+
+---
+
+The station has lost its alignment and its machines have turned on it. You pilot a small
+armoured mech with an arm cannon and one trick: **press Up+A and gravity turns over.**
+Floors become ceilings, a plasma lake becomes something you walk over upside down, and a
+drone hanging from the ceiling becomes something you can land on.
+
+Eight hand-made sectors, each a maze of rooms about two screens tall and twelve wide,
+each with its own idea and a boss at the end. Clear the campaign and **ENDLESS** opens:
+a station generated forever from a seed, with a boss every fourth stage.
+
+## Controls
+
+| Button | |
+| --- | --- |
+| **D-pad** | run |
+| **A** | jump (hold for height) |
+| **B** | fire the arm cannon (hold to repeat) |
+| **Up+B** | fire straight up (upside down, **Down+B** fires straight down) |
+| **Up+A** (or **SELECT**) | flip gravity: any time on the ground, once in the air |
+| **START** | pause |
+| **A+B+SELECT+START** | back to the title |
+
+Falling onto an enemy along gravity crushes it, with a bounce and your air flip back.
+A jump or a flip pressed a moment before you land is remembered and happens as you
+touch down.
+
+## The station
+
+| | Sector | Idea | Boss |
+| --- | --- | --- | --- |
+| 1 | Hangar Bay | running, shooting, the first flips, stomps | Sentinel, a walker that flips its own gravity |
+| 2 | Reactor Core | phase blocks: purple is solid in one gravity, green in the other | Piston, a hammer whose core opens only after it slams |
+| 3 | Foundry | crushers and laser gates in rhythm | The Hive, a floating core spraying spores |
+| 4 | Cryo Vault | towers, hover drones, swapping floor and ceiling | Mirror Mech, which copies your flips |
+| 5 | Sensor Array | turret gauntlets, cover to cover | Sentinel, faster |
+| 6 | The Spine | climbs, falls and mid-air flip chains | Piston, faster |
+| 7 | Gravity Vault | phase-block puzzles | The Hive, angrier |
+| 8 | Station Core | everything at once | Mirror Mech, the final fight |
+
+A boss arena is one screen tall: the camera holds the room from floor to ceiling, so
+nothing in a fight comes from above or below the screen. (The rooms are a little wider
+than the screen, 192 px against 160, and the camera pans with the mech.) Everything that can hurt you warns first: a laser gate lights up
+before it burns, a turret's muzzle glows before it fires, a crusher shakes before it
+slams, a boss blinks before it shoots, and the Piston locks on (it hangs still and
+shakes over a blinking mark on the floor) before it comes down. Shots that hit closed
+armour clank and spark, so you know to wait for the opening.
+
+Power-ups hide in alcoves you reach with a clever flip: **P** power shot, **S** shield,
+**B** gravity bomb (your next flip wrecks everything near), **+** hull repair. The hull
+takes three hits; plasma, lasers and crushers take everything. Energy cells are score
+(25 of them is an extra mech), and every sector has a checkpoint halfway.
+
+## Built for every Game Boy
+
+High-contrast black, electric purple and green on Color hardware (Game Boy Color,
+Analogue Pocket, ModRetro Chromatic, GBA), with a crisp four-shade version for the
+original Game Boy. On Color hardware it runs at a steady 60 fps. An original Game Boy
+has half the speed and slows down briefly in the busiest fights, as the 8-bit classics
+did.
+
+On hardware, video memory can only be written while the screen is not drawing: the map,
+the HUD, the animated tiles and the palettes are all written from the VBlank handler (in
+cycle-counted pieces that fit an original Game Boy's VBlank), the LCD is never switched
+off after boot (that is a white flash on a real screen), and the tests check what
+actually reached video memory on every frame of play (see below).
+
+<p align="center">
+  <img src="docs/screens/map_sector2.png" width="720" alt="The whole of sector 2, from the game's own tile map">
+</p>
+<p align="center"><sub>Sector 2, Reactor Core, as one picture (made by <code>tools/level_map.py</code> from the game itself)</sub></p>
+
+## Every sector is proven beatable
+
+`tests/physbot.c` plays the real game code (the same C the cartridge runs) with real
+button presses and the cannon held down, and must finish every sector and boss **without
+taking a single hit**. Boss fights are searched a move at a time with a beam of 1200
+states, so the bot fights like a player, not a lawnmower. Then the ROM tests boot the
+cartridge in an emulator, DMG and Color, feed it the bot's presses frame by frame, and
+require the same result.
+
+The emulator drops writes to video memory made while the LCD is drawing, as hardware
+does, so on every frame of those runs (and of a careless scripted pilot who dies, pauses
+and flips at random) the tests compare the map on screen, the HUD and every art tile
+with what the game's own data says should be there. `make test-mgba` plays the same runs
+on a second, cycle-accurate emulator (headless mGBA; optional, needs `libmgba-dev`).
+
+```
+make                 # build/alignment.gb (GBDK-2020 4.3 in /opt/gbdk)
+make test            # host tests (levels, bot, generator, sound), asset tests, ROM tests (PyBoy)
+make test-mgba       # the play-throughs again on headless mGBA (optional: apt install libmgba-dev)
+make maps            # build/maps/sectorN.png: every sector as one picture
+build/msgen show s 3                        # a sector as text
+build/msgen replay s 3 $(build/msgen path s 3)   # watch the bot's run, move by move
+```
+
+Making levels: see [docs/LEVEL_DESIGN.md](docs/LEVEL_DESIGN.md). A sector is a text map
+in `assets/levels/`.
+
+## Play it
+
+- **Emulator:** any Game Boy emulator (SameBoy, Gambatte, mGBA, Emulicious...).
+- **Real hardware:** the ROM is on the latest release; see [docs/EVERDRIVE.md](docs/EVERDRIVE.md).
+
+The game saves your progress through the campaign, the best score and the best endless
+stage in battery-backed RAM.
+
+## Builds and releases
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push
+and pull request: it checks the generated art, music and level sources match their
+inputs, runs the host tests (physics bot on every sector, 1800 generated stages, sound
+engine), builds the ROM, plays every sector in PyBoy on DMG and CGB with the bot's
+inputs and checking video memory, the save and the controls, renders the screenshots and uploads the ROM, symbols and screens as an artifact.
+
+When `main` goes green, the release job publishes the ROM as a release tagged with the
+build date (`2026.10.14`, the same date shown in the title screen's corner) and deletes
+every older release, so the **latest release is always the current build**. A second
+build on the same day replaces that day's files in place.
+
+## Layout
+
+| Path | |
+| --- | --- |
+| `src/core/` | portable C: physics, combat and bosses (`world.c`), sector loader, generator, run rules |
+| `src/gb/` | Game Boy front end: play loop, rendering, effects, menus, sound driver, save |
+| `assets/` | pixel art, music sources and the sector maps (`assets/levels/`) |
+| `tests/` | the physics bot, ROM tests (PyBoy; `romlib.VramWatch` checks video memory), asset and sound tests |
+| `tools/` | `msgen`, level compiler, level viewer, asset and music generators, screenshots, the mGBA harness (`tools/mgba/`) |
+| `docs/` | contracts between code and assets, level design guide, EverDrive guide |

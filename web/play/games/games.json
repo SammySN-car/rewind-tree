@@ -1709,6 +1709,284 @@
     "line": "Take cards from the pile, three of a kind vanish. Clear the meadow before your tray is full.",
     "licence_url": "planet-sheep/LICENCE.txt"
    }
+  },
+  {
+   "id": "moonwake",
+   "title": "Moonwake",
+   "system": "GB",
+   "kind": "action",
+   "file": "moonwake/game.gbc",
+   "bytes": 524288,
+   "sha256": "6ef653eba34dae18385501266ee266b689d857823db28ca5fd2c3d304f6a0721",
+   "cover": "moonwake/cover.png",
+   "credit": {
+    "author": "sdiaoune",
+    "licence": "MIT, pictures and music CC BY 4.0",
+    "source_url": "https://github.com/sdiaoune/moonwake/tree/0f45f5c53b5d054cc27ccb7c6f022188a952ed8c",
+    "line": "Light the way through eight worlds above a sky sea: hop, dash and drop through 24 stages.",
+    "licence_url": "moonwake/LICENCE.txt"
+   }
+  },
+  {
+   "id": "nothing-left-to-claim",
+   "title": "Nothing Left to Claim",
+   "system": "GB",
+   "kind": "story",
+   "warning": "It is set in a night club. Smoking, drinking and theft are part of the story.",
+   "file": "nothing-left-to-claim/game.gbc",
+   "bytes": 1048576,
+   "sha256": "ede46adbe811ea0a848b31623640957a711d10e48dbdb476c93136bc0f3cc6af",
+   "cover": "nothing-left-to-claim/cover.png",
+   "credit": {
+    "author": "Allison Coleman",
+    "licence": "MIT or Apache 2.0",
+    "source_url": "https://github.com/alliecatowo/nothing-left-to-claim/tree/7bf6462a35fdbd701248e290292bfbfcbc306106",
+    "line": "A year at the coat check under a night club: hang the coats, hear the guests, keep a secret.",
+    "licence_url": "nothing-left-to-claim/LICENCE.txt"
+   }
+  },
+  {
+   "id": "crucible-exe",
+   "title": "Crucible.exe",
+   "system": "GB",
+   "kind": "story",
+   "file": "crucible-exe/game.gbc",
+   "bytes": 8388608,
+   "sha256": "335caa5c65f67efc14390c9faa0e5c0df75e6776a5458392fe9a526b9ee2f834",
+   "cover": "crucible-exe/cover.png",
+   "credit": {
+    "author": "Ravonus",
+    "licence": "MIT, pictures and story CC0",
+    "source_url": "https://github.com/Ravonus/crucible.exe/tree/222c661515bc1009447d82d912876a3ad626cfde",
+    "line": "Mix two things and see what comes out: 5,600 discoveries, odd visitors and a strange story.",
+    "licence_url": "crucible-exe/LICENCE.txt"
+   }
+  },
+  {
+   "id": "archers-arcade",
+   "title": "Archer's Arcade",
+   "system": "GB",
+   "kind": "action",
+   "file": "archers-arcade/game.gbc",
+   "bytes": 262144,
+   "sha256": "68986ee0d540afa0d46b62bf197e4528299e7e939c1147d2630388d1e02c7fd6",
+   "cover": "archers-arcade/cover.png",
+   "credit": {
+    "author": "Boyucheng Zhang",
+    "licence": "MIT",
+    "source_url": "https://github.com/boyuchengz/archers-arcade/tree/2f27840d85dc3e1d56899c3211b57cb9c9684abc",
+    "line": "Climb a tower on your own arrows, play five in a row against ten rivals, or slide 2048.",
+    "licence_url": "archers-arcade/LICENCE.txt"
+   }
+  },
+  {
+   "id": "apexlab-code-breach",
+   "title": "ApexLab: Code Breach",
+   "system": "GB",
+   "kind": "action",
+   "file": "apexlab-code-breach/game.gb",
+   "bytes": 131072,
+   "sha256": "114951d920f11eb7860bee9cf7c2d718a6e7c07e64123c686198abc0b3306ae1",
+   "cover": "apexlab-code-breach/cover.png",
+   "credit": {
+    "author": "Norbert Ruff",
+    "licence": "MIT, pictures and music CC BY 4.0",
+    "source_url": "https://github.com/NorbertRuff/code-breach-gameboy/tree/1c5124207a40e1eaa557b219ecb1c3debce282f6",
+    "line": "A rogue AI has locked the lab: collect the code fragments and bring the patch to the core.",
+    "licence_url": "apexlab-code-breach/LICENCE.txt"
+   }
+  },
+  {
+   "id": "poltersprite",
+   "title": "Poltersprite",
+   "system": "GB",
+   "kind": "story",
+   "short": "horror",
+   "warning": "Spooky: a ghost hunts you in dark rooms.",
+   "file": "poltersprite/game.gb",
+   "bytes": 262144,
+   "sha256": "54f8ebd124b5ff552b3aa25ba64d4edda3b55217292a8239c5e09feec2e89c41",
+   "cover": "poltersprite/cover.png",
+   "credit": {
+    "author": "Inkus Alters",
+    "licence": "GPL 3, pictures and music CC BY-NC-SA 4.0",
+    "source_url": "https://inkusalters.itch.io/poltersprite",
+    "line": "Search a haunted house or carnival with your tools, name the ghost, and get out alive.",
+    "licence_url": "poltersprite/LICENCE.txt"
+   }
+  },
+  {
+   "id": "ciao-nonna",
+   "title": "Ciao Nonna",
+   "system": "GB",
+   "kind": "story",
+   "warning": "It is about a death and family quarrels.",
+   "file": "ciao-nonna/game.gb",
+   "bytes": 262144,
+   "sha256": "e3252a01bf56409f9dd90e5e18916f7b7b7594fb016fe91d9ca519283dfc02a7",
+   "cover": "ciao-nonna/cover.png",
+   "credit": {
+    "author": "Crescendo",
+    "licence": "LGPL 3, pictures and music CC BY 4.0",
+    "source_url": "https://crescendo.itch.io/ciao-nonna",
+    "line": "Ofelia comes home to Tor Marina for her grandmother's funeral, and meets all she left behind.",
+    "licence_url": "ciao-nonna/LICENCE.txt"
+   }
+  },
+  {
+   "id": "alignment-gravity-station",
+   "title": "Alignment: Gravity Station",
+   "system": "GB",
+   "kind": "action",
+   "file": "alignment-gravity-station/game.gb",
+   "bytes": 131072,
+   "sha256": "59773c9cbc17b1a2764ceee3f75d977ebf7c22ba1d35cbe2778e4e8ef2ac2cf3",
+   "cover": "alignment-gravity-station/cover.png",
+   "credit": {
+    "author": "Brad Flaugher",
+    "licence": "MIT",
+    "source_url": "https://github.com/bradflaugher/alignment/tree/fdb515e730a04612b4dc71c0a6ead610dcd167df",
+    "line": "Pilot a small mech through a broken station and turn gravity over with one button.",
+    "licence_url": "alignment-gravity-station/LICENCE.txt"
+   }
+  },
+  {
+   "id": "pirates-folly",
+   "title": "Pirate's Folly",
+   "system": "GB",
+   "kind": "story",
+   "hint": "Press Select for the music.",
+   "file": "pirates-folly/game.gb",
+   "bytes": 131072,
+   "sha256": "8c1870d9102c875ce499c2c96e4e063dacc103ac5a6679c11a0c07c748b4cb85",
+   "cover": "pirates-folly/cover.png",
+   "credit": {
+    "author": "Spencer Churchill",
+    "licence": "MIT",
+    "source_url": "https://github.com/splch/pirates-folly/tree/ffae280f41de2d0ee1bb7d6f02452dc85e7e885e",
+    "line": "Sail a sea nobody has seen before, trade, fight and dig for the treasure of the Nine Isles.",
+    "licence_url": "pirates-folly/LICENCE.txt"
+   }
+  },
+  {
+   "id": "gbchess",
+   "title": "Game Boy Chess",
+   "system": "GB",
+   "kind": "board",
+   "file": "gbchess/game.gb",
+   "bytes": 32768,
+   "sha256": "3b234fabf81d5155037c66197006c335fe19106f71659e2bcd22829f2a38b92f",
+   "cover": "gbchess/cover.png",
+   "credit": {
+    "author": "Nick Craig-Wood",
+    "licence": "MIT",
+    "source_url": "https://github.com/ncw/gbchess/tree/3a486e15969c8b41443a1c77be14a7c3bc5f4a85",
+    "line": "Full chess against a computer with four strengths, or by turns with somebody beside you.",
+    "licence_url": "gbchess/LICENCE.txt"
+   }
+  },
+  {
+   "id": "sushi-nights",
+   "title": "Sushi Nights",
+   "system": "GB",
+   "kind": "action",
+   "file": "sushi-nights/game.gb",
+   "bytes": 131072,
+   "sha256": "5b3203e60e8815acf75e25c5ae369815da047c0f46b81ad3bcc8513ce7167e25",
+   "cover": "sushi-nights/cover.png",
+   "credit": {
+    "author": "Zalo, Kirblue, MaikelOrtega and Sergio de Prado",
+    "licence": "MIT",
+    "source_url": "https://github.com/Zal0/SushiNights/tree/11bfad461858a071d755a816547ba06cb022865e",
+    "line": "A sushi ninja swings over the roofs of Neo Sushi City to feed hungry clients in time.",
+    "licence_url": "sushi-nights/LICENCE.txt"
+   }
+  },
+  {
+   "id": "carazu",
+   "title": "Carazu",
+   "system": "GB",
+   "kind": "action",
+   "file": "carazu/game.gb",
+   "bytes": 262144,
+   "sha256": "eef9dea9ecba15be7b21f3495e8c8bad937a0b2245cac09eec8baf61dfc91fb5",
+   "cover": "carazu/cover.png",
+   "credit": {
+    "author": "Martin Holtkamp",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/mholtkamp/carazu/tree/70ff274ef0de949424ebc1935d3d8bcac4685140",
+    "line": "Jump over hills and walls, collect the coins and find the door to the next room.",
+    "licence_url": "carazu/LICENCE.txt"
+   }
+  },
+  {
+   "id": "dead-dungeon",
+   "title": "Dead Dungeon",
+   "system": "GB",
+   "kind": "action",
+   "warning": "Cartoon fighting.",
+   "file": "dead-dungeon/game.gb",
+   "bytes": 262144,
+   "sha256": "cadb6439ccff3f352aa9d5282ae12a0ec3302bf4af0e543aa855ed48797646aa",
+   "cover": "dead-dungeon/cover.png",
+   "credit": {
+    "author": "Robert Doman",
+    "licence": "GPL 3, pictures and music CC BY 4.0",
+    "source_url": "https://robert-doman.itch.io/dead-dungeon",
+    "line": "A little skeleton with a bone sword fights through a red dungeon, levels up and beats the boss.",
+    "licence_url": "dead-dungeon/LICENCE.txt"
+   }
+  },
+  {
+   "id": "crazy-shot",
+   "title": "Crazy Shot",
+   "system": "GB",
+   "kind": "sport",
+   "file": "crazy-shot/game.gbc",
+   "bytes": 131072,
+   "sha256": "022791fbc2b434e2622d17bd0b3e18832827ab9f3405a17606e118f699c874df",
+   "cover": "crazy-shot/cover.png",
+   "credit": {
+    "author": "garethjw",
+    "licence": "MIT",
+    "source_url": "https://github.com/garethjw/crazy-shot/tree/2f8387b767a0f591f31b0719a1697943ea372f0c",
+    "line": "Mini golf with bank shots: read the angle and play off the timber. Five holes so far.",
+    "licence_url": "crazy-shot/LICENCE.txt"
+   }
+  },
+  {
+   "id": "little-snow",
+   "title": "Little Snow",
+   "system": "GB",
+   "kind": "story",
+   "file": "little-snow/game.gb",
+   "bytes": 262144,
+   "sha256": "6145fff1c83253837552459b1444fafbff14b6f4f0d5c1374a25305aacf887bd",
+   "cover": "little-snow/cover.png",
+   "credit": {
+    "author": "Catherine Wise",
+    "licence": "MIT, pictures and music CC BY-SA 4.0",
+    "source_url": "https://sircathywise.itch.io/little-snow",
+    "line": "Snow White retold, with nuns instead of dwarves: a tiny adventure with puzzles.",
+    "licence_url": "little-snow/LICENCE.txt"
+   }
+  },
+  {
+   "id": "kakuro-gb",
+   "title": "Kakuro",
+   "system": "GB",
+   "kind": "puzzle",
+   "file": "kakuro-gb/game.gb",
+   "bytes": 32768,
+   "sha256": "5eb6abcd044398c4f9cde3390b50f89de4f2e1cea3ab46e851611e9db0ce941c",
+   "cover": "kakuro-gb/cover.png",
+   "credit": {
+    "author": "ifilot",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/ifilot/kakuro-gb/tree/8d66ef6de961ac46113bcb9d501ad1c951bd380b",
+    "line": "The number crossword: 80 puzzles, from small to hard, in a quiet zen garden.",
+    "licence_url": "kakuro-gb/LICENCE.txt"
+   }
   }
  ]
 }

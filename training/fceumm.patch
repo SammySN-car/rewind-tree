@@ -1,0 +1,72 @@
+diff --git a/src/drivers/libretro/libretro.c b/src/drivers/libretro/libretro.c
+index 0fd322d..6aa0b4e 100644
+--- a/src/drivers/libretro/libretro.c
++++ b/src/drivers/libretro/libretro.c
+@@ -3525,8 +3525,7 @@ void retro_run(void)
+       HDNes_FrameEnd();
+ #endif
+ 
+-   retro_run_blit(gfx);
+-
++   (void)gfx; (void)retro_run_blit; return; /* nobody looks or listens */
+    stereo_filter_apply(sound, ssize);
+ #ifdef HAVE_HDPACK
+    if (hdnes_active)
+diff --git a/src/ppu.c b/src/ppu.c
+index 9251a4d..1e63ce3 100644
+--- a/src/ppu.c
++++ b/src/ppu.c
+@@ -716,6 +716,15 @@ static void FASTAPASS(1) RefreshLine(int lastpixel) {
+ 		return;
+ 	}
+ 
++	/* Nobody looks. Only what the console itself notices has to be right. */
++	if ((sphitx == 0x100 || (PPU_status & 0x40)) && !MMC5Hack && !PPU_hook && !PEC586Hack) {
++		int col = (int)(smorkus & 0x1F) + numtiles;
++		smorkus = ((smorkus & ~0x1Fu) ^ ((col & 32) ? 0x400 : 0)) | (col & 0x1F);
++		if (lasttile > 2)
++			P += (lasttile - (firsttile > 2 ? firsttile : 2)) * 8;
++		goto drawn;
++	}
++
+ 	/* Priority bits, needed for sprite emulation. */
+ 	Pal[0] |= 64;
+ 	Pal[4] |= 64;
+@@ -968,6 +977,8 @@ static int32_t PictureDone(void) {
+ 		HDNes_RecordLine(scanline, target, rendis);
+ #endif
+ 
++	spork = 0; (void)CopySprites;
++	goto shown;
+ 	if (SpriteON)
+ 		CopySprites(target);
+ 
+@@ -1001,6 +1012,7 @@ static int32_t PictureDone(void) {
+ 
+ 	/* The line's colour emphasis, one byte per pixel. */
+ 	memset(dtarget, PPU[1] >> 5, 256);
++shown:
+ 
+     sphitx = 0x100;
+ 
+@@ -1341,6 +1353,7 @@ static void RefreshSprites(void) {
+ 
+ 	spork = 0;
+ 	if (!numsprites) return;
++	if (!(SpriteBlurp && !(PPU_status & 0x40))) { numsprites--; SpriteBlurp = 0; return; }
+ 
+ 	FCEU_dwmemset(sprlinebuf, 0x80808080, 256);
+ 	numsprites--;
+diff --git a/src/sound.c b/src/sound.c
+index 7109314..db4e242 100644
+--- a/src/sound.c
++++ b/src/sound.c
+@@ -1370,7 +1370,7 @@ void SetSoundVariables(void) {
+ }
+ 
+ void FCEUI_Sound(int Rate) {
+-	FSettings.SndRate = Rate;
++	FSettings.SndRate = 0;
+ 	SetSoundVariables();
+ }
+ 

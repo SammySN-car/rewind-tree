@@ -1,0 +1,109 @@
+Little Snow, by Catherine Wise
+https://sircathywise.itch.io/little-snow
+
+`game.gb` is The file the author runs on the itch page,
+unmodified.
+Its licence: MIT, pictures and music CC BY-SA 4.0
+
+Source: https://sircathywise.itch.io/little-snow, commit
+8e8aba2f4e38210d058d375f6cfef34d46c6a8c3
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+program: "Code license: MIT License"
+https://sircathywise.itch.io/little-snow
+
+pictures: "Asset license: Creative Commons Attribution_ShareAlike v4.0 International"
+https://sircathywise.itch.io/little-snow
+
+music: "Asset license: Creative Commons Attribution_ShareAlike v4.0 International"
+https://sircathywise.itch.io/little-snow
+
+music: "Most of the music is based on public domain tunes, a little is original."
+https://sircathywise.itch.io/little-snow
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2021 Catherine Wise
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# Little Snow
+ Tiny Puzzle Adventure Game
+
+Play at https://sircathywise.itch.io/little-snow
+
+------------------------------------------------------------------------------
+
+Follow Sir Cathy Wise Follow Following Sir Cathy Wise Following
+Add To Collection Collection
+Comments
+Related games Related
+Little Snow
+
+Run game
+
+This is my first game! It's tiny, and made in GB Studio. You can play it on a real gameboy if you want (or so I'm told, I don't have one).
+
+It's got action, puzzles, adventure, intrigue! And a little story.
+
+Controls
+
+Laptop/Desktop Browser
+Arrow keys or WASD to move; Z to interact Mobile/Tablet
+On-screen controls should appear
+Emulator Direction pad to move, A to interact
+
+Based on Snow White, but there's nuns instead of dwarves. Most of the music is based on public domain tunes, a little is original.
+
+More information
+Status Released
+Platforms HTML5
+Rating Rated 5.0 out of 5 stars
+
+(1 total ratings )
+
+Author Sir Cathy Wise
+Genre Puzzle , Adventure
+Made with GB Studio
+Tags Fairy Tale , Female Protagonist , Game Boy , Non violent
+Code license MIT License
+Asset license Creative Commons Attribution_ShareAlike v4.0 International
+Average session A few minutes
+Languages English
+Inputs Keyboard , Gamepad (any) , Touchscreen , Smartphone
+Accessibility Subtitles
+Links Source code
+
+Download
+Download Little Snow for GB 138 kB
+
+Install instructions
+You can play the download version in any GB emulator, and in theory it should work on real hardware too. If using a GB emulator and not a GBC emulator, you won't get colour.
+
+Leave a comment
+Log in with itch.io to leave a comment.
+
+itch.io · View all by Sir Cathy Wise · Report · Embed Games › Puzzle › Free

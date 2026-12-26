@@ -1,0 +1,109 @@
+ApexLab: Code Breach, by Norbert Ruff
+https://github.com/NorbertRuff/code-breach-gameboy
+
+`game.gb` is Release file. Credit Norbert Ruff and Tronimal,
+unmodified.
+Its licence: MIT, pictures and music CC BY 4.0
+
+Source: https://github.com/NorbertRuff/code-breach-gameboy, commit
+1c5124207a40e1eaa557b219ecb1c3debce282f6
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+program: "Permission is hereby granted, free of charge, to any person obtaining a copy of this software ... to use, copy, modify, merge, publish, distribute"
+https://github.com/NorbertRuff/code-breach-gameboy/blob/HEAD/LICENSE
+
+pictures: "The game's own art ... and its levels ... are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0)."
+https://github.com/NorbertRuff/code-breach-gameboy/blob/HEAD/LICENSE-ART
+
+music: "Tech (Game Boy Music Pack #2) | Tronimal (Yogi) | CC BY 4.0 (and eight more songs, all CC BY 4.0)"
+https://github.com/NorbertRuff/code-breach-gameboy/blob/HEAD/CREDITS.md
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2024-2026 Norbert Ruff
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+ApexLab: Code Breach - art and levels
+
+Copyright (c) 2024-2026 Norbert Ruff
+
+The game's own art (the files in graphics/ and the art data generated from them in
+src/graphics/) and its levels (levels/ and src/levels/) are licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+You may share and adapt them for any purpose, as long as you give appropriate credit
+("ApexLab: Code Breach by Norbert Ruff"), link to the license, and indicate if changes
+were made.
+
+Summary: https://creativecommons.org/licenses/by/4.0/
+Full legal text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Not covered by this license: the music (music/, src/music/) and sound effects (sounds/,
+src/sound/effects.c) by Tronimal, which are CC BY 4.0 under their author's own terms,
+and hUGEDriver (lib/hUGEDriver/), which is public domain. See CREDITS.md.
+
+------------------------------------------------------------------------------
+
+# Credits
+
+Everything in the game that someone else made, with its license. The in-game credits
+screen is written from this file. Ideas taken from tutorials and other projects are named
+where they are used, in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Music
+
+| Title | Author | Link | License | Changes | Used for |
+|---|---|---|---|---|---|
+| Tech (Game Boy Music Pack #2, `07_tech.uge`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/game-boy-music-pack-2 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to hUGEDriver C data by `tools/uge2c.py`; notes unchanged | Level 1, the test rooms |
+| Neurotic Robonaut (Game Boy Music Pack #1, `free_04_neurotic_robonaut.uge`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/game-boy-music-pack | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to hUGEDriver C data by `tools/uge2c.py`; notes unchanged | Level 2 |
+| Observing Jupiter (Game Boy Music Pack #1, `free_07_observing_jupiter.uge`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/game-boy-music-pack | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to hUGEDriver C data by `tools/uge2c.py`; notes unchanged | Level 3 |
+| Decampment (Game Boy Music Pack #2, `01_decampment.uge`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/game-boy-music-pack-2 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to hUGEDriver C data by `tools/uge2c.py`; notes unchanged | Title screen |
+| Gone Missing (Game Boy Music Pack #2, `08_gone_missing.uge`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/game-boy-music-pack-2 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to hUGEDriver C data by `tools/uge2c.py`; notes unchanged | Game over |
+| Delight (Game Boy Music Pack #1, `free_06_delight.uge`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/game-boy-music-pack | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to hUGEDriver C data by `tools/uge2c.py`; notes unchanged | Level complete |
+| Whirlwind (Game Boy Music Pack #2, `06_whirlwind.uge`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/game-boy-music-pack-2 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to hUGEDriver C data by `tools/uge2c.py`; notes unchanged | Level 4 |
+| Terminate (Game Boy Music Pack #1, `free_08_terminate.uge`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/game-boy-music-pack | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to hUGEDriver C data by `tools/uge2c.py`; notes unchanged | Level 5, KERNEL |
+| Closing (Game Boy Music Pack #2, `10_closing.uge`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/game-boy-music-pack-2 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to hUGEDriver C data by `tools/uge2c.py`; notes unchanged | Ending and credits |
+
+The songs the game uses are in `music/` as downloaded, without the pack's number in the
+file name (`tech.uge`, `decampment.uge`, ...).
+
+## Sound effects
+
+| Title | Author | Link | License | Changes | Used for |
+|---|---|---|---|---|---|
+| GBFX - sound effects for Game Boy (`GBFX.sav`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/gbfx | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to C data by `tools/fxhammer2c.py`; sounds unchanged | Jump, fragment pickup, closed gate (picks in `sounds/effects.txt`) |
+| GBFX2 - more sound effects for Game Boy (`GBFX2.sav`) | Tronimal (Yogi) | https://yogi-tronimal.itch.io/gbfx2 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Converted to C data by `tools/fxhammer2c.py`; sounds unchanged | Gate opening, hit, pause (picks in `sounds/effects.txt`) |
+
+The packs are in `sounds/` as downloaded, with their `.txt` effect lists.
+
+## Code
+
+| Name | Author | Link | License | Changes |
+|---|---|---|---|---|
+| hUGEDriver 6.1.3 (music driver) | SuperDisk (Nick Faro) and contributors | https://github.com/SuperDisk/hUGEDriver | Public domain | None: `lib/hUGEDriver/` holds the release's header and GBDK library |
+| VGM2GBSFX (`utils/fxhammer2data.py`: the FX Hammer file layout and note-to-frequency table) | Toxa (untoxa) | https://github.com/untoxa/VGM2GBSFX | MIT | Rewritten in `tools/fxhammer2c.py` for our own effect player; the note table copied |
+| GBDK-2020 4.5.0 (compiler and library) | The GBDK-2020 team | https://github.com/gbdk-2020/gbdk-2020 | GBDK's library license (see its repository) | None; not in this repository |

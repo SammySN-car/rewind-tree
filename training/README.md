@@ -1,0 +1,70 @@
+# How the AI players learned
+
+Some games for two on the [play page](https://sammysn-car.github.io/rewind-tree/web/play/) have
+an AI for the second pad: a teammate, an opponent, or both. Nobody wrote down how it should play.
+Each is a small neural network that learned one game by playing it, mostly with itself, on one
+home computer. It then runs in the visitor's browser, on a few numbers from the memory of the
+console, and no server is needed.
+
+| File | What it is |
+|---|---|
+| `train.py` | The learning: proximal policy optimisation in PyTorch |
+| `env.mjs` | Plays many rounds at once in the site's own emulators, for `train.py` |
+| `games/<game>.mjs` | The rules of one game: how a round begins, what is worth how much, when it is over |
+| `match.mjs` | Lets two of them play, to see who is better |
+| `look.mjs` | Pictures and numbers of a few beginnings, to check a new game |
+| `fceumm.patch` | Leaves out the picture and the sound of the NES: training is 2.5 times as fast |
+
+What a network sees and which buttons it has is in `web/play/partners/<game>.json`, and the
+networks are beside it, one for each level. The page and the training use the same code to read
+the memory (`web/play/engine/partner.js`), so a network sees in the browser just what it saw
+while it learned.
+
+## What it sees
+
+Not the picture, but what the game itself remembers: where the players, the ball or the rockets
+are, how fast they move, and which walls are near. It knows nothing that a good player could not
+see on the screen or has not seen a moment before. It decides 15 times a second and holds its
+buttons in between. It picks what seems best by chance, so it does not play the same way twice.
+
+## How it learns
+
+- **With itself.** In most rounds the newest version plays on both sides.
+- **With others.** A teammate that only ever met itself would expect everybody to play like it.
+  So in some rounds the partner is an older version, somebody who does nothing at all, or a
+  player who follows simple rules. An opponent meets older versions too, so that it cannot get
+  used to a single style.
+- **From an example.** Where success is too rare to be found by chance, a few simple written
+  rules show the way at first (`teach` in the game's file). Their weight falls to nothing, and
+  the network goes on alone.
+- **From any beginning.** Rounds start on many days, levels and places, so that it also meets
+  what a beginner would never reach.
+
+The three levels are the same network at different ages: the easy one was taken early, the hard
+one at the end.
+
+## Doing it yourself
+
+You need Node.js 22, Python, PyTorch and preferably a graphics card. In the top folder:
+
+```
+python training/train.py air-hockey --minutes 60
+node training/match.mjs air-hockey runs/partner/air-hockey/0040.bin runs/partner/air-hockey/0010.bin 100
+```
+
+Everything goes to `runs/partner/<game>/`. The second line plays 100 rounds between two ages.
+`nobody` and `chance` are players too.
+
+For the faster NES emulator, build it with the patch and say where it is:
+
+```
+python web/play/cores/libretro/build.py fceumm --quick runs/partner/cores
+CORES=runs/partner/cores python training/train.py air-hockey
+```
+
+It must not change the games. It was compared with the ordinary one over 12,000 pictures with
+random buttons in each of six games: the memory of the console was the same after every one.
+
+To add a game, write its `.json` and `.mjs` like those that are here, look at a few beginnings
+with `node training/look.mjs <game> <folder>`, and train. Only games whose authors allow it are
+used.
