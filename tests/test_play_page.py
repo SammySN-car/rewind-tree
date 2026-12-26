@@ -137,7 +137,11 @@ def start(page: Page) -> None:
 
 def playing(page: Page) -> None:
     page.wait("window.engine?.active?.seen.frame > 20", 20)
-    page.wait("document.querySelector('#message').hidden")
+    # The message is also hidden for the first moment, before the game is there.
+    page.wait(
+        "document.querySelector('#play').dataset.system"
+        " && document.querySelector('#message').hidden"
+    )
 
 
 def said(page: Page, kind: str) -> list[dict]:
@@ -177,7 +181,7 @@ def test_the_first_view_says_what_this_is_and_offers_games(site):
     assert not hidden(page, "#last #open")
     push(page, "#last a.now")
     playing(page)
-    assert "where you stopped" in noted(page)
+    page.wait("document.querySelector('#note').textContent.includes('you stopped')")
     assert page.problems == []
 
 
