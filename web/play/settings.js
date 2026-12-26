@@ -1,24 +1,57 @@
 /* What the player has chosen. It is kept in this browser. */
 
 const PLACE = "rewind-tree.player";
+const BUTTONS = ["a", "b", "x", "y", "l", "r", "start", "select"];
 export const FIRST_KEYS = {
   up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight",
   a: "KeyX", b: "KeyZ", x: "KeyS", y: "KeyA", l: "KeyQ", r: "KeyW",
   start: "Enter", select: "Backspace",
   rewind: "KeyR", fast: "Space", pause: "KeyP", keep: "KeyM", full: "KeyF",
 };
+/* Where a console needs others: A, B and C beside each other, with X, Y and Z above. */
+const OTHERS = {MD: {y: "KeyA", b: "KeyS", a: "KeyD", l: "KeyQ", x: "KeyW", r: "KeyE"}};
 const FIRST = {
   sound: true, volume: 70, layout: "auto", size: "best", buttons: "auto", vibrate: "off",
+  shape: "console", look: "clean",
 };
-export const settings = {...FIRST, keys: {...FIRST_KEYS}};
+export const settings = {...FIRST, keys: {...FIRST_KEYS}, own: {}};
 try {
   const kept = JSON.parse(localStorage.getItem(PLACE)) ?? {};
-  Object.assign(settings, kept, {keys: {...FIRST_KEYS, ...kept.keys}});
+  Object.assign(settings, kept, {keys: {...FIRST_KEYS, ...kept.keys},
+    own: {...kept.own}});
 } catch { /* a private window, or somebody else's text: the first settings do */ }
 
 export function forgetSettings() {
-  Object.assign(settings, FIRST, {keys: {...FIRST_KEYS}});
+  Object.assign(settings, FIRST, {keys: {...FIRST_KEYS}, own: {}});
   try { localStorage.removeItem(PLACE); } catch { /* nothing was kept */ }
+}
+/* The keys for one console. Its buttons can have their own; the rest is the same for all. */
+export function keysOf(system) {
+  const own = {...OTHERS[system], ...settings.own[system]}, keys = {...settings.keys, ...own};
+  // A key can have one meaning only. Then a button of the console takes one that is free.
+  const taken = new Set(Object.keys(keys).filter(name => !(name in own)).map(name => keys[name]));
+  const free = [...Object.values(FIRST_KEYS), "KeyD", "KeyE", "KeyC", "KeyV", "KeyG", "KeyH",
+    "KeyJ", "KeyK", "KeyL"];
+  for (const name of Object.keys(own)) {
+    if (taken.has(keys[name]))
+      keys[name] = free.find(code => !Object.values(keys).includes(code));
+    taken.add(keys[name]);
+  }
+  return keys;
+}
+/* Gives `name` another key. Returns who had it, and has the old one now, if anybody. */
+export function changeKey(system, name, code) {
+  const keys = keysOf(system), old = keys[name];
+  const other = Object.keys(keys).find(one => keys[one] === code && one !== name);
+  const changed = {[name]: code, ...other && {[other]: old}};
+  const all = {...settings.keys}, own = {...settings.own[system]};
+  for (const [one, key] of Object.entries(changed)) (BUTTONS.includes(one) ? own : all)[one] = key;
+  keep({keys: all, own: {...settings.own, [system]: own}});
+  return other;
+}
+export function firstKeys(system) {
+  const {[system]: _, ...own} = settings.own;
+  keep({keys: {...FIRST_KEYS}, own});
 }
 export function keep(changes) {
   Object.assign(settings, changes);

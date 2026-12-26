@@ -45,6 +45,7 @@ export const PLAY = `  <canvas class="wake" id="wake" aria-hidden="true"></canva
 
   <section class="stage" id="stage" aria-label="Game">
     <div id="screens" tabindex="0" role="application" aria-label="Game screen">
+      <span id="made" aria-hidden="true"></span>
       <canvas id="upper" width="240" height="160"></canvas>
       <canvas id="lower" width="256" height="192" aria-label="Lower screen, can be touched"
         hidden></canvas>
@@ -152,6 +153,16 @@ export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-titl
         <option value="whole">Whole steps only</option>
         <option value="fill">As large as possible</option>
       </select></label>
+    <label>Picture shape
+      <select class="field-of" data-setting="shape">
+        <option value="console">As on the console</option>
+        <option value="square">Square dots</option>
+      </select></label>
+    <label>Picture look
+      <select class="field-of" data-setting="look">
+        <option value="clean">Clean</option>
+        <option value="console">Like its old screen</option>
+      </select></label>
     <label>On-screen buttons
       <select class="field-of" data-setting="buttons">
         <option value="auto">On touch screens</option>
@@ -167,6 +178,7 @@ export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-titl
   <h3>Keys</h3>
   <p id="key-help">Choose one, then press the new key.</p>
   <div class="keys" id="key-list"></div>
+  <p class="pad-help" id="own-keys"></p>
   <p class="pad-help">A gamepad works as soon as you press one of its buttons. Its left trigger
     rewinds, its right trigger plays fast.</p>
   <div class="row"><button class="button" id="first-keys">Use the first keys again</button>

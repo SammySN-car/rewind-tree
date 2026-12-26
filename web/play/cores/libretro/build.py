@@ -133,7 +133,8 @@ def build(name: str, about: dict, work: Path, copies: Path | None, jobs: int) ->
     header = (source / about["header"]).as_posix()
     settings = work / f"{name}.h"
     settings.write_text(
-        f"#define OPTIONS {options}\n#define NAMES {names}\n#define SIZES {sizes}\n",
+        f"#define OPTIONS {options}\n#define NAMES {names}\n#define SIZES {sizes}\n"
+        + "".join(f"#define {word}\n" for word in about.get("defines", [])),
         "utf-8",
     )
     shim = work / f"{name}-shim.o"
@@ -142,6 +143,7 @@ def build(name: str, about: dict, work: Path, copies: Path | None, jobs: int) ->
         *FLAGS,
         "-c",
         f"-I{header}",
+        *(["-iquote", source.as_posix()] if "defines" in about else []),
         "-include",
         settings.as_posix(),
         (HERE / "shim.c").as_posix(),

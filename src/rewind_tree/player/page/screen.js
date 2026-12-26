@@ -1,5 +1,6 @@
 /* The game's picture: how large, where, and touching the lower one. */
 
+import {LOOKS, overlay} from "./console.js";
 import {settings} from "./settings.js";
 
 const GAP = 8;       // pixels between two screens
@@ -42,9 +43,13 @@ export class Screen {
     new ResizeObserver(() => this.fit()).observe(stage);
   }
 
-  open(width, height, system) {
+  /* `plain` tells that the game has no colours of its own. */
+  open(width, height, system, plain) {
     this.two = system === "DS";
     this.size = [width, height];
+    // Some pictures are twice as fine, and then twice as wide, too.
+    this.wide = (LOOKS[system]?.line ?? width) * (LOOKS[system]?.line && height > 300 ? 2 : 1);
+    this.over = overlay(system, plain);
     this.small = [this.two ? HALF : height, HALF].map(height =>
       Object.assign(document.createElement("canvas"), {width, height}));
     this.lower.hidden = !this.two;
@@ -53,11 +58,12 @@ export class Screen {
   }
 
   fit() {
-    const {stage, box, size} = this, style = getComputedStyle(stage);
+    const {stage, box} = this, style = getComputedStyle(stage);
     const room = [stage.clientWidth - parseFloat(style.paddingLeft)
       - parseFloat(style.paddingRight), stage.clientHeight
       - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)];
     if (room[0] <= 0 || room[1] <= 0 || !this.small.length) return;
+    const size = settings.shape === "square" ? this.size : [this.wide, this.size[1]];
     let best = null;
     for (const layout of this.two ? CHOICES[settings.layout] : ["one"]) {
       const scale = scaleFor(layout, size, room);
@@ -76,9 +82,10 @@ export class Screen {
       canvas.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
       // Pixels are made larger by a whole number first. What is then still missing or too
       // much is smoothed by the browser, so all look equally large at any size.
-      const times = Math.min(8, Math.ceil(width * devicePixelRatio / small.width - 0.01));
-      canvas.width = small.width * times;
-      canvas.height = small.height * times;
+      const times = (shown, dots) =>
+        dots * Math.min(8, Math.ceil(shown * devicePixelRatio / dots - 0.01));
+      canvas.width = times(width, small.width);
+      canvas.height = times(height, small.height);
     }
     this.show();
   }
@@ -87,6 +94,7 @@ export class Screen {
       const canvas = [this.upper, this.lower][i], c = canvas.getContext("2d", {alpha: false});
       c.imageSmoothingEnabled = false;
       c.drawImage(this.small[i], 0, 0, width, height, 0, 0, canvas.width, canvas.height);
+      if (settings.look === "console") this.over(c, this.small[i]);
     }
   }
 

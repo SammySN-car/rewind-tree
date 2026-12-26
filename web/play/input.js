@@ -1,7 +1,7 @@
 /* Keys, gamepads and on-screen buttons. Each of them holds its own set of names, so that
    letting go of one never lets go of another. */
 
-import {settings} from "./settings.js";
+import {keysOf, settings} from "./settings.js";
 
 const PAD = {0: "b", 1: "a", 2: "y", 3: "x", 4: "l", 5: "r", 6: "rewind", 7: "fast",
   8: "select", 9: "start", 12: "up", 13: "down", 14: "left", 15: "right"};
@@ -13,7 +13,7 @@ export class Input {
      other names, such as "rewind", and whether they are pressed. */
   constructor(send, act) {
     Object.assign(this, {send, act, sources: {key: new Set(), pad: new Set(),
-      touch: new Set()}, held: new Set(), hands: new Map()});
+      touch: new Set()}, held: new Set(), hands: new Map(), system: ""});
     addEventListener("blur", () => this.letGo());
     document.addEventListener("visibilitychange", () => document.hidden && this.letGo());
   }
@@ -37,7 +37,8 @@ export class Input {
   }
 
   nameOf(code) {
-    return Object.keys(settings.keys).find(name => settings.keys[name] === code);
+    const keys = keysOf(this.system);
+    return Object.keys(keys).find(name => keys[name] === code);
   }
   /* Returns whether the key means something here. */
   key(event, down) {

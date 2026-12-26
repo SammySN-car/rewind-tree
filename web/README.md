@@ -43,6 +43,7 @@ sent anywhere. Open <http://localhost:8000/web/play/> with the server from above
 | `play/download.js` | Loads a free game, with progress and a way to stop it |
 | `play/view.js`, `stage.js`, `player.css` | The player: what it is made of and what it does |
 | `play/link.js` | The connection to an engine, whatever carries it |
+| `play/console.js` | How each console looks: its case, buttons and screen |
 | `play/screen.js`, `tape.js`, `input.js`, `sound.js`, `settings.js` | Its parts |
 | `play/engine/client.js` | The engine, which runs beside the page |
 

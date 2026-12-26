@@ -18,13 +18,13 @@ Deluxe](https://tangramgames.itch.io/tobu-tobu-girl-deluxe) by Tangram Games, [C
 
 ## Play in your browser
 
-There are 27 free games to start with. Their authors allow everybody to share them:
+There are 39 free games to start with. Their authors allow everybody to share them:
 
 | Kind | Games |
 |---|---|
-| Stories and adventures | Infinity, Dawn Will Come (horror), Europa Rescue!, Feline, Annalog, Duckslayer Adventures |
-| Action | Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night, Nova the Squirrel, Miniplanets, Thwaite (flashing lights), Stargunner, GothicVania Cemetery, Bot Manager, Tree Jumper, Turtle Bay |
-| Puzzles and planning | Knight Owls, µCity, Libbet and the Magic Floor, RHDE: Furniture Fight, Concentration Room, Circuit Dominion, 2048 |
+| Stories and adventures | Infinity, Blind Jump, Labirinth, Dorotea (flashing lights), Scorching Light (horror), Dawn Will Come (horror), Europa Rescue!, Feline, Annalog, Duckslayer Adventures |
+| Action | Super Tilt Bro., Dusky Dungeon, Attack on Voxelburg, The Hat Chooses the Wizard, Shock Lobster, Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night, Nova the Squirrel, Miniplanets, Thwaite (flashing lights), Stargunner, GothicVania Cemetery, Bot Manager, Tree Jumper, Turtle Bay |
+| Puzzles and planning | Galactic Quest, µCity Advance, Airaki!, Knight Owls, µCity, Libbet and the Magic Floor, RHDE: Furniture Fight, Concentration Room, Circuit Dominion, 2048 |
 | Music | BeatBeast (flashing lights), Rhythm Land |
 
 **Play any other game too.** Have your own game for one of the consoles below, such as a Pokémon
@@ -56,13 +56,21 @@ Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
 - **Keep a moment** before something difficult, and go back to it on another day.
 - **Continue** where you stopped. Saves inside the game are kept, too, and can be exported to
   a file or imported from one.
+- **Every console looks like itself**: its case around the picture, its buttons in their
+  colours and places (six for a Mega Drive, one for an Atari 2600), its keys, and the shape
+  that a television gave its picture. In Settings a picture can also get the lines or dots of
+  the old screen, and an early Game Boy game its green.
 - Speeds up to 4×, full screen where the browser has it, keys you can change, and gamepads.
 - Buttons for your thumbs on a phone, upright or sideways:
 
-![The player on two phones: a DS game upright with both screens, and a Game Boy game sideways](docs/images/phones.png)
+![The player on six phones, for a Super Nintendo, Mega Drive, Atari 2600, Game Boy Advance, NES and DS game, each with that console's case and buttons](docs/images/phones.png)
 
-*Left: [Delve](https://github.com/pandymic/delve-nds) by Michal Pandyra. Right: Tobu Tobu Girl
-Deluxe.*
+*[GothicVania Cemetery](https://github.com/donth77/snes-homebrew) by Tom Donohue,
+[Miniplanets](https://github.com/sikthehedgehog/miniplanets) by Javier Degirolmo, [Turtle
+Bay](https://github.com/unlink2/turtlebay) by Lukas Myers, [Blind
+Jump](https://github.com/evanbowman/blind-jump-portable) by Evan Bowman, [Super Tilt
+Bro.](https://github.com/sgadrat/super-tilt-bro) by Sylvain Gadrat and
+[Delve](https://github.com/pandymic/delve-nds) by Michal Pandyra.*
 
 **Tested** in Chrome on one Windows computer, in windows of PC and phone size with simulated
 touches. The newer consoles were tried with a few free games or test programs each, so expect

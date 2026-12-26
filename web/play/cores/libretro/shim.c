@@ -342,9 +342,24 @@ OUT(state) size_t page_state(void) {
   if (!size || !retro_serialize(out_, size)) out_size = 0;
   return out_size;
 }
+#ifdef SAVES_IN_ROM
+/* A Neo Geo Pocket saves into its cartridge. Its emulator adds what was written there to a
+   state, which so becomes longer, and leaves it there when it takes a state from before. */
+#include "mednafen/ngp/flash.h"
+#include "mednafen/ngp/rom.h"
+static bool fits(size_t size) {
+  if (size < 32 || memcmp(room_, "MDFNSVST", 8)) return false;
+  memcpy(ngpc_rom.data, ngpc_rom.orig_data, ngpc_rom.length);
+  static uint8_t nothing[64];   /* a list of no changes */
+  do_flash_read(nothing);
+  return true;
+}
+#else
+static bool fits(size_t size) { return size == retro_serialize_size(); }
+#endif
 OUT(load) bool page_load(size_t size) {
   sounds = 0;
-  if (running && size == retro_serialize_size() && retro_unserialize(room_, size)) return true;
+  if (running && fits(size) && retro_unserialize(room_, size)) return true;
   strcpy(why, "it does not belong to this emulator");
   return false;
 }

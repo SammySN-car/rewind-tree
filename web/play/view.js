@@ -2,10 +2,11 @@
    can be done to it. Two pages share this: one whose engine is a program on the same
    computer, and one whose engine runs in the browser. */
 
+import {dress} from "./console.js";
 import {Input, keyName} from "./input.js";
 import {Link} from "./link.js";
 import {Screen} from "./screen.js";
-import {FIRST_KEYS, keep, settings} from "./settings.js";
+import {changeKey, firstKeys, keep, keysOf, settings} from "./settings.js";
 import {Sound} from "./sound.js";
 import {DIALOGS, ICONS, PLAY} from "./stage.js";
 import {Tape} from "./tape.js";
@@ -111,9 +112,10 @@ function ready(message) {
   ({fps, system} = message);
   buttons = message.buttons ?? BUTTONS[system];
   $("ai").hidden = !message.ai;
+  input.system = system;
   showButtons();
   const {width, height, title} = message;
-  screen.open(width, height, system);
+  screen.open(width, height, system, message.plain);
   tape.open(fps, width, height, system === "DS");
   moments.shown = null;
   write($("title"), title);
@@ -613,13 +615,15 @@ function showButtons() {
     if (!/^([abxylr]|start|select)$/.test(name)) continue;
     button.hidden = !buttons[name];
     button.textContent = buttons[name] ?? "";
-    button.classList.toggle("long", (buttons[name] ?? "").length > 2);
   }
-  $("play").dataset.faces = buttons.x || buttons.y ? 4 : 2;
+  dress($("play"), $("pads"), system, buttons);
+  write($("made"), $("play").dataset.made);
+  write($("own-keys"), `The keys for the console's buttons are only for ${
+    $("play").dataset.made} games. The others are the same everywhere.`);
 }
 let choosing = null;
 function showKeys() {
-  write($("rewind-key"), keyName(settings.keys.rewind));
+  write($("rewind-key"), keyName(keysOf(system).rewind));
   $("key-list").replaceChildren(...keyNames()
     .map(([name, text]) => {
       const line = document.createElement("div"), button = document.createElement("button");
@@ -627,7 +631,7 @@ function showKeys() {
       label.textContent = text;
       button.className = "button";
       button.dataset.key = name;
-      button.textContent = name === choosing ? "Press a key" : keyName(settings.keys[name]);
+      button.textContent = name === choosing ? "Press a key" : keyName(keysOf(system)[name]);
       button.ariaLabel = `${text}: ${button.textContent}`;
       button.classList.toggle("now", name === choosing);
       button.addEventListener("click", () => {
@@ -640,12 +644,9 @@ function showKeys() {
     }));
 }
 function choose(code) {
-  const name = choosing, keys = {...settings.keys};
-  const other = Object.keys(keys).find(one => keys[one] === code && one !== name);
-  if (other) keys[other] = keys[name];   // they change places, so none is without a key
-  keys[name] = code;
+  // They change places, so none is without a key.
+  const name = choosing, other = changeKey(system, name, code), keys = keysOf(system);
   choosing = null;
-  keep({keys});
   showKeys();
   $("key-list").querySelector(`[data-key=${name}]`)?.focus();
   const title = one => [...keyNames(), ...KEY_NAMES].find(([key]) => key === one)[1];
@@ -668,7 +669,7 @@ $("show-settings").addEventListener("click", () => {
   openDialog($("settings"));
 });
 $("first-keys").addEventListener("click", () => {
-  keep({keys: {...FIRST_KEYS}});
+  firstKeys(system);
   choosing = null;
   showKeys();
 });

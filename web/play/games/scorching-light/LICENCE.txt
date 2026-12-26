@@ -1,0 +1,16 @@
+Scorching Light, by Pasquale "Pasqui industry" Pignataro
+https://github.com/gbdev/database
+
+`game.gb` is `entries/scorching-light/pasquiindustry_scorchinglight_en_v1_0_1.gb` from the source
+below, where its author entered it with this licence (request 292),
+unmodified.
+Its licence: CC BY-NC-ND 4.0
+
+Source: https://github.com/gbdev/database, commit
+d345ef2a03a97ede6977c7130e7055e065afa87d
+
+------------------------------------------------------------------------------
+
+It is offered here free of charge and unchanged, under the licence at
+https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
+(Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International).

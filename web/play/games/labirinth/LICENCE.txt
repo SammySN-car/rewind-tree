@@ -1,0 +1,23 @@
+Labirinth, by Bartek "godai" Biedrzycki
+https://github.com/godai78/labirinth
+
+`game.gb` is `build/rom/Labirinth CGB.gbc` from the source below,
+unmodified.
+Its licence: CC BY-SA 4.0
+
+Source: https://github.com/godai78/labirinth, commit
+21c90ae1d4e84c233864950aa8c9cbb5ab0fed5e
+
+------------------------------------------------------------------------------
+
+# SOFTWARE LICENCE
+
+The "Labirinth" game is available under the Creative Commons Attribution Share-Alike license.
+
+Full text of the license: [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.en).
+
+------------------------------------------------------------------------------
+
+It is offered here free of charge and unchanged, under the licence at
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+(Creative Commons Attribution-ShareAlike 4.0 International).

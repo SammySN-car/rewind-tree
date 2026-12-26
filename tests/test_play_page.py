@@ -21,7 +21,7 @@ PLAY = ROOT / "web" / "play"
 LOCAL = ROOT / "src" / "rewind_tree" / "player" / "page"
 SHARED = (
     "view.js stage.js link.js input.js screen.js settings.js sound.js speaker.js "
-    "tape.js wake.js player.css"
+    "tape.js wake.js console.js player.css"
 ).split()
 
 ENGINE = Path(__file__).with_name("play_engine.js")
@@ -737,6 +737,63 @@ def test_leaving_while_the_sound_still_wakes_up_is_no_error(site):
     )
     page.js("1")
     assert page.problems == []
+
+
+def test_every_console_has_its_look(site):
+    page, _ = site
+    result = page.js(
+        """const {LOOKS, dress, on} = await import("/web/play/console.js");
+        const {SYSTEMS} = await import("/web/play/engine/systems.js");
+        const light = colour => [1, 3, 5]
+          .map(at => parseInt(colour.slice(at, at + 2), 16) / 255)
+          .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+          .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const wrong = [], pads = document.querySelector("#pads");
+        for (const [system, {name, buttons}] of Object.entries(SYSTEMS)) {
+          const look = LOOKS[system];
+          if (look?.name !== name) wrong.push([system, look?.name]);
+          for (const back of [look.case, ...Object.values([look.faces].flat()
+              .flatMap(one => typeof one === "string" ? [one] : Object.values(one)))]) {
+            const [a, b] = [light(back), light(on(back))].sort((x, y) => y - x);
+            if ((a + 0.05) / (b + 0.05) < 4.5) wrong.push([system, back]);
+          }
+          const play = document.createElement("div");
+          dress(play, pads, system, buttons);
+          // Every button that the console has is there once.
+          for (const one of Object.keys(buttons))
+            if (pads.querySelectorAll(`[data-hold=${one}]`).length !== 1)
+              wrong.push([system, one]);
+          if (!pads.querySelector(".faces [data-hold=b]")) wrong.push(system);
+        }
+        return wrong"""
+    )
+    assert result == []
+
+
+def test_a_console_can_have_its_own_keys(site):
+    page, _ = site
+    result = page.js(
+        """const {changeKey, firstKeys, forgetSettings, keysOf} =
+          await import("/web/play/settings.js");
+        forgetSettings();
+        const show = system => ["y", "b", "a", "rewind"].map(name =>
+          keysOf(system)[name].replace("Key", "")).join("");
+        const seen = [show("GB"), show("MD")];
+        changeKey("NES", "a", "KeyL");         // only there
+        seen.push(show("GB"), show("NES"));
+        changeKey("GB", "rewind", "KeyS");  // so B of the Mega Drive moves
+        const keys = keysOf("MD");
+        const different = new Set(Object.values(keys)).size;
+        seen.push(show("NES"), different === Object.keys(keys).length, keys.rewind);
+        firstKeys("NES");
+        seen.push(show("NES"), show("MD"));
+        forgetSettings();
+        return seen"""
+    )
+    assert result == ["AZXR", "ASDR", "AZXR", "AZLR", "AZLS", True, "KeyS"] + [
+        "AZXR",
+        "ASDR",
+    ]
 
 
 def test_both_players_share_their_files():

@@ -83,6 +83,7 @@ export class Player {
     this.#remember(true);
     const {width, height, fps, buttons} = this.core, {title, system} = this.game;
     this.send({type: "ready", title, system, width, height, fps, buttons,
+      plain: system === "SV" || system === "GB" && !(this.core.rom?.[0x143] & 0x80),
       ai: !!this.core.rom, resumed: !!resumed});
     this.#show(this.pixels);
     this.#tellMoments();

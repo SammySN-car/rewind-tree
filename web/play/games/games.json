@@ -19,6 +19,38 @@
    }
   },
   {
+   "id": "blind-jump",
+   "title": "Blind Jump",
+   "system": "GBA",
+   "file": "blind-jump/game.bin",
+   "bytes": 16565008,
+   "sha256": "597d11e93567f14f97ba4bc44bf41691b5e0fbac8dd169e6b559bb9086a1739d",
+   "cover": "blind-jump/cover.png",
+   "credit": {
+    "author": "Evan Bowman",
+    "licence": "GPL for the Game Boy Advance version, code MIT, not for sale",
+    "source_url": "https://github.com/evanbowman/blind-jump-portable/tree/5d17b22a0e4ce7a8288265b026ad6182900ea2f6",
+    "line": "An explorer lands on a broken world in the sky. Fight through rooms that are new each time.",
+    "licence_url": "blind-jump/LICENCE.txt"
+   }
+  },
+  {
+   "id": "labirinth",
+   "title": "Labirinth",
+   "system": "GB",
+   "file": "labirinth/game.gb",
+   "bytes": 524288,
+   "sha256": "8a9563ac229f729a23b85e4b43a4a45d166e4ed211b92e8e8de91700d3a0097f",
+   "cover": "labirinth/cover.png",
+   "credit": {
+    "author": "Bartek \"godai\" Biedrzycki",
+    "licence": "CC BY-SA 4.0",
+    "source_url": "https://github.com/godai78/labirinth/tree/21c90ae1d4e84c233864950aa8c9cbb5ab0fed5e",
+    "line": "Miss Liddell wakes up in a strange maze. Help the people you meet to find a way out.",
+    "licence_url": "labirinth/LICENCE.txt"
+   }
+  },
+  {
    "id": "dawn-will-come",
    "title": "Dawn Will Come",
    "system": "GB",
@@ -32,6 +64,118 @@
     "source_url": "https://github.com/eishiya/DawnWillCome/tree/6c05ff018f8ba3486b98d350999937c7aa3935ce",
     "line": "Lead a few survivors through nights full of monsters. Horror, not for children.",
     "licence_url": "dawn-will-come/LICENCE.txt"
+   }
+  },
+  {
+   "id": "dorotea",
+   "title": "Dorotea",
+   "system": "GB",
+   "file": "dorotea/game.gb",
+   "bytes": 524288,
+   "sha256": "d5da803ac2c0f79417e0a9dcebf92621d33f91cbb52500b5cfe7b895bfbe7073",
+   "cover": "dorotea/cover.png",
+   "credit": {
+    "author": "Pasquale \"Pasqui industry\" Pignataro",
+    "licence": "CC BY-NC-ND 4.0",
+    "source_url": "https://github.com/gbdev/database/tree/d345ef2a03a97ede6977c7130e7055e065afa87d",
+    "line": "A historian opens a room of old books in Conversano. A dark tale from a real town. Flashing lights.",
+    "licence_url": "dorotea/LICENCE.txt"
+   }
+  },
+  {
+   "id": "scorching-light",
+   "title": "Scorching Light",
+   "system": "GB",
+   "file": "scorching-light/game.gb",
+   "bytes": 262144,
+   "sha256": "52c3669a986b7d720480799a18d9ba717af95ecc7d6ce6650c72a31d3e52d261",
+   "cover": "scorching-light/cover.png",
+   "credit": {
+    "author": "Pasquale \"Pasqui industry\" Pignataro",
+    "licence": "CC BY-NC-ND 4.0",
+    "source_url": "https://github.com/gbdev/database/tree/d345ef2a03a97ede6977c7130e7055e065afa87d",
+    "line": "Look for the world of light in the dark. A horror story with jumps and puzzles.",
+    "licence_url": "scorching-light/LICENCE.txt"
+   }
+  },
+  {
+   "id": "super-tilt-bro",
+   "title": "Super Tilt Bro.",
+   "system": "NES",
+   "file": "super-tilt-bro/game.nes",
+   "bytes": 524304,
+   "sha256": "847155bb712e474f71554174c9d9ed402bf651b13ff1e4afc9a42ec69cd03d8d",
+   "cover": "super-tilt-bro/cover.png",
+   "credit": {
+    "author": "Sylvain \"sgadrat\" Gadrat",
+    "licence": "WTFPL",
+    "source_url": "https://github.com/sgadrat/super-tilt-bro/tree/a0b25e56ec8bde7bea623573b76343fdd3d584bc",
+    "line": "Knock the others off the platforms. With a story, an arcade mode and fights for two.",
+    "licence_url": "super-tilt-bro/LICENCE.txt"
+   }
+  },
+  {
+   "id": "dusky-dungeon",
+   "title": "Dusky Dungeon",
+   "system": "GB",
+   "file": "dusky-dungeon/game.gb",
+   "bytes": 262144,
+   "sha256": "e57c333cbddee9e47ee078936be9804a1d9fb95c3fd7a36d2689e26d526f4428",
+   "cover": "dusky-dungeon/cover.png",
+   "credit": {
+    "author": "invertedHat",
+    "licence": "MIT, pictures CC BY 4.0",
+    "source_url": "https://github.com/inverted-hat/duskyDungeon/tree/bcc4d9db67d4bc53f7cedf0af296d246d35b47d7",
+    "line": "Choose a hero, eat well and fight down to the dragon.",
+    "licence_url": "dusky-dungeon/LICENCE.txt"
+   }
+  },
+  {
+   "id": "voxelburg",
+   "title": "Attack on Voxelburg",
+   "system": "GBA",
+   "file": "voxelburg/game.bin",
+   "bytes": 827676,
+   "sha256": "9522f3e7a89640616c5397cf259785a85839692df9099a6caf73cc8a422a80ec",
+   "cover": "voxelburg/cover.png",
+   "credit": {
+    "author": "John Tsiombikas",
+    "licence": "GPL 3 or later",
+    "source_url": "https://github.com/MutantStargoat/voxelburg/tree/a2eed50ae66a71a418334d46e45afdbb25142a12",
+    "line": "Fly over hills in 3D and find all fifteen towers before they find you.",
+    "licence_url": "voxelburg/LICENCE.txt"
+   }
+  },
+  {
+   "id": "the-hat-chooses-the-wizard",
+   "title": "The Hat Chooses the Wizard",
+   "system": "GBA",
+   "file": "the-hat-chooses-the-wizard/game.bin",
+   "bytes": 1484736,
+   "sha256": "c417f2a110026b3553a9f0f26090b4bbbceeeac1e0c2ebb0f9d786fe2221021b",
+   "cover": "the-hat-chooses-the-wizard/cover.png",
+   "credit": {
+    "author": "Corwin Kuiper and Gwilym Inzani",
+    "licence": "MPL 2.0, music CC BY 3.0",
+    "source_url": "https://github.com/agbrs/agb/tree/1c2842c954fe1dd40a4b0ce0fbecf4ab7157745a",
+    "line": "Throw your hat, then fly after it. Run and jump with a trick of its own.",
+    "licence_url": "the-hat-chooses-the-wizard/LICENCE.txt"
+   }
+  },
+  {
+   "id": "shock-lobster",
+   "title": "Shock Lobster",
+   "system": "GB",
+   "file": "shock-lobster/game.gb",
+   "bytes": 32768,
+   "sha256": "fe5d1e8ba8144431200bee34b71f3889a84c5a256442a4b1cf2a57f7e6c057f5",
+   "cover": "shock-lobster/cover.png",
+   "credit": {
+    "author": "Dave VanEe",
+    "licence": "zlib licence, music CC BY 4.0",
+    "source_url": "https://github.com/tbsp/shock-lobster/tree/600c8e332881277304c3b0b593d9eeb11d6a8b60",
+    "line": "You are a lobster with electric skills. Time them well and grow stronger with every fight.",
+    "licence_url": "shock-lobster/LICENCE.txt"
    }
   },
   {
@@ -276,6 +420,54 @@
     "source_url": "https://github.com/pinobatch/thwaite-nes/tree/ccd27ccbe3e201755b86c1b5f932b2e11ba74110",
     "line": "Defend a small town against missiles with fireworks, night after night. It has flashing lights.",
     "licence_url": "thwaite/LICENCE.txt"
+   }
+  },
+  {
+   "id": "galactic-quest",
+   "title": "Galactic Quest",
+   "system": "GBA",
+   "file": "galactic-quest/game.bin",
+   "bytes": 2687076,
+   "sha256": "fc998703b8abd960e718c76facab75ed89fa4e7eb3ff8fad6ebf9ea23475770a",
+   "cover": "galactic-quest/cover.png",
+   "credit": {
+    "author": "origamiscienceguy and Pixel Play Studios",
+    "licence": "GPL 3, sound CC BY-NC 4.0",
+    "source_url": "https://github.com/origamiscienceguy/Galactic_Quest/tree/39511198df7bce1d85d9a8c88b895fca6f2110ab",
+    "line": "Send out fleets, find new stars and build an empire, turn by turn.",
+    "licence_url": "galactic-quest/LICENCE.txt"
+   }
+  },
+  {
+   "id": "ucity-advance",
+   "title": "µCity Advance",
+   "system": "GBA",
+   "file": "ucity-advance/game.bin",
+   "bytes": 1933560,
+   "sha256": "069230a67939896c15cba86f0bffe31d12655597e2ac4cfed5b832e216b57bff",
+   "cover": "ucity-advance/cover.png",
+   "credit": {
+    "author": "Antonio Niño Díaz",
+    "licence": "GPL 3, pictures and sounds CC BY-NC-SA 4.0",
+    "source_url": "https://github.com/AntonioND/ucity-advance/tree/2a52ef4d72e77f27563a4d1a67712dd8738e8f28",
+    "line": "Build a city on a bigger map: roads, power, schools and airports, and budgets to keep.",
+    "licence_url": "ucity-advance/LICENCE.txt"
+   }
+  },
+  {
+   "id": "airaki",
+   "title": "Airaki!",
+   "system": "GB",
+   "file": "airaki/game.gb",
+   "bytes": 32768,
+   "sha256": "fd8fe6e023d9969935e05e7469c0f687f34a430d1a71fdeb5bb30183ce1ea2dd",
+   "cover": "airaki/cover.png",
+   "credit": {
+    "author": "furrtek",
+    "licence": "GPL 3 or later",
+    "source_url": "https://github.com/furrtek/Airaki/tree/462b1582aadd24ed2f3e81abcf6ae19e4917a03a",
+    "line": "Push swords and shields into rows to beat one monster after another.",
+    "licence_url": "airaki/LICENCE.txt"
    }
   },
   {

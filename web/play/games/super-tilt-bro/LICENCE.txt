@@ -1,0 +1,134 @@
+Super Tilt Bro., by Sylvain "sgadrat" Gadrat
+https://github.com/sgadrat/super-tilt-bro
+
+`game.nes` is `Super_Tilt_Bro_(E).nes`, version 2.6, from https://sgadrat.itch.io/super-tilt-bro,
+unmodified.
+Its licence: WTFPL
+
+Source: https://github.com/sgadrat/super-tilt-bro, commit
+a0b25e56ec8bde7bea623573b76343fdd3d584bc
+
+------------------------------------------------------------------------------
+
+Its author writes on that page: "There is absolutely no issue redistributing the game.
+It is licensed under the WTFPL".
+
+------------------------------------------------------------------------------
+
+DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
+                    Version 2, December 2004
+
+ Copyright (C) 2004 Sam Hocevar <sam@hocevar.net>
+
+ Everyone is permitted to copy and distribute verbatim or modified
+ copies of this license document, and changing it is allowed as long
+ as the name is changed.
+
+            DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
+   TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+
+  0. You just DO WHAT THE FUCK YOU WANT TO.
+
+------------------------------------------------------------------------------
+
+The credits of the game:
+
+   <GRAPHICS>
+
+  Casual Cart
+
+  Fawzi Zaidi
+
+      Fei
+
+Margarita Gadrat
+
+Martin Le Borgne
+
+     <MUSIC>
+
+Adventure theme
+Sinbad theme
+Volcano
+SpiritOfChivalry
+    #By Kilirane
+
+Fusolis
+    #By LemonyB.
+
+     <MUSIC>
+
+I like jump rope
+Perihelium
+    #By Ozzed
+
+Super Tilt Bro.
+Kiki theme
+SinbadThePirate
+Pepper theme
+    #By Tui
+
+  <CHARACTERS>
+
+      KIKI
+   from Krita
+  By Tyson Tan
+
+     PEPPER
+f. Pepper&Carrot
+ By David Revoy
+
+  <CHARACTERS>
+
+     SINBAD
+   from Ogre3D
+    By Zi Ye
+
+     VGSAGE
+f. VideoGameSage
+  By VGS Staff
+
+     SUNNY
+SuperSunnyWorld
+By Matt Hughson
+<SPECIAL THANKS>
+
+  Antoine Gohin
+
+  BacteriaMage
+
+  Benoit Ryder
+
+    Bjorn Nah
+
+     Daria
+   Zhuravleva
+<SPECIAL THANKS>
+
+     Dennis
+  van den Broek
+
+       Fei
+
+      Issa
+
+  Keenan Hecht
+
+Margarita Gadrat
+
+<SPECIAL THANKS>
+
+    Smiley09
+
+  SuperGameLand
+
+      Tui
+
+ UnGrilledCheese
+
+<SPECIAL THANKS>
+
+    <AUTHOR>
+
+ Sylvain Gadrat
+ (Roger Bidon)

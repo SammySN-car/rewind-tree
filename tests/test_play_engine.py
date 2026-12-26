@@ -316,6 +316,37 @@ def test_a_cartridge_of_every_other_console_starts_and_goes_back(page, system):
     assert result == [system, True, None, None]
 
 
+def test_a_neo_geo_pocket_goes_back_past_a_save(page):
+    """It saves into its cartridge, so that its state becomes longer."""
+    result = page.js("""
+      const {Core} = await import("/web/play/engine/core.js"), clock = 1.7e9;
+      const get = async name => (await fetch(`/web/play/${name}`)).arrayBuffer();
+      const rom = new Uint8Array(await get("games/stargunner/game.ngc"));
+      const module = await WebAssembly.compile(await get("cores/ngp.wasm"));
+      const core = new Core(module, "NGP");
+      core.room(rom.length).set(rom);
+      core.start(null, clock);
+      const run = held => core.run({held, touch: -1, clock}, false);
+      const same = (a, b) => a.length === b.length && a.every((one, i) => one === b[i]);
+      let before = core.state(), held = 0, seed = 7;
+      for (let n = 0; n < 20000 && core.state().length === before.length; n++) {
+        if (n % 12 === 0) {
+          seed = seed * 1103515245 + 12345 >>> 0;
+          held = 1 << 11 * seed / 2 ** 32;
+        }
+        if (n % 300 === 0) before = core.state();
+        run(held);
+      }
+      const after = core.state(), done = [after.length > before.length];
+      for (const state of [before, after, before]) {
+        core.load(state);
+        done.push(same(core.state(), state));
+      }
+      return done;
+    """)
+    assert result == [True] * 4
+
+
 def test_a_game_can_be_inside_a_zip_file(page):
     packed = io.BytesIO()
     with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as folder:

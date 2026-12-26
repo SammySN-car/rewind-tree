@@ -44,7 +44,7 @@ original start-up program inside.
 | `stella.wasm` | Atari 2600 (Stella 2014) | GPL-2.0-or-later | 1,018,312 |
 | `prosystem.wasm` | Atari 7800 (ProSystem) | GPL-2.0-or-later | 91,833 |
 | `handy.wasm` | Atari Lynx (Handy) | Zlib | 167,710 |
-| `ngp.wasm` | Neo Geo Pocket (Beetle NeoPop (Mednafen)) | GPL-2.0-or-later | 239,552 |
+| `ngp.wasm` | Neo Geo Pocket (Beetle NeoPop (Mednafen)) | GPL-2.0-or-later | 239,316 |
 | `wswan.wasm` | WonderSwan (Beetle Cygne (Mednafen)) | GPL-2.0-or-later | 221,652 |
 | `vb.wasm` | Virtual Boy (Beetle VB (Mednafen)) | GPL-2.0-or-later | 141,696 |
 | `pokemini.wasm` | Pokémon mini (PokeMini) | GPL-3.0-or-later | 222,582 |
@@ -52,6 +52,9 @@ original start-up program inside.
 
 Sources, commits, options and checksums are in `libretro/cores.json`, the licence texts in
 `libretro/licences/`. **Snes9x and Genesis Plus GX may not be used commercially.**
+
+A Neo Geo Pocket game saves into its cartridge, so its state grows with the first save. The
+shim takes care of that (`SAVES_IN_ROM`), or no rewind could go back past a save.
 
 To build them again you need Git, GNU make, Python and Emscripten 7.0.5 on the path:
 
