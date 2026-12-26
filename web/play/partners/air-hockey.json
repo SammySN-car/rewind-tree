@@ -1,0 +1,28 @@
+{
+ "skip": 4,
+ "layers": [256, 256],
+ "each": [32, 32],
+ "plays": [],
+ "menu": [],
+ "mirror": {"up": "down", "down": "up"},
+ "fields": [
+  {"name": "x", "at": [[1014], [1015]], "minus": 128, "by": 56},
+  {"name": "y", "at": [[1017], [1018]], "minus": 120, "by": 96, "mirror": true},
+  {"name": "speed across", "at": [[1020], [1021]], "signed": true, "by": 2},
+  {"name": "speed down", "at": [[1840], [1841]], "signed": true, "by": 2, "mirror": true},
+  {"name": "fast", "at": [[1858], [1859]]},
+  {"name": "stands still", "at": [[1855], [1856]], "by": 10},
+  {"name": "goals", "at": [[1902], [1901]], "by": 3},
+  {"name": "puck across", "both": 1016, "minus": 128, "by": 56},
+  {"name": "puck down", "both": 1019, "minus": 120, "by": 96, "mirror": true},
+  {"name": "puck's speed across", "both": 1022, "signed": true, "by": 2},
+  {"name": "puck's speed down", "both": [1845, 1842], "signed": true, "by": 512, "mirror": true}
+ ],
+ "many": [
+  {"name": "puck", "count": 1, "there": 1016, "fields": [
+   {"name": "x to the puck", "kind": "from", "at": [[1014], [1015]], "both": 1016, "by": 96},
+   {"name": "y to the puck", "kind": "from", "at": [[1017], [1018]], "both": 1019, "by": 96, "mirror": true}
+  ]}
+ ],
+ "actions": [[], ["left"], ["right"], ["up"], ["down"], ["up", "left"], ["up", "right"], ["down", "left"], ["down", "right"], ["left", "b"], ["right", "b"], ["up", "b"], ["down", "b"], ["up", "left", "b"], ["up", "right", "b"], ["down", "left", "b"], ["down", "right", "b"]]
+}

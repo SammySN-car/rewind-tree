@@ -13,7 +13,11 @@
      free    how far it is to the next wall on the left, on the right, above and below, and whether
              there is one here. The places are those of x and y in dots, and `map` says where the
              tiles are, how `wide` a row of them is, and how a `wall` looks: [bits, their value]
-   Fields with `both: address` are the same for everybody.
+     around  the tiles around a player: `left`, `right`, `up` and `down` so many from the one in
+             the middle. For each there is a number for each of the `marks`, [bits, their value].
+             Here `map` also says how `high` it is, and it goes on at the other side. `middle` is
+             where in the player's picture the middle is, and `tile` how many dots a tile has
+   Fields with `both: address` are the same for everybody. What is `own` is not told about the other.
 
    Of some things there are `many`, such as missiles: `count` of them, `step` addresses apart. One
    is there if the byte at `there` is not `gone`, or if the byte at `below` says that there are
@@ -22,6 +26,14 @@
      from    the distance from a player, who is at `at`, to the thing, which is at `both` */
 
 const FAR = 8;   // no number is larger than this
+
+/* The bits of the buttons of each action. In some games the second player sees everything from the
+   other side: `mirror` says which buttons change places for them, and numbers of fields with
+   `mirror` change their sign, so that both play as if they were the first. */
+export function buttonsOf({actions, mirror = {}}, side, bit) {
+  const turned = name => side ? mirror[name] ?? name : name;
+  return actions.map(names => names.reduce((sum, name) => sum | 1 << bit(turned(name)), 0));
+}
 
 /* A function that writes a field into `out` from `to` on, and how many numbers it needs. */
 function reader(field) {
@@ -58,6 +70,27 @@ function reader(field) {
       out[to + 4] = wall(here) ? 1 : 0;
     }];
   }
+  if (kind === "around") {
+    const {left, right, up, down, marks, middle: [mx, my], tile} = field;
+    const {at: start, wide, high} = field.map, across = left + right + 1;
+    return [across * (up + down + 1) * marks.length + 2, (ram, [x, y], _, out, to) => {
+      const [px, py] = [ram[x] + mx, ram[y] + my];
+      const column = Math.floor(px / tile), line = Math.floor(py / tile);
+      for (let row = -up; row <= down; row++) {
+        if (line + row < 0 || line + row >= high) continue;
+        for (let one = -left; one <= right; one++) {
+          const place = start + (line + row) * wide + (column + one + wide) % wide;
+          const which = to + ((row + up) * across + one + left) * marks.length;
+          for (const [i, [bits, value]] of marks.entries())
+            if ((ram[place] & bits) === value) out[which + i] = 1;
+        }
+      }
+      // And where in the middle one.
+      const last = to + across * (up + down + 1) * marks.length;
+      out[last] = px % tile / tile;
+      out[last + 1] = py % tile / tile;
+    }];
+  }
   if (kind === "one") {
     const many = [of].flat(), size = many.reduce((all, one) => all * one, 1);
     return [size, (ram, places, _, out, to) => {
@@ -80,7 +113,7 @@ export class Sight {
     let size = 0;
     const add = (field, turned, places, list = this.parts) => {
       const [length, read] = reader(field);
-      list.push({read, places, turned, to: size});
+      list.push({read, places, turned, to: size, length: field.mirror ? length : 0});
       size += length;
     };
     for (const field of fields) {
@@ -90,7 +123,7 @@ export class Sight {
       }
       const places = field.at.map(listed);
       add(field, false, places);
-      if (field.kind !== "apart") add(field, true, places);
+      if (field.kind !== "apart" && !field.own) add(field, true, places);
     }
     // And what it did last, as it takes a moment until that shows.
     this.before = size;
@@ -124,9 +157,13 @@ export class Sight {
   /* `side` is 0 for the first player and 1 for the second. */
   look(ram, side, last, out) {
     out.fill(0);
-    for (const {read, places, turned, to} of this.parts) {
-      const me = turned ? 1 - side : side;
+    const mirror = ({to, length}) => {
+      if (side) for (let i = to; i < to + length; i++) out[i] = -out[i];
+    };
+    for (const part of this.parts) {
+      const {read, places, turned, to} = part, me = turned ? 1 - side : side;
       read(ram, places[me], places[1 - me], out, to);
+      mirror(part);
     }
     out[this.before + last] = 1;
     for (const {to, there, gone, below, number, turned, parts} of this.things) {
@@ -137,6 +174,7 @@ export class Sight {
       for (const part of parts) {
         const me = part.turned ? 1 - side : side;
         part.read(ram, part.places[me], part.against?.[owner], out, part.to);
+        mirror(part);
       }
     }
     return out;
@@ -210,7 +248,7 @@ export class Partner {
   constructor({about, network, side, bit, random = Math.random}) {
     const bits = names => names.reduce((sum, name) => sum | 1 << bit(name), 0);
     Object.assign(this, {about, network, side, bits, random, sight: new Sight(about),
-      buttons: about.actions.map(bits), last: 0, held: 0, left: 0, rest: 0});
+      buttons: buttonsOf(about, side, bit), last: 0, held: 0, left: 0, rest: 0});
     this.view = new Float32Array(this.sight.size);
   }
   /* The buttons for the next frame. */

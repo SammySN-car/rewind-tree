@@ -11,13 +11,15 @@
    Before all that comes a line of 1024 letters, which says how large everything is. When a round is
    over the machine is put at the start of another one before it is seen. */
 
-import {readFileSync, writeSync, readSync} from "node:fs";
+import {existsSync, readFileSync, writeSync, readSync} from "node:fs";
+import {join} from "node:path";
 import {Core, BUTTONS, PLAYER} from "../web/play/engine/core.js";
-import {Sight} from "../web/play/engine/partner.js";
+import {Sight, buttonsOf} from "../web/play/engine/partner.js";
 import {SYSTEMS} from "../web/play/engine/systems.js";
 
 const HERE = new URL("../web/play/", import.meta.url), CLOCK = 1.7e9;
-export const bitsOf = names => names.reduce((sum, name) => sum | 1 << BUTTONS.indexOf(name), 0);
+export const bit = name => BUTTONS.indexOf(name);
+export const bitsOf = names => names.reduce((sum, name) => sum | 1 << bit(name), 0);
 
 /* The game with this name, and what there is to know about it. */
 export async function gameOf(id) {
@@ -25,8 +27,10 @@ export async function gameOf(id) {
   const {file, system} = games.find(game => game.id === id);
   const about = JSON.parse(readFileSync(new URL(`partners/${id}.json`, HERE)));
   const rules = await import(`./games/${id}.mjs`);
+  // `CORES` is a folder with emulators that leave out the picture and the sound: see README.md.
+  const name = `${SYSTEMS[system].core}.wasm`, own = join(process.env.CORES ?? "", name);
   const module = new WebAssembly.Module(
-    readFileSync(new URL(`cores/${SYSTEMS[system].core}.wasm`, HERE)));
+    readFileSync(process.env.CORES && existsSync(own) ? own : new URL(`cores/${name}`, HERE)));
   const rom = readFileSync(new URL(`games/${file}`, HERE));
   const make = () => {
     const core = new Core(module, system);
@@ -84,7 +88,7 @@ function writeAll(buffer) {
 
 async function main(id, count, seed, most) {
   const {about, rules, make} = await gameOf(id), sight = new Sight(about);
-  const random = dice(+seed), skip = about.skip, held = about.actions.map(bitsOf);
+  const random = dice(+seed), skip = about.skip, held = [0, 1].map(side => buttonsOf(about, side, bit));
   const starts = [];   // states at the beginning of rounds
   const machine = make(), {core} = machine;
   const more = () => {
@@ -108,7 +112,7 @@ async function main(id, count, seed, most) {
   const look = (one, i) => {
     for (let side = 0; side < 2; side++) {
       seen.set(sight.look(machine.ram, side, one.last[side], view), (2 * i + side) * size);
-      if (rules.teach) taught[2 * i + side] = held.indexOf(bitsOf(rules.teach(machine.ram, side)));
+      if (rules.teach) taught[2 * i + side] = held[side].indexOf(bitsOf(rules.teach(machine.ram, side)));
     }
     one.state = core.state(one.state?.buffer);
   };
@@ -117,7 +121,7 @@ async function main(id, count, seed, most) {
     look(one, i);
   }
   const {each = [64, 64], layers} = about, {flat, groups} = sight;
-  const shape = JSON.stringify({teacher: !!rules.teach, size, flat, groups, each, layers, actions: held.length});
+  const shape = JSON.stringify({teacher: !!rules.teach, size, flat, groups, each, layers, actions: about.actions.length});
   writeAll(Buffer.from(`${shape.padEnd(1023)}\n`));
   writeAll(Buffer.concat(out));
   const actions = Buffer.alloc(2 * n);
@@ -125,7 +129,7 @@ async function main(id, count, seed, most) {
     for (const [i, one] of all.entries()) {
       const [first, second] = [actions[2 * i], actions[2 * i + 1]];
       core.load(one.state);
-      for (let frame = 0; frame < skip; frame++) machine.run(held[first], held[second]);
+      for (let frame = 0; frame < skip; frame++) machine.run(held[0][first], held[1][second]);
       one.last = [first, second];
       const now = rules.score(machine.ram);
       const {reward, over} = rules.judge(one.before, now);

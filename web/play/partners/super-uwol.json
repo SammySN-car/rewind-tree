@@ -1,0 +1,53 @@
+{
+ "skip": 4,
+ "layers": [256, 256],
+ "each": [64, 64],
+ "plays": [[11, 252], [1172, 0]],
+ "menu": [],
+ "fields": [
+  {"name": "with or against", "both": 1170, "kind": "one", "of": 4},
+  {"name": "x", "at": [[77], [96]], "minus": 128, "by": 128},
+  {"name": "y", "at": [[78], [97]], "minus": 96, "by": 96},
+  {"name": "x apart", "at": [[77], [96]], "kind": "apart", "by": 128},
+  {"name": "y apart", "at": [[78], [97]], "kind": "apart", "by": 128},
+  {"name": "speed across", "at": [[67, 68], [86, 87]], "signed": true, "by": 32},
+  {"name": "speed down", "at": [[69, 70], [88, 89]], "signed": true, "by": 64},
+  {"name": "jumps", "at": [[72], [91]]},
+  {"name": "for how long", "at": [[73], [92]], "by": 16},
+  {"name": "jump is held", "at": [[74], [93]]},
+  {"name": "stands", "at": [[75], [94]]},
+  {"name": "without clothes", "at": [[79], [98]], "by": 16},
+  {"name": "flickers", "at": [[80], [99]], "by": 100},
+  {"name": "is out", "at": [[81], [100]]},
+  {"name": "coins", "at": [[105], [106]], "by": 13},
+  {"name": "lives", "at": [[1258], [1259]], "by": 5},
+  {"name": "coins left", "both": 198, "by": 13},
+  {"name": "time", "both": 117, "by": 20},
+  {"name": "ghost", "both": 1183},
+  {"name": "exits", "both": 1180},
+  {"name": "exit on the left", "both": 1181},
+  {"name": "exit on the right", "both": 1182},
+  {"name": "the screen", "kind": "around", "own": true, "at": [[77, 78], [96, 97]], "left": 7, "right": 7, "up": 6, "down": 5,
+   "middle": [3, 7], "tile": 16, "map": {"at": 855, "wide": 16, "high": 13},
+   "marks": [[15, 6], [14, 4], [15, 2], [15, 3], [15, 1]]}
+ ],
+ "many": [
+  {"name": "enemies", "count": 4, "there": 144, "fields": [
+   {"name": "kind", "both": 144, "kind": "one", "of": 9},
+   {"name": "x", "both": 118, "minus": 128, "by": 128},
+   {"name": "y", "both": 122, "minus": 96, "by": 96},
+   {"name": "x from the player", "kind": "from", "at": [[77], [96]], "both": 118, "by": 128},
+   {"name": "y from the player", "kind": "from", "at": [[78], [97]], "both": 122, "by": 128},
+   {"name": "speed across", "both": 138, "signed": true, "by": 4},
+   {"name": "speed down", "both": 141, "signed": true, "by": 4},
+   {"name": "turns at x", "both": 126, "minus": 128, "by": 128},
+   {"name": "turns at y", "both": 129, "minus": 96, "by": 96},
+   {"name": "and at x", "both": 132, "minus": 128, "by": 128},
+   {"name": "and at y", "both": 135, "minus": 96, "by": 96},
+   {"name": "out of the ground", "both": 151},
+   {"name": "state", "both": 154},
+   {"name": "count", "both": 157, "by": 16}
+  ]}
+ ],
+ "actions": [[], ["left"], ["right"], ["a"], ["left", "a"], ["right", "a"], ["down"]]
+}
