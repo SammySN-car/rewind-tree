@@ -1,0 +1,256 @@
+Yun, by The Mojon Twins
+https://www.mojontwins.com/juegos_mojonos/yun-v-5-nes
+
+`game.nes` is mojon-twins--yun-v5.nes, download of the author's page; source: github.com/mojontwins/yun, commit c226a1b1149df441abfcd6db5a5c6e4b82f48170,
+unmodified.
+Its licence: CC BY-NC-SA 3.0
+
+Source: https://www.mojontwins.com/juegos_mojonos/yun-v-5-nes, commit
+R5
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "All the content on this site, and all of our creative work, including source code, are licensed under Creative Commons 3.0 Attribution-NonCommercial-ShareAlike 3.0 Unported"
+https://www.mojontwins.com/licencia-mt/
+
+whole: "Copy, distribute and transmit our work"
+https://www.mojontwins.com/licencia-mt/
+
+------------------------------------------------------------------------------
+
+Saltar al contenido
+
+Licencia
+
+A continuación os indicamos a qué tenéis que ateneros al usar MK2 o cualquiera de nuestros engines (salvo MK1/La Churrera – Para la licencia de este producto consultar su página https://www.mojontwins.com/juegos_mojonos/la-churrera/) o códigos fuentes, o al utilizar gráficos, ideas, argumentos, personajes, músicas, sonidos, ilustraciones, etc… es decir: TODA NUESTRA OBRA CREATIVA. Gracias a nuestro amigo Marco Fernández por la traducción al inglés.
+
+Todo el contenido de la web, toda nuestra obra creativa, incluido el código fuente está bajo licencia Creative Commons 3.0 «by-nc-ca», o sea, «Reconocimiento-NoComercial-CompartirIgual 3.0 Unported (CC BY-NC-SA 3.0)»
+
+http://creativecommons.org/licenses/by-nc-sa/3.0/
+
+http://creativecommons.org/licenses/by-nc-sa/3.0/deed.es_ES
+
+Esto significa que eres libre de:
+
+– Copiar, distribuir y comunicar públicamente la obra.
+
+– Transformar la obra.
+
+– Crear productos derivados de la obra.
+
+Bajo las siguientes condiciones:
+
+Reconocimiento — Debes reconocer los créditos de la obra de la manera especificada por los Mojon Twins (pero no de una manera que sugiera que tiene su apoyo o apoyan el uso que hace de su obra). En este caso, sólo te pedimos que incluyas el texto «Powered by La Churrera» o «Powered by MK2» (según aplique) o incluyas el logo que incluimos en el archivo logo.png en la pantalla de carga y la portada del güego.
+
+No comercial — No puede utilizar esta obra para fines comerciales.
+
+Compartir bajo la misma licencia — Si altera o transforma esta obra, o genera una obra derivada, sólo puede distribuir la obra generada bajo una licencia idéntica a ésta.
+
+Entendiendo que:
+
+Renuncia — Alguna de estas condiciones puede no aplicarse si se obtiene el permiso explícito de los Mojon Twins.
+
+Aviso — Al reutilizar o distribuir la obra, tiene que dejar bien claro los términos de la licencia de esta obra.
+
+En resumen
+
+– Los güegos que hagan deben lanzarse bajo una licencia CC equivalente. Si quieres lanzar los güegos bajo otro tipo de licencia, debes hablar con nosotros y pedir permiso. Esto incluye especialmente la elaboración de copias físicas (ver más abajo).
+
+– Debes incluir «Powered by la Churrera» o «Powered by MK2» o «Powered by NOMBRE-DEL-ENGINE» según aplique, o el logo correspondiente en pantalla de carga y portada. No te cuesta ningún trabajo y nos beneficiamos todos.
+
+Sobre las copias físicas
+
+– Copias físicas privadas: Puedes grabar un juego en una cinta, cd, dvd, disquete o cartucho para tu disfrute propio.
+
+– Copias físicas promocionales: Puedes grabar un juego en una cinta, cd, dvd, disquete o cartucho y regalarlo a tus amigos corriendo tú personalmente con todos los gastos.
+
+– Copias físicas para vender (incluye recompensas en crowdfundings y cualquier otra actividad que implique un intercambio económico): Depende del producto pero, en cualquier caso, lo mejor es preguntar.
+
+License
+
+You must observe the terms below when using MK2 or any of our engines or source code (save for MK1/la Churrera; read more at https://www.mojontwins.com/juegos_mojonos/la-churrera-english/ ), or when using our graphics, ideas, storylines, characters, music, sounds, illustrations, etc., i.e. ANY OF OUR CREATIVE WORK
+
+All the content on this site, and all of our creative work, including source code, are licensed under Creative Commons 3.0 Attribution-NonCommercial-ShareAlike 3.0 Unported (CC BY-NC-SA 3.0.)
+
+https://creativecommons.org/licenses/by-nc-sa/3.0/
+
+This means you can freely:
+
+– Copy, distribute and transmit our work.
+
+– Transform our work.
+
+– Create products derived from our work.
+
+You may do so under the following terms:
+
+Attribution — You must attribute the work in the manner specified by the Mojón Twins (but not in any way that suggests that they endorse you or your use of the work.) In this case, we only ask that you include the text “Powered by La Churrera” or “Powered by MK2” (as applicable) or that you include the logo included in the file logo.png in the game’s loading screen and cover art.
+
+NonCommercial — You may not use this material for commercial purposes.
+
+Share Alike — If you alter or transform this work, or generate any work derived from it, you can only distribute your derived work under a license identical to this one.
+
+Understanding that:
+
+Disclaimer — Some of these conditions may not be applicable if you obtain explicit permission from the Mojón Twins.
+
+Notice — When reusing or distributing the work, you need to clearly specify the terms in its license.
+
+In a nutshell
+
+– The games you make must be released under an equivalent CC license. If you want to release your games under a different kind of license, you must contact us to get permission. This applies specially to the manufacturing of physical copies (see below.)
+
+– You must include “Powered by la Churrera” or “Powered by MK2” or “Powered by ENGINE-NAME” as applicable, or the corresponding logo on the loading screen and cover art. This is easy for you, and will benefit all of us.
+
+About physical copies
+
+– Private physical copies: You may record a game on tape, CD, DVD, floppy disk or cartridge for your own personal use.
+
+– Promotional physical copies: You may record a game on tape, CD, DVD, floppy disk or cartridge to give away to your friends paying for all expenses yourself.
+
+– Physical copies for sale (including crowdfunding rewards and any activity involving economic transactions): It depends on the product, but in any case, the best practice is always give us a shout and ask.
+
+Busca tu juego
+
+¡Compra las mejores camisetas mojonas!
+
+Entradas recientes
+
+Vuelve PTCYR!
+
+Nuevo juego de Spectrum: IMPOSSAMAL
+
+Nuevo: Jet Paco CPC 2023
+
+Nuevo: Ramiro el vampiro en el Misterio del Papiro
+
+Ramiro el Vampiro os desea feliz Halloween!
+
+Colegas
+
+1985 Alternativo
+
+Blog de Neil Parsons
+
+Bytemaniacos
+
+El mundo del spectrum
+
+ESPSoft
+
+Fase Bonus
+
+Mari Luz Sánchez
+
+Ojo de Pez 2.0
+
+Relevo Videogames
+
+RetroInvaders
+
+Topo Siglo XXI
+
+Busca tu juego
+
+Secciones
+Juegos
+
+Sobre Mojon Twins
+
+Blog
+
+Contactar
+
+Licencia
+
+Síguenos!
+
+mojontwins@gmail.com
+
+Utilizamos cookies para desayunar, mojadas en el café. A veces preferimos tico-ticos de sandía con mermelada de arándanos, pero no suele haber siempre en el Lidl. También usamos las cookies para eso de las analíticas de google. Si le das al botón, es que estás de acuerdo y puedes cerrar el pijorro este. Otra opción es darle a "mejor me informo" y ahi verás a Triki. Vale! Mejor me informo
+
+------------------------------------------------------------------------------
+
+Saltar al contenido
+
+Yun v5
+
+2018 - NES
+
+CRÉDITOS / CREDITS
+Concept and Story: na_th_an, Anjuel, Zemman, Davidian
+Code, Music & GFX: na_th_an
+Cover Art: Kendroock
+Dedicado a / Dedicated to: Fugus y demonias.
+
+Español
+
+English
+
+Español
+
+Historia
+Como cada otoño, en la orilla oeste del lago Potoña (Provincia de Badajoz) ocurría el bello espectáculo de la eclosión de los huevos ribeteados de la Garza Romaní. Algunos ornitólogos afamados han llegado a expresar en sus elaborados cuadernos de campo que se trata de una de las experiencias más bellas que habían vivido un viernes por la tarde.
+Sin embargo, por alguna razón que nadie conoce, de vez en cuando en vez de un arrugado y grisáceo polluelo aparecía bajo el cascarón una demonia roja con pelazo. Yun nació ya tarde, tras el crepúsculo, así que cuando quiso calmar el hambre voraz con la que nacen estas criaturas no veía demasiado bien y se zampó un tubo de dentífrico que unos excursionistas habían dejado abandonado entre los juncos. El accidente, sin embargo, resulto afortunado, pues Yun adquirió la habilidad de fabricar pompas por la boca con la que pronto aprendió a cazar a todo tipo de animalillos. A los pocos meses, pudo fundar su restaurante de comida japonesa a la orilla del pantano.
+Con su increíble habilidad, atrapar a los más raros peces para sus barquitos especiales de Sushi era pan comido. Todo le iba genial, hasta una noche en la que en plena cacería estuvo a punto de atrapar a un grueso y lustroso fugu naranja según aparecía de detrás de unas algas. El pez la miró a los ojos y fue amor a primera vista. Yun, en su corta vida, jamás había visto a otro ser tan perfecto. Lamentablemente, el fugu estaba coscado de las actividades de Yun y salió por aletas.
+Yun, para resarcirse y, además, para atraer a su amor, decidió cambiar el negocio: a partir de ese momento, en lugar de servir pescado crudo a los clientes, serviría clientes crudos a los peces. Una mala crítica en trip advisor ayudó a tomar la decisión.
+Cómo jugar
+Tu misión es ayudar a Yun a llenar las despensas de su restaurante. El Gran Pantano (Provincia de Badajoz), formado por la cascada del pantano, el bosque del pantano, la vieja fábrica abandonada del pantano, el desierto del pantano, la playa de pepinoni (en su zona colindante con el pantano), el barco pirata varado en el centro del pantano y el pedregal del pantano hay un montón de carne fresca en forma de habitantes que Yun debe capturar.
+Para atrapar a los incautos, Yun debe antes atontarlos dejándolos atrapados en una de sus pompas. Una vez atrapados, sólo tendrá que tocarlos para capturarlos.
+Las pompas de Yun son bastante resistentes, así que podemos utilizarlas para saltar sobre ellas y llegar a lugares más altos que de otra forma son inaccesibles.
+Además, puede que Yun necesite algunas llaves para poder avanzar.
+Estrellas del Podewwwr
+En cada nivel hay escondida una Estrella del Podewwwr . Si las reunes todas, podrás jugar al nivel secreto del juego.
+
+Controles
+D-Pad mueve a Yun.
+A hace que salte.
+B lanza una pompa.
+
+English
+
+Story
+Every Autumn, in the boggy marsh near of the shores of Lake Potoña (Province of Badajoz), one could witness the hatch of the eggs of the rare Romani Heron. Some of the most famous ornithologists have described the scene as one of the most beautiful experieces they had experimented on a friday evening.
+Very rarely, for some strange reason, one of the eggs produces a red demon with a big hairdo instead of the expected gray and wrinked baby bird. This is how Yun came to life. It was already late, almost dusk, so she couldn’t see very well. As demons are usually born incredibly hungry, she began eating what she found – and one of such things was a toothpaste tube somebody had left among the bushes. Such an accident, nevertheless, proved being really useful, as Yun gained the ability to produce bubbles from her mouth, and she soon learned how to capture all kinds of animals in them. Just a few months on, she founded her very own Japanese food reastaurant by the marsh.
+With her incredible ability, she could trap even the rarest specimen of fish and made the finest sushi in Badajoz. Everything was going great, until one night where, while hunting in the dark waters, she was about to trap a big and shiny orange fugu fish as it appeared from behind a bunch of seaweeds. The fish looked her in the eye and it was love at the first sight. Sadly, the fugu knew about Yun’s activities and got the chills so it escaped.
+Yun, make up for all the damage done, decided to change the nature of her business: instead of serving raw fish to the customers, he’d server raw customers to the fish.
+How to play
+The main goal is helping yun capturing every single being to fill the pantry of her restaurant. The Big Marsh near Lake Potoña (province of Badajoz), formed by seven areas (the marsh waterfall, the marsh wood, the marsh abandoned factory, the mash desert, the beach of Pepinoni (next to the marsh), the wrecked pirate ship in the middle of the marsh and the marsh quarry) is full of walking flesh Yun must capture.
+To capture her enemies, Yun must stun them by means of hitting them with a bubble. Once they are stunned, they can be captured just touching them.
+Yun’s bubbles are quite resistant. You can hump on them and let them carry you upwards, which is sometimes the only way to progress in the level.
+Besides, there’s some points where Yun might need a key to keep going.
+Stars of Power
+There’s a hidden Star of Power in each level. Collect them all to unlock the hidden, final level.
+
+Controls
+D-Pad moves Yun.
+A makes her jump.
+B shoots a bubble.
+
+DESCARGAR / DOWNLOAD
+
+CODÍGO FUENTE / SOURCE CODE
+
+FX v5
+Esta es la quinta versión de Yun. Ya catásteis la v2 hace un tiempo, pero está es más mejor y menos peor / This is Yun’s fifth incarnation. You may have played v2 some time ago, but this one is more better and less worse [sic].
+FX Estrellas del Podewwwr
+En cada nivel hay oculta una estrella del Podewwwr. Reúne las siete si quieres jugar a la fase final y ver el final de verdad en vez del final mierder / There’s a secret Star of Power hiden in each level. Collect all 7 and unlock the final, secret level and beat it to get to the proper ending .
+
+Busca tu juego
+
+Secciones
+Juegos
+
+Sobre Mojon Twins
+
+Blog
+
+Contactar
+
+Licencia
+
+Síguenos!
+
+mojontwins@gmail.com

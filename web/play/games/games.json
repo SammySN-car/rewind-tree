@@ -846,6 +846,284 @@
     "line": "Build walls between bouncing balls and clear three quarters of the field, alone or together.",
     "licence_url": "jeznes/LICENCE.txt"
    }
+  },
+  {
+   "id": "super-uwol",
+   "title": "Super Uwol!",
+   "system": "NES",
+   "kind": "action",
+   "players": 2,
+   "together": "both",
+   "file": "super-uwol/game.nes",
+   "bytes": 40976,
+   "sha256": "67eaa300c8abc5eca33f96f8d80df6a6b7ce8a808218a159b38c567e05f5fbdd",
+   "cover": "super-uwol/cover.png",
+   "credit": {
+    "author": "The Mojon Twins",
+    "licence": "CC BY-NC-SA 3.0",
+    "source_url": "https://www.mojontwins.com/juegos_mojonos/super-uwol-nes",
+    "line": "Grab every coin in a haunted pyramid, alone, with a friend or against one.",
+    "licence_url": "super-uwol/LICENCE.txt"
+   }
+  },
+  {
+   "id": "steel-fortress",
+   "title": "Steel Fortress",
+   "system": "NES",
+   "kind": "action",
+   "short": "violence",
+   "warning": "You shoot at soldiers in this game. It is not for small children.",
+   "file": "steel-fortress/game.nes",
+   "bytes": 1179664,
+   "sha256": "8498e127b93ffc007477278dec84888a3774be35f15eede302bc400673e8576a",
+   "cover": "steel-fortress/cover.png",
+   "credit": {
+    "author": "Infinity Factory",
+    "licence": "GPL 3, pictures and music CC BY-NC-ND 4.0",
+    "source_url": "https://github.com/InfinityFactory/nfps/tree/54d12e32e2f94ab6664eb2ed1a17f17c15104883",
+    "line": "Storm a snowy castle in first person and free your sister from its baron.",
+    "licence_url": "steel-fortress/LICENCE.txt"
+   }
+  },
+  {
+   "id": "witch-n-wiz",
+   "title": "Witch n' Wiz",
+   "system": "NES",
+   "kind": "puzzle",
+   "file": "witch-n-wiz/game.nes",
+   "bytes": 65552,
+   "sha256": "5ff6c6c633683e43966c24205747a7526bbaa11f5bb0174ef7f33abc20411e16",
+   "cover": "witch-n-wiz/cover.png",
+   "credit": {
+    "author": "Matt Hughson, Kenneth Fejer, Haller Zoltan and Tui",
+    "licence": "MIT",
+    "source_url": "https://github.com/mhughson/mbh-A53-witchnwiz/tree/b650ffb5b500e4b2475ec15402ffa04b7db5242f",
+    "line": "Push blocks and clear the monsters from the wizard's tower, floor by floor.",
+    "licence_url": "witch-n-wiz/LICENCE.txt"
+   }
+  },
+  {
+   "id": "paladins-quest",
+   "title": "Paladins Quest",
+   "system": "NES",
+   "kind": "story",
+   "file": "paladins-quest/game.nes",
+   "bytes": 40976,
+   "sha256": "7d8c6b23a83ac226aebacbaf2a49e593811d953277ee4c99993bdee5f5420840",
+   "cover": "paladins-quest/cover.png",
+   "credit": {
+    "author": "Skull and Candle Games",
+    "licence": "MIT, pictures, sounds and music CC BY 4.0",
+    "source_url": "https://skull-and-candle-games.itch.io/paladins-quest",
+    "line": "Climb seven dark towers step by step and break the crystals at the top.",
+    "licence_url": "paladins-quest/LICENCE.txt"
+   }
+  },
+  {
+   "id": "minekart-madness",
+   "title": "Minekart Madness",
+   "system": "NES",
+   "kind": "action",
+   "file": "minekart-madness/game.nes",
+   "bytes": 65552,
+   "sha256": "1cab52e01173b43fed9d3d44f4f426932a88ec59ada923a812edd25942359327",
+   "cover": "minekart-madness/cover.png",
+   "credit": {
+    "author": "Matt Hughson, Haller Zoltan and Tui",
+    "licence": "MIT",
+    "source_url": "https://github.com/mhughson/mbh-cart/tree/123d7742fbdce9120ad283737f172172670740f1",
+    "line": "Steer a dwarf in a runaway mine cart and grab gems before time runs out.",
+    "licence_url": "minekart-madness/LICENCE.txt"
+   }
+  },
+  {
+   "id": "zooming-secretary",
+   "title": "Zooming Secretary",
+   "system": "NES",
+   "kind": "action",
+   "file": "zooming-secretary/game.nes",
+   "bytes": 40976,
+   "sha256": "315adee10052367298959d55256e9f2621381da9f7c839f50832e13516b61770",
+   "cover": "zooming-secretary/cover.png",
+   "credit": {
+    "author": "Shiru and PinWizz",
+    "licence": "CC BY",
+    "source_url": "https://shiru.untergrund.net/software.shtml",
+    "line": "Rush between ringing phones and filing cabinets to answer every call.",
+    "licence_url": "zooming-secretary/LICENCE.txt"
+   }
+  },
+  {
+   "id": "ghosts-and-graves",
+   "title": "Ghosts and Graves",
+   "system": "NES",
+   "kind": "puzzle",
+   "file": "ghosts-and-graves/game.nes",
+   "bytes": 73744,
+   "sha256": "3073ba7e0a80538a9260d7f41741dd338b8583d8f4207d62316f7684c1096619",
+   "cover": "ghosts-and-graves/cover.png",
+   "credit": {
+    "author": "Anthony Bongers",
+    "licence": "Public domain (Unlicense)",
+    "source_url": "https://github.com/AnthonyBongers/GhostsAndGraves/tree/96a791202cdeb513f9bdf79e3c85c0a040f70508",
+    "line": "Work out where each ghost hides beside its grave in 700 logic puzzles.",
+    "licence_url": "ghosts-and-graves/LICENCE.txt"
+   }
+  },
+  {
+   "id": "air-hockey",
+   "title": "Air Hockey",
+   "system": "NES",
+   "kind": "sport",
+   "players": 2,
+   "together": "versus",
+   "file": "air-hockey/game.nes",
+   "bytes": 40976,
+   "sha256": "d8b4ae229f82c1dc3f76ea0ccc1ce9700a74c685a3fff441e8a690b2b9407c8e",
+   "cover": "air-hockey/cover.png",
+   "credit": {
+    "author": "Brandon Thacker and Grayson Solis",
+    "licence": "MIT",
+    "source_url": "https://github.com/BThacker/nes_air_hockey_public/tree/42a70d57a3e73a74aa127d424a8f7f91d03be573",
+    "line": "Slam the puck past the computer or a friend in a fast game of air hockey.",
+    "licence_url": "air-hockey/LICENCE.txt"
+   }
+  },
+  {
+   "id": "file-fixers",
+   "title": "File Fixers",
+   "system": "NES",
+   "kind": "story",
+   "file": "file-fixers/game.nes",
+   "bytes": 81936,
+   "sha256": "ba6c88a13bb63f180e5e542258c53e5676e3f1514898bfd16aba4da43c34cc34",
+   "cover": "file-fixers/cover.png",
+   "credit": {
+    "author": "Wendel Scardua",
+    "licence": "MIT, characters and music CC0",
+    "source_url": "https://github.com/wendelscardua/file-fixers/tree/d12863b6d5f02f4c23915895d3117e55e3fa74b3",
+    "line": "Lead four heroes through a computer's broken files and chase out the bugs.",
+    "licence_url": "file-fixers/LICENCE.txt"
+   }
+  },
+  {
+   "id": "yun",
+   "title": "Yun",
+   "system": "NES",
+   "kind": "action",
+   "file": "yun/game.nes",
+   "bytes": 65552,
+   "sha256": "fb0026dd31b0433dd24e81b7c7bee1dbdaa76e2cde60c81a2cdf4778f8e4b4eb",
+   "cover": "yun/cover.png",
+   "credit": {
+    "author": "The Mojon Twins",
+    "licence": "CC BY-NC-SA 3.0",
+    "source_url": "https://www.mojontwins.com/juegos_mojonos/yun-v-5-nes",
+    "line": "Catch marsh creatures in bubbles and ride the bubbles up waterfalls.",
+    "licence_url": "yun/LICENCE.txt"
+   }
+  },
+  {
+   "id": "void-lancer",
+   "title": "Void Lancer",
+   "system": "NES",
+   "kind": "action",
+   "file": "void-lancer/game.nes",
+   "bytes": 40976,
+   "sha256": "5eb801aca68131a3d17fa82d8901d46f6098b878d1e00cd1c47d00c001c2405a",
+   "cover": "void-lancer/cover.png",
+   "credit": {
+    "author": "Riyoway",
+    "licence": "MIT",
+    "source_url": "https://github.com/Riyoway/void-lancer-nes/tree/f936b33073cb40915e3195a653710d6f3ec767b5",
+    "line": "Fly a lone fighter through three sectors and bring down the core carrier.",
+    "licence_url": "void-lancer/LICENCE.txt"
+   }
+  },
+  {
+   "id": "lan-master",
+   "title": "Lan Master",
+   "system": "NES",
+   "kind": "puzzle",
+   "file": "lan-master/game.nes",
+   "bytes": 40976,
+   "sha256": "becfeafb80479c330333c9e9385417f68f3c88e85443dfb37b05ae9283f3ea45",
+   "cover": "lan-master/cover.png",
+   "credit": {
+    "author": "Shiru",
+    "licence": "Public domain",
+    "source_url": "https://shiru.untergrund.net/software.shtml",
+    "line": "Turn the pieces of cable until every computer is on the network.",
+    "licence_url": "lan-master/LICENCE.txt"
+   }
+  },
+  {
+   "id": "cadaverion",
+   "title": "Cadàveriön",
+   "system": "NES",
+   "kind": "puzzle",
+   "file": "cadaverion/game.nes",
+   "bytes": 40976,
+   "sha256": "e139848c04c7ed443b3f800ba73e660e9d1bb629e157d0fd3aa6493233abed18",
+   "cover": "cadaverion/cover.png",
+   "credit": {
+    "author": "The Mojon Twins",
+    "licence": "CC BY-NC-SA 3.0",
+    "source_url": "https://www.mojontwins.com/juegos_mojonos/cadaverion-nes",
+    "line": "Push statues onto their bases and escape the witch's house in time.",
+    "licence_url": "cadaverion/LICENCE.txt"
+   }
+  },
+  {
+   "id": "journey-centre-alien",
+   "title": "Journey to the Centre of the Alien",
+   "system": "NES",
+   "kind": "action",
+   "file": "journey-centre-alien/game.nes",
+   "bytes": 73744,
+   "sha256": "5fc0c7d920f2fe31c66d15f7bb67fe9a8d2c1d8c9be5ff66988835d5091985ae",
+   "cover": "journey-centre-alien/cover.png",
+   "credit": {
+    "author": "The Mojon Twins",
+    "licence": "CC BY-NC-SA 3.0",
+    "source_url": "https://www.mojontwins.com/juegos_mojonos/journey-centre-alien-nes",
+    "line": "Double-jump and swim through the inside of a giant alien.",
+    "licence_url": "journey-centre-alien/LICENCE.txt"
+   }
+  },
+  {
+   "id": "lawn-mower",
+   "title": "Lawn Mower",
+   "system": "NES",
+   "kind": "action",
+   "file": "lawn-mower/game.nes",
+   "bytes": 24592,
+   "sha256": "181ef3ff1769a85ae98736e02809e65e5d758b453ebb43ec4b9fe60c93ad224c",
+   "cover": "lawn-mower/cover.png",
+   "credit": {
+    "author": "Shiru",
+    "licence": "Public domain",
+    "source_url": "https://shiru.untergrund.net/software.shtml",
+    "line": "Cut the whole lawn before the fuel runs out, but mind the flowers.",
+    "licence_url": "lawn-mower/LICENCE.txt"
+   }
+  },
+  {
+   "id": "bootee",
+   "title": "Bootèe",
+   "system": "NES",
+   "kind": "action",
+   "file": "bootee/game.nes",
+   "bytes": 40976,
+   "sha256": "9e3daee355eb56a80e73ce314feabe8f0bae380cb80a32468e0a1962e8c9c9ec",
+   "cover": "bootee/cover.png",
+   "credit": {
+    "author": "The Mojon Twins",
+    "licence": "CC BY-NC-SA 3.0",
+    "source_url": "https://www.mojontwins.com/juegos_mojonos/bootee-nes",
+    "line": "Bounce through a cave in one enormous boot to find three stars.",
+    "licence_url": "bootee/LICENCE.txt"
+   }
   }
  ]
 }

@@ -1,0 +1,1032 @@
+Steel Fortress, by Infinity Factory
+https://github.com/InfinityFactory/nfps
+
+`game.nes` is steel-fortress.nes from release v1.1.2,
+unmodified.
+Its licence: GPL 3, pictures and music CC BY-NC-ND 4.0
+
+Source: https://github.com/InfinityFactory/nfps, commit
+54d12e32e2f94ab6664eb2ed1a17f17c15104883
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "You may play them, and share them unchanged for non-commercial purposes. Their source code is this repository: include it, or a link to it."
+https://github.com/InfinityFactory/nfps/blob/main/LICENSING.md
+
+whole: "you may share the contents unchanged, free of charge, if you name Infinity Factory as the author."
+https://github.com/InfinityFactory/nfps/blob/main/LICENSING.md
+
+------------------------------------------------------------------------------
+
+GNU GENERAL PUBLIC LICENSE
+                       Version 3, 29 June 2007
+
+ Copyright (C) 2007 Free Software Foundation, Inc. <http://fsf.org/>
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+                            Preamble
+
+  The GNU General Public License is a free, copyleft license for
+software and other kinds of works.
+
+  The licenses for most software and other practical works are designed
+to take away your freedom to share and change the works.  By contrast,
+the GNU General Public License is intended to guarantee your freedom to
+share and change all versions of a program--to make sure it remains free
+software for all its users.  We, the Free Software Foundation, use the
+GNU General Public License for most of our software; it applies also to
+any other work released this way by its authors.  You can apply it to
+your programs, too.
+
+  When we speak of free software, we are referring to freedom, not
+price.  Our General Public Licenses are designed to make sure that you
+have the freedom to distribute copies of free software (and charge for
+them if you wish), that you receive source code or can get it if you
+want it, that you can change the software or use pieces of it in new
+free programs, and that you know you can do these things.
+
+  To protect your rights, we need to prevent others from denying you
+these rights or asking you to surrender the rights.  Therefore, you have
+certain responsibilities if you distribute copies of the software, or if
+you modify it: responsibilities to respect the freedom of others.
+
+  For example, if you distribute copies of such a program, whether
+gratis or for a fee, you must pass on to the recipients the same
+freedoms that you received.  You must make sure that they, too, receive
+or can get the source code.  And you must show them these terms so they
+know their rights.
+
+  Developers that use the GNU GPL protect your rights with two steps:
+(1) assert copyright on the software, and (2) offer you this License
+giving you legal permission to copy, distribute and/or modify it.
+
+  For the developers' and authors' protection, the GPL clearly explains
+that there is no warranty for this free software.  For both users' and
+authors' sake, the GPL requires that modified versions be marked as
+changed, so that their problems will not be attributed erroneously to
+authors of previous versions.
+
+  Some devices are designed to deny users access to install or run
+modified versions of the software inside them, although the manufacturer
+can do so.  This is fundamentally incompatible with the aim of
+protecting users' freedom to change the software.  The systematic
+pattern of such abuse occurs in the area of products for individuals to
+use, which is precisely where it is most unacceptable.  Therefore, we
+have designed this version of the GPL to prohibit the practice for those
+products.  If such problems arise substantially in other domains, we
+stand ready to extend this provision to those domains in future versions
+of the GPL, as needed to protect the freedom of users.
+
+  Finally, every program is threatened constantly by software patents.
+States should not allow patents to restrict development and use of
+software on general-purpose computers, but in those that do, we wish to
+avoid the special danger that patents applied to a free program could
+make it effectively proprietary.  To prevent this, the GPL assures that
+patents cannot be used to render the program non-free.
+
+  The precise terms and conditions for copying, distribution and
+modification follow.
+
+                       TERMS AND CONDITIONS
+
+  0. Definitions.
+
+  "This License" refers to version 3 of the GNU General Public License.
+
+  "Copyright" also means copyright-like laws that apply to other kinds of
+works, such as semiconductor masks.
+
+  "The Program" refers to any copyrightable work licensed under this
+License.  Each licensee is addressed as "you".  "Licensees" and
+"recipients" may be individuals or organizations.
+
+  To "modify" a work means to copy from or adapt all or part of the work
+in a fashion requiring copyright permission, other than the making of an
+exact copy.  The resulting work is called a "modified version" of the
+earlier work or a work "based on" the earlier work.
+
+  A "covered work" means either the unmodified Program or a work based
+on the Program.
+
+  To "propagate" a work means to do anything with it that, without
+permission, would make you directly or secondarily liable for
+infringement under applicable copyright law, except executing it on a
+computer or modifying a private copy.  Propagation includes copying,
+distribution (with or without modification), making available to the
+public, and in some countries other activities as well.
+
+  To "convey" a work means any kind of propagation that enables other
+parties to make or receive copies.  Mere interaction with a user through
+a computer network, with no transfer of a copy, is not conveying.
+
+  An interactive user interface displays "Appropriate Legal Notices"
+to the extent that it includes a convenient and prominently visible
+feature that (1) displays an appropriate copyright notice, and (2)
+tells the user that there is no warranty for the work (except to the
+extent that warranties are provided), that licensees may convey the
+work under this License, and how to view a copy of this License.  If
+the interface presents a list of user commands or options, such as a
+menu, a prominent item in the list meets this criterion.
+
+  1. Source Code.
+
+  The "source code" for a work means the preferred form of the work
+for making modifications to it.  "Object code" means any non-source
+form of a work.
+
+  A "Standard Interface" means an interface that either is an official
+standard defined by a recognized standards body, or, in the case of
+interfaces specified for a particular programming language, one that
+is widely used among developers working in that language.
+
+  The "System Libraries" of an executable work include anything, other
+than the work as a whole, that (a) is included in the normal form of
+packaging a Major Component, but which is not part of that Major
+Component, and (b) serves only to enable use of the work with that
+Major Component, or to implement a Standard Interface for which an
+implementation is available to the public in source code form.  A
+"Major Component", in this context, means a major essential component
+(kernel, window system, and so on) of the specific operating system
+(if any) on which the executable work runs, or a compiler used to
+produce the work, or an object code interpreter used to run it.
+
+  The "Corresponding Source" for a work in object code form means all
+the source code needed to generate, install, and (for an executable
+work) run the object code and to modify the work, including scripts to
+control those activities.  However, it does not include the work's
+System Libraries, or general-purpose tools or generally available free
+programs which are used unmodified in performing those activities but
+which are not part of the work.  For example, Corresponding Source
+includes interface definition files associated with source files for
+the work, and the source code for shared libraries and dynamically
+linked subprograms that the work is specifically designed to require,
+such as by intimate data communication or control flow between those
+subprograms and other parts of the work.
+
+  The Corresponding Source need not include anything that users
+can regenerate automatically from other parts of the Corresponding
+Source.
+
+  The Corresponding Source for a work in source code form is that
+same work.
+
+  2. Basic Permissions.
+
+  All rights granted under this License are granted for the term of
+copyright on the Program, and are irrevocable provided the stated
+conditions are met.  This License explicitly affirms your unlimited
+permission to run the unmodified Program.  The output from running a
+covered work is covered by this License only if the output, given its
+content, constitutes a covered work.  This License acknowledges your
+rights of fair use or other equivalent, as provided by copyright law.
+
+  You may make, run and propagate covered works that you do not
+convey, without conditions so long as your license otherwise remains
+in force.  You may convey covered works to others for the sole purpose
+of having them make modifications exclusively for you, or provide you
+with facilities for running those works, provided that you comply with
+the terms of this License in conveying all material for which you do
+not control copyright.  Those thus making or running the covered works
+for you must do so exclusively on your behalf, under your direction
+and control, on terms that prohibit them from making any copies of
+your copyrighted material outside their relationship with you.
+
+  Conveying under any other circumstances is permitted solely under
+the conditions stated below.  Sublicensing is not allowed; section 10
+makes it unnecessary.
+
+  3. Protecting Users' Legal Rights From Anti-Circumvention Law.
+
+  No covered work shall be deemed part of an effective technological
+measure under any applicable law fulfilling obligations under article
+11 of the WIPO copyright treaty adopted on 20 December 1996, or
+similar laws prohibiting or restricting circumvention of such
+measures.
+
+  When you convey a covered work, you waive any legal power to forbid
+circumvention of technological measures to the extent such circumvention
+is effected by exercising rights under this License with respect to
+the covered work, and you disclaim any intention to limit operation or
+modification of the work as a means of enforcing, against the work's
+users, your or third parties' legal rights to forbid circumvention of
+technological measures.
+
+  4. Conveying Verbatim Copies.
+
+  You may convey verbatim copies of the Program's source code as you
+receive it, in any medium, provided that you conspicuously and
+appropriately publish on each copy an appropriate copyright notice;
+keep intact all notices stating that this License and any
+non-permissive terms added in accord with section 7 apply to the code;
+keep intact all notices of the absence of any warranty; and give all
+recipients a copy of this License along with the Program.
+
+  You may charge any price or no price for each copy that you convey,
+and you may offer support or warranty protection for a fee.
+
+  5. Conveying Modified Source Versions.
+
+  You may convey a work based on the Program, or the modifications to
+produce it from the Program, in the form of source code under the
+terms of section 4, provided that you also meet all of these conditions:
+
+    a) The work must carry prominent notices stating that you modified
+    it, and giving a relevant date.
+
+    b) The work must carry prominent notices stating that it is
+    released under this License and any conditions added under section
+    7.  This requirement modifies the requirement in section 4 to
+    "keep intact all notices".
+
+    c) You must license the entire work, as a whole, under this
+    License to anyone who comes into possession of a copy.  This
+    License will therefore apply, along with any applicable section 7
+    additional terms, to the whole of the work, and all its parts,
+    regardless of how they are packaged.  This License gives no
+    permission to license the work in any other way, but it does not
+    invalidate such permission if you have separately received it.
+
+    d) If the work has interactive user interfaces, each must display
+    Appropriate Legal Notices; however, if the Program has interactive
+    interfaces that do not display Appropriate Legal Notices, your
+    work need not make them do so.
+
+  A compilation of a covered work with other separate and independent
+works, which are not by their nature extensions of the covered work,
+and which are not combined with it such as to form a larger program,
+in or on a volume of a storage or distribution medium, is called an
+"aggregate" if the compilation and its resulting copyright are not
+used to limit the access or legal rights of the compilation's users
+beyond what the individual works permit.  Inclusion of a covered work
+in an aggregate does not cause this License to apply to the other
+parts of the aggregate.
+
+  6. Conveying Non-Source Forms.
+
+  You may convey a covered work in object code form under the terms
+of sections 4 and 5, provided that you also convey the
+machine-readable Corresponding Source under the terms of this License,
+in one of these ways:
+
+    a) Convey the object code in, or embodied in, a physical product
+    (including a physical distribution medium), accompanied by the
+    Corresponding Source fixed on a durable physical medium
+    customarily used for software interchange.
+
+    b) Convey the object code in, or embodied in, a physical product
+    (including a physical distribution medium), accompanied by a
+    written offer, valid for at least three years and valid for as
+    long as you offer spare parts or customer support for that product
+    model, to give anyone who possesses the object code either (1) a
+    copy of the Corresponding Source for all the software in the
+    product that is covered by this License, on a durable physical
+    medium customarily used for software interchange, for a price no
+    more than your reasonable cost of physically performing this
+    conveying of source, or (2) access to copy the
+    Corresponding Source from a network server at no charge.
+
+    c) Convey individual copies of the object code with a copy of the
+    written offer to provide the Corresponding Source.  This
+    alternative is allowed only occasionally and noncommercially, and
+    only if you received the object code with such an offer, in accord
+    with subsection 6b.
+
+    d) Convey the object code by offering access from a designated
+    place (gratis or for a charge), and offer equivalent access to the
+    Corresponding Source in the same way through the same place at no
+    further charge.  You need not require recipients to copy the
+    Corresponding Source along with the object code.  If the place to
+    copy the object code is a network server, the Corresponding Source
+    may be on a different server (operated by you or a third party)
+    that supports equivalent copying facilities, provided you maintain
+    clear directions next to the object code saying where to find the
+    Corresponding Source.  Regardless of what server hosts the
+    Corresponding Source, you remain obligated to ensure that it is
+    available for as long as needed to satisfy these requirements.
+
+    e) Convey the object code using peer-to-peer transmission, provided
+    you inform other peers where the object code and Corresponding
+    Source of the work are being offered to the general public at no
+    charge under subsection 6d.
+
+  A separable portion of the object code, whose source code is excluded
+from the Corresponding Source as a System Library, need not be
+included in conveying the object code work.
+
+  A "User Product" is either (1) a "consumer product", which means any
+tangible personal property which is normally used for personal, family,
+or household purposes, or (2) anything designed or sold for incorporation
+into a dwelling.  In determining whether a product is a consumer product,
+doubtful cases shall be resolved in favor of coverage.  For a particular
+product received by a particular user, "normally used" refers to a
+typical or common use of that class of product, regardless of the status
+of the particular user or of the way in which the particular user
+actually uses, or expects or is expected to use, the product.  A product
+is a consumer product regardless of whether the product has substantial
+commercial, industrial or non-consumer uses, unless such uses represent
+the only significant mode of use of the product.
+
+  "Installation Information" for a User Product means any methods,
+procedures, authorization keys, or other information required to install
+and execute modified versions of a covered work in that User Product from
+a modified version of its Corresponding Source.  The information must
+suffice to ensure that the continued functioning of the modified object
+code is in no case prevented or interfered with solely because
+modification has been made.
+
+  If you convey an object code work under this section in, or with, or
+specifically for use in, a User Product, and the conveying occurs as
+part of a transaction in which the right of possession and use of the
+User Product is transferred to the recipient in perpetuity or for a
+fixed term (regardless of how the transaction is characterized), the
+Corresponding Source conveyed under this section must be accompanied
+by the Installation Information.  But this requirement does not apply
+if neither you nor any third party retains the ability to install
+modified object code on the User Product (for example, the work has
+been installed in ROM).
+
+  The requirement to provide Installation Information does not include a
+requirement to continue to provide support service, warranty, or updates
+for a work that has been modified or installed by the recipient, or for
+the User Product in which it has been modified or installed.  Access to a
+network may be denied when the modification itself materially and
+adversely affects the operation of the network or violates the rules and
+protocols for communication across the network.
+
+  Corresponding Source conveyed, and Installation Information provided,
+in accord with this section must be in a format that is publicly
+documented (and with an implementation available to the public in
+source code form), and must require no special password or key for
+unpacking, reading or copying.
+
+  7. Additional Terms.
+
+  "Additional permissions" are terms that supplement the terms of this
+License by making exceptions from one or more of its conditions.
+Additional permissions that are applicable to the entire Program shall
+be treated as though they were included in this License, to the extent
+that they are valid under applicable law.  If additional permissions
+apply only to part of the Program, that part may be used separately
+under those permissions, but the entire Program remains governed by
+this License without regard to the additional permissions.
+
+  When you convey a copy of a covered work, you may at your option
+remove any additional permissions from that copy, or from any part of
+it.  (Additional permissions may be written to require their own
+removal in certain cases when you modify the work.)  You may place
+additional permissions on material, added by you to a covered work,
+for which you have or can give appropriate copyright permission.
+
+  Notwithstanding any other provision of this License, for material you
+add to a covered work, you may (if authorized by the copyright holders of
+that material) supplement the terms of this License with terms:
+
+    a) Disclaiming warranty or limiting liability differently from the
+    terms of sections 15 and 16 of this License; or
+
+    b) Requiring preservation of specified reasonable legal notices or
+    author attributions in that material or in the Appropriate Legal
+    Notices displayed by works containing it; or
+
+    c) Prohibiting misrepresentation of the origin of that material, or
+    requiring that modified versions of such material be marked in
+    reasonable ways as different from the original version; or
+
+    d) Limiting the use for publicity purposes of names of licensors or
+    authors of the material; or
+
+    e) Declining to grant rights under trademark law for use of some
+    trade names, trademarks, or service marks; or
+
+    f) Requiring indemnification of licensors and authors of that
+    material by anyone who conveys the material (or modified versions of
+    it) with contractual assumptions of liability to the recipient, for
+    any liability that these contractual assumptions directly impose on
+    those licensors and authors.
+
+  All other non-permissive additional terms are considered "further
+restrictions" within the meaning of section 10.  If the Program as you
+received it, or any part of it, contains a notice stating that it is
+governed by this License along with a term that is a further
+restriction, you may remove that term.  If a license document contains
+a further restriction but permits relicensing or conveying under this
+License, you may add to a covered work material governed by the terms
+of that license document, provided that the further restriction does
+not survive such relicensing or conveying.
+
+  If you add terms to a covered work in accord with this section, you
+must place, in the relevant source files, a statement of the
+additional terms that apply to those files, or a notice indicating
+where to find the applicable terms.
+
+  Additional terms, permissive or non-permissive, may be stated in the
+form of a separately written license, or stated as exceptions;
+the above requirements apply either way.
+
+  8. Termination.
+
+  You may not propagate or modify a covered work except as expressly
+provided under this License.  Any attempt otherwise to propagate or
+modify it is void, and will automatically terminate your rights under
+this License (including any patent licenses granted under the third
+paragraph of section 11).
+
+  However, if you cease all violation of this License, then your
+license from a particular copyright holder is reinstated (a)
+provisionally, unless and until the copyright holder explicitly and
+finally terminates your license, and (b) permanently, if the copyright
+holder fails to notify you of the violation by some reasonable means
+prior to 60 days after the cessation.
+
+  Moreover, your license from a particular copyright holder is
+reinstated permanently if the copyright holder notifies you of the
+violation by some reasonable means, this is the first time you have
+received notice of violation of this License (for any work) from that
+copyright holder, and you cure the violation prior to 30 days after
+your receipt of the notice.
+
+  Termination of your rights under this section does not terminate the
+licenses of parties who have received copies or rights from you under
+this License.  If your rights have been terminated and not permanently
+reinstated, you do not qualify to receive new licenses for the same
+material under section 10.
+
+  9. Acceptance Not Required for Having Copies.
+
+  You are not required to accept this License in order to receive or
+run a copy of the Program.  Ancillary propagation of a covered work
+occurring solely as a consequence of using peer-to-peer transmission
+to receive a copy likewise does not require acceptance.  However,
+nothing other than this License grants you permission to propagate or
+modify any covered work.  These actions infringe copyright if you do
+not accept this License.  Therefore, by modifying or propagating a
+covered work, you indicate your acceptance of this License to do so.
+
+  10. Automatic Licensing of Downstream Recipients.
+
+  Each time you convey a covered work, the recipient automatically
+receives a license from the original licensors, to run, modify and
+propagate that work, subject to this License.  You are not responsible
+for enforcing compliance by third parties with this License.
+
+  An "entity transaction" is a transaction transferring control of an
+organization, or substantially all assets of one, or subdividing an
+organization, or merging organizations.  If propagation of a covered
+work results from an entity transaction, each party to that
+transaction who receives a copy of the work also receives whatever
+licenses to the work the party's predecessor in interest had or could
+give under the previous paragraph, plus a right to possession of the
+Corresponding Source of the work from the predecessor in interest, if
+the predecessor has it or can get it with reasonable efforts.
+
+  You may not impose any further restrictions on the exercise of the
+rights granted or affirmed under this License.  For example, you may
+not impose a license fee, royalty, or other charge for exercise of
+rights granted under this License, and you may not initiate litigation
+(including a cross-claim or counterclaim in a lawsuit) alleging that
+any patent claim is infringed by making, using, selling, offering for
+sale, or importing the Program or any portion of it.
+
+  11. Patents.
+
+  A "contributor" is a copyright holder who authorizes use under this
+License of the Program or a work on which the Program is based.  The
+work thus licensed is called the contributor's "contributor version".
+
+  A contributor's "essential patent claims" are all patent claims
+owned or controlled by the contributor, whether already acquired or
+hereafter acquired, that would be infringed by some manner, permitted
+by this License, of making, using, or selling its contributor version,
+but do not include claims that would be infringed only as a
+consequence of further modification of the contributor version.  For
+purposes of this definition, "control" includes the right to grant
+patent sublicenses in a manner consistent with the requirements of
+this License.
+
+  Each contributor grants you a non-exclusive, worldwide, royalty-free
+patent license under the contributor's essential patent claims, to
+make, use, sell, offer for sale, import and otherwise run, modify and
+propagate the contents of its contributor version.
+
+  In the following three paragraphs, a "patent license" is any express
+agreement or commitment, however denominated, not to enforce a patent
+(such as an express permission to practice a patent or covenant not to
+sue for patent infringement).  To "grant" such a patent license to a
+party means to make such an agreement or commitment not to enforce a
+patent against the party.
+
+  If you convey a covered work, knowingly relying on a patent license,
+and the Corresponding Source of the work is not available for anyone
+to copy, free of charge and under the terms of this License, through a
+publicly available network server or other readily accessible means,
+then you must either (1) cause the Corresponding Source to be so
+available, or (2) arrange to deprive yourself of the benefit of the
+patent license for this particular work, or (3) arrange, in a manner
+consistent with the requirements of this License, to extend the patent
+license to downstream recipients.  "Knowingly relying" means you have
+actual knowledge that, but for the patent license, your conveying the
+covered work in a country, or your recipient's use of the covered work
+in a country, would infringe one or more identifiable patents in that
+country that you have reason to believe are valid.
+
+  If, pursuant to or in connection with a single transaction or
+arrangement, you convey, or propagate by procuring conveyance of, a
+covered work, and grant a patent license to some of the parties
+receiving the covered work authorizing them to use, propagate, modify
+or convey a specific copy of the covered work, then the patent license
+you grant is automatically extended to all recipients of the covered
+work and works based on it.
+
+  A patent license is "discriminatory" if it does not include within
+the scope of its coverage, prohibits the exercise of, or is
+conditioned on the non-exercise of one or more of the rights that are
+specifically granted under this License.  You may not convey a covered
+work if you are a party to an arrangement with a third party that is
+in the business of distributing software, under which you make payment
+to the third party based on the extent of your activity of conveying
+the work, and under which the third party grants, to any of the
+parties who would receive the covered work from you, a discriminatory
+patent license (a) in connection with copies of the covered work
+conveyed by you (or copies made from those copies), or (b) primarily
+for and in connection with specific products or compilations that
+contain the covered work, unless you entered into that arrangement,
+or that patent license was granted, prior to 28 March 2007.
+
+  Nothing in this License shall be construed as excluding or limiting
+any implied license or other defenses to infringement that may
+otherwise be available to you under applicable patent law.
+
+  12. No Surrender of Others' Freedom.
+
+  If conditions are imposed on you (whether by court order, agreement or
+otherwise) that contradict the conditions of this License, they do not
+excuse you from the conditions of this License.  If you cannot convey a
+covered work so as to satisfy simultaneously your obligations under this
+License and any other pertinent obligations, then as a consequence you may
+not convey it at all.  For example, if you agree to terms that obligate you
+to collect a royalty for further conveying from those to whom you convey
+the Program, the only way you could satisfy both those terms and this
+License would be to refrain entirely from conveying the Program.
+
+  13. Use with the GNU Affero General Public License.
+
+  Notwithstanding any other provision of this License, you have
+permission to link or combine any covered work with a work licensed
+under version 3 of the GNU Affero General Public License into a single
+combined work, and to convey the resulting work.  The terms of this
+License will continue to apply to the part which is the covered work,
+but the special requirements of the GNU Affero General Public License,
+section 13, concerning interaction through a network will apply to the
+combination as such.
+
+  14. Revised Versions of this License.
+
+  The Free Software Foundation may publish revised and/or new versions of
+the GNU General Public License from time to time.  Such new versions will
+be similar in spirit to the present version, but may differ in detail to
+address new problems or concerns.
+
+  Each version is given a distinguishing version number.  If the
+Program specifies that a certain numbered version of the GNU General
+Public License "or any later version" applies to it, you have the
+option of following the terms and conditions either of that numbered
+version or of any later version published by the Free Software
+Foundation.  If the Program does not specify a version number of the
+GNU General Public License, you may choose any version ever published
+by the Free Software Foundation.
+
+  If the Program specifies that a proxy can decide which future
+versions of the GNU General Public License can be used, that proxy's
+public statement of acceptance of a version permanently authorizes you
+to choose that version for the Program.
+
+  Later license versions may give you additional or different
+permissions.  However, no additional obligations are imposed on any
+author or copyright holder as a result of your choosing to follow a
+later version.
+
+  15. Disclaimer of Warranty.
+
+  THERE IS NO WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY
+APPLICABLE LAW.  EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT
+HOLDERS AND/OR OTHER PARTIES PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY
+OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE.  THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE PROGRAM
+IS WITH YOU.  SHOULD THE PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF
+ALL NECESSARY SERVICING, REPAIR OR CORRECTION.
+
+  16. Limitation of Liability.
+
+  IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING
+WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS
+THE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY
+GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE
+USE OR INABILITY TO USE THE PROGRAM (INCLUDING BUT NOT LIMITED TO LOSS OF
+DATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY YOU OR THIRD
+PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER PROGRAMS),
+EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGES.
+
+  17. Interpretation of Sections 15 and 16.
+
+  If the disclaimer of warranty and limitation of liability provided
+above cannot be given local legal effect according to their terms,
+reviewing courts shall apply local law that most closely approximates
+an absolute waiver of all civil liability in connection with the
+Program, unless a warranty or assumption of liability accompanies a
+copy of the Program in return for a fee.
+
+                     END OF TERMS AND CONDITIONS
+
+            How to Apply These Terms to Your New Programs
+
+  If you develop a new program, and you want it to be of the greatest
+possible use to the public, the best way to achieve this is to make it
+free software which everyone can redistribute and change under these terms.
+
+  To do so, attach the following notices to the program.  It is safest
+to attach them to the start of each source file to most effectively
+state the exclusion of warranty; and each file should have at least
+the "copyright" line and a pointer to where the full notice is found.
+
+    <one line to give the program's name and a brief idea of what it does.>
+    Copyright (C) <year>  <name of author>
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+Also add information on how to contact you by electronic and paper mail.
+
+  If the program does terminal interaction, make it output a short
+notice like this when it starts in an interactive mode:
+
+    <program>  Copyright (C) <year>  <name of author>
+    This program comes with ABSOLUTELY NO WARRANTY; for details type `show w'.
+    This is free software, and you are welcome to redistribute it
+    under certain conditions; type `show c' for details.
+
+The hypothetical commands `show w' and `show c' should show the appropriate
+parts of the General Public License.  Of course, your program's commands
+might be different; for a GUI interface, you would use an "about box".
+
+  You should also get your employer (if you work as a programmer) or school,
+if any, to sign a "copyright disclaimer" for the program, if necessary.
+For more information on this, and how to apply and follow the GNU GPL, see
+<http://www.gnu.org/licenses/>.
+
+  The GNU General Public License does not permit incorporating your program
+into proprietary programs.  If your program is a subroutine library, you
+may consider it more useful to permit linking proprietary applications with
+the library.  If this is what you want to do, use the GNU Lesser General
+Public License instead of this License.  But first, please read
+<http://www.gnu.org/philosophy/why-not-lgpl.html>.
+
+------------------------------------------------------------------------------
+
+# What each licence covers
+
+This repository holds two things: NFPS, an engine that anyone can use, and
+Steel Fortress, a game made with it. They have different licences.
+
+| Part | Licence |
+|---|---|
+| Code: `engine/`, `tools/`, `web/template.html`, `Makefile`, `page.json`, and in `games/steel-fortress/` all assembly (`*.s`), the tests and the Python code | [GNU GPL, version 3 only](LICENSE), with the two terms below |
+| Contents of Steel Fortress (listed below) | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode) |
+| The names "NFPS" and "Steel Fortress" | Neither: see [Names](#names) |
+| `web/vendor/` (the jsnes emulator) | [Apache License 2.0](web/vendor/jsnes-LICENSE) |
+| Documentation (`*.md`) | GNU GPL, version 3 only |
+
+Copyright (c) 2026 Infinity Factory, except `web/vendor/`.
+
+## Contents of Steel Fortress
+
+- Every picture in `games/steel-fortress/art/` and `games/steel-fortress/docs/`.
+- The story and all texts shown in the game: `story.py`, and the messages in
+  `level.py`.
+- The maps in `levels.py`.
+- The music and the sound effects in `level.py`.
+- The scenes in `scenes.py`, and the drawings that `look.py` and `paint.py`
+  contain or produce.
+
+Some of these files are Python. Their functions and the format of their data are
+code, under the GPL; what they describe (this map, this tune, this text, this
+drawing) is content.
+
+In short, and without replacing the licence, you may share the contents
+unchanged, free of charge, if you name Infinity Factory as the author. You may
+not sell them, or share changed versions of them. You may change them for
+yourself.
+
+## The game as a whole
+
+`dist/steel-fortress.nes` and `dist/steel-fortress.html` hold both code and
+contents. You may play them, and share them unchanged for non-commercial
+purposes. Their source code is this repository: include it, or a link to it.
+
+## Additional terms for the code
+
+**Permission under section 7 of the GNU GPL, version 3.** You may combine the
+code covered by the GPL in this repository with contents under other terms, and
+convey the result, for example as one NES program or web page. Contents are
+pictures, maps, texts, music, sounds and the numbers that describe levels,
+characters and weapons. They do not have to be under the GPL. All program code
+of the result, including the rules of the game, must still follow the GPL.
+
+**Names, under section 7(e).** This license does not grant any rights under
+trademark law to use the names "NFPS" and "Steel Fortress".
+
+## Names
+
+You may write about NFPS and Steel Fortress, and say that your game is "made
+with NFPS" or "based on NFPS", as long as nobody could take it for ours. A
+changed version of the engine or of the game needs a different name. See
+[TRADEMARKS.md](TRADEMARKS.md).
+
+## Making your own game
+
+1. Copy `games/steel-fortress` and use its code as you like, under the GPL.
+2. Before you share your game, replace the contents: pictures, maps, story,
+   music and sounds. Until then, use it only for yourself.
+3. Give it a name of its own, and publish its source code.
+4. Your own contents can have any licence you choose.
+
+------------------------------------------------------------------------------
+
+# NFPS
+
+[![tests](https://github.com/InfinityFactory/nfps/actions/workflows/tests.yml/badge.svg)](https://github.com/InfinityFactory/nfps/actions/workflows/tests.yml)
+
+An engine for first-person shooters on the NES: walls in perspective, built from
+thousands of ready-made tiles, enemies, a boss, weapons, music and sound
+effects, in a real 6502 ROM that runs at 30 to 60 frames per second on an
+emulated console.
+
+It comes with a complete game, **Steel Fortress**: a story told in
+pictures, ten levels, seven kinds of soldiers, three weapons, locked and secret
+doors, and a giant boss at the end. Take the engine and make your own.
+
+<img src="games/steel-fortress/docs/title.png" width="256" alt="Title screen of Steel Fortress"> <img src="games/steel-fortress/docs/story.png" width="256" alt="The hero, Sergeant Rufus Bellamy, in the introduction"> <img src="games/steel-fortress/docs/results.png" width="256" alt="Results between two levels">
+<img src="games/steel-fortress/docs/ice.png" width="256" alt="Snow troopers in the ice store"> <img src="games/steel-fortress/docs/mirrors.png" width="256" alt="An officer in the mirror hall"> <img src="games/steel-fortress/docs/boss.png" width="256" alt="The boss, an armoured giant with a cannon for an arm">
+
+Winter 1949. The war is over, but Baron Morgen still has an army in his
+fortress, and it has stolen every bell in the valley of Orlo to cast a giant.
+Sergeant Rufus Bellamy, from a long line of bell makers, goes in through the
+drain: his sister Ida is a prisoner up there, and she knows how bells break.
+
+## Play Steel Fortress
+
+Download the zip file of the [latest
+release](https://github.com/InfinityFactory/nfps/releases/latest), or take the
+two files from `dist/` in this repository.
+
+- **In a browser**: open `steel-fortress.html`. It is a single file with
+  the ROM and the [jsnes](https://github.com/bfirsh/jsnes) emulator inside.
+- **In an emulator**: load `steel-fortress.nes`. It needs MMC5 support
+  (mapper 5).
+
+| Action | Keyboard (web page) | Controller |
+|---|---|---|
+| Move and turn | Arrow keys | D-pad |
+| Strafe | Shift + left/right | B + left/right |
+| Circle around what is ahead | Shift + up + left/right | B + up + left/right |
+| Fire | Space | A |
+| Change weapon | Q | Select |
+| Start, skip the story, map of what you have seen | Enter | Start |
+
+Circling keeps a soldier in the middle of the view while you move around them,
+best from about a cell and a half away. Against a wall, the view stops with you.
+
+Push against doors to open them, and against walls that you do not trust. Each
+level needs a key to get out; health, ammunition, weapons and score come along
+to the next one. If you die, the level starts again. After each level you get a
+code: press Select at the title and enter it to start from there.
+
+<img src="games/steel-fortress/docs/map.png" width="256" alt="The map of the first level, half explored">
+
+The map shows only what you have seen.
+
+| Level | | New |
+|---|---|---|
+| 1 | The Drain | Riflemen |
+| 2 | The Barracks | Officers, the shotgun |
+| 3 | The Cells | Commandos, a locked block |
+| 4 | The Ice Store | Snow troopers and long corridors |
+| 5 | The Railway | Heavies, the machine gun |
+| 6 | The Foundry | Stokers around the furnaces |
+| 7 | The Archive | A maze with four secret doors |
+| 8 | The Mirror Hall | Red guards; left and right are the same, almost |
+| 9 | The Baron's Rooms | Ambushes behind every door |
+| 10 | The Crucible | The boss |
+
+## How it works
+
+- One ray is cast for each edge of the 26 strips, 8 pixels wide, that make up
+  the window. The slope between two rays selects slanted edge tiles, so walls
+  have smooth outlines rather than 8-pixel steps.
+- Walls are drawn by picking tiles, not pixels: about 13,700 brick and door
+  tiles are precomputed for up to 35 wall heights, from a greyscale drawing of
+  the stones. Light falls off with distance and near ceiling and floor. Walls
+  seen at an angle have their own tiles, where the courses of stones run
+  towards the horizon. On near walls each stone is cut in eight pieces, chosen
+  by the position on the wall.
+- The MMC5 does what a plain cartridge cannot: extended attributes choose a
+  bank and a palette for every tile, its multiplier speeds up the ray casting,
+  and a scanline interrupt updates the attributes while the TV draws the HUD.
+- Only the columns that changed are drawn again. Up to ten of them are replaced
+  on screen in a single vblank; beyond that, the image is double buffered and
+  copied over two. So standing and turning slowly often run at 60 frames per
+  second, and running at 30.
+- A ray between two that hit the same side of the same wall goes straight to it,
+  without searching the map.
+- The ray code is written out once for each quadrant, and the wall columns once
+  for each height, so the inner loops have almost nothing left to decide.
+- The cartridge is 128K of program, 1 MB of graphics (the MMC5 maximum) and 8K
+  of extra RAM, where the map of the level is: so doors can disappear.
+  Sprites are precomputed in 16 sizes.
+- The pictures of the story are 256 x 128 pixels with 512 different tiles, each
+  with its own palette, again thanks to extended attributes.
+
+## Build
+
+You need [cc65](https://cc65.github.io) and Python 3 with Pillow:
+
+```sh
+brew install cc65
+python3 -m venv .venv && .venv/bin/pip install pillow
+make PY=.venv/bin/python
+```
+
+The build stops if a level cannot be finished: border open, key, exit, soldiers
+or items out of reach. `make test` (needs Node) has a bot finish the ten levels,
+one of them hunting every soldier and secret, then tries random buttons, an
+idle player, doors, codes, death, the screens between levels and the ending.
+`games/steel-fortress/test/bot.mjs 1 10 30` plays the whole game in one go.
+
+## Make your own game
+
+Copy `games/steel-fortress` to `games/my-game`, change what you like, then:
+
+```sh
+make GAME=my-game PY=.venv/bin/python
+```
+
+Before you share your game, replace the pictures, maps, story, music and sounds
+of Steel Fortress with your own: they are not free to reuse. See
+[LICENSING.md](LICENSING.md).
+
+| Path | Contents |
+|---|---|
+| `engine/` | NFPS: rendering, sprites, movement, messages, audio, video |
+| `tools/` | Turns pictures and data into NES tiles and tables |
+| `web/` | Page template and emulator |
+| `games/<name>/levels.py` | The maps, drawn with characters, and their colours |
+| `games/<name>/story.py` | Pictures, pages of text, codes |
+| `games/<name>/level.py` | Soldiers, weapons, messages, songs, sound effects |
+| `games/<name>/look.py` | Walls, door, status panel, sprites |
+| `games/<name>/art/` | Sprite sheets, drawings of walls and doors, pictures of the story |
+| `games/<name>/game.s`, `screens.s`, `hud.s`, `vars.s` | Rules, what happens between levels, status panel and variables, in 6502 assembly |
+| `games/<name>/page.json` | Title and help of the web page |
+
+New levels, a new story, new pictures or different soldiers need only the `.py`
+files and `art/`.
+
+### What a game provides
+
+The engine knows nothing about health, keys or bosses. It calls these routines:
+
+| Routine | Called | What it does |
+|---|---|---|
+| `game_init` | At power on, with the 3D view off | Shows the title, then `loadlevel` and `window` |
+| `game_tick` | 60 times a second | Rules of the game; `jmp move` lets the player walk |
+| `game_wall` | The player pushes a wall | A = kind of wall, Y = its cell in `map` (see below) |
+| `game_pose` | For each soldier on screen | X = entity. Returns A = pose, Y = set of sprites |
+| `game_message` | Once or twice per image | Returns A = message to show (`M_...`), or 0. Must not change anything |
+| `game_written` | After a message is drawn | Can change its text in `buf` |
+| `game_hud` | Once per image | Sets `bgc`, the backdrop colour; prepares the panel, then sets `hready` to `$80` |
+| `PANEL` | In vblank (a macro) | Copies the panel tiles; time is very short |
+
+The engine leaves these for the game to read:
+
+- `eaim`: the entity in the crosshair plus one, or 0.
+- `evis,x` and `eq,x`: how much of an entity is visible, and how large it is.
+- `pad` and `newp`: buttons held, and just pressed.
+
+The game sets `est,x`, the state of an entity (5 or more means down, 7 or more gone), `wpn` and
+`gunt`, the weapon in hand and its animation timer. `SFX` and `NSE` play the
+sound effects defined in `level.py`.
+
+The renderer needs nearly all of the 2 KB of RAM; variables of the game that are
+not in a hurry go in the segment `WRAM`, on the cartridge.
+
+Limits: maps of 16 x 16 cells, 32 soldiers and items in each, 4 palettes for
+sprites.
+
+### Levels
+
+`levels.py` explains the characters of a map. `loadlevel` (A = level, from 0)
+copies one to `map`, places player and entities and fills `linfo`, the numbers
+listed in `engine/entities.s`. Cells are 0 when empty, 1 and 2 for the two
+colours of wall, 3 for the exit, 4 for a locked door, 5 for a door, 6 and 7 for
+secret doors that look like 1 and 2. To open one, write 0 in `map` and call
+`redraw`. What a door needs is up to the game, in `game_wall`.
+
+### Pictures and text
+
+While a picture is on screen the 3D view is off and the game waits, so these
+routines (in `engine/screen.s`) can be called one after the other:
+
+| Routine | What it does |
+|---|---|
+| `picture` | Shows picture A, a number `PIC_<name>` |
+| `typetext` | Writes the text at `p` a letter at a time, then waits for fire |
+| `showmap` | Shows the cells of the level the player has seen, until a button is pressed. Icons and colours are in `look.py` |
+| `forget` | Clears what the player has seen: for a new level |
+| `tell` | Tells story A: pictures and pages from `STORY` in `story.py`. Start skips it |
+| `window` | Back to the 3D view |
+
+Pictures are 256 x 128 PNG files in `art/story/`, already in NES colours: four
+palettes of three colours plus one shared by all. `tools/picture.py` turns any
+picture into one. Those of Steel Fortress are computed, not drawn: `paint.py`
+renders the scenes described in `scenes.py` (it also needs numpy).
+
+```sh
+PYTHONPATH=tools python3 games/steel-fortress/paint.py valley hero
+```
+
+### Sprite sheets
+
+Draw a sheet on a solid magenta background and cut it:
+
+```sh
+python3 tools/cut_sheet.py drawing.png games/my-game/art/officer.png soldier
+```
+
+Soldiers and the boss (`boss`) have ten figures in two rows of five: four walk
+steps, aiming, firing, hit, two falling, dead. Weapons (`weapon`) have three in
+a row: at rest, recoil, reloading. In Steel Fortress they go in
+`art/pistol.png`, `art/shotgun.png` and `art/machinegun.png`; a weapon with no sheet uses the drawing in `look.py`.
+
+A weapon needs one more argument for each frame: panel of the drawing, x and y
+of the point where hand and metal meet, scale, tilt. Light metal also needs the
+light that becomes grey and white. The weapons were cut with:
+
+```sh
+python3 tools/cut_sheet.py drawing.png games/steel-fortress/art/pistol.png weapon 0,334,440,7.6,0 1,1013,494,8.1,0 0,334,440,7.6,24
+python3 tools/cut_sheet.py drawing.png games/steel-fortress/art/shotgun.png weapon 0,440,660,17,0 0,490,660,17.6,-5 1,1330,724,17,0 .32,.8
+python3 tools/cut_sheet.py drawing.png games/steel-fortress/art/machinegun.png weapon 0,450,670,17,0 0,462,652,17,-1.5 1,1337,670,17,0 .3,.72
+```
+
+The objects on the floor are one row in one drawing; the last argument is how
+wide each one is, in pixels, when near:
+
+```sh
+python3 tools/cut_sheet.py drawing.png games/steel-fortress/art/items.png items 27,27,18,39,39
+```
+
+## Known limits
+
+- Tested in the emulators jsnes and Mesen 2, not on a real console. The vblank
+  transfer has very little time to spare.
+- With several soldiers in view while running, some images take three frames
+  (20 per second): about 8% of them when a bot plays the ten levels.
+- The NES shows 8 sprites per line: the boss, soldiers at close range and
+  groups may flicker. The engine alternates what is dropped, so that nothing
+  stays invisible unless it overlaps something nearer.
+
+## License
+
+Copyright (c) 2026 Infinity Factory.
+
+- **NFPS, the engine, and all code**: free software under the
+  [GNU General Public License, version 3 only](LICENSE), with a permission to
+  combine it with pictures, maps and music under other terms.
+- **The contents of Steel Fortress** (pictures, maps, story, music and sounds):
+  [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/). Share
+  the game unchanged and free of charge; do not sell it. They are not open
+  source.
+- **The names** "NFPS" and "Steel Fortress" are not covered by these licences:
+  give your own version or game a different name. See
+  [TRADEMARKS.md](TRADEMARKS.md).
+- **jsnes**, the bundled emulator: [Apache License 2.0](web/vendor/jsnes-LICENSE).
+
+[LICENSING.md](LICENSING.md) has the details, file by file. Bug reports and ideas
+are welcome; pull requests and patches are not accepted: see
+[CONTRIBUTING.md](CONTRIBUTING.md). What changed in each
+version is in [CHANGELOG.md](CHANGELOG.md).
+
+NES is a trademark of Nintendo. This project is not affiliated with or
+endorsed by Nintendo.

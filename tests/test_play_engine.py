@@ -243,8 +243,8 @@ def test_the_games_and_the_emulator_are_what_the_lists_say():
         licence = (PLAY / "games" / credit["licence_url"]).read_text("utf-8")
         words = " ".join(licence.split())
         assert credit["author"].split(" (")[0] in words and "unmodified" in words
-        repository, version = credit["source_url"].split("/tree/")
-        assert repository in words and version in words
+        for part in credit["source_url"].split("/tree/"):  # and the version, if known
+            assert part in words, game["id"]
     folders = {path.name for path in (PLAY / "games").iterdir() if path.is_dir()}
     assert folders == {game["id"] for game in GAMES}
 

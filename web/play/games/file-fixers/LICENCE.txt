@@ -1,0 +1,738 @@
+File Fixers, by Wendel Scardua
+https://github.com/wendelscardua/file-fixers
+
+`game.nes` is file-fixers.nes from release 0.1.0,
+unmodified.
+Its licence: MIT, characters and music CC0
+
+Source: https://github.com/wendelscardua/file-fixers, commit
+d12863b6d5f02f4c23915895d3117e55e3fa74b3
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+program: "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files"
+https://github.com/wendelscardua/file-fixers/blob/main/LICENSE
+
+pictures: "You can do whatever you want with it - CC0."
+https://0x72.itch.io/2bitcharactergenerator
+
+music: "The (public domain) songs are: Inevitable Doom, by celestialghost8"
+https://wendelscardua.itch.io/file-fixers
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2021 Wendel Scardua
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+<!DOCTYPE HTML><html lang="en"><head><meta charset="UTF-8"/><meta content="#5088f2" name="theme-color"/><meta content="https://img.itch.zone/aW1nLzc1NjkxMjYucG5n/original/0SnN06.png" property="og:image"/><link type="image/png" rel="icon" href="https://img.itch.zone/aW1nLzc1NjkxMjYucG5n/32x32%23/EfEe9o.png"/><meta content="itch.io" property="og:site_name"/><meta content="4503599627724030" property="twitter:account_id"/><meta content="Turn-based RPG for NES" property="og:description"/><meta content="Turn-based RPG for NES" name="description"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta content="games/1301328" name="itch:path"/><meta name="twitter:site" content="@itchio"/><meta name="twitter:title" content="File Fixers by Wendel Scardua"/><meta name="twitter:description" content="Turn-based RPG for NES. Play in your browser"/><meta name="twitter:card" content="summary_large_image"/><meta property="twitter:image" content="https://img.itch.zone/aW1nLzc1NjkxMjYucG5n/508x254%23b/NKlsa5.png"/><meta name="twitter:url" content="https://wendelscardua.itch.io/file-fixers"/><script type="application/ld+json">{"@context":"http:\/\/schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"item":{"@id":"https:\/\/itch.io\/games","name":"Games"}},{"@type":"ListItem","position":2,"item":{"@id":"https:\/\/itch.io\/games\/genre-rpg","name":"Role Playing"}},{"@type":"ListItem","position":3,"item":{"@id":"https:\/\/itch.io\/games\/free","name":"Free"}}]}</script><script type="application/ld+json">{"@context":"http:\/\/schema.org\/","description":"Turn-based RPG for NES","name":"File Fixers","@type":"Product"}</script><title>File Fixers by Wendel Scardua</title><meta name="csrf_token" value="WyJqdGJ6IiwxNzk4MzAyMTE2LCJmOWhVSm9VbFBwQjRvUkMiXQ==.55YQmObNnKrRZVSoXLJAm7IC/bk=" /><link rel="stylesheet" href="https://static.itch.io/game.css?1798232378"/><script type="text/javascript">window.itchio_translations_url = 'https://static.itch.io/translations';</script><script type="text/javascript" src="https://static.itch.io/lib.min.js?1798232378"></script><script type="text/javascript" src="https://static.itch.io/bundle.min.js?1798232378"></script><script id="lib_react_src" data-src="https://static.itch.io/react.min.js?1798232378"></script><script type="text/javascript" src="https://static.itch.io/game.min.js?1798232378"></script><script type="text/javascript">I.current_user = null;I.subdomain = true;</script><script type="text/javascript">if (!window.location.hostname.match(/localhost/)) {      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', "G-36R7NPBMLS", {});
+      (function(d, t, s, m) {
+        s = d.createElement(t);
+        s.src = "https:\/\/www.googletagmanager.com\/gtag\/js?id=G-36R7NPBMLS";
+        s.async = 1;
+        m = d.getElementsByTagName(t)[0];
+        m.parentNode.insertBefore(s, m);
+      })(document, "script");
+      }</script><style id="game_theme" type="text/css">:root{--itchio_ui_bg: #384459;--itchio_ui_bg_dark: #323d52}.wrapper{--itchio_font_family: Lato;--itchio_bg_color: #5088f2;--itchio_bg2_color: rgba(191, 216, 222, 1);--itchio_bg2_sub: #aac3c9;--itchio_text_color: #222222;--itchio_link_color: #fa5c5c;--itchio_border_color: #92b5be;--itchio_button_color: #fa5c5c;--itchio_button_fg_color: #ffffff;--itchio_button_shadow_color: #e54747;--itchio_editor_bg: rgba(224, 233, 235, 1);--itchio_editor_border: rgba(34, 34, 34, 0.5);--itchio_editor_toolbar_fg: #fa5c5c;--itchio_editor_toolbar_border: rgba(34, 34, 34, 0.5);--itchio_editor_toolbar_active_bg: #fa5c5c;--itchio_editor_toolbar_active_fg: #ffffff;--itchio_editor_accent_bg: #fa5c5c;--itchio_editor_accent_fg: #ffffff;--itchio_editor_menu_bg: #e0e9eb;--itchio_editor_menu_fg: #222222;--itchio_editor_menu_fg_muted: rgba(34, 34, 34, 0.6);--itchio_editor_menu_border: rgba(34, 34, 34, 0.5);background-color:#5088f2;/*! */  /* */}.inner_column{color:#222222;font-family:Lato,Lato,LatoExtended,sans-serif;background-color:rgba(191, 216, 222, 1)}.inner_column ::selection{color:#ffffff;background:#fa5c5c}.inner_column ::-moz-selection{color:#ffffff;background:#fa5c5c}.inner_column h1,.inner_column h2,.inner_column h3,.inner_column h4,.inner_column h5,.inner_column h6{font-family:inherit;font-weight:900;color:inherit}.inner_column a,.inner_column .footer a{color:#fa5c5c}.inner_column .button,.inner_column .button:hover,.inner_column .button:active{background-color:#fa5c5c;color:#ffffff;text-shadow:0 1px 0px #e54747}.inner_column hr{background-color:#92b5be}.inner_column table{border-color:#92b5be}.game_frame{background:#aac3c9;/*! */  /* */}.game_frame .embed_info{background-color:rgba(191, 216, 222, 0.85)}.game_loading .loader_bar .loader_bar_slider{background-color:#fa5c5c}.view_game_page .reward_row,.view_game_page .bundle_row{border-color:#aac3c9 !important}.view_game_page .game_info_panel_widget{background:rgba(170, 195, 201, 1)}.view_game_page .star_value .star_fill{color:#fa5c5c}.view_game_page .rewards .quantity_input{background:rgba(224, 233, 235, 1);border-color:rgba(34, 34, 34, 0.5);color:#222222}.view_game_page .right_col{display:block}.game_devlog_page li .meta_row .post_likes{border-color:#aac3c9}.game_devlog_post_page .post_like_button{box-shadow:inset 0 0 0 1px #92b5be}.game_comments_widget .community_post .post_footer a,.game_comments_widget .community_post .post_footer .vote_btn,.game_comments_widget .community_post .post_header .post_date a,.game_comments_widget .community_post .post_header .edit_message{color:rgba(34, 34, 34, 0.5)}.game_comments_widget .community_post .reveal_full_post_btn{background:linear-gradient(to bottom,transparent,#bfd8de 50%,#bfd8de);color:#fa5c5c}.game_comments_widget .community_post .post_votes{border-color:rgba(34, 34, 34, 0.2)}.game_comments_widget .community_post .post_votes .vote_btn:hover{background:rgba(34, 34, 34, 0.05)}.game_comments_widget .community_post .post_footer .vote_btn{border-color:rgba(34, 34, 34, 0.5)}.game_comments_widget .community_post .post_footer .vote_btn span{color:inherit}.game_comments_widget .community_post .post_footer .vote_btn:hover,.game_comments_widget .community_post .post_footer .vote_btn.voted{background-color:#fa5c5c;color:#ffffff;text-shadow:0 1px 0px #e54747;border-color:#fa5c5c}.game_comments_widget .form .click_input,.game_comments_widget .form .forms_markdown_input_widget{border-color:rgba(34, 34, 34, 0.5);background:transparent}.game_comments_widget .form .click_input,.game_comments_widget .form .forms_markdown_input_widget{background:rgba(224, 233, 235, 1)}.game_comments_widget .form .forms_markdown_input_widget .markdown_toolbar button{color:inherit;opacity:0.6}.game_comments_widget .form .forms_markdown_input_widget .markdown_toolbar button:hover,.game_comments_widget .form .forms_markdown_input_widget .markdown_toolbar button:active{opacity:1;background-color:#fa5c5c !important;color:#ffffff !important;text-shadow:0 1px 0px #e54747 !important}.game_comments_widget .form .forms_markdown_input_widget .markdown_toolbar,.game_comments_widget .form .forms_markdown_input_widget li{border-color:rgba(34, 34, 34, 0.5)}.game_comments_widget .form textarea{border-color:rgba(34, 34, 34, 0.5);background:rgba(224, 233, 235, 1);color:inherit}.game_comments_widget .hint{color:rgba(34, 34, 34, 0.5)}.game_community_preview_widget .community_topic_row .topic_tag{background-color:#aac3c9}.footer .svgicon,.view_game_page .more_information_toggle .svgicon{fill:#222222 !important}</style></head><body data-host="itch.io" data-page_name="view_game" class="embedded_game locale_en game_layout_widget no_theme_toggle winter_sale_active responsive layout_widget"><ul class="user_tools hidden" id="user_tools"><li><a href="https://wendelscardua.itch.io" class="action_btn view_more"><svg class="svgicon icon_itchio_new" aria-hidden height="16" width="18" viewBox="0 0 262.728 235.452" role="img" version="1.1"><path d="M31.99 1.365C21.287 7.72.2 31.945 0 38.298v10.516C0 62.144 12.46 73.86 23.773 73.86c13.584 0 24.902-11.258 24.903-24.62 0 13.362 10.93 24.62 24.515 24.62 13.586 0 24.165-11.258 24.165-24.62 0 13.362 11.622 24.62 25.207 24.62h.246c13.586 0 25.208-11.258 25.208-24.62 0 13.362 10.58 24.62 24.164 24.62 13.585 0 24.515-11.258 24.515-24.62 0 13.362 11.32 24.62 24.903 24.62 11.313 0 23.773-11.714 23.773-25.046V38.298c-.2-6.354-21.287-30.58-31.988-36.933C180.118.197 157.056-.005 122.685 0c-34.37.003-81.228.54-90.697 1.365zm65.194 66.217a28.025 28.025 0 0 1-4.78 6.155c-5.128 5.014-12.157 8.122-19.906 8.122a28.482 28.482 0 0 1-19.948-8.126c-1.858-1.82-3.27-3.766-4.563-6.032l-.006.004c-1.292 2.27-3.092 4.215-4.954 6.037a28.5 28.5 0 0 1-19.948 8.12c-.934 0-1.906-.258-2.692-.528-1.092 11.372-1.553 22.24-1.716 30.164l-.002.045c-.02 4.024-.04 7.333-.06 11.93.21 23.86-2.363 77.334 10.52 90.473 19.964 4.655 56.7 6.775 93.555 6.788h.006c36.854-.013 73.59-2.133 93.554-6.788 12.883-13.14 10.31-66.614 10.52-90.474-.022-4.596-.04-7.905-.06-11.93l-.003-.045c-.162-7.926-.623-18.793-1.715-30.165-.786.27-1.757.528-2.692.528a28.5 28.5 0 0 1-19.948-8.12c-1.862-1.822-3.662-3.766-4.955-6.037l-.006-.004c-1.294 2.266-2.705 4.213-4.563 6.032a28.48 28.48 0 0 1-19.947 8.125c-7.748 0-14.778-3.11-19.906-8.123a28.025 28.025 0 0 1-4.78-6.155 27.99 27.99 0 0 1-4.736 6.155 28.49 28.49 0 0 1-19.95 8.124c-.27 0-.54-.012-.81-.02h-.007c-.27.008-.54.02-.813.02a28.49 28.49 0 0 1-19.95-8.123 27.992 27.992 0 0 1-4.736-6.155zm-20.486 26.49l-.002.01h.015c8.113.017 15.32 0 24.25 9.746 7.028-.737 14.372-1.105 21.722-1.094h.006c7.35-.01 14.694.357 21.723 1.094 8.93-9.747 16.137-9.73 24.25-9.746h.014l-.002-.01c3.833 0 19.166 0 29.85 30.007L210 165.244c8.504 30.624-2.723 31.373-16.727 31.4-20.768-.773-32.267-15.855-32.267-30.935-11.496 1.884-24.907 2.826-38.318 2.827h-.006c-13.412 0-26.823-.943-38.318-2.827 0 15.08-11.5 30.162-32.267 30.935-14.004-.027-25.23-.775-16.726-31.4L46.85 124.08c10.684-30.007 26.017-30.007 29.85-30.007zm45.985 23.582v.006c-.02.02-21.863 20.08-25.79 27.215l14.304-.573v12.474c0 .584 5.74.346 11.486.08h.006c5.744.266 11.485.504 11.485-.08v-12.474l14.304.573c-3.928-7.135-25.79-27.215-25.79-27.215v-.006l-.003.002z"/></svg><span class="full_label">View all by Wendel Scardua</span><span class="mobile_label">Creator</span></a></li><li><a data-unfollow_url="https://wendelscardua.itch.io/-/unfollow?game_id=1301328&amp;source=game" class="follow_user_btn action_btn" data-register_action="follow_user" href="https://itch.io/login?return_to=https%3A%2F%2Fwendelscardua.itch.io%2Ffile-fixers&amp;intent=follow_user" data-user_id="363415" data-follow_url="https://wendelscardua.itch.io/-/follow?game_id=1301328&amp;source=game"><svg fill="none" width="18" aria-hidden stroke="currentColor" stroke-linecap="round" role="img" stroke-width="2" class="svgicon icon_user_plus on_follow" stroke-linejoin="round" version="1.1" viewBox="0 0 24 24" height="18"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg><svg fill="none" width="18" aria-hidden stroke="currentColor" stroke-linecap="round" role="img" stroke-width="2" class="svgicon icon_user_check on_unfollow" stroke-linejoin="round" version="1.1" viewBox="0 0 24 24" height="18"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg><span class="on_follow"><span class="full_label">Follow Wendel Scardua</span><span class="mobile_label">Follow</span></span><span class="on_unfollow"><span class="full_label">Following Wendel Scardua</span><span class="mobile_label">Following</span></span></a></li><li><a href="https://itch.io/login?return_to=https%3A%2F%2Fwendelscardua.itch.io%2Ffile-fixers&amp;intent=add_to_collection" class="action_btn add_to_collection_btn" data-game_id="1301328"><svg fill="none" width="18" aria-hidden stroke="currentColor" stroke-linecap="round" role="img" stroke-width="2" class="svgicon icon_collection_add2" stroke-linejoin="round" version="1.1" viewBox="0 0 24 24" height="18"><path d="M 1,6 H 14" /><path d="M 1,11 H 14" /><path d="m 1,16 h 9" /><path d="M 18,11 V 21" /><path d="M 13,16 H 23" /></svg><span class="full_label">Add To Collection</span><span class="mobile_label">Collection</span></a></li><li class="community_link"><a href="https://wendelscardua.itch.io/file-fixers#comments" class="action_btn"><svg fill="none" width="18" aria-hidden stroke="currentColor" stroke-linecap="round" role="img" stroke-width="2" class="svgicon icon_comment" stroke-linejoin="round" version="1.1" viewBox="0 0 24 24" height="18"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>Comments</a></li><li class="jam_entry"><a class="action_btn" href="https://itch.io/jam/game-off-2021/rate/1301328"><svg fill="none" width="18" aria-hidden stroke="currentColor" stroke-linecap="round" role="img" stroke-width="2" class="svgicon icon_award" stroke-linejoin="round" version="1.1" viewBox="0 0 24 24" height="18"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>Submission to Game Off 2021</a></li><li><a target="_blank" class="action_btn related_games_btn" href="https://itch.io/games-like/1301328/file-fixers" data-label="related_btn"><svg fill="none" width="18" aria-hidden stroke="currentColor" stroke-linecap="round" role="img" stroke-width="2" class="svgicon icon_map" stroke-linejoin="round" version="1.1" viewBox="0 0 24 24" height="18"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg> <span class="full_label">Related games</span><span class="mobile_label">Related</span></a></li></ul><script type="text/javascript">new I.GameUserTools('#user_tools')</script><div id="wrapper" class="main wrapper game_page_wrapper"><div id="inner_column" class="inner_column size_large family_lato"><div id="header" class="header"><h1 class="game_title" itemprop="name">File Fixers</h1></div><div class="view_html_game_page view_game_page page_widget base_widget direct_download ready" id="view_html_game_4005630"><div class="html_embed_widget base_widget embed_wrapper" id="html_embed_3962752"><div class="game_frame game_pending" style="width: 800px; height: 600px" data-width="800" data-height="600"><div class="iframe_placeholder" data-iframe="&lt;iframe id=&quot;game_drop&quot; src=&quot;https://html-classic.itch.zone/html/4864823/index.html?v=1782880601&quot; frameborder=&quot;0&quot; allow=&quot;autoplay; fullscreen *; geolocation; microphone; camera; midi; monetization; xr-spatial-tracking; gamepad; gyroscope; accelerometer; xr; cross-origin-isolated; web-share&quot; allowtransparency=&quot;true&quot; allowfullscreen=&quot;true&quot; webkitallowfullscreen=&quot;true&quot; mozallowfullscreen=&quot;true&quot; msallowfullscreen=&quot;true&quot; scrolling=&quot;no&quot;&gt;&lt;/iframe&gt;"><button class="button load_iframe_btn"><svg fill="none" width="24" aria-hidden stroke="currentColor" stroke-linecap="round" role="img" stroke-width="2" class="svgicon icon_play" stroke-linejoin="round" version="1.1" viewBox="0 0 24 24" height="24"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg> Run game</button></div></div></div><div class="columns"><div class="left_col column"><div class="formatted_description user_formatted"><p>On this RPG game for NES you play as the four Heroes of the System, who must fix bugs in four drivers to bring peace to the Kingdom OS.</p>
+
+<p>You can either download the NES rom or play on the emulator embedded on this page. The game saves automatically.</p>
+
+<p><strong>
+
+</strong></p>
+
+<p><strong>On the embedded emulator, these are the default keys: Enter = <em>Start,</em> F = <em>A button</em> and D = <em>B button</em>. I think the emulator supports gamepads/controllers as well.</strong><br></p>
+
+<p>
+
+</p>
+
+<p><strong>Credits:</strong></p>
+
+<p>Most of the code and art is mine (<a href="https://github.com/wendelscardua/file-fixers" referrerpolicy="origin" rel="nofollow noopener">https://github.com/wendelscardua/file-fixers</a>). Characters where generated on <a href="https://0x72.itch.io/2bitcharactergenerator">https://0x72.itch.io/2bitcharactergenerator</a>. The (public domain) songs are: Inevitable Doom, by celestialghost8 (<a href="https://opengameart.org/content/inevitable-doom" referrerpolicy="origin" rel="nofollow noopener">https://opengameart.org/content/inevitable-doom</a>) and cheery and upbeat by Phillip Miller (<a href="https://opengameart.org/content/free-nes-music-pack" referrerpolicy="origin" rel="nofollow noopener">https://opengameart.org/content/free-nes-music-pack</a>). The game also uses these public domain libraries: neslib.h, nesdoug.h, famitone5.<br></p>
+
+<p>If you find any issues or have suggestions, please submit them on Github: <a href="https://github.com/wendelscardua/file-fixers/issues" referrerpolicy="origin" rel="nofollow noopener">https://github.com/wendelscardua/file-fixers/issues</a>&nbsp;</p>
+
+<p><strong>Game skills:</strong><br></p>
+
+<p>Since the game itself doesn&#x27;t describe them (and I didn&#x27;t have time to add visual and sound effects to most of them), here are all the skills and their effects:</p>
+
+<ul><li>Attack: tries to deal 1d6 melee damage (in the future there may be different weapons with different attacks, for now this is it)</li><li>Slash: tries to deal melee damage, rolling twice the amount of dice of the normal Attack</li><li>Taunt: make everyone around the character turn toward the user, and always deals 1d4 damage (can hit friends)</li><li>Shield: temporarily improves the user&#x27;s Armor Class (reducing chance of being hit) </li><li>Throw: push someone until they hit an obstacle, then may deal normal attack damage</li><li>Joust: move forward until going past someone, then deals Slash damage to them </li><li>Spin: tries to deal damage, rolling 4 times the dice of the normal attack, to everyone around the user</li><li>Fire: tries to deal 2d12 damage to the first entity in front of the user</li><li>Freeze: deals 1d4 damage to the first entity in front of user, then that entity won&#x27;t be able to move for a few turns</li><li>Bolt: tries to deal (level / 2 + 1)d6 damage to everyone in front of user</li><li>Confuse: for a few turns: confused enemies will think enemies are players and vice versa; confused players won&#x27;t move correctly.</li><li>Teleport: move user to any target free space (except stairs)</li><li>Thunder: tries to deal (level / 4 + 1)d4 damage to all non-player entities</li><li>Heal: restore 6d4 HP to target entity</li><li>Haste: target entity will be temporarily faster (getting more turns compared to others)</li><li>Protect: temporarily improves Armor Class of target entity</li><li>Slow: target entity will be temporarily slower (getting less turns compared to others)</li><li>Revive: tries to revive each dead player character - the less players are alive the better are the chances of it working. Players are revived with 1/4 of their maximum HP</li></ul></div><div class="more_information_toggle"><div class="toggle_row"><a href="javascript:void(0)" class="toggle_info_btn">More information<svg class="svgicon icon_down_tick" aria-hidden height="6" width="12" viewBox="0 0 37 20" role="img" version="1.1"><path d="m2.0858 0c-1.1535 0-2.0858 0.86469-2.0858 1.9331 0 0.5139 0.21354 1.0183 0.38704 1.1881l18.113 16.879 18.112-16.879c0.174-0.1696 0.388-0.674 0.388-1.1879 0-1.0684-0.932-1.9331-2.086-1.9331-0.577 0-1.111 0.23008-1.49 0.57992l-14.924 13.894-14.925-13.893c-0.3777-0.34998-0.9134-0.581-1.4902-0.581z"/></svg></a></div><div class="info_panel_wrapper"><div class="game_info_panel_widget base_widget" id="game_info_panel_2822646"><table><tbody><tr><td>Status</td><td><a href="https://itch.io/games/released">Released</a></td></tr><tr><td>Platforms</td><td><a href="https://itch.io/games/html5">HTML5</a></td></tr><tr><td>Author</td><td><a href="https://wendelscardua.itch.io">Wendel Scardua</a></td></tr><tr><td>Genre</td><td><a href="https://itch.io/games/genre-rpg">Role Playing</a></td></tr><tr><td>Tags</td><td><a href="https://itch.io/games/tag-game-jam">Game Jam</a>, <a href="https://itch.io/games/tag-homebrew">Homebrew</a>, <a href="https://itch.io/games/tag-nes">NES (Nintendo Entertainment System)</a>, <a href="https://itch.io/games/tag-nes-rom">NES ROM</a>, <a href="https://itch.io/games/tag-roguelike">Roguelike</a></td></tr><tr><td>Content</td><td><a href="https://itch.io/games/tag-no-ai">No generative AI was used</a></td></tr><tr><td>Jams</td><td><a href="https://itch.io/jam/game-off-2021/rate/1301328">Game Off 2021</a></td></tr></tbody></table></div></div></div><div class="uploads"><h2 id="download">Download</h2><div class="upload_list_widget base_widget" id="upload_list_2340042"><div class="upload"><a class="button download_btn" href="javascript:void(0);" data-upload_id="4864765">Download</a><div class="info_column"><div class="upload_name"><strong class="name" title="file-fixers.nes">file-fixers.nes</strong> <span class="file_size"><span>80 kB</span></span> <span class="download_platforms"></span></div></div></div></div></div><div class="download_instructions "><h2 id="instructions">Install instructions</h2><div class="formatted_description user_formatted"><p>Download rom and open it on any NES emulator<br></p></div></div><div class="game_comments_widget base_widget" id="game_comments_7161976"><h2 id="comments">Leave a comment</h2><p class="form_placeholder"><a data-register_action="comment" href="https://itch.io/login?return_to=https%3A%2F%2Fwendelscardua.itch.io%2Ffile-fixers">Log in with itch.io</a> to leave a comment.</p><div class="community_topic_posts_widget base_widget" id="community_topic_posts_9499946"><div class="community_post_list_widget base_widget" id="community_post_list_4312904"><script type="text/template" id="vote_counts_tpl"><% if (up_score > 0) { %><span class="upvotes">(+{{up_score}})</span><% } %><% if (down_score > 0) { %><span class="downvotes">(-{{down_score}})</span><% } %></script></div></div></div></div><div class="right_col column"><div class="video_embed"></div><div class="screenshot_list"><a href="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU2LnBuZw==/original/wa5zOj.png" target="_blank" data-image_lightbox="true"><img src="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU2LnBuZw==/347x500/PnsvsT.png" srcset="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU2LnBuZw==/347x500/PnsvsT.png 1x, https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU2LnBuZw==/794x1000/pbe5nE.png 2x" class="screenshot" data-screenshot_id="7569156"/></a><a href="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTUyLnBuZw==/original/%2BxNsQJ.png" target="_blank" data-image_lightbox="true"><img src="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTUyLnBuZw==/347x500/Nw%2FxOQ.png" srcset="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTUyLnBuZw==/347x500/Nw%2FxOQ.png 1x, https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTUyLnBuZw==/794x1000/aCcYQX.png 2x" class="screenshot" data-screenshot_id="7569152"/></a><a href="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTUzLnBuZw==/original/HsO82V.png" target="_blank" data-image_lightbox="true"><img src="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTUzLnBuZw==/347x500/39ly0t.png" srcset="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTUzLnBuZw==/347x500/39ly0t.png 1x, https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTUzLnBuZw==/794x1000/%2B1ipi0.png 2x" class="screenshot" data-screenshot_id="7569153"/></a><a href="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU0LnBuZw==/original/QgLu80.png" target="_blank" data-image_lightbox="true"><img src="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU0LnBuZw==/347x500/cVq5D9.png" srcset="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU0LnBuZw==/347x500/cVq5D9.png 1x, https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU0LnBuZw==/794x1000/5KdVwC.png 2x" class="screenshot" data-screenshot_id="7569154"/></a><a href="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU1LnBuZw==/original/OYxk%2F4.png" target="_blank" data-image_lightbox="true"><img src="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU1LnBuZw==/347x500/T2IDW0.png" srcset="https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU1LnBuZw==/347x500/T2IDW0.png 1x, https://img.itch.zone/aW1hZ2UvMTMwMTMyOC83NTY5MTU1LnBuZw==/794x1000/CFONa%2F.png 2x" class="screenshot" data-screenshot_id="7569155"/></a></div></div></div></div><div class="footer" id="view_game_footer"><a class="icon_logo" href="https://itch.io/"><svg class="svgicon icon_itchio_new" aria-hidden height="17" width="20" viewBox="0 0 262.728 235.452" role="img" version="1.1"><path d="M31.99 1.365C21.287 7.72.2 31.945 0 38.298v10.516C0 62.144 12.46 73.86 23.773 73.86c13.584 0 24.902-11.258 24.903-24.62 0 13.362 10.93 24.62 24.515 24.62 13.586 0 24.165-11.258 24.165-24.62 0 13.362 11.622 24.62 25.207 24.62h.246c13.586 0 25.208-11.258 25.208-24.62 0 13.362 10.58 24.62 24.164 24.62 13.585 0 24.515-11.258 24.515-24.62 0 13.362 11.32 24.62 24.903 24.62 11.313 0 23.773-11.714 23.773-25.046V38.298c-.2-6.354-21.287-30.58-31.988-36.933C180.118.197 157.056-.005 122.685 0c-34.37.003-81.228.54-90.697 1.365zm65.194 66.217a28.025 28.025 0 0 1-4.78 6.155c-5.128 5.014-12.157 8.122-19.906 8.122a28.482 28.482 0 0 1-19.948-8.126c-1.858-1.82-3.27-3.766-4.563-6.032l-.006.004c-1.292 2.27-3.092 4.215-4.954 6.037a28.5 28.5 0 0 1-19.948 8.12c-.934 0-1.906-.258-2.692-.528-1.092 11.372-1.553 22.24-1.716 30.164l-.002.045c-.02 4.024-.04 7.333-.06 11.93.21 23.86-2.363 77.334 10.52 90.473 19.964 4.655 56.7 6.775 93.555 6.788h.006c36.854-.013 73.59-2.133 93.554-6.788 12.883-13.14 10.31-66.614 10.52-90.474-.022-4.596-.04-7.905-.06-11.93l-.003-.045c-.162-7.926-.623-18.793-1.715-30.165-.786.27-1.757.528-2.692.528a28.5 28.5 0 0 1-19.948-8.12c-1.862-1.822-3.662-3.766-4.955-6.037l-.006-.004c-1.294 2.266-2.705 4.213-4.563 6.032a28.48 28.48 0 0 1-19.947 8.125c-7.748 0-14.778-3.11-19.906-8.123a28.025 28.025 0 0 1-4.78-6.155 27.99 27.99 0 0 1-4.736 6.155 28.49 28.49 0 0 1-19.95 8.124c-.27 0-.54-.012-.81-.02h-.007c-.27.008-.54.02-.813.02a28.49 28.49 0 0 1-19.95-8.123 27.992 27.992 0 0 1-4.736-6.155zm-20.486 26.49l-.002.01h.015c8.113.017 15.32 0 24.25 9.746 7.028-.737 14.372-1.105 21.722-1.094h.006c7.35-.01 14.694.357 21.723 1.094 8.93-9.747 16.137-9.73 24.25-9.746h.014l-.002-.01c3.833 0 19.166 0 29.85 30.007L210 165.244c8.504 30.624-2.723 31.373-16.727 31.4-20.768-.773-32.267-15.855-32.267-30.935-11.496 1.884-24.907 2.826-38.318 2.827h-.006c-13.412 0-26.823-.943-38.318-2.827 0 15.08-11.5 30.162-32.267 30.935-14.004-.027-25.23-.775-16.726-31.4L46.85 124.08c10.684-30.007 26.017-30.007 29.85-30.007zm45.985 23.582v.006c-.02.02-21.863 20.08-25.79 27.215l14.304-.573v12.474c0 .584 5.74.346 11.486.08h.006c5.744.266 11.485.504 11.485-.08v-12.474l14.304.573c-3.928-7.135-25.79-27.215-25.79-27.215v-.006l-.003.002z"/></svg></a><a href="https://itch.io/">itch.io</a><span class="dot">·</span><a href="https://wendelscardua.itch.io">View all by Wendel Scardua</a><span class="dot">·</span><a class="report_game_btn" href="javascript:void(0);" data-lightbox_url="https://wendelscardua.itch.io/file-fixers/report">Report</a><span class="dot">·</span><a class="embed_game_btn" href="javascript:void(0);" data-lightbox_url="https://wendelscardua.itch.io/file-fixers/embed">Embed</a><div class="breadcrumbs"><a href="https://itch.io/games">Games</a> › <a href="https://itch.io/games/genre-rpg">Role Playing</a> › <a href="https://itch.io/games/free">Free</a></div></div></div></div><script type="text/javascript">I.setup_layout()</script><script type="text/template" id="loading_lightbox_tpl"><div aria-live="polite" class="lightbox loading_lightbox"><div class="loader_outer"><div class="loader_label">Loading</div><div class="loader_bar"><div class="loader_bar_slider"></div></div></div></div></script><script type="text/javascript">init_HtmlEmbed('#html_embed_3962752', {"start_maximized":false,"width":800,"height":600});init_GameInfoPanel('#game_info_panel_2822646', null);new I.CommunityViewTopic('#community_topic_posts_9499946', {"report_url":"https:\/\/itch.io\/post\/:post_id\/report"});init_ViewHtmlGame('#view_html_game_4005630', {"generate_download_url":"https:\/\/wendelscardua.itch.io\/file-fixers\/download_url","game":{"type":5,"actual_price":0,"type_name":"html","hit_url":"https:\/\/wendelscardua.itch.io\/file-fixers\/rh\/eyJlGkIjoxNzk4MzAyMTMxLCJpZCI6MTMwMTMyOH0%3D.ixvkVUVUqevXFLkVnAi4tDo0o8Q%3D","play_url":"https:\/\/wendelscardua.itch.io\/file-fixers\/rp\/eyJpZCI6MTMwMTMyOCwicm4iOjM1MTYyMTEzNSwidSI6NDg2NDgyMywibSI6MTc5ODMwMjE0NiwiZSI6MTc5ODMyMzc0Nn0%3D.%2BjHN3hML8InhWGEewh6augXDCvQ%3D","play_after":30,"id":1301328,"slug":"file-fixers","min_price":0}});
+I.setup_page();</script></body></html>
+
+------------------------------------------------------------------------------
+
+<!DOCTYPE HTML><html lang="en"><head><meta charset="UTF-8"/><meta content="#eeeeee" name="theme-color"/><meta property="og:image" content="https://img.itch.zone/aW1nLzIxNzY5MjAucG5n/original/fbQn7V.png"/><link type="image/png" rel="icon" href="https://img.itch.zone/aW1nLzIxNzY5MjAucG5n/32x32%23/WeoB11.png"/><meta property="og:site_name" content="itch.io"/><meta property="twitter:account_id" content="4503599627724030"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta content="games/434250" name="itch:path"/><meta name="twitter:site" content="@itchio"/><meta name="twitter:title" content="2BitCharactersGenerator by 0x72"/><meta name="twitter:description" content="Play in your browser"/><meta name="twitter:card" content="summary_large_image"/><meta property="twitter:image" content="https://img.itch.zone/aW1nLzIxNzY5MjAucG5n/508x254%23b/4a8sZQ.png"/><meta name="twitter:url" content="https://0x72.itch.io/2bitcharactergenerator"/><script type="application/ld+json">{"@type":"BreadcrumbList","itemListElement":[{"position":1,"@type":"ListItem","item":{"@id":"https:\/\/itch.io\/tools","name":"Tools"}},{"position":2,"@type":"ListItem","item":{"@id":"https:\/\/itch.io\/tools\/free","name":"Free"}}],"@context":"http:\/\/schema.org"}</script><script type="application/ld+json">{"aggregateRating":{"ratingCount":193,"ratingValue":"4.9","@type":"AggregateRating"},"name":"2BitCharactersGenerator","@type":"Product","@context":"http:\/\/schema.org\/"}</script><title>2BitCharactersGenerator by 0x72</title><meta name="csrf_token" value="WyJwOTVYIiwxNzk4MzAzMjk4LCJvbEpGTTdPWVRPR3duR2wiXQ==.ymuFeKX9uGgWJSqjxN0bHEeG6Co=" /><link rel="stylesheet" href="https://static.itch.io/game.css?1798232378"/><script type="text/javascript">window.itchio_translations_url = 'https://static.itch.io/translations';</script><script type="text/javascript" src="https://static.itch.io/lib.min.js?1798232378"></script><script type="text/javascript" src="https://static.itch.io/bundle.min.js?1798232378"></script><script id="lib_react_src" data-src="https://static.itch.io/react.min.js?1798232378"></script><script type="text/javascript" src="https://static.itch.io/game.min.js?1798232378"></script><script type="text/javascript">I.current_user = null;I.subdomain = true;</script><script type="text/javascript">if (!window.location.hostname.match(/localhost/)) {      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', "G-36R7NPBMLS", {});
+      (function(d, t, s, m) {
+        s = d.createElement(t);
+        s.src = "https:\/\/www.googletagmanager.com\/gtag\/js?id=G-36R7NPBMLS";
+        s.async = 1;
+        m = d.getElementsByTagName(t)[0];
+        m.parentNode.insertBefore(s, m);
+      })(document, "script");
+      }</script><style id="game_theme" type="text/css">:root{--itchio_ui_bg: #585858;--itchio_ui_bg_dark: #525252}.wrapper{--itchio_font_family: Lato;--itchio_bg_color: #eeeeee;--itchio_bg2_color: rgba(255, 255, 255, 1);--itchio_bg2_sub: #e5e5e5;--itchio_text_color: #222222;--itchio_link_color: #fa5c5c;--itchio_border_color: #d8d8d8;--itchio_button_color: #fa5c5c;--itchio_button_fg_color: #ffffff;--itchio_button_shadow_color: #e54747;--itchio_editor_bg: rgba(255, 255, 255, 1);--itchio_editor_border: rgba(34, 34, 34, 0.5);--itchio_editor_toolbar_fg: #fa5c5c;--itchio_editor_toolbar_border: rgba(34, 34, 34, 0.5);--itchio_editor_toolbar_active_bg: #fa5c5c;--itchio_editor_toolbar_active_fg: #ffffff;--itchio_editor_accent_bg: #fa5c5c;--itchio_editor_accent_fg: #ffffff;--itchio_editor_menu_bg: #ffffff;--itchio_editor_menu_fg: #222222;--itchio_editor_menu_fg_muted: rgba(34, 34, 34, 0.6);--itchio_editor_menu_border: rgba(34, 34, 34, 0.5);background-color:#eeeeee;/*! */  /* */}.inner_column{color:#222222;font-family:Lato,Lato,LatoExtended,sans-serif;background-color:rgba(255, 255, 255, 1)}.inner_column ::selection{color:#ffffff;background:#fa5c5c}.inner_column ::-moz-selection{color:#ffffff;background:#fa5c5c}.inner_column h1,.inner_column h2,.inner_column h3,.inner_column h4,.inner_column h5,.inner_column h6{font-family:inherit;font-weight:900;color:inherit}.inner_column a,.inner_column .footer a{color:#fa5c5c}.inner_column .button,.inner_column .button:hover,.inner_column .button:active{background-color:#fa5c5c;color:#ffffff;text-shadow:0 1px 0px #e54747}.inner_column hr{background-color:#d8d8d8}.inner_column table{border-color:#d8d8d8}.game_frame{background:#e5e5e5;/*! */  /* */}.game_frame .embed_info{background-color:rgba(255, 255, 255, 0.85)}.game_loading .loader_bar .loader_bar_slider{background-color:#fa5c5c}.view_game_page .reward_row,.view_game_page .bundle_row{border-color:#e5e5e5 !important}.view_game_page .game_info_panel_widget{background:rgba(229, 229, 229, 1)}.view_game_page .star_value .star_fill{color:#fa5c5c}.view_game_page .rewards .quantity_input{background:rgba(255, 255, 255, 1);border-color:rgba(34, 34, 34, 0.5);color:#222222}.view_game_page .right_col{display:none}.game_devlog_page li .meta_row .post_likes{border-color:#e5e5e5}.game_devlog_post_page .post_like_button{box-shadow:inset 0 0 0 1px #d8d8d8}.game_comments_widget .community_post .post_footer a,.game_comments_widget .community_post .post_footer .vote_btn,.game_comments_widget .community_post .post_header .post_date a,.game_comments_widget .community_post .post_header .edit_message{color:rgba(34, 34, 34, 0.5)}.game_comments_widget .community_post .reveal_full_post_btn{background:linear-gradient(to bottom,transparent,#ffffff 50%,#ffffff);color:#fa5c5c}.game_comments_widget .community_post .post_votes{border-color:rgba(34, 34, 34, 0.2)}.game_comments_widget .community_post .post_votes .vote_btn:hover{background:rgba(34, 34, 34, 0.05)}.game_comments_widget .community_post .post_footer .vote_btn{border-color:rgba(34, 34, 34, 0.5)}.game_comments_widget .community_post .post_footer .vote_btn span{color:inherit}.game_comments_widget .community_post .post_footer .vote_btn:hover,.game_comments_widget .community_post .post_footer .vote_btn.voted{background-color:#fa5c5c;color:#ffffff;text-shadow:0 1px 0px #e54747;border-color:#fa5c5c}.game_comments_widget .form .click_input,.game_comments_widget .form .forms_markdown_input_widget{border-color:rgba(34, 34, 34, 0.5);background:transparent}.game_comments_widget .form .click_input,.game_comments_widget .form .forms_markdown_input_widget{background:rgba(255, 255, 255, 1)}.game_comments_widget .form .forms_markdown_input_widget .markdown_toolbar button{color:inherit;opacity:0.6}.game_comments_widget .form .forms_markdown_input_widget .markdown_toolbar button:hover,.game_comments_widget .form .forms_markdown_input_widget .markdown_toolbar button:active{opacity:1;background-color:#fa5c5c !important;color:#ffffff !important;text-shadow:0 1px 0px #e54747 !important}.game_comments_widget .form .forms_markdown_input_widget .markdown_toolbar,.game_comments_widget .form .forms_markdown_input_widget li{border-color:rgba(34, 34, 34, 0.5)}.game_comments_widget .form textarea{border-color:rgba(34, 34, 34, 0.5);background:rgba(255, 255, 255, 1);color:inherit}.game_comments_widget .hint{color:rgba(34, 34, 34, 0.5)}.game_community_preview_widget .community_topic_row .topic_tag{background-color:#e5e5e5}.footer .svgicon,.view_game_page .more_information_toggle .svgicon{fill:#222222 !important}</style></head><body data-host="itch.io" data-page_name="view_game" class="embedded_game locale_en game_layout_widget no_theme_toggle winter_sale_active layout_widget responsive"><ul class="user_tools hidden" id="user_tools"><li><a href="https://0x72.itch.io" class="action_btn view_more"><svg class="svgicon icon_itchio_new" height="16" width="18" role="img" aria-hidden viewBox="0 0 262.728 235.452" version="1.1"><path d="M31.99 1.365C21.287 7.72.2 31.945 0 38.298v10.516C0 62.144 12.46 73.86 23.773 73.86c13.584 0 24.902-11.258 24.903-24.62 0 13.362 10.93 24.62 24.515 24.62 13.586 0 24.165-11.258 24.165-24.62 0 13.362 11.622 24.62 25.207 24.62h.246c13.586 0 25.208-11.258 25.208-24.62 0 13.362 10.58 24.62 24.164 24.62 13.585 0 24.515-11.258 24.515-24.62 0 13.362 11.32 24.62 24.903 24.62 11.313 0 23.773-11.714 23.773-25.046V38.298c-.2-6.354-21.287-30.58-31.988-36.933C180.118.197 157.056-.005 122.685 0c-34.37.003-81.228.54-90.697 1.365zm65.194 66.217a28.025 28.025 0 0 1-4.78 6.155c-5.128 5.014-12.157 8.122-19.906 8.122a28.482 28.482 0 0 1-19.948-8.126c-1.858-1.82-3.27-3.766-4.563-6.032l-.006.004c-1.292 2.27-3.092 4.215-4.954 6.037a28.5 28.5 0 0 1-19.948 8.12c-.934 0-1.906-.258-2.692-.528-1.092 11.372-1.553 22.24-1.716 30.164l-.002.045c-.02 4.024-.04 7.333-.06 11.93.21 23.86-2.363 77.334 10.52 90.473 19.964 4.655 56.7 6.775 93.555 6.788h.006c36.854-.013 73.59-2.133 93.554-6.788 12.883-13.14 10.31-66.614 10.52-90.474-.022-4.596-.04-7.905-.06-11.93l-.003-.045c-.162-7.926-.623-18.793-1.715-30.165-.786.27-1.757.528-2.692.528a28.5 28.5 0 0 1-19.948-8.12c-1.862-1.822-3.662-3.766-4.955-6.037l-.006-.004c-1.294 2.266-2.705 4.213-4.563 6.032a28.48 28.48 0 0 1-19.947 8.125c-7.748 0-14.778-3.11-19.906-8.123a28.025 28.025 0 0 1-4.78-6.155 27.99 27.99 0 0 1-4.736 6.155 28.49 28.49 0 0 1-19.95 8.124c-.27 0-.54-.012-.81-.02h-.007c-.27.008-.54.02-.813.02a28.49 28.49 0 0 1-19.95-8.123 27.992 27.992 0 0 1-4.736-6.155zm-20.486 26.49l-.002.01h.015c8.113.017 15.32 0 24.25 9.746 7.028-.737 14.372-1.105 21.722-1.094h.006c7.35-.01 14.694.357 21.723 1.094 8.93-9.747 16.137-9.73 24.25-9.746h.014l-.002-.01c3.833 0 19.166 0 29.85 30.007L210 165.244c8.504 30.624-2.723 31.373-16.727 31.4-20.768-.773-32.267-15.855-32.267-30.935-11.496 1.884-24.907 2.826-38.318 2.827h-.006c-13.412 0-26.823-.943-38.318-2.827 0 15.08-11.5 30.162-32.267 30.935-14.004-.027-25.23-.775-16.726-31.4L46.85 124.08c10.684-30.007 26.017-30.007 29.85-30.007zm45.985 23.582v.006c-.02.02-21.863 20.08-25.79 27.215l14.304-.573v12.474c0 .584 5.74.346 11.486.08h.006c5.744.266 11.485.504 11.485-.08v-12.474l14.304.573c-3.928-7.135-25.79-27.215-25.79-27.215v-.006l-.003.002z"/></svg><span class="full_label">View all by 0x72</span><span class="mobile_label">0x72</span></a></li><li><a data-user_id="54608" data-follow_url="https://0x72.itch.io/-/follow?game_id=434250&amp;source=game" data-unfollow_url="https://0x72.itch.io/-/unfollow?game_id=434250&amp;source=game" class="follow_user_btn action_btn" href="https://itch.io/login?intent=follow_user&amp;return_to=https%3A%2F%2F0x72.itch.io%2F2bitcharactergenerator" data-register_action="follow_user"><svg fill="none" width="18" stroke="currentColor" stroke-linecap="round" version="1.1" stroke-width="2" class="svgicon icon_user_plus on_follow" stroke-linejoin="round" role="img" height="18" viewBox="0 0 24 24" aria-hidden><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg><svg fill="none" width="18" stroke="currentColor" stroke-linecap="round" version="1.1" stroke-width="2" class="svgicon icon_user_check on_unfollow" stroke-linejoin="round" role="img" height="18" viewBox="0 0 24 24" aria-hidden><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg><span class="on_follow"><span class="full_label">Follow 0x72</span><span class="mobile_label">Follow</span></span><span class="on_unfollow"><span class="full_label">Following 0x72</span><span class="mobile_label">Following</span></span></a></li><li><a href="https://itch.io/login?intent=add_to_collection&amp;return_to=https%3A%2F%2F0x72.itch.io%2F2bitcharactergenerator" class="action_btn add_to_collection_btn" data-game_id="434250"><svg fill="none" width="18" stroke="currentColor" stroke-linecap="round" version="1.1" stroke-width="2" class="svgicon icon_collection_add2" stroke-linejoin="round" role="img" height="18" viewBox="0 0 24 24" aria-hidden><path d="M 1,6 H 14" /><path d="M 1,11 H 14" /><path d="m 1,16 h 9" /><path d="M 18,11 V 21" /><path d="M 13,16 H 23" /></svg><span class="full_label">Add To Collection</span><span class="mobile_label">Collection</span></a></li><li><a target="_blank" class="action_btn related_games_btn" href="https://itch.io/games-like/434250/2bitcharactergenerator" data-label="related_btn"><svg fill="none" width="18" stroke="currentColor" stroke-linecap="round" version="1.1" stroke-width="2" class="svgicon icon_map" stroke-linejoin="round" role="img" height="18" viewBox="0 0 24 24" aria-hidden><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg> <span class="full_label">More like this</span><span class="mobile_label">Related</span></a></li></ul><script type="text/javascript">new I.GameUserTools('#user_tools')</script><div id="wrapper" class="main wrapper game_page_wrapper"><div id="inner_column" class="inner_column size_large family_lato"><div id="header" class="header"><h1 class="game_title" itemprop="name">2BitCharactersGenerator</h1></div><div class="view_html_game_page view_game_page page_widget base_widget ready" id="view_html_game_8653842"><div class="html_embed_widget base_widget embed_wrapper" id="html_embed_973863"><div class="game_frame game_loaded" style="width: 500px; height: 350px" data-width="500" data-height="350"><iframe id="game_drop" src="https://html-classic.itch.zone/html/11268476/index.html" frameborder="0" allow="autoplay; fullscreen *; geolocation; microphone; camera; midi; monetization; xr-spatial-tracking; gamepad; gyroscope; accelerometer; xr; cross-origin-isolated; web-share" allowtransparency="true" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true" msallowfullscreen="true" scrolling="no"></iframe></div></div><div class="columns"><div class="left_col column"><div class="formatted_description user_formatted"><p>Little tool made for fun.</p>
+<p>Maybe will be useful for someone during some game boy jam : )</p>
+<p>You can do whatever you want with it - CC0.</p>
+<p><code>gbs</code> and <code>gbs anim</code> export buttons are there to work with <a href="https://chrismaltby.itch.io/gb-studio">gb studio</a></p></div><div class="more_information_toggle"><div class="toggle_row"><a href="javascript:void(0)" class="toggle_info_btn">More information<svg class="svgicon icon_down_tick" height="6" width="12" role="img" aria-hidden viewBox="0 0 37 20" version="1.1"><path d="m2.0858 0c-1.1535 0-2.0858 0.86469-2.0858 1.9331 0 0.5139 0.21354 1.0183 0.38704 1.1881l18.113 16.879 18.112-16.879c0.174-0.1696 0.388-0.674 0.388-1.1879 0-1.0684-0.932-1.9331-2.086-1.9331-0.577 0-1.111 0.23008-1.49 0.57992l-14.924 13.894-14.925-13.893c-0.3777-0.34998-0.9134-0.581-1.4902-0.581z"/></svg></a></div><div class="info_panel_wrapper"><div class="game_info_panel_widget base_widget" id="game_info_panel_8570838"><table><tbody><tr><td>Status</td><td><a href="https://itch.io/tools/released">Released</a></td></tr><tr><td>Category</td><td><a href="https://itch.io/tools">Tool</a></td></tr><tr><td>Platforms</td><td><a href="https://itch.io/tools/html5">HTML5</a></td></tr><tr><td>Rating</td><td><div class="aggregate_rating" itemscope itemprop="aggregateRating" itemtype="http://schema.org/AggregateRating" tabindex="0" data-tooltip="4.92 average rating from 193 total ratings"><div itemprop="ratingValue" class="star_value" content="4.9"><span class="screenreader_only">Rated 4.9 out of 5 stars</span><div class="star_fill" style="width: 98.44560%"><span class="star icon-star" aria-hidden="true"></span><span class="star icon-star" aria-hidden="true"></span><span class="star icon-star" aria-hidden="true"></span><span class="star icon-star" aria-hidden="true"></span><span class="star icon-star" aria-hidden="true"></span></div><div class="star_holes"><span class="star icon-star2" aria-hidden="true"></span><span class="star icon-star2" aria-hidden="true"></span><span class="star icon-star2" aria-hidden="true"></span><span class="star icon-star2" aria-hidden="true"></span><span class="star icon-star2" aria-hidden="true"></span></div></div><span class="rating_count" itemprop="ratingCount" content="193">(193<span class="screenreader_only"> total ratings</span>)</span></div></td></tr><tr><td>Author</td><td><a href="https://0x72.itch.io">0x72</a></td></tr><tr><td>Tags</td><td><a href="https://itch.io/tools/tag-gameboy">Game Boy</a>, <a href="https://itch.io/tools/tag-generator">Generator</a>, <a href="https://itch.io/tools/tag-pixel-art">Pixel Art</a>, <a href="https://itch.io/tools/tag-procedural">Procedural Generation</a></td></tr></tbody></table></div></div></div></div><div class="right_col column"><div class="video_embed"></div><div class="screenshot_list"><a href="https://img.itch.zone/aW1nLzIxNzY5MjAucG5n/original/fbQn7V.png" target="_blank" data-image_lightbox="true"><img src="https://img.itch.zone/aW1nLzIxNzY5MjAucG5n/347x500/rOONLC.png" class="screenshot"/></a></div></div></div></div><div class="footer" id="view_game_footer"><a class="icon_logo" href="https://itch.io/"><svg class="svgicon icon_itchio_new" height="17" width="20" role="img" aria-hidden viewBox="0 0 262.728 235.452" version="1.1"><path d="M31.99 1.365C21.287 7.72.2 31.945 0 38.298v10.516C0 62.144 12.46 73.86 23.773 73.86c13.584 0 24.902-11.258 24.903-24.62 0 13.362 10.93 24.62 24.515 24.62 13.586 0 24.165-11.258 24.165-24.62 0 13.362 11.622 24.62 25.207 24.62h.246c13.586 0 25.208-11.258 25.208-24.62 0 13.362 10.58 24.62 24.164 24.62 13.585 0 24.515-11.258 24.515-24.62 0 13.362 11.32 24.62 24.903 24.62 11.313 0 23.773-11.714 23.773-25.046V38.298c-.2-6.354-21.287-30.58-31.988-36.933C180.118.197 157.056-.005 122.685 0c-34.37.003-81.228.54-90.697 1.365zm65.194 66.217a28.025 28.025 0 0 1-4.78 6.155c-5.128 5.014-12.157 8.122-19.906 8.122a28.482 28.482 0 0 1-19.948-8.126c-1.858-1.82-3.27-3.766-4.563-6.032l-.006.004c-1.292 2.27-3.092 4.215-4.954 6.037a28.5 28.5 0 0 1-19.948 8.12c-.934 0-1.906-.258-2.692-.528-1.092 11.372-1.553 22.24-1.716 30.164l-.002.045c-.02 4.024-.04 7.333-.06 11.93.21 23.86-2.363 77.334 10.52 90.473 19.964 4.655 56.7 6.775 93.555 6.788h.006c36.854-.013 73.59-2.133 93.554-6.788 12.883-13.14 10.31-66.614 10.52-90.474-.022-4.596-.04-7.905-.06-11.93l-.003-.045c-.162-7.926-.623-18.793-1.715-30.165-.786.27-1.757.528-2.692.528a28.5 28.5 0 0 1-19.948-8.12c-1.862-1.822-3.662-3.766-4.955-6.037l-.006-.004c-1.294 2.266-2.705 4.213-4.563 6.032a28.48 28.48 0 0 1-19.947 8.125c-7.748 0-14.778-3.11-19.906-8.123a28.025 28.025 0 0 1-4.78-6.155 27.99 27.99 0 0 1-4.736 6.155 28.49 28.49 0 0 1-19.95 8.124c-.27 0-.54-.012-.81-.02h-.007c-.27.008-.54.02-.813.02a28.49 28.49 0 0 1-19.95-8.123 27.992 27.992 0 0 1-4.736-6.155zm-20.486 26.49l-.002.01h.015c8.113.017 15.32 0 24.25 9.746 7.028-.737 14.372-1.105 21.722-1.094h.006c7.35-.01 14.694.357 21.723 1.094 8.93-9.747 16.137-9.73 24.25-9.746h.014l-.002-.01c3.833 0 19.166 0 29.85 30.007L210 165.244c8.504 30.624-2.723 31.373-16.727 31.4-20.768-.773-32.267-15.855-32.267-30.935-11.496 1.884-24.907 2.826-38.318 2.827h-.006c-13.412 0-26.823-.943-38.318-2.827 0 15.08-11.5 30.162-32.267 30.935-14.004-.027-25.23-.775-16.726-31.4L46.85 124.08c10.684-30.007 26.017-30.007 29.85-30.007zm45.985 23.582v.006c-.02.02-21.863 20.08-25.79 27.215l14.304-.573v12.474c0 .584 5.74.346 11.486.08h.006c5.744.266 11.485.504 11.485-.08v-12.474l14.304.573c-3.928-7.135-25.79-27.215-25.79-27.215v-.006l-.003.002z"/></svg></a><a href="https://itch.io/">itch.io</a><span class="dot">·</span><a href="https://0x72.itch.io">View all by 0x72</a><span class="dot">·</span><a class="report_game_btn" href="javascript:void(0);" data-lightbox_url="https://0x72.itch.io/2bitcharactergenerator/report">Report</a><span class="dot">·</span><a class="embed_game_btn" href="javascript:void(0);" data-lightbox_url="https://0x72.itch.io/2bitcharactergenerator/embed">Embed</a><div class="breadcrumbs"><a href="https://itch.io/tools">Tools</a> › <a href="https://itch.io/tools/free">Free</a></div></div></div></div><script type="text/javascript">I.setup_layout()</script><script type="text/template" id="loading_lightbox_tpl"><div aria-live="polite" class="lightbox loading_lightbox"><div class="loader_outer"><div class="loader_label">Loading</div><div class="loader_bar"><div class="loader_bar_slider"></div></div></div></div></script><script type="text/javascript">init_HtmlEmbed('#html_embed_973863', {"orientation":"portrait","width":500,"start_maximized":false,"height":350});init_GameInfoPanel('#game_info_panel_8570838', null);init_ViewHtmlGame('#view_html_game_8653842', {"game":{"id":434250,"type":5,"slug":"2bitcharactergenerator","play_after":30,"actual_price":0,"min_price":0,"hit_url":"https:\/\/0x72.itch.io\/2bitcharactergenerator\/rh\/eyJlBBIjoxNzk4MzAzMzEzLCJpZCI6NDM0MjUwfQ%3D%3D.2kG2wQennT0QtO7KSKAcwlyrIN0%3D","play_url":"https:\/\/0x72.itch.io\/2bitcharactergenerator\/rp\/eyJybiI6OTI1MjgwMTkwLCJtIjoxNzk4MzAzMzI4LCJ1IjoxMTI2ODQ3NiwiaWQiOjQzNDI1MCwiZSI6MTc5ODMyNDkyOH0%3D.nAJbRh0ligZ1mSUavqNtfY3ocEY%3D","type_name":"html"}});
+I.setup_page();</script></body></html>
+
+------------------------------------------------------------------------------
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML+RDFa 1.0//EN"
+  "http://www.w3.org/MarkUp/DTD/xhtml-rdfa-1.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" version="XHTML+RDFa 1.0" dir="ltr"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:dc="http://purl.org/dc/terms/"
+  xmlns:foaf="http://xmlns.com/foaf/0.1/"
+  xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+  xmlns:sioc="http://rdfs.org/sioc/ns#"
+  xmlns:sioct="http://rdfs.org/sioc/types#"
+  xmlns:skos="http://www.w3.org/2004/02/skos/core#"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema#">
+
+<head profile="http://www.w3.org/1999/xhtml/vocab">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="shortcut icon" href="https://opengameart.org/sites/all/themes/oga/opengameart2_favicon.ico" type="image/vnd.microsoft.icon" />
+<meta content="IE=edge,chrome=1" http-equiv="X-UA-Compatible" />
+<meta name="description" content="8bit (2A03) music made with Famitracker." />
+<meta name="generator" content="Drupal 7 (http://drupal.org)" />
+<link rel="canonical" href="https://opengameart.org/content/inevitable-doom" />
+<link rel="shortlink" href="https://opengameart.org/node/65391" />
+<meta property="og:site_name" content="OpenGameArt.org" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://opengameart.org/content/inevitable-doom" />
+<meta property="og:title" content="Inevitable Doom" />
+<meta property="og:description" content="8bit (2A03) music made with Famitracker." />
+<meta property="og:updated_time" content="2017-03-11T11:07:48-08:00" />
+<meta property="og:image" content="https://opengameart.org/sites/default/files/styles/audio_with_background/public/audio_preview/sfOk2aEHD7aQ.128.mp3.png" />
+<meta property="article:published_time" content="2016-08-30T23:17:16-07:00" />
+<meta property="article:modified_time" content="2017-03-11T11:07:48-08:00" />
+<meta name="dcterms.title" content="Inevitable Doom" />
+<meta name="dcterms.creator" content="celestialghost8" />
+<meta name="dcterms.description" content="8bit (2A03) music made with Famitracker." />
+<meta name="dcterms.publisher" content="OpenGameArt.org" />
+<meta name="dcterms.date" content="2016-08-30T23:17-07:00" />
+<meta name="dcterms.type" content="Sound" />
+<meta name="dcterms.format" content="text/html" />
+  <title>Inevitable Doom | OpenGameArt.org</title>
+  <link type="text/css" rel="stylesheet" href="https://opengameart.org/sites/default/files/css/css_xE-rWrJf-fncB6ztZfd2huxqgxu4WO-qwma6Xer30m4.css" media="all" />
+<link type="text/css" rel="stylesheet" href="https://opengameart.org/sites/default/files/css/css_ff3tJc71Z402cxcrQprs7GRkOQJuOqgs2LWeSWIHHR0.css" media="all" />
+<link type="text/css" rel="stylesheet" href="https://opengameart.org/sites/default/files/css/css_AbiAJH9glCQusJnV_k-fQlhDFjhslbbc9_K9ifbtBZQ.css" media="all" />
+<link type="text/css" rel="stylesheet" href="https://opengameart.org/sites/default/files/css/css_DpPSwOUahIN501Tkx7RCYYisjKtlXuIdaBhbg-oobO0.css" media="all" />
+  <script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_YD9ro0PAqY25gGWrTki6TjRUG8TdokmmxjfqpNNfzVU.js"></script>
+<script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_OleKOf9_B3i8KMuL1Hw42y0CdgVBVJBkK2f0bnCIGKY.js"></script>
+<script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_gHk2gWJ_Qw_jU2qRiUmSl7d8oly1Cx7lQFrqcp3RXcI.js"></script>
+<script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_7T81Hwzt120KbSULTQK6L6IlK5qwZAOYq1WfGNMcreE.js"></script>
+<script type="text/javascript">
+<!--//--><![CDATA[//><!--
+var lightbox_path="/sites/all/modules/oga/lightbox";jQuery(document).ready(function () { jQuery("a.preview-lightbox").lightBox(); });
+//--><!]]>
+</script>
+<script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_Ds1XmhtCm6puo9IGGqvHJeOoGZ95Z756uisKPdlmRDM.js"></script>
+<script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_WNcjX9C7AzUw-N1abXrdZLpLq71PtBe1dISODcGzqx8.js"></script>
+<script type="text/javascript">
+<!--//--><![CDATA[//><!--
+jQuery.extend(Drupal.settings, {"basePath":"\/","pathPrefix":"","setHasJsCookie":0,"ajaxPageState":{"theme":"oga_theme_no_side_bar","theme_token":"AJsETdSg8y8svd-WGNowm2hfh8-12jFvfyXuXJsJ_TE","js":{"misc\/jquery.js":1,"misc\/jquery-extend-3.4.0.js":1,"misc\/jquery-html-prefilter-3.5.0-backport.js":1,"misc\/jquery.once.js":1,"misc\/drupal.js":1,"misc\/jquery.cookie.js":1,"misc\/form-single-submit.js":1,"sites\/all\/modules\/entityreference\/js\/entityreference.js":1,"sites\/all\/modules\/authcache\/authcache.js":1,"sites\/all\/modules\/oga\/lightbox\/js\/jquery.lightbox-0.5.js":1,"0":1,"sites\/all\/modules\/compact_forms\/compact_forms.js":1,"sites\/all\/modules\/oga\/ajax_dlcount\/ajax_dlcount.js":1,"sites\/all\/themes\/oga\/oga_theme.js":1},"css":{"modules\/system\/system.base.css":1,"modules\/system\/system.menus.css":1,"modules\/system\/system.messages.css":1,"modules\/system\/system.theme.css":1,"sites\/all\/modules\/comment_notify\/comment_notify.css":1,"modules\/comment\/comment.css":1,"modules\/field\/theme\/field.css":1,"sites\/all\/modules\/logintoboggan\/logintoboggan.css":1,"modules\/node\/node.css":1,"modules\/search\/search.css":1,"modules\/user\/user.css":1,"modules\/forum\/forum.css":1,"sites\/all\/modules\/views\/css\/views.css":1,"sites\/all\/modules\/ctools\/css\/ctools.css":1,"sites\/all\/modules\/oga\/cctag\/cctag.css":1,"sites\/all\/modules\/oga\/lightbox\/css\/jquery.lightbox-0.5.css":1,"sites\/all\/modules\/compact_forms\/compact_forms.css":1,"sites\/all\/modules\/ds\/layouts\/ds_3col_stacked_fluid\/ds_3col_stacked_fluid.css":1,"sites\/all\/modules\/ds\/layouts\/ds_2col_stacked\/ds_2col_stacked.css":1,"sites\/all\/themes\/oga\/oga_theme.css":1,"sites\/all\/themes\/oga\/oga_no_side_bar\/oga_theme_no_side_bar.css":1}},"authcache":{"q":"node\/65391","cp":{"path":"\/","domain":".opengameart.org","secure":true},"cl":23.148148148148},"compactForms":{"forms":["user-login-form"],"stars":2},"urlIsAjaxTrusted":{"\/art-search":true,"\/content\/inevitable-doom?destination=node\/65391":true}});
+//--><!]]>
+</script>
+</head>
+<body class="html not-front not-logged-in no-sidebars page-node page-node- page-node-65391 node-type-art domain-opengameart-org" >
+  <div id="skip-link">
+    <a href="#main-content" class="element-invisible element-focusable">Skip to main content</a>
+  </div>
+
+<noscript><style>
+node_art_form_group_author_information {
+  display: block !important;
+}
+</style></noscript>
+
+<div id='page'>
+  <div id='topright'>  <div class="region region-topright">
+    <div id="block-user-login" class="block block-user">
+
+    <h2>User login</h2>
+
+  <div class="content">
+    <form action="/content/inevitable-doom?destination=node/65391" method="post" id="user-login-form" accept-charset="UTF-8"><div><div class="form-item form-type-textfield form-item-name">
+  <label for="edit-name">Username or e-mail <span class="form-required" title="This field is required.">*</span></label>
+ <input type="text" id="edit-name" name="name" value="" size="15" maxlength="60" class="form-text required" />
+</div>
+<div class="form-item form-type-password form-item-pass">
+  <label for="edit-pass">Password <span class="form-required" title="This field is required.">*</span></label>
+ <input type="password" id="edit-pass" name="pass" size="15" maxlength="128" class="form-text required" />
+</div>
+<div class="item-list"><ul><li class="first"><a href="/user/register" title="Create a new user account.">Create new account</a></li>
+<li class="last"><a href="/user/password" title="Request new password via e-mail.">Request new password</a></li>
+</ul></div><input type="hidden" name="form_build_id" value="form-4Y5CQwhPIDqP08SC1Hq7iXj-sTvEda1L9EZZhuCq0u8" />
+<input type="hidden" name="form_id" value="user_login_block" />
+<div class="form-actions form-wrapper" id="edit-actions"><input type="submit" id="edit-submit" name="op" value="Log in" class="form-submit" /></div></div></form>  </div>
+</div>
+<div id="block-oga-register" class="block block-oga">
+
+
+  <div class="content">
+    <a href='#' onclick='window.location="/user/register?human=1"'>Register</a>  </div>
+</div>
+  </div>
+</div>
+  <a href='/' id='maintitle'></a>
+
+  <div id='menubar'>
+      <div class="region region-menubar">
+    <div id="block-menu-block-menubar" class="block block-menu-block">
+
+
+  <div class="content">
+    <div class="menu-block-wrapper menu-block-menubar menu-name-main-menu parent-mlid-0 menu-level-1">
+  <ul class="menu"><li class="first leaf menu-mlid-173"><a href="/">Home</a></li>
+<li class="expanded menu-mlid-486"><a href="/latest" title="">Browse</a><ul class="menu"><li class="first leaf menu-mlid-487"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=9&amp;sort_by=count&amp;sort_order=DESC" title="Browse Popular 2d Art">2D Art</a></li>
+<li class="leaf menu-mlid-488"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=10&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular 3D art">3D Art</a></li>
+<li class="leaf menu-mlid-1819"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=7273&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular concept art">Concept Art</a></li>
+<li class="leaf menu-mlid-492"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=14&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular textures">Textures</a></li>
+<li class="leaf menu-mlid-490"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=12&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular music">Music</a></li>
+<li class="leaf menu-mlid-491"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=13&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular sound effects">Sound Effects</a></li>
+<li class="leaf menu-mlid-489"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=11&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular documents">Documents</a></li>
+<li class="last leaf menu-mlid-1464"><a href="/forums/featured-tutorials" title="">Featured Tutorials</a></li>
+</ul></li>
+<li class="leaf menu-mlid-485"><a href="/node/add/art" title="">Submit Art</a></li>
+<li class="expanded menu-mlid-1059"><a href="/collections">Collect</a><ul class="menu"><li class="first leaf menu-mlid-1060"><a href="/my-collections">My Collections</a></li>
+<li class="last leaf menu-mlid-1062"><a href="/collections" title="">Art Collections</a></li>
+</ul></li>
+<li class="expanded menu-mlid-322"><a href="/forums/art-discussion">Forums</a></li>
+<li class="leaf menu-mlid-673"><a href="/content/faq" title="Frequently Asked Questions">FAQ</a></li>
+<li class="expanded menu-mlid-2335"><a href="/leaderboards/total" title="">Leaderboards</a><ul class="menu"><li class="first expanded menu-mlid-2343"><a href="/leaderboards/total" title="">All Time</a><ul class="menu"><li class="first leaf menu-mlid-2336"><a href="/leaderboards/total" title="">Total Points</a></li>
+<li class="leaf menu-mlid-2338"><a href="/leaderboards/comments" title="">Comments</a></li>
+<li class="leaf menu-mlid-2337"><a href="/leaderboards/favorites" title="">Favorites (All)</a></li>
+<li class="leaf menu-mlid-2344"><a href="/leaderboards/2d" title="">Favorites (2D)</a></li>
+<li class="leaf menu-mlid-2345"><a href="/leaderboards/3d" title="">Favorites (3D)</a></li>
+<li class="leaf menu-mlid-2346"><a href="/leaderboards/concept" title="">Favorites (Concept Art)</a></li>
+<li class="leaf menu-mlid-2347"><a href="/leaderboards/music" title="">Favorites (Music)</a></li>
+<li class="leaf menu-mlid-2348"><a href="/leaderboards/sound" title="">Favorites (Sound)</a></li>
+<li class="last leaf menu-mlid-2349"><a href="/leaderboards/textures" title="">Favorites (Textures)</a></li>
+</ul></li>
+<li class="last expanded menu-mlid-2350"><a href="/weekly-leaderboards/total" title="">Weekly</a><ul class="menu"><li class="first leaf menu-mlid-2351"><a href="/weekly-leaderboards/total" title="">Total Points</a></li>
+<li class="leaf menu-mlid-2352"><a href="/weekly-leaderboards/comments" title="">Comments</a></li>
+<li class="leaf menu-mlid-2353"><a href="/weekly-leaderboards/favorites" title="">Favorites (All)</a></li>
+<li class="leaf menu-mlid-2354"><a href="/weekly-leaderboards/2d" title="">Favorites (2D)</a></li>
+<li class="leaf menu-mlid-2355"><a href="/weekly-leaderboards/3d" title="">Favorites (3D)</a></li>
+<li class="leaf menu-mlid-2356"><a href="/weekly-leaderboards/concept" title="">Favorites (Concept Art)</a></li>
+<li class="leaf menu-mlid-2357"><a href="/weekly-leaderboards/music" title="">Favorites (Music)</a></li>
+<li class="leaf menu-mlid-2358"><a href="/weekly-leaderboards/sound" title="">Favorites (Sound)</a></li>
+<li class="last leaf menu-mlid-2359"><a href="/weekly-leaderboards/textures" title="">Favorites (Textures)</a></li>
+</ul></li>
+</ul></li>
+<li class="last leaf menu-mlid-3683"><a href="https://www.patreon.com/opengameart" title="">❤ Donate</a></li>
+</ul></div>
+  </div>
+</div>
+<div id="block-block-5" class="block block-block">
+
+
+  <div class="content">
+    <a href='/'><img src='/sites/default/files/archive/sara-logo.png' title='Sara' /></a>  </div>
+</div>
+  </div>
+    <div id='menubar-right'>
+        <div class="region region-menubar-right">
+    <div id="block-views-exp-art-search-art" class="block block-views">
+
+
+  <div class="content">
+    <form action="/art-search" method="get" id="views-exposed-form-art-search-art" accept-charset="UTF-8"><div><div class="views-exposed-form">
+  <div class="views-exposed-widgets clearfix">
+          <div id="edit-keys-wrapper" class="views-exposed-widget views-widget-filter-keys">
+                  <label for="edit-keys">
+            Search          </label>
+                        <div class="views-widget">
+          <div class="form-item form-type-textfield form-item-keys">
+ <input title="Enter the terms you wish to search for." type="text" id="edit-keys" name="keys" value="" size="15" maxlength="128" class="form-text" />
+</div>
+        </div>
+              </div>
+                    <div class="views-exposed-widget views-submit-button">
+      <input type="submit" id="edit-submit-art" value="Search" class="form-submit" />    </div>
+      </div>
+</div>
+</div></form>  </div>
+</div>
+  </div>
+    </div>
+  </div>
+
+  <div id='maincontent'>
+    <div id='right' class='nosidebar'>
+
+            <div class='tabs'></div>
+
+                    <div class="region region-content">
+    <div id="block-system-main" class="block block-system">
+
+
+  <div class="content">
+    <div class="ds-2col-stacked node node-art view-mode-full clearfix">
+
+
+      <div class="group-header">
+      <div class="field field-name-title field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even" property="dc:title"><h2>Inevitable Doom</h2></div></div></div>    </div>
+
+      <div class="group-left left-column">
+      <div class="field field-name-author-submitter field-type-ds field-label-above"><div class="field-label">Author:&nbsp;</div><div class="field-items"><div class="field-item even"><span class='username'><a href="/users/celestialghost8">celestialghost8</a></span></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">Tuesday, August 30, 2016 - 23:17</div></div></div><div class="field field-name-field-art-type field-type-taxonomy-term-reference field-label-above"><div class="field-label">Art Type:&nbsp;</div><div class="field-items"><div class="field-item even"><a href="/art-search-advanced?field_art_type_tid%5B%5D=12" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">Music</a></div></div></div><div class="field field-name-field-art-tags field-type-taxonomy-term-reference field-label-above"><div class="field-label">Tags:&nbsp;</div><div class="field-items"><div class="field-item even"><a href="/art-search-advanced?field_art_tags_tid=retro" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">retro</a></div><div class="field-item odd"><a href="/art-search-advanced?field_art_tags_tid=chiptune" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">chiptune</a></div><div class="field-item even"><a href="/art-search-advanced?field_art_tags_tid=famitracker" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">famitracker</a></div><div class="field-item odd"><a href="/art-search-advanced?field_art_tags_tid=famicom" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">famicom</a></div><div class="field-item even"><a href="/art-search-advanced?field_art_tags_tid=NES" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">NES</a></div><div class="field-item odd"><a href="/art-search-advanced?field_art_tags_tid=nintendo" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">nintendo</a></div></div></div><div class="field field-name-field-art-licenses field-type-taxonomy-term-reference field-label-above"><div class="field-label">License(s):&nbsp;</div><div class="field-items"><div class="field-item even"><div class='license-icon'><a href='http://creativecommons.org/publicdomain/zero/1.0/' target='_blank'><img src='https://opengameart.org/sites/default/files/license_images/cc0.png' alt='' title=''><div class='license-name'>CC0</div></a></div></div></div></div><div class="field field-name-collect field-type-ds field-label-above"><div class="field-label">Collections:&nbsp;</div><div class="field-items"><div class="field-item even"><div class='collect-container'><ul><li><a href="/content/2d-sci-fi-platformer-scouting">2d sci-fi platformer - scouting</a></li><li><a href="/content/ancient-gods">Ancient Gods</a></li><li><a href="/content/cc0-music-0">CC0 Music</a></li><li><a href="/content/chiptune-music-0">Chiptune music</a></li><li><a href="/content/cyclostorm">Cyclostorm</a></li><li><a href="/content/famitracker">Famitracker</a></li><li><a href="/content/famitracker-audio">Famitracker Audio</a></li><li><a href="/content/famitracker-music-suitable-for-hugetracker-remake">Famitracker music suitable for hUGEtracker remake</a></li><li><a href="/content/gunnface">Gunnface</a></li><li><a href="/content/mansion-7c">Mansion 7C</a></li><li><a href="/content/mask-of-m%C3%BC-scouting">Mask of Mü - scouting</a></li><li><a href="/content/music-11">Music</a></li><li><a href="/content/nes-style-music">nes style music</a></li><li><a href="/content/space-game-1">Space Game</a></li></ul></div></div></div></div><div class="field field-name-favorites field-type-ds field-label-inline clearfix"><div class="field-label">Favorites:&nbsp;</div><div class="field-items"><div class="field-item even">9</div></div></div>    </div>
+
+      <div class="group-right right-column">
+      <div class="field field-name-field-art-preview field-type-file field-label-above"><div class="field-label">Preview:&nbsp;</div><div class="field-items"><div class="field-item even"><div class='art_preview_multiple audio-preview' data-display-type='art_preview_multiple'><div class='audio-preview-container display-type-medium'><img class='audio-image' src='https://opengameart.org/sites/default/files/styles/medium/public/audio_preview/sfOk2aEHD7aQ.128.mp3.png'><div class='play-button' data-ogg-url='https://opengameart.org/sites/default/files/audio_preview/sfOk2aEHD7aQ.128.mp3.ogg' data-mp3-url='https://opengameart.org/sites/default/files/sfOk2aEHD7aQ.128.mp3'></div></div></div></div></div></div><div class="field field-name-body field-type-text-with-summary field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>8bit (2A03) music made with Famitracker.</p>
+<p> </p>
+</div></div></div><div class="field field-name-field-art-files field-type-file field-label-above"><div class="field-label">File(s):&nbsp;</div><div class="field-items"><div class="field-item even"><span class="file"><img class="file-icon" alt="Inevitable Doom.wav" title="audio/x-wav" src="/modules/file/icons/audio-x-generic.png" /> <a href="https://opengameart.org/sites/default/files/Inevitable%20Doom.wav" type="audio/x-wav; length=6773804" data-fid="85129" target="_blank" download="Inevitable Doom.wav">Inevitable Doom.wav</a> 6.8 Mb <span class="dlcount">[<span class="dlcount-number" id="dlcount-85129">222</span> download(s)]</span></span></div><div class="field-item odd"><span class="file"><img class="file-icon" alt="Inevitable Doom Intro Loop.wav" title="audio/x-wav" src="/modules/file/icons/audio-x-generic.png" /> <a href="https://opengameart.org/sites/default/files/Inevitable%20Doom%20Intro%20Loop.wav" type="audio/x-wav; length=846764" data-fid="85130" target="_blank" download="Inevitable Doom Intro Loop.wav">Inevitable Doom Intro Loop.wav</a> 846.8 Kb <span class="dlcount">[<span class="dlcount-number" id="dlcount-85130">159</span> download(s)]</span></span></div><div class="field-item even"><span class="file"><img class="file-icon" alt="[FTM] Inevitable Doom.zip" title="application/zip" src="/modules/file/icons/package-x-generic.png" /> <a href="https://opengameart.org/sites/default/files/%5BFTM%5D%20Inevitable%20Doom.zip" type="application/zip; length=8922" data-fid="85131" target="_blank" download="[FTM] Inevitable Doom.zip">[FTM] Inevitable Doom.zip</a> 8.9 Kb <span class="dlcount">[<span class="dlcount-number" id="dlcount-85131">131</span> download(s)]</span></span></div></div></div><ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/65391%23comment-form">Log in</a> or <a href="/user/register?destination=node/65391%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+
+      <div class="group-footer">
+      <div id="comments" class="comment-wrapper">
+          <h2 class="title">Comments</h2>
+
+  <a id="comment-52609"></a>
+<div class="ds-3col-stacked-fluid comment view-mode-full group-two-sidebars group-sidebar-left group-sidebar-right clearfix">
+
+
+
+      <div class="group-left left-side-left">
+      <span rel="sioc:has_creator"><a href="/users/snabisch" title="View user profile." class="username" xml:lang="" about="/users/snabisch" typeof="sioc:UserAccount" property="foaf:name" datatype="">Snabisch</a></span><div class="field field-name-date-joined field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><small><em>joined 12 years 3 months ago</em></small></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">08/31/2016 - 00:14</div></div></div>    </div>
+
+      <div class="group-middle left-side-right">
+      <div class="field field-name-art-comment-type-icon field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_64x64/public/comment_type_images/oga-icon-comment.png?itok=Yw-R2vKM" alt="" /></div></div></div><div class="field field-name-ds-user-picture field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><a href="/users/snabisch"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_48x48/public/pictures/picture-17061-1410165851.png?itok=Fvfc7egz" alt="Snabisch&#039;s picture" title="Snabisch&#039;s picture" /></a></div></div></div>    </div>
+
+      <div class="group-right right-side">
+      <div class="field field-name-comment-body field-type-text-long field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>Excellent song with a touch of mystery</p>
+<p> </p>
+</div></div></div>    </div>
+
+      <div class="group-footer">
+      <ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/65391%23comment-form">Log in</a> or <a href="/user/register?destination=node/65391%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+  </div>
+<a id="comment-55110"></a>
+<div class="ds-3col-stacked-fluid comment view-mode-full group-two-sidebars group-sidebar-left group-sidebar-right clearfix">
+
+
+
+      <div class="group-left left-side-left">
+      <span rel="sioc:has_creator"><a href="/users/diligentcircle" title="View user profile." class="username" xml:lang="" about="/users/diligentcircle" typeof="sioc:UserAccount" property="foaf:name" datatype="">diligentcircle</a></span><div class="field field-name-date-joined field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><small><em>joined 15 years 8 months ago</em></small></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">12/12/2016 - 09:30</div></div></div>    </div>
+
+      <div class="group-middle left-side-right">
+      <div class="field field-name-art-comment-type-icon field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_64x64/public/comment_type_images/oga-icon-comment.png?itok=Yw-R2vKM" alt="" /></div></div></div><div class="field field-name-ds-user-picture field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><a href="/users/diligentcircle"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_48x48/public/pictures/picture-1162-1592232221.png?itok=tnrwaGk0" alt="diligentcircle&#039;s picture" title="diligentcircle&#039;s picture" /></a></div></div></div>    </div>
+
+      <div class="group-right right-side">
+      <div class="field field-name-comment-body field-type-text-long field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>The WAV included here doesn't loop very well. I've done some re-exporting and manual edits to create a file that loops better:</p>
+<p><a href="https://hexoshi.gitlab.io/misc/inevitable_doom.flac">https://hexoshi.gitlab.io/misc/inevitable_doom.flac</a></p>
+<p>(It basically involved exporting it as a double-loop and then cutting it just slightly after the end of the first loop, specifically at 1:16.810. Just trial and error until I found the right spot, really.)</p>
+<p>On a side note, you should probably mention that the beta version 0.5.0 is needed, because the FamiTracker website doesn't link to this at all and it took me a lot of digging to find it. It can be found here:</p>
+<p><a href="http://forums.famitracker.com/viewtopic.php?f=4&amp;t=173&amp;sid=2b6bb41da463c3bbe9640f90a462ae6d">http://forums.famitracker.com/viewtopic.php?f=4&amp;t=173&amp;sid=2b6bb41da463c3...</a></p>
+</div></div></div>    </div>
+
+      <div class="group-footer">
+      <ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/65391%23comment-form">Log in</a> or <a href="/user/register?destination=node/65391%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+  </div>
+<a id="comment-106569"></a>
+<div class="ds-3col-stacked-fluid comment view-mode-full group-two-sidebars group-sidebar-left group-sidebar-right clearfix">
+
+
+
+      <div class="group-left left-side-left">
+      <span rel="sioc:has_creator"><a href="/users/jakub-neruda" title="View user profile." class="username" xml:lang="" about="/users/jakub-neruda" typeof="sioc:UserAccount" property="foaf:name" datatype="">Jakub Neruda</a></span><div class="field field-name-date-joined field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><small><em>joined 4 years 1 month ago</em></small></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">07/24/2024 - 08:39</div></div></div>    </div>
+
+      <div class="group-middle left-side-right">
+      <div class="field field-name-art-comment-type-icon field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_64x64/public/comment_type_images/oga-icon-comment.png?itok=Yw-R2vKM" alt="" /></div></div></div>    </div>
+
+      <div class="group-right right-side">
+      <div class="field field-name-comment-body field-type-text-long field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>Hi, great song! I use it my retro arena FPS Rend, that is available for free on Itch: <a href="https://nerudaj.itch.io/rend">Rend by nerudaj (itch.io)</a></p>
+<p> </p>
+</div></div></div>    </div>
+
+      <div class="group-footer">
+      <ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/65391%23comment-form">Log in</a> or <a href="/user/register?destination=node/65391%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+  </div>
+
+  </div>
+    </div>
+  </div>
+  </div>
+</div>
+  </div>
+    </div>
+  </div>
+</div>
+  </body>
+</html>
+
+------------------------------------------------------------------------------
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML+RDFa 1.0//EN"
+  "http://www.w3.org/MarkUp/DTD/xhtml-rdfa-1.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" version="XHTML+RDFa 1.0" dir="ltr"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:dc="http://purl.org/dc/terms/"
+  xmlns:foaf="http://xmlns.com/foaf/0.1/"
+  xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+  xmlns:sioc="http://rdfs.org/sioc/ns#"
+  xmlns:sioct="http://rdfs.org/sioc/types#"
+  xmlns:skos="http://www.w3.org/2004/02/skos/core#"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema#">
+
+<head profile="http://www.w3.org/1999/xhtml/vocab">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<link rel="shortcut icon" href="https://opengameart.org/sites/all/themes/oga/opengameart2_favicon.ico" type="image/vnd.microsoft.icon" />
+<meta content="IE=edge,chrome=1" http-equiv="X-UA-Compatible" />
+<meta name="description" content="10 tracks created in Famitracker, and one made in DefleMask. Some of them may loop perfectly as is, some will need to be edited to loop. The Famitracker files are included so you can modify the tracks as you&#039;d like. I unfortunately lost the DefleMask file for the track titled &quot;nes_07-lost_blues&quot;The preview track is &quot;nes_07-jazz&quot; and is one of the better songs." />
+<meta name="generator" content="Drupal 7 (http://drupal.org)" />
+<link rel="canonical" href="https://opengameart.org/content/free-nes-music-pack" />
+<link rel="shortlink" href="https://opengameart.org/node/98449" />
+<meta property="og:site_name" content="OpenGameArt.org" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://opengameart.org/content/free-nes-music-pack" />
+<meta property="og:title" content="Free NES Music Pack" />
+<meta property="og:description" content="10 tracks created in Famitracker, and one made in DefleMask. Some of them may loop perfectly as is, some will need to be edited to loop. The Famitracker files are included so you can modify the tracks as you&#039;d like. I unfortunately lost the DefleMask file for the track titled &quot;nes_07-lost_blues&quot;The preview track is &quot;nes_07-jazz&quot; and is one of the better songs." />
+<meta property="og:updated_time" content="2022-03-13T01:26:26-08:00" />
+<meta property="og:image" content="https://opengameart.org/sites/default/files/styles/audio_with_background/public/audio_preview/nes_07-jazz.ogg.png" />
+<meta property="article:published_time" content="2019-07-01T14:22:37-07:00" />
+<meta property="article:modified_time" content="2022-03-13T01:26:26-08:00" />
+<meta name="dcterms.title" content="Free NES Music Pack" />
+<meta name="dcterms.creator" content="pmiller" />
+<meta name="dcterms.description" content="10 tracks created in Famitracker, and one made in DefleMask. Some of them may loop perfectly as is, some will need to be edited to loop. The Famitracker files are included so you can modify the tracks as you&#039;d like. I unfortunately lost the DefleMask file for the track titled &quot;nes_07-lost_blues&quot;The preview track is &quot;nes_07-jazz&quot; and is one of the better songs." />
+<meta name="dcterms.publisher" content="OpenGameArt.org" />
+<meta name="dcterms.date" content="2019-07-01T14:22-07:00" />
+<meta name="dcterms.type" content="Sound" />
+<meta name="dcterms.format" content="text/html" />
+  <title>Free NES Music Pack | OpenGameArt.org</title>
+  <link type="text/css" rel="stylesheet" href="https://opengameart.org/sites/default/files/css/css_xE-rWrJf-fncB6ztZfd2huxqgxu4WO-qwma6Xer30m4.css" media="all" />
+<link type="text/css" rel="stylesheet" href="https://opengameart.org/sites/default/files/css/css_ff3tJc71Z402cxcrQprs7GRkOQJuOqgs2LWeSWIHHR0.css" media="all" />
+<link type="text/css" rel="stylesheet" href="https://opengameart.org/sites/default/files/css/css_AbiAJH9glCQusJnV_k-fQlhDFjhslbbc9_K9ifbtBZQ.css" media="all" />
+<link type="text/css" rel="stylesheet" href="https://opengameart.org/sites/default/files/css/css_DpPSwOUahIN501Tkx7RCYYisjKtlXuIdaBhbg-oobO0.css" media="all" />
+  <script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_YD9ro0PAqY25gGWrTki6TjRUG8TdokmmxjfqpNNfzVU.js"></script>
+<script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_OleKOf9_B3i8KMuL1Hw42y0CdgVBVJBkK2f0bnCIGKY.js"></script>
+<script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_gHk2gWJ_Qw_jU2qRiUmSl7d8oly1Cx7lQFrqcp3RXcI.js"></script>
+<script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_7T81Hwzt120KbSULTQK6L6IlK5qwZAOYq1WfGNMcreE.js"></script>
+<script type="text/javascript">
+<!--//--><![CDATA[//><!--
+var lightbox_path="/sites/all/modules/oga/lightbox";jQuery(document).ready(function () { jQuery("a.preview-lightbox").lightBox(); });
+//--><!]]>
+</script>
+<script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_Ds1XmhtCm6puo9IGGqvHJeOoGZ95Z756uisKPdlmRDM.js"></script>
+<script type="text/javascript" src="https://opengameart.org/sites/default/files/js/js_WNcjX9C7AzUw-N1abXrdZLpLq71PtBe1dISODcGzqx8.js"></script>
+<script type="text/javascript">
+<!--//--><![CDATA[//><!--
+jQuery.extend(Drupal.settings, {"basePath":"\/","pathPrefix":"","setHasJsCookie":0,"ajaxPageState":{"theme":"oga_theme_no_side_bar","theme_token":"q9C1ayW3aBaBDkHTrIuy9slpnPzdC42sirsNsbd8NNI","js":{"misc\/jquery.js":1,"misc\/jquery-extend-3.4.0.js":1,"misc\/jquery-html-prefilter-3.5.0-backport.js":1,"misc\/jquery.once.js":1,"misc\/drupal.js":1,"misc\/jquery.cookie.js":1,"misc\/form-single-submit.js":1,"sites\/all\/modules\/entityreference\/js\/entityreference.js":1,"sites\/all\/modules\/authcache\/authcache.js":1,"sites\/all\/modules\/oga\/lightbox\/js\/jquery.lightbox-0.5.js":1,"0":1,"sites\/all\/modules\/compact_forms\/compact_forms.js":1,"sites\/all\/modules\/oga\/ajax_dlcount\/ajax_dlcount.js":1,"sites\/all\/themes\/oga\/oga_theme.js":1},"css":{"modules\/system\/system.base.css":1,"modules\/system\/system.menus.css":1,"modules\/system\/system.messages.css":1,"modules\/system\/system.theme.css":1,"sites\/all\/modules\/comment_notify\/comment_notify.css":1,"modules\/comment\/comment.css":1,"modules\/field\/theme\/field.css":1,"sites\/all\/modules\/logintoboggan\/logintoboggan.css":1,"modules\/node\/node.css":1,"modules\/search\/search.css":1,"modules\/user\/user.css":1,"modules\/forum\/forum.css":1,"sites\/all\/modules\/views\/css\/views.css":1,"sites\/all\/modules\/ctools\/css\/ctools.css":1,"sites\/all\/modules\/oga\/cctag\/cctag.css":1,"sites\/all\/modules\/oga\/lightbox\/css\/jquery.lightbox-0.5.css":1,"sites\/all\/modules\/compact_forms\/compact_forms.css":1,"sites\/all\/modules\/ds\/layouts\/ds_3col_stacked_fluid\/ds_3col_stacked_fluid.css":1,"sites\/all\/modules\/ds\/layouts\/ds_2col_stacked\/ds_2col_stacked.css":1,"sites\/all\/themes\/oga\/oga_theme.css":1,"sites\/all\/themes\/oga\/oga_no_side_bar\/oga_theme_no_side_bar.css":1}},"authcache":{"q":"node\/98449","cp":{"path":"\/","domain":".opengameart.org","secure":true},"cl":23.148148148148},"compactForms":{"forms":["user-login-form"],"stars":2},"urlIsAjaxTrusted":{"\/art-search":true,"\/content\/free-nes-music-pack?destination=node\/98449":true}});
+//--><!]]>
+</script>
+</head>
+<body class="html not-front not-logged-in no-sidebars page-node page-node- page-node-98449 node-type-art domain-opengameart-org" >
+  <div id="skip-link">
+    <a href="#main-content" class="element-invisible element-focusable">Skip to main content</a>
+  </div>
+
+<noscript><style>
+node_art_form_group_author_information {
+  display: block !important;
+}
+</style></noscript>
+
+<div id='page'>
+  <div id='topright'>  <div class="region region-topright">
+    <div id="block-user-login" class="block block-user">
+
+    <h2>User login</h2>
+
+  <div class="content">
+    <form action="/content/free-nes-music-pack?destination=node/98449" method="post" id="user-login-form" accept-charset="UTF-8"><div><div class="form-item form-type-textfield form-item-name">
+  <label for="edit-name">Username or e-mail <span class="form-required" title="This field is required.">*</span></label>
+ <input type="text" id="edit-name" name="name" value="" size="15" maxlength="60" class="form-text required" />
+</div>
+<div class="form-item form-type-password form-item-pass">
+  <label for="edit-pass">Password <span class="form-required" title="This field is required.">*</span></label>
+ <input type="password" id="edit-pass" name="pass" size="15" maxlength="128" class="form-text required" />
+</div>
+<div class="item-list"><ul><li class="first"><a href="/user/register" title="Create a new user account.">Create new account</a></li>
+<li class="last"><a href="/user/password" title="Request new password via e-mail.">Request new password</a></li>
+</ul></div><input type="hidden" name="form_build_id" value="form-XbhfzEbu1d5GECvTykb8vShP-M4hlSFBGfO92NIImkY" />
+<input type="hidden" name="form_id" value="user_login_block" />
+<div class="form-actions form-wrapper" id="edit-actions"><input type="submit" id="edit-submit" name="op" value="Log in" class="form-submit" /></div></div></form>  </div>
+</div>
+<div id="block-oga-register" class="block block-oga">
+
+
+  <div class="content">
+    <a href='#' onclick='window.location="/user/register?human=1"'>Register</a>  </div>
+</div>
+  </div>
+</div>
+  <a href='/' id='maintitle'></a>
+
+  <div id='menubar'>
+      <div class="region region-menubar">
+    <div id="block-menu-block-menubar" class="block block-menu-block">
+
+
+  <div class="content">
+    <div class="menu-block-wrapper menu-block-menubar menu-name-main-menu parent-mlid-0 menu-level-1">
+  <ul class="menu"><li class="first leaf menu-mlid-173"><a href="/">Home</a></li>
+<li class="expanded menu-mlid-486"><a href="/latest" title="">Browse</a><ul class="menu"><li class="first leaf menu-mlid-487"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=9&amp;sort_by=count&amp;sort_order=DESC" title="Browse Popular 2d Art">2D Art</a></li>
+<li class="leaf menu-mlid-488"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=10&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular 3D art">3D Art</a></li>
+<li class="leaf menu-mlid-1819"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=7273&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular concept art">Concept Art</a></li>
+<li class="leaf menu-mlid-492"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=14&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular textures">Textures</a></li>
+<li class="leaf menu-mlid-490"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=12&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular music">Music</a></li>
+<li class="leaf menu-mlid-491"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=13&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular sound effects">Sound Effects</a></li>
+<li class="leaf menu-mlid-489"><a href="/art-search-advanced?keys=&amp;field_art_type_tid%5B%5D=11&amp;sort_by=count&amp;sort_order=DESC" title="Browse popular documents">Documents</a></li>
+<li class="last leaf menu-mlid-1464"><a href="/forums/featured-tutorials" title="">Featured Tutorials</a></li>
+</ul></li>
+<li class="leaf menu-mlid-485"><a href="/node/add/art" title="">Submit Art</a></li>
+<li class="expanded menu-mlid-1059"><a href="/collections">Collect</a><ul class="menu"><li class="first leaf menu-mlid-1060"><a href="/my-collections">My Collections</a></li>
+<li class="last leaf menu-mlid-1062"><a href="/collections" title="">Art Collections</a></li>
+</ul></li>
+<li class="expanded menu-mlid-322"><a href="/forums/art-discussion">Forums</a></li>
+<li class="leaf menu-mlid-673"><a href="/content/faq" title="Frequently Asked Questions">FAQ</a></li>
+<li class="expanded menu-mlid-2335"><a href="/leaderboards/total" title="">Leaderboards</a><ul class="menu"><li class="first expanded menu-mlid-2343"><a href="/leaderboards/total" title="">All Time</a><ul class="menu"><li class="first leaf menu-mlid-2336"><a href="/leaderboards/total" title="">Total Points</a></li>
+<li class="leaf menu-mlid-2338"><a href="/leaderboards/comments" title="">Comments</a></li>
+<li class="leaf menu-mlid-2337"><a href="/leaderboards/favorites" title="">Favorites (All)</a></li>
+<li class="leaf menu-mlid-2344"><a href="/leaderboards/2d" title="">Favorites (2D)</a></li>
+<li class="leaf menu-mlid-2345"><a href="/leaderboards/3d" title="">Favorites (3D)</a></li>
+<li class="leaf menu-mlid-2346"><a href="/leaderboards/concept" title="">Favorites (Concept Art)</a></li>
+<li class="leaf menu-mlid-2347"><a href="/leaderboards/music" title="">Favorites (Music)</a></li>
+<li class="leaf menu-mlid-2348"><a href="/leaderboards/sound" title="">Favorites (Sound)</a></li>
+<li class="last leaf menu-mlid-2349"><a href="/leaderboards/textures" title="">Favorites (Textures)</a></li>
+</ul></li>
+<li class="last expanded menu-mlid-2350"><a href="/weekly-leaderboards/total" title="">Weekly</a><ul class="menu"><li class="first leaf menu-mlid-2351"><a href="/weekly-leaderboards/total" title="">Total Points</a></li>
+<li class="leaf menu-mlid-2352"><a href="/weekly-leaderboards/comments" title="">Comments</a></li>
+<li class="leaf menu-mlid-2353"><a href="/weekly-leaderboards/favorites" title="">Favorites (All)</a></li>
+<li class="leaf menu-mlid-2354"><a href="/weekly-leaderboards/2d" title="">Favorites (2D)</a></li>
+<li class="leaf menu-mlid-2355"><a href="/weekly-leaderboards/3d" title="">Favorites (3D)</a></li>
+<li class="leaf menu-mlid-2356"><a href="/weekly-leaderboards/concept" title="">Favorites (Concept Art)</a></li>
+<li class="leaf menu-mlid-2357"><a href="/weekly-leaderboards/music" title="">Favorites (Music)</a></li>
+<li class="leaf menu-mlid-2358"><a href="/weekly-leaderboards/sound" title="">Favorites (Sound)</a></li>
+<li class="last leaf menu-mlid-2359"><a href="/weekly-leaderboards/textures" title="">Favorites (Textures)</a></li>
+</ul></li>
+</ul></li>
+<li class="last leaf menu-mlid-3683"><a href="https://www.patreon.com/opengameart" title="">❤ Donate</a></li>
+</ul></div>
+  </div>
+</div>
+<div id="block-block-5" class="block block-block">
+
+
+  <div class="content">
+    <a href='/'><img src='/sites/default/files/archive/sara-logo.png' title='Sara' /></a>  </div>
+</div>
+  </div>
+    <div id='menubar-right'>
+        <div class="region region-menubar-right">
+    <div id="block-views-exp-art-search-art" class="block block-views">
+
+
+  <div class="content">
+    <form action="/art-search" method="get" id="views-exposed-form-art-search-art" accept-charset="UTF-8"><div><div class="views-exposed-form">
+  <div class="views-exposed-widgets clearfix">
+          <div id="edit-keys-wrapper" class="views-exposed-widget views-widget-filter-keys">
+                  <label for="edit-keys">
+            Search          </label>
+                        <div class="views-widget">
+          <div class="form-item form-type-textfield form-item-keys">
+ <input title="Enter the terms you wish to search for." type="text" id="edit-keys" name="keys" value="" size="15" maxlength="128" class="form-text" />
+</div>
+        </div>
+              </div>
+                    <div class="views-exposed-widget views-submit-button">
+      <input type="submit" id="edit-submit-art" value="Search" class="form-submit" />    </div>
+      </div>
+</div>
+</div></form>  </div>
+</div>
+  </div>
+    </div>
+  </div>
+
+  <div id='maincontent'>
+    <div id='right' class='nosidebar'>
+
+            <div class='tabs'></div>
+
+                    <div class="region region-content">
+    <div id="block-system-main" class="block block-system">
+
+
+  <div class="content">
+    <div class="ds-2col-stacked node node-art view-mode-full clearfix">
+
+
+      <div class="group-header">
+      <div class="field field-name-title field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even" property="dc:title"><h2>Free NES Music Pack</h2></div></div></div>    </div>
+
+      <div class="group-left left-column">
+      <div class="field field-name-author-submitter field-type-ds field-label-above"><div class="field-label">Author:&nbsp;</div><div class="field-items"><div class="field-item even"><span class='username'><a href="/users/pmiller">pmiller</a></span></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">Monday, July 1, 2019 - 14:22</div></div></div><div class="field field-name-field-art-type field-type-taxonomy-term-reference field-label-above"><div class="field-label">Art Type:&nbsp;</div><div class="field-items"><div class="field-item even"><a href="/art-search-advanced?field_art_type_tid%5B%5D=12" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">Music</a></div></div></div><div class="field field-name-field-art-tags field-type-taxonomy-term-reference field-label-above"><div class="field-label">Tags:&nbsp;</div><div class="field-items"><div class="field-item even"><a href="/art-search-advanced?field_art_tags_tid=famicom" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">famicom</a></div><div class="field-item odd"><a href="/art-search-advanced?field_art_tags_tid=famitracker" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">famitracker</a></div><div class="field-item even"><a href="/art-search-advanced?field_art_tags_tid=chip%20tune" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">chip tune</a></div><div class="field-item odd"><a href="/art-search-advanced?field_art_tags_tid=chiptune" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">chiptune</a></div><div class="field-item even"><a href="/art-search-advanced?field_art_tags_tid=chiptunes" typeof="skos:Concept" property="rdfs:label skos:prefLabel" datatype="">chiptunes</a></div></div></div><div class="field field-name-field-art-licenses field-type-taxonomy-term-reference field-label-above"><div class="field-label">License(s):&nbsp;</div><div class="field-items"><div class="field-item even"><div class='license-icon'><a href='http://creativecommons.org/publicdomain/zero/1.0/' target='_blank'><img src='https://opengameart.org/sites/default/files/license_images/cc0.png' alt='' title=''><div class='license-name'>CC0</div></a></div></div></div></div><div class="field field-name-collect field-type-ds field-label-above"><div class="field-label">Collections:&nbsp;</div><div class="field-items"><div class="field-item even"><div class='collect-container'><ul><li><a href="/content/a-jump-n-collect-game-scouting">A Jump N Collect Game - scouting</a></li><li><a href="/content/audio-cc0-8bit-chiptune">Audio - CC0 - 8Bit -Chiptune</a></li><li><a href="/content/cc0-retro-music">CC0 - Retro Music</a></li><li><a href="/content/cyclostorm">Cyclostorm</a></li><li><a href="/content/famitracker">Famitracker</a></li><li><a href="/content/famitracker-audio">Famitracker Audio</a></li><li><a href="/content/famitracker-music-suitable-for-hugetracker-remake">Famitracker music suitable for hUGEtracker remake</a></li><li><a href="/content/mega-man-clone">Mega Man Clone</a></li><li><a href="/content/music-retro">Music - Retro</a></li><li><a href="/content/music-i-might-use">Music I might use</a></li><li><a href="/content/nes-style">NES Style</a></li><li><a href="/content/sounds-1">sounds</a></li></ul></div></div></div></div><div class="field field-name-favorites field-type-ds field-label-inline clearfix"><div class="field-label">Favorites:&nbsp;</div><div class="field-items"><div class="field-item even">22</div></div></div>    </div>
+
+      <div class="group-right right-column">
+      <div class="field field-name-field-art-preview field-type-file field-label-above"><div class="field-label">Preview:&nbsp;</div><div class="field-items"><div class="field-item even"><div class='art_preview_multiple audio-preview' data-display-type='art_preview_multiple'><div class='audio-preview-container display-type-medium'><img class='audio-image' src='https://opengameart.org/sites/default/files/styles/medium/public/audio_preview/nes_07-jazz.ogg.png'><div class='play-button' data-ogg-url='https://opengameart.org/sites/default/files/nes_07-jazz.ogg' data-mp3-url='https://opengameart.org/sites/default/files/audio_preview/nes_07-jazz.ogg.mp3'></div></div></div></div></div></div><div class="field field-name-body field-type-text-with-summary field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>10 tracks created in Famitracker, and one made in DefleMask. Some of them may loop perfectly as is, some will need to be edited to loop. The Famitracker files are included so you can modify the tracks as you'd like. I unfortunately lost the DefleMask file for the track titled "nes_07-lost_blues"</p>
+<p>The preview track is "nes_07-jazz" and is one of the better songs.</p>
+</div></div></div><div class="field field-name-field-art-files field-type-file field-label-above"><div class="field-label">File(s):&nbsp;</div><div class="field-items"><div class="field-item even"><span class="file"><img class="file-icon" alt="Free_NES_Music_Pack.zip" title="application/zip" src="/modules/file/icons/package-x-generic.png" /> <a href="https://opengameart.org/sites/default/files/Free_NES_Music_Pack.zip" type="application/zip; length=51729773" data-fid="138704" target="_blank" download="Free_NES_Music_Pack.zip">Free_NES_Music_Pack.zip</a> 51.7 Mb <span class="dlcount">[<span class="dlcount-number" id="dlcount-138704">1966</span> download(s)]</span></span></div></div></div><ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/98449%23comment-form">Log in</a> or <a href="/user/register?destination=node/98449%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+
+      <div class="group-footer">
+      <div id="comments" class="comment-wrapper">
+          <h2 class="title">Comments</h2>
+
+  <a id="comment-80030"></a>
+<div class="ds-3col-stacked-fluid comment view-mode-full group-two-sidebars group-sidebar-left group-sidebar-right clearfix">
+
+
+
+      <div class="group-left left-side-left">
+      <span rel="sioc:has_creator"><a href="/users/spring-spring" title="View user profile." class="username" xml:lang="" about="/users/spring-spring" typeof="sioc:UserAccount" property="foaf:name" datatype="">Spring Spring</a></span><div class="field field-name-date-joined field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><small><em>joined 10 years 6 months ago</em></small></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">07/01/2019 - 15:22</div></div></div>    </div>
+
+      <div class="group-middle left-side-right">
+      <div class="field field-name-art-comment-type-icon field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_64x64/public/comment_type_images/oga-icon-comment.png?itok=Yw-R2vKM" alt="" /></div></div></div><div class="field field-name-ds-user-picture field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><a href="/users/spring-spring"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_48x48/public/pictures/picture-36445-1770726670.png?itok=Fn4K0S09" alt="Spring Spring&#039;s picture" title="Spring Spring&#039;s picture" /></a></div></div></div>    </div>
+
+      <div class="group-right right-side">
+      <div class="field field-name-comment-body field-type-text-long field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>Very short preview but it sounds very nice, really capcom style sound design.</p>
+</div></div></div>    </div>
+
+      <div class="group-footer">
+      <ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/98449%23comment-form">Log in</a> or <a href="/user/register?destination=node/98449%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+  </div>
+<a id="comment-80202"></a>
+<div class="ds-3col-stacked-fluid comment view-mode-full group-two-sidebars group-sidebar-left group-sidebar-right clearfix">
+
+
+
+      <div class="group-left left-side-left">
+      <span rel="sioc:has_creator"><a href="/users/ba%C5%9Dto" title="View user profile." class="username" xml:lang="" about="/users/ba%C5%9Dto" typeof="sioc:UserAccount" property="foaf:name" datatype="">Baŝto</a></span><div class="field field-name-date-joined field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><small><em>joined 14 years 4 months ago</em></small></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">07/07/2019 - 15:02</div></div></div>    </div>
+
+      <div class="group-middle left-side-right">
+      <div class="field field-name-art-comment-type-icon field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_64x64/public/comment_type_images/oga-icon-comment.png?itok=Yw-R2vKM" alt="" /></div></div></div><div class="field field-name-ds-user-picture field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><a href="/users/ba%C5%9Dto"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_48x48/public/pictures/picture-3283-1763420411.png?itok=IANL9bp-" alt="Baŝto&#039;s picture" title="Baŝto&#039;s picture" /></a></div></div></div>    </div>
+
+      <div class="group-right right-side">
+      <div class="field field-name-comment-body field-type-text-long field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>I'm listening to a shortened version of jazz all day, great track.</p>
+</div></div></div>    </div>
+
+      <div class="group-footer">
+      <ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/98449%23comment-form">Log in</a> or <a href="/user/register?destination=node/98449%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+  </div>
+<a id="comment-80206"></a>
+<div class="ds-3col-stacked-fluid comment comment-by-node-author view-mode-full group-two-sidebars group-sidebar-left group-sidebar-right clearfix">
+
+
+
+      <div class="group-left left-side-left">
+      <span rel="sioc:has_creator"><a href="/users/pmiller" title="View user profile." class="username" xml:lang="" about="/users/pmiller" typeof="sioc:UserAccount" property="foaf:name" datatype="">pmiller</a></span><div class="field field-name-date-joined field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><small><em>joined 7 years 7 months ago</em></small></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">07/07/2019 - 22:39</div></div></div>    </div>
+
+      <div class="group-middle left-side-right">
+      <div class="field field-name-art-comment-type-icon field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_64x64/public/comment_type_images/oga-icon-comment.png?itok=Yw-R2vKM" alt="" /></div></div></div>    </div>
+
+      <div class="group-right right-side">
+      <div class="field field-name-comment-body field-type-text-long field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>awesome, did you modify it yourself? and thanks!</p>
+<p> </p>
+<p>(feel free to put it up on opengameart btw)</p>
+</div></div></div>    </div>
+
+      <div class="group-footer">
+      <ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/98449%23comment-form">Log in</a> or <a href="/user/register?destination=node/98449%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+  </div>
+<a id="comment-80207"></a>
+<div class="ds-3col-stacked-fluid comment view-mode-full group-two-sidebars group-sidebar-left group-sidebar-right clearfix">
+
+
+
+      <div class="group-left left-side-left">
+      <span rel="sioc:has_creator"><a href="/users/ba%C5%9Dto" title="View user profile." class="username" xml:lang="" about="/users/ba%C5%9Dto" typeof="sioc:UserAccount" property="foaf:name" datatype="">Baŝto</a></span><div class="field field-name-date-joined field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><small><em>joined 14 years 4 months ago</em></small></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">07/07/2019 - 23:48</div></div></div>    </div>
+
+      <div class="group-middle left-side-right">
+      <div class="field field-name-art-comment-type-icon field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_64x64/public/comment_type_images/oga-icon-comment.png?itok=Yw-R2vKM" alt="" /></div></div></div><div class="field field-name-ds-user-picture field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><a href="/users/ba%C5%9Dto"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_48x48/public/pictures/picture-3283-1763420411.png?itok=IANL9bp-" alt="Baŝto&#039;s picture" title="Baŝto&#039;s picture" /></a></div></div></div>    </div>
+
+      <div class="group-right right-side">
+      <div class="field field-name-comment-body field-type-text-long field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>I just looped the first 14 frames.</p>
+</div></div></div>    </div>
+
+      <div class="group-footer">
+      <ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/98449%23comment-form">Log in</a> or <a href="/user/register?destination=node/98449%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+  </div>
+<a id="comment-90190"></a>
+<div class="ds-3col-stacked-fluid comment view-mode-full group-two-sidebars group-sidebar-left group-sidebar-right clearfix">
+
+
+
+      <div class="group-left left-side-left">
+      <span rel="sioc:has_creator"><a href="/users/ba%C5%9Dto" title="View user profile." class="username" xml:lang="" about="/users/ba%C5%9Dto" typeof="sioc:UserAccount" property="foaf:name" datatype="">Baŝto</a></span><div class="field field-name-date-joined field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><small><em>joined 14 years 4 months ago</em></small></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">02/25/2021 - 00:53</div></div></div>    </div>
+
+      <div class="group-middle left-side-right">
+      <div class="field field-name-art-comment-type-icon field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_64x64/public/comment_type_images/oga-icon-comment.png?itok=Yw-R2vKM" alt="" /></div></div></div><div class="field field-name-ds-user-picture field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><a href="/users/ba%C5%9Dto"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_48x48/public/pictures/picture-3283-1763420411.png?itok=IANL9bp-" alt="Baŝto&#039;s picture" title="Baŝto&#039;s picture" /></a></div></div></div>    </div>
+
+      <div class="group-right right-side">
+      <div class="field field-name-comment-body field-type-text-long field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>Dang, I finally found this again.<br />
+It's bad when you have a bad gameboy port in deflemask lying around but neither remember what the original submission was nor it's license. I just called it 'jazz'</p>
+</div></div></div>    </div>
+
+      <div class="group-footer">
+      <ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/98449%23comment-form">Log in</a> or <a href="/user/register?destination=node/98449%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+  </div>
+<a id="comment-96073"></a>
+<div class="ds-3col-stacked-fluid comment view-mode-full group-two-sidebars group-sidebar-left group-sidebar-right clearfix">
+
+
+
+      <div class="group-left left-side-left">
+      <span rel="sioc:has_creator"><a href="/users/pingudroid" title="View user profile." class="username" xml:lang="" about="/users/pingudroid" typeof="sioc:UserAccount" property="foaf:name" datatype="">pingudroid</a></span><div class="field field-name-date-joined field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><small><em>joined 4 years 11 months ago</em></small></div></div></div><div class="field field-name-post-date field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even">02/26/2022 - 07:33</div></div></div>    </div>
+
+      <div class="group-middle left-side-right">
+      <div class="field field-name-art-comment-type-icon field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_64x64/public/comment_type_images/oga-icon-comment.png?itok=Yw-R2vKM" alt="" /></div></div></div><div class="field field-name-ds-user-picture field-type-ds field-label-hidden"><div class="field-items"><div class="field-item even"><a href="/users/pingudroid"><img typeof="foaf:Image" src="https://opengameart.org/sites/default/files/styles/icon_48x48/public/pictures/picture-99382-1662976938.png?itok=_wIKDqtR" alt="pingudroid&#039;s picture" title="pingudroid&#039;s picture" /></a></div></div></div>    </div>
+
+      <div class="group-right right-side">
+      <div class="field field-name-comment-body field-type-text-long field-label-hidden"><div class="field-items"><div class="field-item even" property="content:encoded"><p>Hi! Thank you very much for this music! I used two of the songs as background music for a class project I made in Unity a few months ago. It's a small 1-bit game and your music fit it perfectly. This is the game: <a href="https://pingudroid.itch.io/village-trader">https://pingudroid.itch.io/village-trader</a></p>
+<p>Thanks a lot and have a nice day!</p>
+</div></div></div>    </div>
+
+      <div class="group-footer">
+      <ul class="links inline"><li class="comment_forbidden first last"><span><a href="/user/login?destination=node/98449%23comment-form">Log in</a> or <a href="/user/register?destination=node/98449%23comment-form">register</a> to post comments</span></li>
+</ul>    </div>
+  </div>
+
+  </div>
+    </div>
+  </div>
+  </div>
+</div>
+  </div>
+    </div>
+  </div>
+</div>
+  </body>
+</html>

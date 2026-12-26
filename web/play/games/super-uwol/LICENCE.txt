@@ -1,0 +1,259 @@
+Super Uwol!, by The Mojon Twins
+https://www.mojontwins.com/juegos_mojonos/super-uwol-nes
+
+`game.nes` is mojon-twins--super-uwol.nes, download of the author's page; source: github.com/mojontwins/SuperUwol_NES, commit 5109056c74e351482962928c1842510892b05d13,
+unmodified.
+Its licence: CC BY-NC-SA 3.0
+
+Source: https://www.mojontwins.com/juegos_mojonos/super-uwol-nes
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "All the content on this site, and all of our creative work, including source code, are licensed under Creative Commons 3.0 Attribution-NonCommercial-ShareAlike 3.0 Unported"
+https://www.mojontwins.com/licencia-mt/
+
+whole: "Copy, distribute and transmit our work"
+https://www.mojontwins.com/licencia-mt/
+
+------------------------------------------------------------------------------
+
+Saltar al contenido
+
+Licencia
+
+A continuación os indicamos a qué tenéis que ateneros al usar MK2 o cualquiera de nuestros engines (salvo MK1/La Churrera – Para la licencia de este producto consultar su página https://www.mojontwins.com/juegos_mojonos/la-churrera/) o códigos fuentes, o al utilizar gráficos, ideas, argumentos, personajes, músicas, sonidos, ilustraciones, etc… es decir: TODA NUESTRA OBRA CREATIVA. Gracias a nuestro amigo Marco Fernández por la traducción al inglés.
+
+Todo el contenido de la web, toda nuestra obra creativa, incluido el código fuente está bajo licencia Creative Commons 3.0 «by-nc-ca», o sea, «Reconocimiento-NoComercial-CompartirIgual 3.0 Unported (CC BY-NC-SA 3.0)»
+
+http://creativecommons.org/licenses/by-nc-sa/3.0/
+
+http://creativecommons.org/licenses/by-nc-sa/3.0/deed.es_ES
+
+Esto significa que eres libre de:
+
+– Copiar, distribuir y comunicar públicamente la obra.
+
+– Transformar la obra.
+
+– Crear productos derivados de la obra.
+
+Bajo las siguientes condiciones:
+
+Reconocimiento — Debes reconocer los créditos de la obra de la manera especificada por los Mojon Twins (pero no de una manera que sugiera que tiene su apoyo o apoyan el uso que hace de su obra). En este caso, sólo te pedimos que incluyas el texto «Powered by La Churrera» o «Powered by MK2» (según aplique) o incluyas el logo que incluimos en el archivo logo.png en la pantalla de carga y la portada del güego.
+
+No comercial — No puede utilizar esta obra para fines comerciales.
+
+Compartir bajo la misma licencia — Si altera o transforma esta obra, o genera una obra derivada, sólo puede distribuir la obra generada bajo una licencia idéntica a ésta.
+
+Entendiendo que:
+
+Renuncia — Alguna de estas condiciones puede no aplicarse si se obtiene el permiso explícito de los Mojon Twins.
+
+Aviso — Al reutilizar o distribuir la obra, tiene que dejar bien claro los términos de la licencia de esta obra.
+
+En resumen
+
+– Los güegos que hagan deben lanzarse bajo una licencia CC equivalente. Si quieres lanzar los güegos bajo otro tipo de licencia, debes hablar con nosotros y pedir permiso. Esto incluye especialmente la elaboración de copias físicas (ver más abajo).
+
+– Debes incluir «Powered by la Churrera» o «Powered by MK2» o «Powered by NOMBRE-DEL-ENGINE» según aplique, o el logo correspondiente en pantalla de carga y portada. No te cuesta ningún trabajo y nos beneficiamos todos.
+
+Sobre las copias físicas
+
+– Copias físicas privadas: Puedes grabar un juego en una cinta, cd, dvd, disquete o cartucho para tu disfrute propio.
+
+– Copias físicas promocionales: Puedes grabar un juego en una cinta, cd, dvd, disquete o cartucho y regalarlo a tus amigos corriendo tú personalmente con todos los gastos.
+
+– Copias físicas para vender (incluye recompensas en crowdfundings y cualquier otra actividad que implique un intercambio económico): Depende del producto pero, en cualquier caso, lo mejor es preguntar.
+
+License
+
+You must observe the terms below when using MK2 or any of our engines or source code (save for MK1/la Churrera; read more at https://www.mojontwins.com/juegos_mojonos/la-churrera-english/ ), or when using our graphics, ideas, storylines, characters, music, sounds, illustrations, etc., i.e. ANY OF OUR CREATIVE WORK
+
+All the content on this site, and all of our creative work, including source code, are licensed under Creative Commons 3.0 Attribution-NonCommercial-ShareAlike 3.0 Unported (CC BY-NC-SA 3.0.)
+
+https://creativecommons.org/licenses/by-nc-sa/3.0/
+
+This means you can freely:
+
+– Copy, distribute and transmit our work.
+
+– Transform our work.
+
+– Create products derived from our work.
+
+You may do so under the following terms:
+
+Attribution — You must attribute the work in the manner specified by the Mojón Twins (but not in any way that suggests that they endorse you or your use of the work.) In this case, we only ask that you include the text “Powered by La Churrera” or “Powered by MK2” (as applicable) or that you include the logo included in the file logo.png in the game’s loading screen and cover art.
+
+NonCommercial — You may not use this material for commercial purposes.
+
+Share Alike — If you alter or transform this work, or generate any work derived from it, you can only distribute your derived work under a license identical to this one.
+
+Understanding that:
+
+Disclaimer — Some of these conditions may not be applicable if you obtain explicit permission from the Mojón Twins.
+
+Notice — When reusing or distributing the work, you need to clearly specify the terms in its license.
+
+In a nutshell
+
+– The games you make must be released under an equivalent CC license. If you want to release your games under a different kind of license, you must contact us to get permission. This applies specially to the manufacturing of physical copies (see below.)
+
+– You must include “Powered by la Churrera” or “Powered by MK2” or “Powered by ENGINE-NAME” as applicable, or the corresponding logo on the loading screen and cover art. This is easy for you, and will benefit all of us.
+
+About physical copies
+
+– Private physical copies: You may record a game on tape, CD, DVD, floppy disk or cartridge for your own personal use.
+
+– Promotional physical copies: You may record a game on tape, CD, DVD, floppy disk or cartridge to give away to your friends paying for all expenses yourself.
+
+– Physical copies for sale (including crowdfunding rewards and any activity involving economic transactions): It depends on the product, but in any case, the best practice is always give us a shout and ask.
+
+Busca tu juego
+
+¡Compra las mejores camisetas mojonas!
+
+Entradas recientes
+
+Vuelve PTCYR!
+
+Nuevo juego de Spectrum: IMPOSSAMAL
+
+Nuevo: Jet Paco CPC 2023
+
+Nuevo: Ramiro el vampiro en el Misterio del Papiro
+
+Ramiro el Vampiro os desea feliz Halloween!
+
+Colegas
+
+1985 Alternativo
+
+Blog de Neil Parsons
+
+Bytemaniacos
+
+El mundo del spectrum
+
+ESPSoft
+
+Fase Bonus
+
+Mari Luz Sánchez
+
+Ojo de Pez 2.0
+
+Relevo Videogames
+
+RetroInvaders
+
+Topo Siglo XXI
+
+Busca tu juego
+
+Secciones
+Juegos
+
+Sobre Mojon Twins
+
+Blog
+
+Contactar
+
+Licencia
+
+Síguenos!
+
+mojontwins@gmail.com
+
+Utilizamos cookies para desayunar, mojadas en el café. A veces preferimos tico-ticos de sandía con mermelada de arándanos, pero no suele haber siempre en el Lidl. También usamos las cookies para eso de las analíticas de google. Si le das al botón, es que estás de acuerdo y puedes cerrar el pijorro este. Otra opción es darle a "mejor me informo" y ahi verás a Triki. Vale! Mejor me informo
+
+------------------------------------------------------------------------------
+
+Saltar al contenido
+
+Super Uwol
+
+2015-2016 - NES
+
+Español
+
+English
+
+Español
+
+El Juego
+Uwol está tan tranquilo retirado en su casita de la playa de Pepinoni, provincia de Badajoz, que ni siquiera se entera de que «alguien» ha entrado en el banco a robarle todo su dinero. Menos mal que su gran amiga, prima por parte de abuela y compañera de fatigas, la hechicera maléfica reconvertida en superheroína Meemaid, se entera porque casualmente está ese día haciendo un ingreso en el banco para poder comprar con la tarjeta de crédito unas tiras de led baratas (el gran dibujante de cómics y héroe de acción interestelar).
+Ni cortos ni perezosos, ambos deciden ir al nuevo y reformado Storm Palace para recuperar todas las monedas. El tema es que no va a ser demasiado fácil… Los nuevos sótanos del Storm Palace son profundos y están llenos de recovecos. Por si no fuera esto suficiente, la intrincada disposición de las antiquísimas cámaras hace que no sea difícil perderse, errar el camino y encontrarse otra vez en el punto de partida. Eso fue lo que le pasó a Uwol: el ser el tío más ambicioso del universo le jugó una mala pasada y por querer adentrarse más y más en el palacio para encontrar más y más monedas terminó al fondo del laberinto… Un laberinto en el que habitan Vampy, Franky, Fanty, Wolfy y el asesino de masas e ídolo infantil Cthulhy (peluches a la venta en sus mejores tiendas de ultramarinos), que intentarán por todos los medios que Uwol y Meemaid no se lleven ni un duro.
+Manejo
+1. 1 Jugador: Maneja a Uwol en solitario y ayúdale a conseguir su objetivo.
+2. 2 Jugadores: Manejad a Uwol y Meemaid cooperando para ir finalizando los niveles y sumar monedas al total.
+3. Vs. Mode: Manejad a Uwol y Meemaid para ver quien gana más monedas. En cada nivel, el que gane sumará un punto. No os piquéis demasiado.
+En los modos 1 y 2, cuando se consigan todas las monedas, aparecerán dos salidas en la parte inferior de la pantalla, para que podáis elegir vuestro itinerario a través de la pirámide. Tan sólo hay que dirigirse a ellos y pulsar ABAJO para pasar al siguiente nivel. Si estás jugando al modo de 2 Jugadores, tanto Uwol como Meemaid podrán elegir el camino.
+Cuando se acabe el tiempo aparecerá Fanty. ¡Procura evitarlo! En los modos de dos jugadores perseguirá al jugador que más monedas ha conseguido.
+Si te tocan los malos perderás la ropa. Recoge la camiseta en algún lugar de la pantalla. En el modo de cooperativo, un jugador vestido no podrá obtener la camiseta, y si ambos jugadores pierden la ropa aparecerán sendas camisetas. En el modo vs., un jugador vestido podrá obtener la camiseta para perjudicar a su rival, y si ambos jugadores pierden la ropa sólo aparecerá una camiseta.
+Controles
+D-PAD: movimiento
+A: salto
+ABAJO: elegir puerta
+
+English
+
+The Game
+Uwol enjoys a quiet retirement at his cozy house in the beach of Pepinoni (province of Badajoz), so he doesn’t realize that somebody has stolen all his money from the bank. Luckly, his good ol’ friend Meemaid, the evil sorceress-turned-super heroine learned about the incident as she was using the ATM in the very moment the bank was being robbed.
+That’s why they decide to head back over to the new and refurnished Storm Palace to regain the lost fortune. But it won’t be easy… the new basement is deep and full of dark corners. Besides, the intrincate disposition of rooms makes it easy to get lost and walk in circles. And that’s what happened: Uwol and Meemaid got lost and reached in the deepest side of the labyrinth – where Vampy, Franky, Fanty and Wolfy, plus the death murderer and the children’s favourite Cthulhy dwell. So you may guess it won’t be an easy task to escape with the money!
+How to play
+1. 1 Player: Control Uwol and help him to reach his goal!
+2. 2 Players: Call a friend and control both Uwol and Meemaid to finish levels in cooperative mode!
+3. Vs. Mode: Uwol and Meemaid compete for the coins. The winner in each level will score a point.
+In modes 1 and 2, two exit pads will appear at the bottom of the screen when every coin has been collected, so you can choose your path across the pyramid. Stand over either of them and press DOWN to activate. If you are playing the co-op 2 players mode, either Uwol or Meemaid can choose the path.
+When the time is up, Fanty will appear. Avoid it at all costs! In two player modes it will pursue the player who has collected the most coins.
+If a baddie touches you, you will lose your clothes. You can regain them by collecting a t-shirt which will appear somewhere in the screen. In co-op 2 players mode, an already dressed player can’t pick up a new t-shirt, and if the two players lose their clothes two t-shirts will appear. In vs. mode, any player can get the t-shirt even if they don’t need it to harm the opponent.
+Controls
+D-PAD: movement
+A: Jump
+DOWN: select door
+
+CRÉDITOS / CREDITS
+Concepto: anjuel y na_th_an
+Programa: na_th_an
+Gráficos: na_th_an
+Música: Davidian .
+Niveles / Levels: Davidian, na_th_an, zemman y anjuel
+Portada: Ferry Hardest
+Powered by NESLIB by Shiru
+Dedicado a / Dedicated to: Led Baratas y Surfer Umol.
+© The Mojon Twins
+
+Portada / Cover
+Pedazo de portada de nuestro amigo Ferry Hardest!
+Cover art by Ferry Hardest.
+
+DESCARGAR / DOWNLOAD
+
+CODÍGO FUENTE / SOURCE CODE
+
+GITHUB
+
+FX Uwol Más Mejor
+Este juego nace de la necesidad de mejorar el UWOL original, que por cierto, odiamos profundamente.
+We needed to get rid of the original Uwol. We hate that game. So we made a better one.
+
+Busca tu juego
+
+Secciones
+Juegos
+
+Sobre Mojon Twins
+
+Blog
+
+Contactar
+
+Licencia
+
+Síguenos!
+
+mojontwins@gmail.com

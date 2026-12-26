@@ -1,0 +1,54 @@
+Lawn Mower, by Shiru
+https://shiru.untergrund.net/software.shtml
+
+`game.nes` is Lawn_Mower.nes from the zip on Shiru's own site,
+unmodified.
+Its licence: Public domain
+
+Source: https://shiru.untergrund.net/software.shtml
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "It is free of charge, released into Public Domain"
+https://shiru.untergrund.net/software.shtml (manual.pdf in the zip)
+
+whole: "The game and its source code are released into Public Domain"
+https://shiru.untergrund.net/software.shtml (game.asm in the source zip)
+
+------------------------------------------------------------------------------
+
+INSTRUCTION MANUAL ИНСТРУКЦИЯ PD 2011 Shiru English How to play Introduction The game is designed to use with Nintendo Entertainment System or Famicom game consoles, or with a software emulator of these consoles. To run the game on actual console you need a flash cartridge, such as PowerPak. The game is not licensed or endorsed by Nintendo company in any way. It is free of charge, released into Public Domain, and provided "as is", without warranty or responsibility of any kind. You control a lawn mower. The goal of the game is to cut ten lawns. The lawn mower always moves with low speed, you can increase the speed by holding A or B button. Amount of fuel is limited. When the fuel runs out, the game is over, and you have to play the level again. Sometimes a can appears on the cut lawn. If you touch it, it refills fuel. Further in the game there are flowers and stones on lawns, moving through them reduces amount of fuel. Русский Введение Игра предназначена для запуска на игровых консолях Nintendo Entertainment System и Famicom любой модели и региона, или на их эмуляторах. Для запуска на консоли потребуется Flash-картридж, например PowerPak. Игра не лицензирована компанией Nintendo, распространяется бесплатно, передана в общественное достояние и поставляется "как есть", без каких либо гарантий и ответственности. Игровой процесс Игрок управляет газонокосилкой и должен постричь десять газонов. Косилка постоянно движется с небольшой скоростью и может двигаться быстрее при удержании кнопок A или B. Косилка имеет ограниченный запас топлива. Когда оно израсходовано, игра заканчивается и уровень нужно проходить заново. Иногда на постриженном газоне появляется канистра, пополняющая запас топлива при касании. Далее в игре появляются цветы и камни, движение по ним отнимает много топлива. Credits Code, graphics, music: Shiru www.shiru.untergrund.net Testing: Alone Coder, B00daW, Pinball Wizzard, MrFTBN This game is free. However, if you like it and think you would pay for it, please consider to visit Donate link at http://shiru.untergrund.net and make a donation. Donations will be redirected to a charity, providing a little bit of help for those in need, and encourangement for the author to further work on projects like this.
+
+------------------------------------------------------------------------------
+
+;Lawn Mower NES game
+;by Shiru (shiru@mail.ru) 05'11
+;Compile with NESASM3
+;The game and its source code are released into Public Domain
+
+    .inesprg    1
+    .ineschr    1
+    .inesmir    1
+    .inesmap    0
+
+    .bank 0
+    .org $c000
+
+PPU_CTRL		equ $2000
+PPU_MASK		equ $2001
+PPU_STATUS		equ $2002
+PPU_OAM_ADDR	equ $2003
+PPU_OAM_DATA	equ $2004
+PPU_SCROLL		equ $2005
+PPU_ADDR		equ $2006
+PPU_DATA		equ $2007
+PPU_OAM_DMA		equ $4014
+PPU_FRAMECNT	equ $4017
+DMC_FREQ		equ $4010
+CTRL_PORT1		equ $4016
+
+
+TEMP			equ $00
+PAD_BUF			equ $00	;3 bytes
