@@ -6,6 +6,8 @@ import {playFree} from "./download.js";
 import {forgetSettings} from "./settings.js";
 import {about, shelves} from "./shop.js";
 import {closeGame, note, openGame} from "./view.js";
+import {ENDINGS, SYSTEMS} from "./engine/systems.js";
+import {unzip} from "./engine/zip.js";
 
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -13,7 +15,9 @@ const make = (tag, props = {}, ...children) => {
   element.append(...children);
   return element;
 };
-const GAME = /\.(gb|gbc|gba|nds)$/i, PATCH = /\.(ips|ups|bps|xdelta|vcdiff)$/i;
+const endings = [...Object.keys(ENDINGS), "bin"];
+const GAME = new RegExp(`\\.(${endings.join("|")})$`, "i"), PATCH = /\.(ips|ups|bps|xdelta|vcdiff)$/i;
+const nameOf = system => SYSTEMS[system]?.short ?? system;
 const phone = matchMedia("(pointer: coarse)");
 const LARGE = 4 << 20, VERY_LARGE = 10 << 20;   // bytes: say so, and ask first
 const agreed = new Set();  // games that somebody wants in spite of what was said
@@ -36,9 +40,12 @@ const howLong = seconds => {
 
 /* ---- the lists ---- */
 
+/* Small screens have the shape of one of these; the others were made for a television. */
+const SHAPES = {GB: "gb", GBA: "gba", DS: "ds", GG: "gb", NGP: "gb", SV: "gb", VEC: "gb",
+  LYNX: "gba", WS: "gba", VB: "gba", PM: "gba"};
 /* The last picture or the game's own one, or its first letter. */
 function picture(game) {
-  const frame = make("span", {className: `picture ${game.system.toLowerCase()}`,
+  const frame = make("span", {className: `picture ${SHAPES[game.system] ?? "ds tv"}`,
     ariaHidden: "true"});
   const letter = () => {
     frame.classList.add("letter");
@@ -61,7 +68,7 @@ function manage(game) {
 function item(game) {
   const played = game.last_played ? `played for ${howLong(game.seconds_played)}` : "";
   const large = !game.own && game.bytes >= LARGE && size(game.bytes);
-  const facts = [game.system === "DS" ? "DS (beta)" : game.system, large, about(game).short,
+  const facts = [game.system === "DS" ? "DS (beta)" : nameOf(game.system), large, about(game).short,
     played, missing(game) && "choose the file again to go on",
     !game.playable && (game.problem ?? "cannot be played here")].filter(Boolean).join(", ");
   const item = make("li", {}, make(game.playable ? "a" : "div",
@@ -98,7 +105,7 @@ function showLast(game) {
     ? [make("p", {className: "again", textContent: "You will be asked for its file again."})] : [];
   $("last").replaceChildren(picture(game), make("div", {},
     make("h2", {textContent: game.title}),
-    make("p", {textContent: `${game.system}, played for ${howLong(game.seconds_played)}.`}),
+    make("p", {textContent: `${nameOf(game.system)}, played for ${howLong(game.seconds_played)}.`}),
     ...again, make("div", {className: "row"}, go, openButton),
     $("invite").content.cloneNode(true)));
 }
@@ -165,11 +172,21 @@ function choose(input, act) {
   element.onchange = () => { if (element.files.length) act([...element.files]); };
   element.click();
 }
-$("game-file").dataset.endings = ".gb,.gbc,.gba,.nds";
+$("game-file").dataset.endings = [...endings, "zip"].map(ending => `.${ending}`).join();
 $("game-file").multiple = true;
 $("patch-file").dataset.endings = ".ips,.ups,.bps,.xdelta,.vcdiff";
 
-function openFiles(chosen) {
+async function openFiles(chosen) {
+  const zip = chosen.find(({name}) => /\.zip$/i.test(name));
+  if (zip && !chosen.some(file => GAME.test(file.name))) {
+    try {
+      const game = await unzip(zip, name => GAME.test(name));
+      if (game) chosen = [...chosen, game];
+      else opening.empty = true;
+    } catch (error) {
+      opening.empty = error.message;
+    }
+  }
   const patch = chosen.find(file => PATCH.test(file.name));
   const file = chosen.find(file => GAME.test(file.name));
   if (file) [opening.file, opening.patch] = [file, patch ?? null];
@@ -179,10 +196,13 @@ function openFiles(chosen) {
     $("opening").showModal();
   }
   if (!file && !patch) {
-    const zip = chosen.some(({name}) => /\.(zip|7z|rar)$/i.test(name));
-    return showOpening(zip ? "This is a packed file. Unpack it first, then choose the game "
-      + "inside." : "This file does not end in .gb, .gbc, .gba or .nds, so it is not a game "
-      + "that can be played here.");
+    const {empty} = opening, packed = chosen.some(({name}) => /\.(7z|rar)$/i.test(name));
+    opening.empty = null;
+    if (typeof empty === "string") return showOpening(`It could not be opened: ${empty}.`);
+    return showOpening(empty ? "There is no game in this .zip file that can be played here."
+      : packed ? "This is a packed file. Unpack it first, then choose the game inside."
+      : "This file is not a game that can be played here. Its name tells: a game ends in .gb, "
+      + ".gba, .nds, .nes, .sfc, .md and so on.");
   }
   if (!opening.file) return showOpening("Now choose the original game that this patch is for.");
   look();
@@ -236,7 +256,7 @@ async function look() {
   $("opening-bar").hidden = true;
   $("choose-row").hidden = found.ok;
   $("opening-title").textContent = found.title ?? expect?.title ?? file.name;
-  $("opening-says").textContent = found.ok ? `${found.system} game, ${size(file.size)}.`
+  $("opening-says").textContent = found.ok ? `${nameOf(found.system)} game, ${size(file.size)}.`
     : found.problem ?? "This file is not a game that can be played here.";
   const words = [found.warning];
   if (found.ok && expect && expect.id !== found.id)

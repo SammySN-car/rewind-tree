@@ -67,6 +67,58 @@
    }
   },
   {
+   "id": "annalog",
+   "title": "Annalog",
+   "system": "NES",
+   "file": "annalog/game.nes",
+   "bytes": 393232,
+   "sha256": "4f485e6583b3543ec6976c618c0bcfccd2a164ed7018cf92ff8c0f27b507061d",
+   "cover": "annalog/cover.png",
+   "credit": {
+    "author": "Matthew Steele",
+    "licence": "GPL 3 or later",
+    "source_url": "https://github.com/mdsteele/annalog/tree/dbfe2d391f48080c643ec822d39be2f059729a8e",
+    "line": "Explore ruins under a village, and program the old machines you find there. A large adventure with puzzles. Music by Matthew Steele and Jon Moran.",
+    "more_url": "https://mdsteele.games/annalog/",
+    "more": "The game's own site",
+    "licence_url": "annalog/LICENCE.txt"
+   }
+  },
+  {
+   "id": "nova-the-squirrel",
+   "title": "Nova the Squirrel",
+   "system": "NES",
+   "file": "nova-the-squirrel/game.nes",
+   "bytes": 262160,
+   "sha256": "e4780e90b9d1587489bfb797d2ca395be21371ea9262fa9f87f99324ec6960ab",
+   "cover": "nova-the-squirrel/cover.png",
+   "credit": {
+    "author": "NovaSquirrel",
+    "licence": "CC BY-NC-SA 4.0, program GPL 3 or later",
+    "source_url": "https://github.com/NovaSquirrel/NovaTheSquirrel/tree/02a3913f72713ec2e3d1c34fbd39541cd45179a0",
+    "line": "Run and jump through many levels, and borrow abilities from your enemies.",
+    "licence_url": "nova-the-squirrel/LICENCE.txt"
+   }
+  },
+  {
+   "id": "miniplanets",
+   "title": "Miniplanets",
+   "system": "MD",
+   "file": "miniplanets/game.bin",
+   "bytes": 524288,
+   "sha256": "e8aee1b9fedca87b638a7624709d7f6e1a2aff8a5222083346d1cd63963acbe7",
+   "cover": "miniplanets/cover.png",
+   "credit": {
+    "author": "Javier Degirolmo",
+    "licence": "zlib licence",
+    "source_url": "https://github.com/sikthehedgehog/miniplanets/tree/0ac9c395289cc5d0837c96d45e61a27300e8eebc",
+    "line": "Run around small round planets, and turn the whole world under your feet.",
+    "more_url": "https://sik.itch.io/miniplanets",
+    "more": "Its page on itch.io",
+    "licence_url": "miniplanets/LICENCE.txt"
+   }
+  },
+  {
    "id": "delve",
    "title": "Delve",
    "system": "DS",
@@ -208,6 +260,86 @@
     "source_url": "https://github.com/pinobatch/libbet/tree/v0.08",
     "line": "Roll and jump over a floor of tiles without crossing your own tracks: the puzzle that the first page of this site rewinds.",
     "licence_url": "libbet/LICENCE.txt"
+   }
+  },
+  {
+   "id": "thwaite",
+   "title": "Thwaite",
+   "system": "NES",
+   "file": "thwaite/game.nes",
+   "bytes": 24592,
+   "sha256": "a2df24d9c9f72e56c2fdc4c703becc47a5700ad0158da8208247635ebeb3779c",
+   "cover": "thwaite/cover.png",
+   "credit": {
+    "author": "Damian Yerrick",
+    "licence": "GPL 3 or later",
+    "source_url": "https://github.com/pinobatch/thwaite-nes/tree/ccd27ccbe3e201755b86c1b5f932b2e11ba74110",
+    "line": "Defend a small town against missiles with fireworks, night after night. It has flashing lights.",
+    "licence_url": "thwaite/LICENCE.txt"
+   }
+  },
+  {
+   "id": "rhde",
+   "title": "RHDE: Furniture Fight",
+   "system": "NES",
+   "file": "rhde/game.nes",
+   "bytes": 32784,
+   "sha256": "b2c4748a5b3651e393572046daf126213653b58b55472cdfdf4b863834dd0241",
+   "cover": "rhde/cover.png",
+   "credit": {
+    "author": "Damian Yerrick",
+    "licence": "GNU All-Permissive License",
+    "source_url": "https://github.com/pinobatch/rhde-nes/tree/71b18aeb54fefa16373cb3ad2996a2aff90181b5",
+    "line": "Furnish your house, then defend it against the neighbours. A demo.",
+    "licence_url": "rhde/LICENCE.txt"
+   }
+  },
+  {
+   "id": "concentration-room",
+   "title": "Concentration Room",
+   "system": "NES",
+   "file": "concentration-room/game.nes",
+   "bytes": 24592,
+   "sha256": "2ce17df1ad66a8a0533c0a8739f5b5ebe275c264924bbe350c42c5ac0394f20e",
+   "cover": "concentration-room/cover.png",
+   "credit": {
+    "author": "Damian Yerrick",
+    "licence": "GPL 3 or later",
+    "source_url": "https://github.com/pinobatch/croom-nes/tree/209e628564ab890d05c188e7c84f80217088aa5a",
+    "line": "Turn over two cards and find the pairs, with a story, alone or against the computer.",
+    "licence_url": "concentration-room/LICENCE.txt"
+   }
+  },
+  {
+   "id": "duckslayer-adventures",
+   "title": "Duckslayer Adventures",
+   "system": "SMS",
+   "file": "duckslayer-adventures/game.sms",
+   "bytes": 32768,
+   "sha256": "de1a739053ae237ad4c780dd1c81edb316f2eda15061b124df8b21b45740ea28",
+   "cover": "duckslayer-adventures/cover.png",
+   "credit": {
+    "author": "haroldo-ok",
+    "licence": "Apache License 2.0",
+    "source_url": "https://github.com/haroldo-ok/duckslayer-adventures/tree/7ddffba689b7f2a1d6dfadc619f70bd6e490297a",
+    "line": "A brave cube looks for a chalice between castles and duck dragons. Short, and without sound.",
+    "licence_url": "duckslayer-adventures/LICENCE.txt"
+   }
+  },
+  {
+   "id": "stargunner",
+   "title": "Stargunner",
+   "system": "NGP",
+   "file": "stargunner/game.ngc",
+   "bytes": 79765,
+   "sha256": "089e2d9520dc2f84d34a33b1dfa1710eb9a429d90b3b0a195a06ccab89c9022f",
+   "cover": "stargunner/cover.png",
+   "credit": {
+    "author": "Tixul",
+    "licence": "MIT licence",
+    "source_url": "https://github.com/Tixul/Stargunner/tree/67324771976a8d4a510788fcb041112c1d7ef7b8",
+    "line": "Fly through space and shoot whatever comes. A demo of what this small console can do.",
+    "licence_url": "stargunner/LICENCE.txt"
    }
   }
  ]

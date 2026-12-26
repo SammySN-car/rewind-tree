@@ -1,6 +1,6 @@
 # The engine of the player for other games
 
-It runs GB, GBC, GBA and DS games in the browser, and can take back any moment of them. The page
+It runs games for 19 consoles in the browser, and can take back any moment of them. The page
 only uses `client.js`. There is no build step for the files here, and nothing is sent anywhere.
 
 | File | What it does |
@@ -10,7 +10,10 @@ only uses `client.js`. There is no build step for the files here, and nothing is
 | `player.js` | Timing, rewinding, the timeline and moments |
 | `history.js` | A second worker: states, stored as what changed, and compressed |
 | `helper.js` | How the first asks the second, and what happens if that one has stopped |
-| `core.js` | The emulator, `../cores/dingbat.wasm` |
+| `core.js` | An emulator, one of `../cores/*.wasm` |
+| `systems.js` | The consoles: which emulator, which files, which buttons |
+| `pilot.js` | The AI that plays any of these games |
+| `zip.js` | Finds the game in a .zip file |
 | `files.js` | Reading a game's file and checking it |
 | `patches.js`, `lzma.js`, `sums.js` | IPS, UPS, BPS and xdelta patches, and checksums |
 | `saves.js`, `store.js` | What a cartridge remembers, and where the browser keeps it |
@@ -22,6 +25,9 @@ The emulator repeats itself exactly if it gets the same buttons and the same tim
 the history keeps those for each frame, and a whole state 4 times a second (2 for DS). To go
 back, it loads a state and plays the frames after it again. The clock that a game sees comes
 from the history too, not from the computer.
+
+A few of the emulators are not that exact. In our tests the pictures after going back were the same, but
+the sound of Mega Drive, Neo Geo Pocket and Virtual Boy games can differ a little for a moment.
 
 On a device with 8 GB of memory the history has 10 minutes, or 5 for DS, and at most 192 MB.
 With less memory it is shorter. If its worker stops, a new one begins with an empty history. Going back runs up to 8 times as fast as playing if the button is
@@ -53,6 +59,20 @@ save cannot be written, the player is told and can export it, and it is tried ag
 
 A game can only run in one tab. Another tab that opens it lets the first one save and stop.
 
+## The AI
+
+`pilot.js` plays any game but those for DS, whose files are too large to be there twice. It sees only
+pictures, made very small, and remembers them. One that it has not seen before is progress. While one step
+is played, it tries ways to go on from there on a second machine that nobody sees, and takes the way with the
+most new pictures. When nothing new comes for a while, or the game is back at its beginning, it goes back in
+time, further with each failure.
+
+Nine games, three times each, 45 seconds of play: it saw more different pictures than pressing buttons at
+random in 22 of 27 runs, the same number in one, and fewer in 4. So it explores better than chance, but it does
+not understand a game, and nothing here says that it can finish one.
+
+What it does is never stored. The place from before is under Moments.
+
 ## Patches
 
 UPS, BPS and most xdelta patches carry checksums, so a wrong game or a damaged patch is refused.
@@ -61,7 +81,7 @@ IPS patches have none: the game is only checked for whether it can start, and th
 ## Free games
 
 `../games/games.json` lists them. Each folder in `../games/` has the unmodified game, a picture of it,
-and `LICENCE.txt`, which also says where the file and its source are from. The GBA and DS files are
+and `LICENCE.txt`, which also says where the file and its source are from. The GBA, DS and Mega Drive files are
 called `game.bin`. *Libbet* is the file in `roms/libbet/`, so the site has to be served from the
 repository's main folder. Some of the games may only be shared free of charge and unmodified.
 

@@ -7,4 +7,7 @@
 *.gba binary
 *.nds binary
 *.bin binary
+*.nes binary
+*.sms binary
+*.ngc binary
 *.woff2 binary

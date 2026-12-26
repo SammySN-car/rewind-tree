@@ -24,6 +24,72 @@ It also contains
 - code after multiplication-algorithm (zlib), by zaydlang:
   https://github.com/zaydlang/multiplication-algorithm
 
+THE OTHER EMULATORS
+
+Each is a program of its own in `../cores/`, and has a licence of its own. The full texts are in
+`../cores/libretro/licences/`. Whoever wants the source finds it at the address and commit
+below; what was added is in `../cores/libretro/`.
+
+Two of them, Snes9x and Genesis Plus GX, may NOT be used commercially. Whoever makes money
+with a copy of this site has to leave them out.
+
+- fceumm.wasm: FCEUmm, for the NES
+  GPL-2.0-or-later
+  https://github.com/libretro/libretro-fceumm
+  commit b931a1e327064cd62df9f46ef9263172b8f58ef5
+- snes9x.wasm: Snes9x, for the Super Nintendo
+  Snes9x licence: not for commercial use
+  https://github.com/libretro/snes9x
+  commit af870e0e46e02c64818d02db221040cc06d4aafc
+- genesis.wasm: Genesis Plus GX, for Mega Drive, Master System, Game Gear and SG-1000
+  Genesis Plus GX licence: not for commercial use
+  https://github.com/libretro/Genesis-Plus-GX
+  commit 5d0164bc3f6795c84bc1f0035554743d14604acc
+- pce.wasm: Beetle PCE Fast (Mednafen), for the PC Engine
+  GPL-2.0-or-later
+  https://github.com/libretro/beetle-pce-fast-libretro
+  commit 2e08e70fdb558ad865b738d48ffab5b03c4716e7
+- stella.wasm: Stella 2014, for the Atari 2600
+  GPL-2.0-or-later
+  https://github.com/libretro/stella2014-libretro
+  commit 7d1361e407e63f29e52892655069e5fb4096e691
+- prosystem.wasm: ProSystem, for the Atari 7800
+  GPL-2.0-or-later
+  https://github.com/libretro/prosystem-libretro
+  commit 8a88014287c7a01cd568067e5a557d0a2b2a051f
+- handy.wasm: Handy, for the Atari Lynx
+  Zlib
+  https://github.com/libretro/libretro-handy
+  commit bc55d462f0b2d6b073ea93dc552ebd73cec60fd1
+- ngp.wasm: Beetle NeoPop (Mednafen), for the Neo Geo Pocket
+  GPL-2.0-or-later
+  https://github.com/libretro/beetle-ngp-libretro
+  commit a50d5ac288a81f2104ddf43195a4efdd15c72227
+- wswan.wasm: Beetle Cygne (Mednafen), for the WonderSwan
+  GPL-2.0-or-later
+  https://github.com/libretro/beetle-wswan-libretro
+  commit 77d26500ac23f7d30ecfd4014a9ce2bdcbe67963
+- vb.wasm: Beetle VB (Mednafen), for the Virtual Boy
+  GPL-2.0-or-later
+  https://github.com/libretro/beetle-vb-libretro
+  commit 3d8052cfee21bf3987545edc684c37f150155d4f
+- vecx.wasm: vecx, for the Vectrex
+  GPL-3.0
+  https://github.com/libretro/libretro-vecx
+  commit bbeb008965d2d80938339c86a08439b1eff736bf
+- pokemini.wasm: PokeMini, for the Pokémon mini
+  GPL-3.0-or-later
+  https://github.com/libretro/PokeMini
+  commit 132111b76343559860532a1ccc094f93f1ed5650
+- potator.wasm: Potator, for the Supervision
+  Unlicense
+  https://github.com/libretro/potator
+  commit 227c5f6f3ce74d32e9002ce24c1420288559a860
+
+They also contain parts of libretro-common (MIT, https://github.com/libretro/libretro-common),
+and of the C and C++ libraries of Emscripten (MIT and Apache 2.0 with LLVM exceptions,
+https://github.com/emscripten-core/emscripten).
+
 Everything else in this folder belongs to this repository and has its licence.
 The games have licences of their own, which are beside each of them in `../games/`.
 

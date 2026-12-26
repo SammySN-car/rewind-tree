@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Play GB, GBA and DS games in your browser and run time backwards. Free games to start with, or open your own: the file stays on your device.">
+<meta name="description" content="Play games for many old consoles in your browser and run time backwards. Free games to start with, or open your own: the file stays on your device.">
 <title>Play and rewind</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='5' fill='%23ffc63d'/%3E%3Cpath d='M8 4v8L2.5 8zM13.5 4v8L8 8z' fill='%2317201e'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -29,13 +29,15 @@
 <link rel="modulepreload" href="engine/client.js">
 <link rel="modulepreload" href="engine/store.js">
 <link rel="modulepreload" href="engine/saves.js">
+<link rel="modulepreload" href="engine/systems.js">
+<link rel="modulepreload" href="engine/zip.js">
 <link rel="preload" href="games/games.json" as="fetch" crossorigin>
 </head>
 <body>
 <div id="front">
   <header class="line">
     <b>Play and rewind</b>
-    <nav><a href="../">The puzzle page</a>
+    <nav><a href="../">Watch the AI learn</a>
       <a href="https://github.com/SammySN-car/rewind-tree">Code</a></nav>
   </header>
   <main>
@@ -45,12 +47,12 @@
         <button class="button" id="trouble-close">Close</button></div></div>
     <section class="hero" id="hero">
       <div class="pitch">
-        <h1 id="heading" tabindex="-1">Play handheld games. Take back any mistake.</h1>
+        <h1 id="heading" tabindex="-1">Play old consoles. Take back any mistake.</h1>
         <p class="lead">They run right here in your browser. Hold one button, and time runs
           backwards until you let go.</p>
         <div class="row" id="open-place"><button class="button now large" id="open">Open your own
           game</button><a class="button large" href="#free">Play a free one</a></div>
-        <p class="invite">Have any other GB, GBA or DS game? Open your file and play it here, with
+        <p class="invite">Have another game, for any of 19 consoles? Open your file and play it here, with
           rewind, sound and saves. Fan-made version? Add its patch.</p>
         <p class="small"><span class="for-mouse">You can also drop the file on this page.
           </span>Your file stays on this device. Use only games you own.</p>
@@ -83,16 +85,29 @@
     <section class="part words" aria-label="Good to know">
       <div>
         <h2>Your own games</h2>
-        <p>Files that end in .gb, .gbc, .gba or .nds. Nothing is uploaded: the game runs on your
+        <p>Choose the game's file, also inside a .zip. Nothing is uploaded: the game runs on your
           device, and this site never sees it. For a patch (.ips, .ups, .bps or .xdelta),
           open the original game and add the patch before you start. The original is not
           changed.</p>
         <button class="button" id="open-too">Open your own game</button>
       </div>
       <div>
+        <h2>The consoles</h2>
+        <p>Game Boy, Game Boy Color, Game Boy Advance and DS; NES, Super Nintendo, Virtual Boy and
+          Pokémon mini; Mega Drive, Master System, Game Gear and SG-1000; Atari 2600, 7800 and
+          Lynx; PC Engine, Neo Geo Pocket, WonderSwan, Vectrex and Supervision. Each has its own
+          emulator, which is loaded only when you need it.</p>
+      </div>
+      <div>
+        <h2>Let the AI play</h2>
+        <p>Press that button in any game but those for DS. The AI knows nothing about the game. It
+          looks for pictures it has not seen yet, tries out what comes next where you cannot see
+          it, and goes back in time when it is stuck. Press any button to take over.</p>
+      </div>
+      <div>
         <h2>DS games are a beta</h2>
         <p>They need a computer with a good processor, and some do not run well yet. A phone is
-          usually too slow for them. GB and GBA games need much less.</p>
+          usually too slow for them. All the other consoles need much less.</p>
       </div>
       <div>
         <h2>What this browser keeps</h2>
@@ -163,7 +178,7 @@
 </dialog>
 
 <template id="invite">
-  <p class="invite">Have any other GB, GBA or DS game? Open your file and play it here, with rewind,
+  <p class="invite">Have another game, for any of 19 consoles? Open your file and play it here, with rewind,
     sound and saves. Fan-made version? Add its patch.</p>
   <p class="small">Your file stays on this device. Use only games you own.</p>
 </template>

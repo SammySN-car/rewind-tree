@@ -118,6 +118,8 @@ export const PLAY = `  <canvas class="wake" id="wake" aria-hidden="true"></canva
         <button class="button" data-speed="1" aria-pressed="true">1×</button
         ><button class="button" data-speed="2" aria-pressed="false">2×</button
         ><button class="button" data-speed="4" aria-pressed="false">4×</button></div>
+      <button class="button" id="ai" aria-pressed="false" hidden><b aria-hidden="true">AI</b
+        ><span>Let the AI play</span></button>
       <button class="button" id="keep"><svg class="i" aria-hidden="true"><use
         href="#i-pin"/></svg><span>Keep this moment</span></button>
     </div>

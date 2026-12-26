@@ -313,10 +313,16 @@ def test_a_patch_can_come_with_the_file_or_later(site, made):
 def test_files_that_do_not_work_are_explained(site, made):
     page = show(site)
     pick(page, made("holiday.jpg"))
-    assert "does not end in .gb" in text(page, "#opening-says")
+    assert "a game ends in .gb" in text(page, "#opening-says")
+    push(page, "#opening-cancel")
+    pick(page, made("games.7z"))
+    assert "Unpack it first" in text(page, "#opening-says")
     push(page, "#opening-cancel")
     pick(page, made("games.zip"))
-    assert "Unpack it first" in text(page, "#opening-says")
+    page.wait(
+        "/could not be opened/.test("
+        "document.querySelector('#opening-says').textContent)"
+    )
     push(page, "#opening-cancel")
     pick(page, made("Half.gba", "broken"))
     page.wait("/cut off/.test(document.querySelector('#opening-says').textContent)")

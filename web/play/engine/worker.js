@@ -7,6 +7,7 @@ import {Helper} from "./helper.js";
 import {BadPatch} from "./patches.js";
 import {Player} from "./player.js";
 import {alone, whenWanted} from "./store.js";
+import {SYSTEMS} from "./systems.js";
 
 const HOW_OFTEN = 100;   // milliseconds between two messages about progress
 
@@ -30,8 +31,8 @@ function problemOf(error) {
   return `This game could not be opened: ${error.message}.`;
 }
 
-async function emulator() {
-  const answer = await fetch(new URL("../cores/dingbat.wasm", import.meta.url));
+async function emulator(name) {
+  const answer = await fetch(new URL(`../cores/${name}.wasm`, import.meta.url));
   if (!answer.ok) throw new Error(`the emulator could not be loaded (${answer.status})`);
   // The length is known only if the file does not come packed.
   const size = answer.headers.get("Content-Encoding") ? 0
@@ -45,14 +46,14 @@ async function emulator() {
     progress({text: "Loading the emulator", part: size ? Math.min(1, got / size) : null});
   }
 }
-const compiled = emulator().catch(emulator);   // once more, if it got lost on the way
-compiled.catch(() => {});   // it is told when it is needed
+/* Once more, if it got lost on the way. */
+const compiled = name => emulator(name).catch(() => emulator(name));
 
 async function prepare({file, patch}) {
   try {
     const system = await systemOf(file);
     if (!system) throw new BadFile("This file is no game that can be played here.");
-    core = new Core(await compiled, system);
+    core = new Core(await compiled(SYSTEMS[system].core), system);
     const game = await readGame({file, patch, system, core, progress});
     send({type: "prepared", ok: true, system, problem: null, ...game});
   } catch (error) {

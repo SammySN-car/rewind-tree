@@ -28,7 +28,7 @@ $("live").insertAdjacentHTML("beforebegin", DIALOGS);
 const coarse = matchMedia("(pointer: coarse)");
 let link = null;          // the connection of the game that is open
 let live = false;         // it answers
-let fps = 60, system = "GBA";
+let fps = 60, system = "GBA", buttons = {};
 let state = {paused: false, speed: 1, frame: 0, oldest: 0, newest: 0};
 let back = 0;             // since when time runs backwards, or 0
 let pausedFor = new Set();  // reasons of the page to pause: a dialog, a hidden tab
@@ -109,6 +109,9 @@ function forget() {
 function ready(message) {
   live = true;
   ({fps, system} = message);
+  buttons = message.buttons ?? BUTTONS[system];
+  $("ai").hidden = !message.ai;
+  showButtons();
   const {width, height, title} = message;
   screen.open(width, height, system);
   tape.open(fps, width, height, system === "DS");
@@ -371,6 +374,9 @@ function showStatus() {
   button.classList.toggle("now", paused);
   button.querySelector("use").setAttribute("href", paused ? "#i-play" : "#i-pause");
   write(button.querySelector("span"), paused ? "Play" : "Pause");
+  $("ai").ariaPressed = String(!!state.ai);
+  $("ai").classList.toggle("now", !!state.ai);
+  write($("ai").querySelector("span"), state.ai ? "Stop the AI" : "Let the AI play");
   $("paused").hidden = !paused || back > 0;
   write($("paused").querySelector("span"), ago < 1 ? "Paused" : `${clock(ago)} back`);
   $("play").classList.toggle("undone", paused && ago >= 1);
@@ -593,11 +599,28 @@ const KEY_NAMES = [["up", "Up"], ["down", "Down"], ["left", "Left"], ["right", "
   ["start", "Start"], ["select", "Select"], ["rewind", "Rewind (hold)"],
   ["fast", "Fast (hold)"], ["pause", "Pause"], ["keep", "Keep moment"],
   ["full", "Full screen"]];
-const HAS = {GB: /^(?!(x|y|l|r)$)/, GBA: /^(?!(x|y)$)/, DS: /./};
+/* What the console calls its buttons, where the engine does not say. */
+const PLAIN = {a: "A", b: "B", start: "Start", select: "Select"};
+const BUTTONS = {GB: PLAIN, GBA: {...PLAIN, l: "L", r: "R"},
+  DS: {...PLAIN, x: "X", y: "Y", l: "L", r: "R"}};
+/* The keys that mean something in this game, by the names that its console has for them. */
+const keyNames = () => KEY_NAMES.map(([name, text]) =>
+  /^([abxylr]|start|select)$/.test(name) ? [name, buttons[name]] : [name, text])
+  .filter(([, text]) => text);
+function showButtons() {
+  for (const button of $("pads").querySelectorAll("[data-hold]")) {
+    const name = button.dataset.hold;
+    if (!/^([abxylr]|start|select)$/.test(name)) continue;
+    button.hidden = !buttons[name];
+    button.textContent = buttons[name] ?? "";
+    button.classList.toggle("long", (buttons[name] ?? "").length > 2);
+  }
+  $("play").dataset.faces = buttons.x || buttons.y ? 4 : 2;
+}
 let choosing = null;
 function showKeys() {
   write($("rewind-key"), keyName(settings.keys.rewind));
-  $("key-list").replaceChildren(...KEY_NAMES.filter(([name]) => HAS[system].test(name))
+  $("key-list").replaceChildren(...keyNames()
     .map(([name, text]) => {
       const line = document.createElement("div"), button = document.createElement("button");
       const label = document.createElement("span");
@@ -625,7 +648,7 @@ function choose(code) {
   keep({keys});
   showKeys();
   $("key-list").querySelector(`[data-key=${name}]`)?.focus();
-  const title = one => KEY_NAMES.find(([key]) => key === one)[1];
+  const title = one => [...keyNames(), ...KEY_NAMES].find(([key]) => key === one)[1];
   write($("key-help"), other ? `${title(other)} is now on ${keyName(keys[other])}.`
     : "Choose one, then press the new key.");
 }
@@ -687,6 +710,11 @@ $("play").addEventListener("change", event => {
 });
 $("pause").addEventListener("click", pause);
 $("keep").addEventListener("click", keepMoment);
+$("ai").addEventListener("click", () => {
+  if (!state.ai) told = null;   // it also ends a pause
+  tell({type: "ai", on: !state.ai});
+  $("screens").focus({preventScroll: true});
+});
 for (const button of document.querySelectorAll("[data-speed]"))
   button.addEventListener("click", () => speed(Number(button.dataset.speed)));
 document.addEventListener("visibilitychange", () => {

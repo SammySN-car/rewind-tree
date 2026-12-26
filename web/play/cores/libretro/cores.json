@@ -1,0 +1,192 @@
+{
+ "fceumm": {
+  "source": "https://github.com/libretro/libretro-fceumm",
+  "commit": "b931a1e327064cd62df9f46ef9263172b8f58ef5",
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile.libretro",
+  "header": "src/drivers/libretro/libretro-common/include",
+  "endings": [
+   "nes"
+  ],
+  "bytes": 1273232,
+  "sha256": "bb5468029eb0f8dce26d3ba2560ed48f427b326a95e3a1647b1fd58d6a948c3f"
+ },
+ "snes9x": {
+  "source": "https://github.com/libretro/snes9x",
+  "commit": "af870e0e46e02c64818d02db221040cc06d4aafc",
+  "licence": "Snes9x licence: not for commercial use",
+  "folder": "libretro",
+  "makefile": "Makefile",
+  "header": "libretro",
+  "endings": [
+   "sfc"
+  ],
+  "common": "libretro/libretro-common",
+  "bytes": 2966132,
+  "sha256": "dcf09e8b77fd5d8d532f294f4e673d5f621bf668abec78d49fdeb981ce4f16fc"
+ },
+ "genesis": {
+  "source": "https://github.com/libretro/Genesis-Plus-GX",
+  "commit": "5d0164bc3f6795c84bc1f0035554743d14604acc",
+  "licence": "Genesis Plus GX licence: not for commercial use",
+  "makefile": "Makefile.libretro",
+  "header": "libretro/libretro-common/include",
+  "endings": [
+   "md",
+   "sms",
+   "gg",
+   "sg"
+  ],
+  "bytes": 2958574,
+  "sha256": "a1e613515b027aad7caffa5e2a1ac050e30fbf6d846c966bd5432f5ee0bff987",
+  "sizes": [
+   [
+    320,
+    224
+   ],
+   [
+    256,
+    192
+   ],
+   [
+    160,
+    144
+   ],
+   [
+    256,
+    192
+   ]
+  ]
+ },
+ "pce": {
+  "source": "https://github.com/libretro/beetle-pce-fast-libretro",
+  "commit": "2e08e70fdb558ad865b738d48ffab5b03c4716e7",
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile",
+  "header": "libretro-common/include",
+  "endings": [
+   "pce"
+  ],
+  "bytes": 693000,
+  "sha256": "2dcf77de5305cace9df37293f470408bdde9e17c318f38953c3dc312a672ac52"
+ },
+ "stella": {
+  "source": "https://github.com/libretro/stella2014-libretro",
+  "commit": "7d1361e407e63f29e52892655069e5fb4096e691",
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile",
+  "header": "libretro-common/include",
+  "endings": [
+   "a26"
+  ],
+  "flags": [
+   "-O3",
+   "-fwasm-exceptions",
+   "-DNDEBUG",
+   "-sSUPPORT_LONGJMP=wasm"
+  ],
+  "bytes": 1018312,
+  "sha256": "c3665a544130bf51423e66cc537932a240dd29218ff8f33ea48cdf05bd713ad5"
+ },
+ "prosystem": {
+  "source": "https://github.com/libretro/prosystem-libretro",
+  "commit": "8a88014287c7a01cd568067e5a557d0a2b2a051f",
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile",
+  "header": "libretro-common/include",
+  "endings": [
+   "a78"
+  ],
+  "bytes": 91833,
+  "sha256": "790a4e982cd20f2a47b684f3e02eccfe3d780fba8d17c597fd692f2d16bfc959"
+ },
+ "handy": {
+  "source": "https://github.com/libretro/libretro-handy",
+  "commit": "bc55d462f0b2d6b073ea93dc552ebd73cec60fd1",
+  "licence": "Zlib",
+  "makefile": "Makefile",
+  "header": "libretro-common/include",
+  "endings": [
+   "lnx"
+  ],
+  "bytes": 167710,
+  "sha256": "9fadb47db06e07e73465efb0e89866dc4c66d9a14a14f0caa8a41749f0b7de35"
+ },
+ "ngp": {
+  "source": "https://github.com/libretro/beetle-ngp-libretro",
+  "commit": "a50d5ac288a81f2104ddf43195a4efdd15c72227",
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile",
+  "header": "libretro-common/include",
+  "endings": [
+   "ngc"
+  ],
+  "bytes": 239552,
+  "sha256": "77cf46eaa2c589e043e57196192dcda4dd6cc7c718ad3ad38a18dba51595ffa6"
+ },
+ "wswan": {
+  "source": "https://github.com/libretro/beetle-wswan-libretro",
+  "commit": "77d26500ac23f7d30ecfd4014a9ce2bdcbe67963",
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile",
+  "header": "libretro-common/include",
+  "endings": [
+   "wsc"
+  ],
+  "bytes": 221652,
+  "sha256": "b758dc7cf798193187585682a79a40e380e65961aa78109249f7611939f5c15b"
+ },
+ "vb": {
+  "source": "https://github.com/libretro/beetle-vb-libretro",
+  "commit": "3d8052cfee21bf3987545edc684c37f150155d4f",
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile",
+  "header": "libretro-common/include",
+  "endings": [
+   "vb"
+  ],
+  "bytes": 141696,
+  "sha256": "33d2fa997b53234127c869d2bf0b87a11bde623762041df7ba55d2c68dde393a"
+ },
+ "vecx": {
+  "source": "https://github.com/libretro/libretro-vecx",
+  "commit": "bbeb008965d2d80938339c86a08439b1eff736bf",
+  "licence": "GPL-3.0",
+  "makefile": "Makefile.libretro",
+  "header": "libretro-common/include",
+  "endings": [
+   "vec"
+  ],
+  "bytes": 88486,
+  "sha256": "912f47321d8d1a520311ca0b561eeda7df3cfa0306f634979b46281ee1fddc49"
+ },
+ "pokemini": {
+  "source": "https://github.com/libretro/PokeMini",
+  "commit": "132111b76343559860532a1ccc094f93f1ed5650",
+  "licence": "GPL-3.0-or-later",
+  "makefile": "Makefile.libretro",
+  "header": "libretro/libretro-common/include",
+  "endings": [
+   "min"
+  ],
+  "bytes": 222582,
+  "sha256": "b203479074de081897ea4cf5db6b431260a2e6975e723f701a343e87bcb42719",
+  "options": {
+   "pokemini_video_scale": "1x",
+   "pokemini_lcdfilter": "none"
+  }
+ },
+ "potator": {
+  "source": "https://github.com/libretro/potator",
+  "commit": "227c5f6f3ce74d32e9002ce24c1420288559a860",
+  "licence": "Unlicense",
+  "folder": "platform/libretro",
+  "makefile": "Makefile",
+  "header": "platform/libretro",
+  "endings": [
+   "sv"
+  ],
+  "bytes": 57057,
+  "sha256": "f7712fa9e365c74b4760af6a6f887d213a5a5775e51ce54d767339f759148a2a"
+ }
+}

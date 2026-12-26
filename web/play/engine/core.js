@@ -1,12 +1,10 @@
-/* One running game in `../cores/dingbat.wasm`, see `../cores/dingbat/src/lib.rs`. */
+/* One running game in one of the emulators of `../cores/`. They all have the functions of
+   `../cores/dingbat/src/lib.rs`; `../cores/libretro/shim.c` gives them to the others. */
+
+import {SYSTEMS} from "./systems.js";
 
 export const BUTTONS = ["a", "b", "x", "y", "l", "r", "start", "select", "up", "down", "left",
   "right"];
-export const SYSTEMS = {
-  GB: {number: 1, width: 160, height: 144, fps: 4194304 / 70224, rate: 32768},
-  GBA: {number: 2, width: 240, height: 160, fps: 16777216 / 280896, rate: 32768},
-  DS: {number: 3, width: 256, height: 384, fps: 33513982 / 560190, rate: 32728},
-};
 
 /* The emulator has stopped for good, or refuses the game. */
 export class CoreError extends Error {}
@@ -14,10 +12,24 @@ export class CoreError extends Error {}
 /* What a game learns of the time outside: seconds, and those between here and UTC. */
 const zoneAt = seconds => -60 * new Date(1000 * seconds).getTimezoneOffset();
 
+/* The C library asks for files, a console and so on. It gets nothing, and is told so. */
+function nothing(module) {
+  const all = {}, NOT_HERE = 52, NO_SUCH_FILE = -44;
+  for (const {module: from, name, kind} of WebAssembly.Module.imports(module))
+    if (kind === "function") (all[from] ??= {})[name] = () => {
+      if (/exit|abort|throw/.test(name)) throw new WebAssembly.RuntimeError("it has stopped");
+      return name.startsWith("__syscall") ? NO_SUCH_FILE : NOT_HERE;
+    };
+  return all;
+}
+
 export class Core {
   constructor(module, system) {
-    this.wasm = new WebAssembly.Instance(module, {}).exports;
-    Object.assign(this, SYSTEMS[system]);
+    this.wasm = new WebAssembly.Instance(module, nothing(module)).exports;
+    this.wasm._initialize?.();
+    Object.assign(this, {module, system});
+    const {number, width, height, fps, rate, buttons} = SYSTEMS[system];
+    Object.assign(this, {number, width, height, fps, rate, buttons});
   }
 
   /* A part of the memory of the core. It is gone when that memory grows. */
@@ -34,14 +46,30 @@ export class Core {
   #out(length) { return this.#view(this.wasm.out(), length); }
 
   /* Where to write a game of this size, before `start`. */
-  room(size) { return this.#view(this.#call("rom_room", size) >>> 0, size); }
+  room(size) { return this.game = this.#view(this.#call("rom_room", size) >>> 0, size); }
 
   /* Switch on, with a save file if there is one. */
   start(save, clock) {
+    // The game's bytes for a `twin`. That of a DS game is too large to be there twice.
+    if (this.game && this.system !== "DS") this.rom = this.game.slice();
+    this.game = null;
     const length = save?.length ?? 0;
     if (length) this.#view(this.#call("room", length) >>> 0, length).set(save);
     if (!this.#call("start", this.number, length, clock, zoneAt(clock)))
       throw new CoreError(this.#why());
+    const {width, height, fps, rate} = this.wasm;
+    if (width) Object.assign(this, {width: width(), height: height(), fps: fps(),
+      rate: Math.round(rate())});
+  }
+
+  /* Another machine with the same game, for trying things out, or null. */
+  twin(clock) {
+    if (!this.rom) return null;
+    const twin = new Core(this.module, this.system);
+    twin.room(this.rom.length).set(this.rom);
+    twin.start(null, clock);
+    twin.rom = null;
+    return twin;
   }
 
   /* One frame. `held` has a bit for each of BUTTONS, `touch` is y * 256 + x or -1. */
@@ -72,7 +100,7 @@ export class Core {
   /* If this throws, nothing has changed. */
   load(state) {
     this.#view(this.#call("room", state.length) >>> 0, state.length).set(state);
-    if (!this.#call("load")) throw new CoreError(this.#why());
+    if (!this.#call("load", state.length)) throw new CoreError(this.#why());
   }
   battery() { return this.#out(this.#call("battery")).slice(); }
   /* Changes while a DS game uses the chip of its save memory, also if that stays the same. */

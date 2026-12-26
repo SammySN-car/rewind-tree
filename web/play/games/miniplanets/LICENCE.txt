@@ -1,0 +1,28 @@
+Miniplanets, by Javier Degirolmo
+https://github.com/sikthehedgehog/miniplanets
+
+`game.bin` is "Miniplanets REMIX Ver (REV04).bin" from the source below, unmodified.
+Its licence: zlib licence
+
+Source: https://github.com/sikthehedgehog/miniplanets, commit
+0ac9c395289cc5d0837c96d45e61a27300e8eebc
+
+------------------------------------------------------------------------------
+
+©2016, 2022 Javier Degirolmo
+
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.

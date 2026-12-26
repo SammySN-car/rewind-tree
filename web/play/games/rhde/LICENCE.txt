@@ -1,0 +1,22 @@
+RHDE: Furniture Fight, by Damian Yerrick
+https://github.com/pinobatch/rhde-nes
+
+`game.nes` is release v0.07 of the source below, unmodified.
+Its licence: GNU All-Permissive License
+
+Source: https://github.com/pinobatch/rhde-nes, commit
+71b18aeb54fefa16373cb3ad2996a2aff90181b5
+
+------------------------------------------------------------------------------
+
+Legal
+-----
+The demo is distributed under the following license, based on the
+GNU All-Permissive License:
+
+> Copyright 2011-2016 Damian Yerrick
+> 
+> Copying and distribution of this file, with or without
+> modification, are permitted in any medium without royalty provided
+> the copyright notice and this notice are preserved in all source
+> code copies.  This file is offered as-is, without any warranty.

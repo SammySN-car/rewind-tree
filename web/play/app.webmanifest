@@ -1,7 +1,7 @@
 {
   "name": "Play and rewind",
   "short_name": "Rewind",
-  "description": "Play GB, GBA and DS games and run time backwards.",
+  "description": "Play games for many old consoles and run time backwards.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,0 +1,360 @@
+/* Any emulator with the libretro interface, behind the functions that `../dingbat/src/lib.rs`
+   has, so that `engine/core.js` can use all of them alike. One instance plays one game.
+
+   It has no files, no network and no clock: the time of day comes with every frame, and
+   `core.js` answers every other question of the C library with "there is no such thing". So a
+   game can do nothing but calculate, and does the same again when it is played again. */
+
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/time.h>
+#include <time.h>
+
+#include "libretro.h"
+
+/* The emulators have names of their own such as `error`, so these begin with `page_`. */
+#define OUT(name) __attribute__((export_name(#name)))
+
+#ifndef OPTIONS
+#define OPTIONS
+#endif
+
+static const char *const options[] = {OPTIONS NULL, NULL};
+
+static uint8_t *rom, *room_, *out_;
+static size_t rom_size, room_size, out_size, out_room;
+static uint32_t *picture_;
+static int16_t *sound_;
+static size_t sounds, sound_room;
+static unsigned width_, height_;
+static double fps_ = 60, rate_ = 44100;
+static enum retro_pixel_format format = RETRO_PIXEL_FORMAT_0RGB1555;
+static uint32_t held_;
+static bool draw_, ready, running;
+static double clock_;
+static int zone_;
+static char why[256];
+
+static void *more(void *old, size_t size) {
+  void *new = realloc(old, size ? size : 1);
+  if (!new) abort();
+  return new;
+}
+
+/* ---- the time of day, in place of that of the C library ---- */
+
+time_t time(time_t *out) {
+  time_t now = (time_t)clock_;
+  if (out) *out = now;
+  return now;
+}
+int gettimeofday(struct timeval *restrict out, void *restrict zone) {
+  (void)zone;
+  if (out) *out = (struct timeval){.tv_sec = (time_t)clock_};
+  return 0;
+}
+int clock_gettime(clockid_t which, struct timespec *out) {
+  (void)which;
+  *out = (struct timespec){.tv_sec = (time_t)clock_};
+  return 0;
+}
+clock_t clock(void) { return 0; }
+/* The page knows how far this place is from UTC. */
+struct tm *localtime_r(const time_t *restrict at, struct tm *restrict out) {
+  time_t here = *at + zone_;
+  return gmtime_r(&here, out);
+}
+struct tm *localtime(const time_t *at) {
+  static struct tm out;
+  return localtime_r(at, &out);
+}
+
+/* ---- what the emulator asks and gives ---- */
+
+static void RETRO_CALLCONV say(enum retro_log_level level, const char *text, ...) {
+  if (level < RETRO_LOG_ERROR) return;
+  va_list values;
+  va_start(values, text);
+  vsnprintf(why, sizeof why, text, values);
+  va_end(values);
+}
+
+#ifdef RETRO_ENVIRONMENT_GET_GAME_INFO_EXT
+static struct retro_game_info_ext game_;
+#endif
+
+static void take_size(const struct retro_game_geometry *size) {
+  if (running) return;   /* the page has one size for a whole game */
+  width_ = size->base_width;
+  height_ = size->base_height;
+}
+
+static bool RETRO_CALLCONV ask(unsigned what, void *data) {
+  switch (what) {
+  case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:
+    format = *(const enum retro_pixel_format *)data;
+    return true;
+  case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
+    ((struct retro_log_callback *)data)->log = say;
+    return true;
+  case RETRO_ENVIRONMENT_GET_VARIABLE: {
+    struct retro_variable *wanted = data;
+    for (const char *const *option = options; *option; option += 2)
+      if (!strcmp(*option, wanted->key)) {
+        wanted->value = option[1];
+        return true;
+      }
+    wanted->value = NULL;
+    return false;
+  }
+  case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
+    *(bool *)data = false;
+    return true;
+  case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
+  case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
+    *(const char **)data = "/";
+    return true;
+  case RETRO_ENVIRONMENT_GET_CAN_DUPE:
+  case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
+    if (data) *(bool *)data = true;
+    return true;
+  case RETRO_ENVIRONMENT_SET_GEOMETRY:
+    take_size(data);
+    return true;
+  case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
+    take_size(&((struct retro_system_av_info *)data)->geometry);
+    return true;
+#ifdef RETRO_ENVIRONMENT_GET_GAME_INFO_EXT
+  case RETRO_ENVIRONMENT_GET_GAME_INFO_EXT:   /* or some would look for a file */
+    *(const struct retro_game_info_ext **)data = &game_;
+    return true;
+#endif
+  case RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE:
+    *(int *)data = 2 | (draw_ ? 1 : 0);
+    return true;
+  case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
+  case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
+  case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
+  case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
+  case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
+  case RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS:
+  case RETRO_ENVIRONMENT_SET_VARIABLES:
+    return true;
+  }
+  return false;
+}
+
+static uint32_t colour(const uint8_t *line, unsigned x) {
+  unsigned r, g, b;
+  if (format == RETRO_PIXEL_FORMAT_XRGB8888) {
+    uint32_t dot = ((const uint32_t *)line)[x];
+    return 0xFF000000u | (dot & 0xFF) << 16 | (dot & 0xFF00) | (dot >> 16 & 0xFF);
+  }
+  uint16_t dot = ((const uint16_t *)line)[x];
+  b = dot & 31;
+  if (format == RETRO_PIXEL_FORMAT_RGB565) {
+    r = dot >> 11, g = dot >> 5 & 63;
+    g = g << 2 | g >> 4;
+  } else {
+    r = dot >> 10 & 31, g = dot >> 5 & 31;
+    g = g << 3 | g >> 2;
+  }
+  return 0xFF000000u | (b << 3 | b >> 2) << 16 | g << 8 | (r << 3 | r >> 2);
+}
+static uint32_t between(uint32_t a, uint32_t b) {
+  return ((a ^ b) & 0xFEFEFEFEu) / 2 + (a & b);
+}
+
+/* The picture always has the size that the game began with. One that is smaller stands in the
+   middle, one with twice the dots is made smaller (or larger, if it has half), and of a larger one the middle is seen. */
+static void RETRO_CALLCONV show(const void *data, unsigned width, unsigned height,
+                                size_t pitch) {
+  if (!data || !draw_ || !picture_) return;
+  unsigned across = width_, fine_x = width >= 2 * across - 32 && width > across + 128;
+  unsigned fine_y = height >= 2 * height_ - 32;
+  unsigned twice = 2 * width <= across;   /* dots that are twice as wide as high */
+  unsigned w = width << twice >> fine_x, h = height >> fine_y;
+  int left = ((int)across - (int)w) / 2, top = ((int)height_ - (int)h) / 2;
+  for (unsigned y = 0; y < height_; y++) {
+    uint32_t *to = picture_ + y * width_;
+    int from_y = (int)y - top;
+    if (from_y < 0 || from_y >= (int)h) {
+      for (unsigned x = 0; x < width_; x++) to[x] = 0xFF000000u;
+      continue;
+    }
+    const uint8_t *line = (const uint8_t *)data + ((size_t)from_y << fine_y) * pitch;
+    for (unsigned x = 0; x < across; x++) {
+      int from_x = (int)x - left;
+      uint32_t dot = 0xFF000000u;
+      if (from_x >= 0 && from_x < (int)w)
+        dot = fine_x ? between(colour(line, 2 * from_x), colour(line, 2 * from_x + 1))
+                     : colour(line, from_x >> twice);
+      to[x] = dot;
+    }
+  }
+}
+
+static unsigned fewer = 1;
+static void hear_one_more(int left, int right) {
+  if (sounds + 2 > sound_room)
+    sound_ = more(sound_, sizeof *sound_ * (sound_room = 2 * (sounds + 2048)));
+  sound_[sounds++] = (int16_t)left;
+  sound_[sounds++] = (int16_t)right;
+}
+static size_t RETRO_CALLCONV hear(const int16_t *data, size_t frames) {
+  static int left, right;
+  static unsigned heard;
+  if (fewer > 1) {   /* a page can play no more than 96000 a second */
+    for (size_t i = 0; i < frames; i++) {
+      left += data[2 * i], right += data[2 * i + 1];
+      if (++heard < fewer) continue;
+      hear_one_more(left / (int)heard, right / (int)heard);
+      left = right = 0, heard = 0;
+    }
+    return frames;
+  }
+  if (sounds + 2 * frames > sound_room)
+    sound_ = more(sound_, sizeof *sound_ * (sound_room = 2 * (sounds + 2 * frames)));
+  memcpy(sound_ + sounds, data, 4 * frames);
+  sounds += 2 * frames;
+  return frames;
+}
+static void RETRO_CALLCONV hear_one(int16_t left, int16_t right) {
+  hear((const int16_t[]){left, right}, 1);
+}
+static void RETRO_CALLCONV look(void) {}
+static int16_t RETRO_CALLCONV press(unsigned port, unsigned device, unsigned index, unsigned id) {
+  /* The bits of `held_` in the order of BUTTONS in `core.js`. */
+  static const uint8_t bits[16] = {1, 3, 7, 6, 8, 9, 10, 11, 0, 2, 4, 5};
+  (void)index;
+  if (port || (device & RETRO_DEVICE_MASK) != RETRO_DEVICE_JOYPAD) return 0;
+  if (id < 12) return held_ >> bits[id] & 1;
+  if (id != RETRO_DEVICE_ID_JOYPAD_MASK) return 0;
+  int all = 0;
+  for (int i = 0; i < 12; i++) all |= (held_ >> bits[i] & 1) << i;
+  return all;
+}
+
+/* ---- what the page calls ---- */
+
+OUT(rom_room) uint8_t *page_rom_room(size_t size) {
+  if (running) retro_unload_game();
+  running = false;
+  rom = more(rom, rom_size = size);
+  return rom;
+}
+OUT(room) uint8_t *page_room(size_t size) {
+  if (size > room_size) room_ = more(room_, room_size = size);
+  return room_;
+}
+static void set_clock(double clock, int zone) { clock_ = clock, zone_ = zone; }
+
+static uint8_t *memory_of(size_t *size) {
+  *size = running ? retro_get_memory_size(RETRO_MEMORY_SAVE_RAM) : 0;
+  uint8_t *memory = *size ? retro_get_memory_data(RETRO_MEMORY_SAVE_RAM) : NULL;
+  if (!memory) *size = 0;
+  return memory;
+}
+
+/* `system` is not needed, as each emulator is a file of its own; some of them know several
+   consoles by the ending of the name. */
+OUT(start) bool page_start(unsigned system, size_t save, double clock, int zone) {
+  static uint8_t *copy;
+  static const char *const names[] = {NAMES};
+  if (running) retro_unload_game();
+  running = false;
+  why[0] = 0;
+  set_clock(clock, zone);
+  if (!ready) {
+    retro_set_environment(ask);
+    retro_set_video_refresh(show);
+    retro_set_audio_sample(hear_one);
+    retro_set_audio_sample_batch(hear);
+    retro_set_input_poll(look);
+    retro_set_input_state(press);
+    retro_init();
+    ready = true;
+  }
+  /* Some emulators change what they are given. */
+  copy = more(copy, rom_size);
+  memcpy(copy, rom, rom_size);
+  const unsigned known = sizeof names / sizeof *names;
+  struct retro_game_info game = {.path = names[system < known ? system : 0], .data = copy,
+                                 .size = rom_size};
+#ifdef RETRO_ENVIRONMENT_GET_GAME_INFO_EXT
+  game_ = (struct retro_game_info_ext){.full_path = game.path, .dir = "/", .name = "game",
+    .ext = strrchr(game.path, '.') + 1, .data = copy, .size = rom_size,
+    .persistent_data = true};
+#endif
+  if (!retro_load_game(&game)) {
+    if (!why[0]) strcpy(why, "the emulator refuses this game");
+    return false;
+  }
+  struct retro_system_av_info about = {0};
+  retro_get_system_av_info(&about);
+  take_size(&about.geometry);
+  /* Some only know after the first picture. */
+  static const unsigned sizes[][2] = {SIZES};
+  unsigned which = system < sizeof sizes / sizeof *sizes ? system : 0;
+  if (sizes[which][0]) width_ = sizes[which][0], height_ = sizes[which][1];
+  fps_ = about.timing.fps, rate_ = about.timing.sample_rate;
+  fewer = rate_ > 96000 ? (unsigned)(rate_ / 44100) : 1;
+  rate_ /= fewer;
+  running = true;
+  retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
+  picture_ = more(picture_, 4 * width_ * height_);
+  for (unsigned i = 0; i < width_ * height_; i++) picture_[i] = 0xFF000000u;
+  size_t size;
+  uint8_t *memory = memory_of(&size);
+  if (memory) memcpy(memory, room_, save < size ? save : size);
+  sounds = 0;
+  return true;
+}
+
+OUT(run) void page_run(uint32_t held, int touch, double clock, int zone, bool draw) {
+  (void)touch;
+  set_clock(clock, zone);
+  held_ = held, draw_ = draw;
+  sounds = 0;
+  if (running) retro_run();
+}
+OUT(picture) uint32_t *page_picture(void) { return picture_; }
+OUT(width) unsigned page_width(void) { return width_; }
+OUT(height) unsigned page_height(void) { return height_; }
+OUT(fps) double page_fps(void) { return fps_; }
+OUT(rate) double page_rate(void) { return rate_; }
+OUT(sound) int16_t *page_sound(void) { return sound_; }
+OUT(sound_len) size_t page_sound_len(void) { return sounds; }
+
+static uint8_t *room_out(size_t size) {
+  if (size > out_room) out_ = more(out_, out_room = size);
+  out_size = size;
+  return out_;
+}
+OUT(out) uint8_t *page_out(void) { return out_; }
+OUT(state) size_t page_state(void) {
+  size_t size = running ? retro_serialize_size() : 0;
+  memset(room_out(size), 0, size);
+  if (!size || !retro_serialize(out_, size)) out_size = 0;
+  return out_size;
+}
+OUT(load) bool page_load(size_t size) {
+  sounds = 0;
+  if (running && size == retro_serialize_size() && retro_unserialize(room_, size)) return true;
+  strcpy(why, "it does not belong to this emulator");
+  return false;
+}
+OUT(battery) size_t page_battery(void) {
+  size_t size;
+  uint8_t *memory = memory_of(&size);
+  if (size) memcpy(room_out(size), memory, size);
+  return size;
+}
+OUT(chip) double page_chip(void) { return 0; }
+OUT(off) bool page_off(void) { return false; }
+OUT(error) const char *page_error(void) { return why; }
+OUT(error_len) size_t page_error_len(void) { return strlen(why); }

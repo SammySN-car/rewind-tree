@@ -11,6 +11,7 @@
    not stored, see `saves.js`. */
 
 import {BUTTONS} from "./core.js";
+import {Pilot} from "./pilot.js";
 import {same, SaveMemory} from "./saves.js";
 import {addMoment, deleteMoment, momentsOf, read, update, write} from "./store.js";
 
@@ -47,14 +48,14 @@ export class Player {
      worker of `history.js`, and `limits` has the minutes and bytes of the history. `unsaved`
      is what the game has saved the last time, if it could not be stored. */
   constructor({game, core, send, helper, limits, unsaved = null}) {
-    Object.assign(this, {game, core, send, helper, limits, unsaved, how: HOW[game.system],
+    Object.assign(this, {game, core, send, helper, limits, unsaved, how: HOW[game.system] ?? HOW.GBA,
       inbox: [], wake: null, over: false, held: 0, touch: -1, paused: false, rewinding: false,
       speed: 1, soundOn: true, rows: [], firstRow: 0, frame: 0, ran: 0, newest: 0, oldest: 0,
       lastState: 0, bytes: 0, free: [], recent: [], thumbs: [], moments: new Map(), played: 0,
       nextLook: 0, nextKeep: 0, nextHurry: 0, hurrying: false, hurried: null, keeping: false, kept: -1, keeps: 0, savedAt: -1, told: null,
       toldAt: 0, unseen: 0, warned: false, complainedAt: -Infinity, deadline: 0, looking: false,
       saving: Promise.resolve(), last: Promise.resolve(), handedOut: unsaved, alarmed: false,
-      lost: false, nextHistory: 0, lostAt: -Infinity});
+      lost: false, nextHistory: 0, lostAt: -Infinity, pilot: null, mind: null, goal: null});
     this.back = new Rewind(this);
     // Nobody hears a tick of 1 ms, and a timer often comes later than asked.
     this.quick = new MessageChannel();
@@ -80,8 +81,9 @@ export class Player {
       if (resumed) this.#compareSaves(memory);
     }
     this.#remember(true);
-    const {width, height, fps} = this.core, {title, system} = this.game;
-    this.send({type: "ready", title, system, width, height, fps, resumed: !!resumed});
+    const {width, height, fps, buttons} = this.core, {title, system} = this.game;
+    this.send({type: "ready", title, system, width, height, fps, buttons,
+      ai: !!this.core.rom, resumed: !!resumed});
     this.#show(this.pixels);
     this.#tellMoments();
     this.#thumb();
@@ -124,6 +126,7 @@ export class Player {
   }
   /* There may be hardly any time left, so the place is not packed. */
   async #saveNow() {
+    if (this.pilot) return;   // the visitor's own place is stored already
     const {frame, pixels, saves, time} = this, {width, height} = this.core;
     if (this.savedAt === frame && !saves.due) return;
     const memory = this.core.battery(), state = this.#state(), data = state.slice();
@@ -207,7 +210,13 @@ export class Player {
       }
       if (left < -100) this.deadline -= left;   // too far behind to catch up
       this.deadline += 1000 / this.fps;
-      if (this.rewinding) await this.back.tick();
+      if (this.rewinding) {
+        await this.back.tick();
+        if (this.goal !== null && (this.back.shown <= this.goal || this.back.idle)) {
+          this.goal = null;
+          await this.#stopRewinding();
+        }
+      }
       else await this.#tick();
       this.#status();
       await this.#sleep(0);
@@ -217,11 +226,13 @@ export class Player {
   async #tick() {
     if (this.frame < this.newest) await this.#dropLater();
     const {held, touch, speed, core} = this, clock = seconds();
-    for (let left = speed; left > 0; left--) {
-      const row = {held, touch, clock};
+    let mistake = 0;
+    for (let left = speed; left > 0 && !mistake; left--) {
+      const row = {held: this.pilot ? this.#ask(clock) : held, touch, clock};
       core.run(row, left === 1);
       this.rows.push(row);
       this.frame++;
+      if (this.pilot && left === 1) mistake = this.pilot.see(core);
     }
     this.newest = this.frame;
     this.ran += speed;
@@ -247,8 +258,52 @@ export class Player {
       }
     }
     if (at >= this.nextKeep) this.#keep();
+    if (this.pilot) {
+      if (mistake) await this.#takeBack(mistake);
+      else do this.pilot.think(); while (performance.now() < this.deadline - 4);
+    }
     if (!this.thumbs.length || this.frame - this.thumbs.at(-1) >= THUMB_EVERY * this.fps)
       this.#thumb();
+  }
+
+  /* ---- the AI ---- */
+
+  /* It plays from here on until somebody presses a button. What it does is never stored: who
+     leaves meanwhile finds the game as it was before. */
+  async #letItPlay(on) {
+    if (on === !!this.pilot) return;
+    await this.#stopRewinding();
+    this.goal = null;
+    if (!on) {
+      this.pilot = null;
+      this.saves.wentBack(this.core.battery());
+      this.nextKeep = 0;
+      return this.say("You play now, from here. Where you were before is under Moments.");
+    }
+    this.mind ??= this.core.twin(seconds());
+    if (!this.mind) return this.say("The AI cannot play this game.");
+    await this.#leaveNewest();
+    if (this.frame < this.newest) await this.#dropLater();
+    await this.#saveNow();
+    this.#saveMoment(true);
+    this.paused = false;
+    this.pilot = new Pilot({names: Object.keys(this.core.buttons), bits: BUTTONS, fps: this.fps,
+      seed: Date.now() | 0});
+    this.say("The AI plays. It has never seen this game. Press any button to take over.");
+  }
+  #ask(clock) {
+    const {pilot, mind} = this;
+    if (!pilot.ready) {
+      const state = this.#state();
+      pilot.begin(mind, state.slice(), clock);
+      this.free.push(state.buffer);
+    }
+    return pilot.next();
+  }
+  async #takeBack(seconds) {
+    this.goal = Math.max(this.oldest, this.frame - Math.round(seconds * this.fps));
+    if (this.goal < this.frame) await this.#startRewinding();
+    else this.goal = null;
   }
 
   /* ---- pictures and sound ---- */
@@ -364,7 +419,7 @@ export class Player {
 
   /* The game goes on from an older frame: forget what came after it. */
   async #dropLater() {
-    if ((this.newest - this.frame) / this.fps > AHEAD) {
+    if (!this.pilot && (this.newest - this.frame) / this.fps > AHEAD) {
       const {newest, newestPixels} = this, start = await this.#reach(newest);
       if (start) {
         await this.#makeMoment(start.state, newest, newestPixels, true);
@@ -408,7 +463,7 @@ export class Player {
     this.deadline = performance.now();
   }
   #compareSaves(memory) {
-    if (this.saves.holds(memory)) this.warned = false;
+    if (this.pilot || this.saves.holds(memory)) this.warned = false;
     else if (!this.warned) {
       this.warned = true;
       this.say("You are now before your last save in the game. That save is still kept, until you "
@@ -484,6 +539,7 @@ export class Player {
     return this.last;
   }
   async #lookAtSave(sure = false) {
+    if (this.pilot) return;   // only people save
     const memory = this.core.battery(), chip = this.core.chip(), {time} = this;
     if (!memory.length) return;
     this.looking = true;
@@ -502,7 +558,7 @@ export class Player {
   }
   /* Keep the place where the game is, for when the page is closed. */
   async #keep() {
-    if (this.keeping || (this.kept === this.frame && this.nextKeep)) return;
+    if (this.pilot || this.keeping || (this.kept === this.frame && this.nextKeep)) return;
     [this.keeping, this.kept] = [true, this.frame];
     this.nextKeep = performance.now() + 1000 * this.how.keep;
     const {frame, pixels} = this, state = this.#state(), turn = ++this.keeps;
@@ -520,7 +576,7 @@ export class Player {
   /* The page may be gone at any time, and does not always get to say so. So while the game
      saves, the machine is stored at once, as it holds what is saved up to now. */
   #hurry(at) {
-    if (this.hurrying || at < this.nextHurry || this.saves.endless) return;
+    if (this.pilot || this.hurrying || at < this.nextHurry || this.saves.endless) return;
     const memory = this.core.battery();
     if (!this.saves.mayBeBusy(memory) || same(memory, this.hurried)) return;
     [this.hurrying, this.hurried, this.nextHurry] = [true, memory, at + this.how.hurry];
@@ -623,11 +679,11 @@ export class Player {
   #status() {
     const {paused, rewinding, speed, soundOn: sound, oldest, newest} = this;
     const frame = rewinding ? this.back.shown : this.frame;
-    const message = {paused, rewinding, speed, sound, frame, oldest, newest};
+    const ai = !!this.pilot, message = {paused, rewinding, speed, sound, ai, frame, oldest, newest};
     const at = performance.now(), {told} = this;
     if (told && Object.keys(message).every(key => message[key] === told[key]))
       return void (told.waiting = false);
-    const what = ["paused", "rewinding", "speed", "sound"];
+    const what = ["paused", "rewinding", "speed", "sound", "ai"];
     if (told && at - this.toldAt < 200 && what.every(key => message[key] === told[key]))
       return void (told.waiting = true);   // soon: the page does not need all of them
     [this.told, this.toldAt] = [message, at];
@@ -645,15 +701,18 @@ export class Player {
     }
   }
   async #answer({type, ...message}) {
+    if (["seek", "restart", "restore"].includes(type)) await this.#letItPlay(false);
     const on = message.on === true;
     if (type === "keys") {
       const held = Array.isArray(message.held) ? message.held : [];
       this.held = BUTTONS.reduce((sum, name, bit) => sum | held.includes(name) << bit, 0);
+      if (this.held) await this.#letItPlay(false);
     } else if (type === "touch") {
       const x = whole(message.x), y = whole(message.y);
       const no = this.game.system !== "DS" || x === null || y === null;
       this.touch = no ? -1 : Math.min(Math.max(y, 0), 191) << 8 | Math.min(Math.max(x, 0), 255);
-    } else if (type === "rewind") await (on ? this.#startRewinding() : this.#stopRewinding());
+    } else if (type === "ai") await this.#letItPlay(on);
+    else if (type === "rewind") await (on ? this.#startRewinding() : this.#stopRewinding());
     else if (type === "pause") {
       if (on && !this.paused) this.#keep();
       this.paused = on;
@@ -668,6 +727,7 @@ export class Player {
       await this.#goTo(Math.min(Math.max(whole(message.frame), this.oldest), this.newest));
       this.#show(this.pixels);
     } else if (type === "moment") {
+      if (message.do === "load") await this.#letItPlay(false);
       await this.#stopRewinding();
       const n = whole(message.n);
       if (message.do === "save") this.#saveMoment();
@@ -694,6 +754,9 @@ class Rewind {
     Object.assign(this, {player, ready: [], shown: 0, moved: false, job: null, from: null,
       made: [], cost: 4});
   }
+
+  /* Nothing is left to show: this is the oldest frame there is. */
+  get idle() { return !this.ready.length && !this.job && !this.from; }
 
   start() {
     const {player} = this;

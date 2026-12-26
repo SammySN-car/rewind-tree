@@ -7,11 +7,13 @@ from __future__ import annotations
 import base64
 import functools
 import hashlib
+import io
 import json
 import lzma
 import re
 import struct
 import threading
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -223,7 +225,9 @@ def sha(data: bytes) -> str:
 
 
 def test_the_games_and_the_emulator_are_what_the_lists_say():
-    assert {game["system"] for game in GAMES} == {"GB", "GBA", "DS"}
+    assert {game["system"] for game in GAMES} == {
+        *("GB", "GBA", "DS", "NES", "MD", "SMS", "NGP")
+    }
     for game in GAMES:
         data = (PLAY / "games" / game["file"]).read_bytes()
         assert (len(data), sha(data)) == (game["bytes"], game["sha256"]), game["id"]
@@ -243,6 +247,142 @@ def test_the_games_and_the_emulator_are_what_the_lists_say():
     (commit,) = re.findall(r"commit `(\w{40})`", record)
     assert commit in (PLAY / "cores" / "build.py").read_text("utf-8")
     assert commit in (PLAY / "engine" / "LICENCES.txt").read_text("utf-8")
+
+    listed = json.loads((PLAY / "cores/libretro/cores.json").read_text("utf-8"))
+    listed = listed.get("cores", listed)
+    files = {path.stem for path in (PLAY / "cores").glob("*.wasm")}
+    assert files == {"dingbat", *listed}
+    said = (PLAY / "engine" / "LICENCES.txt").read_text("utf-8")
+    for name, about in listed.items():
+        data = (PLAY / "cores" / f"{name}.wasm").read_bytes()
+        assert (len(data), sha(data)) == (about["bytes"], about["sha256"]), name
+        assert about["commit"] in said and about["licence"] in said, name
+        licence = PLAY / "cores/libretro/licences" / f"{name}.txt"
+        assert about["commit"] in licence.read_text("utf-8")
+
+
+# --- The other consoles ---------------------------------------------------------------
+
+LYNX = b"LYNX\0\4\0\0\1".ljust(64, b"\0") + bytes(256 << 10)
+A26 = bytes.fromhex(  # it draws lines, and another colour in each picture
+    "a90285028500850285028502a9008500e680a5808509a2ff8502cad0fb4c00f0"
+).ljust(4092, b"\xea") + bytes.fromhex("00f000f0")
+A78 = (
+    (b"\1ATARI7800".ljust(49, b"\0") + (32768).to_bytes(4, "big")).ljust(100, b"\0")
+    + b"ACTUAL CART DATA STARTS HERE"
+    + bytes.fromhex("78e680a58085204c0180").ljust(32762, b"\xea")
+    + bytes.fromhex("008000800080")
+)
+CARTRIDGES = {  # of zeros, if nothing else is said: they start, and do nothing much
+    "A26": ("own.a26", A26),
+    "A78": ("own.a78", A78),
+    "GG": ("own.gg", bytes(32768)),
+    "LYNX": ("own.lnx", LYNX),
+    "PCE": ("own.pce", bytes(8192)),
+    "PM": ("own.min", bytes(16384)),
+    "SG": ("own.sg", bytes(16384)),
+    "SNES": ("own.sfc", bytes(32768)),
+    "SV": ("own.sv", bytes(16384)),
+    "VB": ("own.vb", bytes(65536)),
+    "VEC": ("own.vec", b"g GCE 2026\x80" + bytes(4000)),
+    "WS": ("own.ws", bytes(65536)),
+}
+
+
+def test_every_console_is_tried(page):
+    known = page.js(
+        """const {SYSTEMS} = await import("/web/play/engine/systems.js");
+        return Object.keys(SYSTEMS)"""
+    )
+    assert set(known) == {*CARTRIDGES, *(game["system"] for game in GAMES)}
+
+
+@pytest.mark.parametrize("system", CARTRIDGES)
+def test_a_cartridge_of_every_other_console_starts_and_goes_back(page, system):
+    name, data = CARTRIDGES[system]
+    result = page.js(f"""
+      const game = await start({{file: {file(data, name)}}});
+      await game.press("a");
+      await game.frames(60);
+      const {{frame}} = game.last;
+      game.send("rewind", {{on: true}});
+      await until(() => game.last.back && game.last.frame < frame - 20);
+      game.send("rewind", {{on: false}});
+      await until(() => !game.last.back);
+      await game.frames(20);
+      const wrong = game.error?.text ?? null, {{system, ai}} = game.ready;
+      return [system, ai, wrong, await game.close()];
+    """)
+    assert result == [system, True, None, None]
+
+
+def test_a_game_can_be_inside_a_zip_file(page):
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as folder:
+        folder.writestr("read me.txt", "hello")
+        folder.writestr("inside/own.a26", A26)
+    result = page.js(f"""
+      const {{unzip}} = await import("/web/play/engine/zip.js");
+      const zip = {file(packed.getvalue(), "own.zip")};
+      const game = await unzip(zip, name => name.endsWith(".a26"));
+      const none = await unzip(zip, name => name.endsWith(".nes"));
+      return [game.name, sum(new Uint8Array(await game.arrayBuffer()))
+        === sum(new Uint8Array(await {file(A26)}.arrayBuffer())), none];
+    """)
+    assert result == ["own.a26", True, None]
+
+
+# --- The AI ---------------------------------------------------------------------------
+
+
+def test_the_ai_plays_until_somebody_presses_a_button(page):
+    result = page.js("""
+      const game = await start("libbet");
+      await game.frames(60);
+      const before = game.moments.length;
+      game.send("ai", {on: true});
+      await until(() => game.status.ai);
+      const {frame} = game.last, seen = new Set();
+      await until(() => {
+        seen.add(game.last.sum);
+        return game.last.frame > frame + 400 || game.last.back;
+      }, 30);
+      await until(() => !game.status.rewinding && !game.last.back);
+      const kept = game.moments.length - before;
+      game.send("keys", {held: ["a"]});
+      await until(() => !game.status.ai);
+      game.send("keys", {held: []});
+      await game.frames(30);
+      return [seen.size > 5, kept, game.error ?? null, await game.close()];
+    """)
+    assert result == [True, 1, None, None]
+
+
+def test_what_the_ai_does_is_not_stored(page):
+    result = page.js("""
+      const game = await start("libbet");
+      await game.frames(90);
+      game.send("ai", {on: true});
+      await until(() => game.status.ai);
+      const {frame} = game.last;
+      await until(() => game.last.frame > frame + 240 || game.last.back, 30);
+      await game.close();
+      const again = await start("libbet"), first = again.ready;
+      await until(() => again.last);
+      const goes = [first.resumed, !!again.status.ai];
+      await again.close();
+      return goes;
+    """)
+    assert result == [True, False]
+
+
+def test_a_ds_game_has_no_ai(page):
+    result = page.js("""
+      const game = await start("delve"), {ai} = game.ready;
+      await game.close();
+      return ai;
+    """)
+    assert result is False
 
 
 # --- Playing and going back -----------------------------------------------------------

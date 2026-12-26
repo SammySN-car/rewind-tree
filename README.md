@@ -1,7 +1,7 @@
 # Rewind Tree
 
-Play Game Boy, Game Boy Advance and DS games in your browser, and take back any mistake: hold
-one button and time runs backwards. It grew out of an [AI that rewinds its own
+Play games for 19 old consoles in your browser, and take back any mistake: hold one button
+and time runs backwards. Or let an AI play them. It grew out of an [AI that rewinds its own
 mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
 
 **[Play now](https://sammysn-car.github.io/rewind-tree/web/play/)**: free games, one click, no
@@ -18,23 +18,39 @@ Deluxe](https://tangramgames.itch.io/tobu-tobu-girl-deluxe) by Tangram Games, [C
 
 ## Play in your browser
 
-There are 13 free games to start with. Their authors allow everybody to share them:
+There are 21 free games to start with. Their authors allow everybody to share them:
 
 | Kind | Games |
 |---|---|
-| Stories and adventures | Infinity, Dawn Will Come (horror), Europa Rescue!, Feline |
-| Action | Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night |
-| Puzzles and planning | Knight Owls, µCity, Libbet and the Magic Floor |
+| Stories and adventures | Infinity, Dawn Will Come (horror), Europa Rescue!, Feline, Annalog, Duckslayer Adventures |
+| Action | Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night, Nova the Squirrel, Miniplanets, Thwaite (flashing lights), Stargunner |
+| Puzzles and planning | Knight Owls, µCity, Libbet and the Magic Floor, RHDE: Furniture Fight, Concentration Room |
 | Music | BeatBeast (flashing lights), Rhythm Land |
 
-**Play any other game too.** Have your own GB, GBA or DS game, such as a Pokémon game? Click
-**Open your own game**, choose your file and play it with rewind, sound and saves. Got a
+**Play any other game too.** Have your own game for one of the consoles below, such as a Pokémon
+game? Click **Open your own game**, choose your file (or a `.zip` with it) and play it with rewind, sound and saves. Got a
 fan-made version? Add its patch file as well (`.ips`, `.ups`, `.bps` or `.xdelta`). Your file
 stays on your device and is never sent anywhere. Use only games you own; none of these are
 supplied here.
 
+**The consoles**
+
+| Maker | Consoles |
+|---|---|
+| Nintendo | Game Boy, Game Boy Color, Game Boy Advance, DS (beta), NES, Super Nintendo, Virtual Boy, Pokémon mini |
+| Sega | Mega Drive, Master System, Game Gear, SG-1000 |
+| Atari | 2600, 7800, Lynx |
+| Others | PC Engine, Neo Geo Pocket, WonderSwan, Vectrex, Supervision |
+
+They run in [14 emulators by other people](web/play/cores/README.md), each with its own licence.
+Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
+
 **What it can do**
 
+- **Let the AI play** any game but those for DS. It looks for pictures it has not seen, tries out
+  what comes next where you cannot see it, and rewinds when it is stuck. It explores better than
+  chance in most games we tried, but it does not understand them ([how it
+  works](web/play/engine/README.md#the-ai)). Press any button to take over.
 - **Rewind** by holding **R** or the button on the screen, or drag the strip of pictures to
   any earlier moment.
 - **Keep a moment** before something difficult, and go back to it on another day.
@@ -49,7 +65,8 @@ supplied here.
 Deluxe.*
 
 **Tested** in Chrome on one Windows computer, in windows of PC and phone size with simulated
-touches. It has not been tried on a real phone, or in Firefox or Safari. DS games need a fast
+touches. The newer consoles were tried with a few free games or test programs each, SG-1000 and
+Supervision only with an empty cartridge, so expect some games not to work. It has not been tried on a real phone, or in Firefox or Safari. DS games need a fast
 device, and a phone is usually too slow for them.
 
 To play your own games from a folder on your computer instead, see [the player for your

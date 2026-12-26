@@ -64,6 +64,7 @@
 #front .shelf li .credit { color: var(--soft); font-size: 13px; overflow-wrap: anywhere; }
 #front .credit a { font-weight: 400; text-decoration-color: var(--faint); }
 #front .shelf li > .link { margin-top: 6px; font-size: 14px; min-height: 28px; }
+.picture.tv img { object-fit: fill; }
 #front .shelf li div .picture { filter: grayscale(1); }
 /* On large screens the pictures grow, half as large again and then twice as large. */
 @media (min-width: 1860px) {

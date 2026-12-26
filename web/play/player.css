@@ -198,8 +198,11 @@ progress::-moz-progress-bar { background: var(--now); }
   border-radius: 50%; background: var(--now); border: 2px solid var(--on-now); }
 .deck .row { grid-area: row; display: grid; gap: 6px 8px;
   grid-template: "pause speeds" "keep keep" / auto auto; }
+.deck .row:has(#ai:not([hidden])) { grid-template: "pause speeds" "keep ai" / 1fr auto; }
 #pause { min-width: 96px; }
 #keep { grid-area: keep; }
+#ai { grid-area: ai; }
+#ai b { display: none; }
 .speeds { display: flex; }
 .speeds .button { padding-inline: 11px; border-radius: 0; margin-left: -1px;
   font-family: var(--text); }
@@ -226,12 +229,13 @@ progress::-moz-progress-bar { background: var(--now); }
 .faces { grid-template: repeat(3, 50px) / repeat(3, 50px); place-items: center; }
 .faces [data-hold=x] { grid-area: 1 / 2; } .faces [data-hold=y] { grid-area: 2 / 1; }
 .faces [data-hold=a] { grid-area: 2 / 3; } .faces [data-hold=b] { grid-area: 3 / 2; }
-#play:not([data-system=DS]) .faces { grid-template: 75px 75px / 75px 75px; }
-#play:not([data-system=DS]) .faces :is([data-hold=x], [data-hold=y]) { display: none; }
-#play:not([data-system=DS]) .faces .button { width: 66px; height: 66px; }
-#play:not([data-system=DS]) .faces [data-hold=a] { grid-area: 1 / 2; }
-#play:not([data-system=DS]) .faces [data-hold=b] { grid-area: 2 / 1; }
-#play[data-system=GB] .pads :is([data-hold=l], [data-hold=r]) { display: none; }
+#play[data-faces="2"] .faces { grid-template: 75px 75px / 75px 75px; }
+#play[data-faces="2"] .faces :is([data-hold=x], [data-hold=y]) { display: none; }
+#play[data-faces="2"] .faces .button { width: 66px; height: 66px; }
+#play[data-faces="2"] .faces [data-hold=a] { grid-area: 1 / 2; }
+#play[data-faces="2"] .faces [data-hold=b] { grid-area: 2 / 1; }
+.pads [data-hold][hidden] { display: none; }
+.faces .long { font-size: 13px; }
 
 /* The pads stand at both sides of the picture, or under it in a tall window. */
 .with-pads .pads { display: contents; }
@@ -313,7 +317,9 @@ dialog > .row { margin-top: 22px; justify-content: flex-end; }
   #pause span { position: absolute; clip-path: inset(50%); }
   .rewind { font-size: 15px; white-space: normal; }
   .speeds .button { padding-inline: 8px; }
-  #keep { padding-inline: 12px; }
+  :is(#keep, #ai) { padding-inline: 12px; }
+  #ai b { display: inline; }
+  #ai span { position: absolute; clip-path: inset(50%); }
   .stage { padding-inline: 8px; }
   #leave span { position: absolute; clip-path: inset(50%); }
   .top { gap: 2px; padding-inline: 4px; }
@@ -340,8 +346,10 @@ dialog > .row { margin-top: 22px; justify-content: flex-end; }
   #broken li { display: block; }
   #broken li > * { display: block; }
 }
-@media (max-width: 380px) {
+@media (max-width: 430px) {
   .speeds .button:nth-child(2) { display: none; }
+}
+@media (max-width: 380px) {
   .rewind { font-size: 14px; padding-inline: 8px; gap: 8px; }
 }
 @media (max-width: 760px) and (orientation: portrait) {
@@ -365,7 +373,8 @@ dialog > .row { margin-top: 22px; justify-content: flex-end; }
   .top { padding-block: 0; }
   .deck { grid-template: "rewind time row" / auto minmax(0, 1fr) auto; padding: 0 16px 6px; }
   .deck .row { display: flex; flex-wrap: nowrap; }
-  :is(#keep, #pause) span { position: absolute; clip-path: inset(50%); }
+  :is(#keep, #pause, #ai) span { position: absolute; clip-path: inset(50%); }
+  #ai b { display: inline; }
   #pause { min-width: 46px; padding: 0; }
   #tape { height: 44px; }
   .rewind { min-height: 44px; padding-inline: 14px; font-size: 14px; }

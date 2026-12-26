@@ -4,10 +4,9 @@
 import {png} from "./pictures.js";
 import {applyPatch, LARGEST, Source} from "./patches.js";
 import {Sha256} from "./sums.js";
+import {ENDINGS, SYSTEMS} from "./systems.js";
 
-const NAMES = {GB: "Game Boy", GBA: "Game Boy Advance", DS: "Nintendo DS"};
-const ENDINGS = {gb: "GB", gbc: "GB", gba: "GBA", nds: "DS"};
-const MOST = {GB: 8 << 20, GBA: 32 << 20, DS: 512 << 20};   // bytes of a cartridge
+const SMALL = 64 << 10;   // bytes: a file called .bin of this size is from an Atari 2600
 const PART = 4 << 20;
 const HEAD = 0x200, BANNER = 0x840, ENGLISH = 1;
 
@@ -42,24 +41,30 @@ const IS = {
   DS: head => head.length >= HEAD
     && crc16(head.subarray(0, 0x15E)) === viewOf(head).getUint16(0x15E, true),
 };
+const fits = (system, head) => (IS[system] ?? SYSTEMS[system].is ?? (() => true))(head);
 /* How long the file has to be at least, as it says itself. */
 const LENGTH = {
   GB: head => head[0x148] <= 8 ? 0x8000 << head[0x148] : 0,
-  GBA: () => 0,
   DS: head => viewOf(head).getUint32(0x80, true),
 };
 
 /* The kind of game: what the beginning of the file shows, or what its name says. */
 export async function systemOf(file) {
   const head = await bytesOf(file.slice(0, HEAD));
-  const system = ["DS", "GB", "GBA"].find(system => IS[system](head));
-  return system ?? ENDINGS[file.name?.split(".").at(-1).toLowerCase()] ?? null;
+  const ending = file.name?.split(".").at(-1).toLowerCase(), named = ENDINGS[ending];
+  if (named && fits(named, head)) return named;
+  const shown = Object.keys(SYSTEMS).filter(system => IS[system] || SYSTEMS[system].is);
+  // The mark of a GBA game is a single byte, so that one comes last.
+  const system = [...shown.filter(system => system !== "GBA"), "GBA"].find(system =>
+    fits(system, head));
+  return system ?? named ?? (ending === "bin" && file.size <= SMALL ? "A26" : null);
 }
 /* Why this cannot be a whole game, or null. */
 function problemOf(system, head, size) {
-  if (!IS[system](head)) return `This file is damaged, or it is no ${NAMES[system]} game.`;
-  if (size > MOST[system]) return `This file is too large for a ${NAMES[system]} game.`;
-  if (size < LENGTH[system](head)) return "This file is damaged: its end is missing.";
+  const {name, most} = SYSTEMS[system];
+  if (!size || !fits(system, head)) return `This file is damaged, or it is no ${name} game.`;
+  if (size > most) return `This file is too large for a ${name} game.`;
+  if (size < (LENGTH[system]?.(head) ?? 0)) return "This file is damaged: its end is missing.";
   return null;
 }
 
@@ -99,7 +104,7 @@ export async function readGame({file, patch, system, core, progress}) {
       return new Uint8Array(reader.readAsArrayBuffer(file.slice(at, at + length)));
     });
     const room = size => core.room(size);
-    ({data: game, warning} = applyPatch(await bytesOf(patch), source, room, LARGEST[system]));
+    ({data: game, warning} = applyPatch(await bytesOf(patch), source, room, LARGEST[system] ?? SYSTEMS[system].most));
     const problem = problemOf(system, game, game.length);
     if (problem) throw new BadFile(`The patched game cannot be played. ${problem} ${warning ?? ""}`);
     for (let at = 0; at < game.length; at += PART) {
@@ -117,5 +122,5 @@ export async function readGame({file, patch, system, core, progress}) {
   }
   const {title, icon = null} = system === "DS" ? await bannerOf(game) : {};
   const name = cleanName((patch ?? file).name ?? "");
-  return {id: sum.hex(), title: (!patch && title) || name || NAMES[system], icon, warning};
+  return {id: sum.hex(), title: (!patch && title) || name || SYSTEMS[system].name, icon, warning};
 }

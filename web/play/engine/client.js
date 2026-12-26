@@ -204,7 +204,8 @@ class Channel {
   async #fetch({file, sha256}) {
     const answer = await fetch(new URL(`${file}?${sha256.slice(0, 8)}`, GAMES));
     if (!answer.ok) throw new Error(`The game could not be loaded (${answer.status}).`);
-    return answer.blob();
+    // Its name tells which console it is for: not every game says so itself.
+    return new File([await answer.blob()], file.split("/").at(-1));
   }
 
   #prepare(file, patch) {

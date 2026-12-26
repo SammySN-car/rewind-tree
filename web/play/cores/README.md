@@ -1,4 +1,7 @@
-# The emulator for the browser
+# The emulators for the browser
+
+`dingbat.wasm` plays Game Boy, Game Boy Advance and DS games and comes first here. The others are
+[below](#the-others).
 
 `dingbat.wasm` is [Dingbat](https://github.com/mattrbeck/dingbat) by Matthew Beck (MIT licence, see
 [LICENCES.txt](../engine/LICENCES.txt)). It is plain WebAssembly: it needs nothing from the browser, not even
@@ -23,3 +26,34 @@ RUSTUP_TOOLCHAIN=1.100.1 python web/play/cores/build.py
 It stops if Rust has another version, and compares the result with the checksum above. All builds so
 far, in different folders, gave the same bytes. Another system may give a file that differs but plays the same: then
 the script says so and ends with an error, and `--any` lets another version of Rust try.
+
+## The others
+
+They have the interface of [libretro](https://www.libretro.com/), and `libretro/shim.c` gives each the same
+few functions that dingbat.wasm has. So the page plays, saves and rewinds them all in one way. None needs
+anything from the browser, and none contains a console maker's program code.
+
+| File | Consoles | Licence | Bytes |
+|---|---|---|---|
+| `fceumm.wasm` | NES (FCEUmm) | GPL-2.0-or-later | 1,273,232 |
+| `snes9x.wasm` | Super Nintendo (Snes9x) | Snes9x licence: not for commercial use | 2,966,132 |
+| `genesis.wasm` | Mega Drive, Master System, Game Gear and SG-1000 (Genesis Plus GX) | Genesis Plus GX licence: not for commercial use | 2,958,574 |
+| `pce.wasm` | PC Engine (Beetle PCE Fast (Mednafen)) | GPL-2.0-or-later | 693,000 |
+| `stella.wasm` | Atari 2600 (Stella 2014) | GPL-2.0-or-later | 1,018,312 |
+| `prosystem.wasm` | Atari 7800 (ProSystem) | GPL-2.0-or-later | 91,833 |
+| `handy.wasm` | Atari Lynx (Handy) | Zlib | 167,710 |
+| `ngp.wasm` | Neo Geo Pocket (Beetle NeoPop (Mednafen)) | GPL-2.0-or-later | 239,552 |
+| `wswan.wasm` | WonderSwan (Beetle Cygne (Mednafen)) | GPL-2.0-or-later | 221,652 |
+| `vb.wasm` | Virtual Boy (Beetle VB (Mednafen)) | GPL-2.0-or-later | 141,696 |
+| `vecx.wasm` | Vectrex (vecx) | GPL-3.0 | 88,486 |
+| `pokemini.wasm` | Pokémon mini (PokeMini) | GPL-3.0-or-later | 222,582 |
+| `potator.wasm` | Supervision (Potator) | Unlicense | 57,057 |
+
+Sources, commits, options and checksums are in `libretro/cores.json`, the licence texts in
+`libretro/licences/`. **Snes9x and Genesis Plus GX may not be used commercially.**
+
+To build them again you need Git, GNU make, Python and Emscripten 7.0.5 on the path:
+
+```sh
+python web/play/cores/libretro/build.py            # all, or name some
+```
