@@ -1,0 +1,107 @@
+Alex vs Bus: The Race, by Alexandre Almeida
+https://github.com/M374LX/alexvsbus-md
+
+`game.bin` is alexvsbus-pre3.md from alexvsbus-md-pre3.zip of release pre3,
+unmodified.
+Its licence: GPL 3, pictures and sound CC BY-SA 4.0
+
+Source: https://github.com/M374LX/alexvsbus-md, commit
+5af107964524a58c391e98ec8fdac3e22b53c1cb
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+pictures: "The assets under the assets directory are released under the Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) license."
+https://github.com/M374LX/alexvsbus-md/blob/5af107964524a58c391e98ec8fdac3e22b53c1cb/LICENSE.txt
+
+whole: "This pre-release of the port is already playable from start to finish"
+https://github.com/M374LX/alexvsbus-md/blob/5af107964524a58c391e98ec8fdac3e22b53c1cb/README.md
+
+------------------------------------------------------------------------------
+
+Code license
+============
+Alex vs Bus is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Alex vs Bus is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along
+with Alex vs Bus. If not, see https://www.gnu.org/licenses/.
+
+For the full license text, see the file docs/licenses/GPL-3.0.txt or
+https://www.gnu.org/licenses/gpl-3.0.en.html.
+
+
+Assets license
+==============
+The assets under the assets directory are released under the Creative Commons
+Attribution-ShareAlike 4.0 (CC BY-SA 4.0) license.
+
+For the full license text, see the file docs/licenses/CC-BY-SA-4.0.txt or
+https://creativecommons.org/licenses/by-sa/4.0/legalcode.
+
+------------------------------------------------------------------------------
+
+# Alex vs Bus: The Race (Sega Genesis port)
+
+This is a Sega Genesis/Mega Drive port of "Alex vs Bus: The Race", a free and
+open source platform runner game in which Alex is just a man who depends on
+public transportation in a developing country and needs to run in order to catch
+the bus, or else he will have to wait an eternity for the next bus to come.
+
+The original game can be found at https://github.com/M374LX/alexvsbus.
+
+This pre-release of the port is already playable from start to finish in both
+NTSC and PAL and features SRAM saving.
+
+![Screenshot 1](./docs/img/screenshot1.png)
+![Screenshot 2](./docs/img/screenshot2.png)
+![Screenshot 3](./docs/img/screenshot3.png)
+
+
+## Building the ROM
+
+The assembler we use for the official build is vasm with the Motorola syntax. It
+can be found at http://sun.hasenbraten.de/vasm.
+
+With the assembler installed on the system, you can run the ``build.sh`` shell
+script to build the ROM.
+
+After the ROM is built, you can optionally use the ``fix-rom`` tool, found in
+the ``tools`` directory, to check the ROM and fix the checksum. While the game
+does not test the checksum, fixing the checksum prevents some emulators from
+displaying a warning. We use the tool for the official build.
+
+If the assets are modified, they will need to be converted into data for the ROM
+before it is built. With the tools in the ``tools`` directory built, the
+``data-conv.sh`` script runs the appropriate tools for the conversion.
+
+
+## TODO
+
+- Code refactor (mainly renderer.asm)
+- Adapt the manual from the original C game
+- Document data formats, including levels and music streams
+- Document tools in the ``tools`` directory
+- Add more comments to the code
+
+------------------------------------------------------------------------------
+
+Game design, programming, music, sound effects, and graphics by
+Alexandre Almeida, aka M374LX
+(https://m374lx.users.sourceforge.net, wilsalx@gmail.com)
+
+Additional game design by Hoton Bastos
+
+Testing by Harim Pires
+
+The logo font is Telegrama, by YoWorks (https://www.yoworks.com)
+
+The character set font is Press Start 2P, by codeman38 (https://www.zone38.net)

@@ -1124,6 +1124,258 @@
     "line": "Bounce through a cave in one enormous boot to find three stars.",
     "licence_url": "bootee/LICENCE.txt"
    }
+  },
+  {
+   "id": "tuxemon",
+   "title": "Tuxemon",
+   "system": "MD",
+   "kind": "story",
+   "file": "tuxemon/game.bin",
+   "bytes": 4194304,
+   "sha256": "ebb5fd2a169b4df3115217844fe6f7903b445cd312b7262f7177fe9243bce31e",
+   "cover": "tuxemon/cover.png",
+   "credit": {
+    "author": "The Tuxemon project, for this console by Junkatana",
+    "licence": "GPL 3, pictures CC BY-SA or CC BY-NC-SA, music CC BY",
+    "source_url": "https://github.com/junkatana/tuxemon-md-port/tree/4cbb9a4b67e1b768414dbd8f6ac6e3c2c6b51819",
+    "line": "Catch little creatures, train them and explore a big world of nearly a hundred maps.",
+    "licence_url": "tuxemon/LICENCE.txt"
+   }
+  },
+  {
+   "id": "world-dance-tour",
+   "title": "World Dance Tour",
+   "system": "SNES",
+   "kind": "music",
+   "players": 2,
+   "together": "coop",
+   "file": "world-dance-tour/game.sfc",
+   "bytes": 4194304,
+   "sha256": "ae4870c563beba1788c73e0ab759af5d19719428824aa149481ca9e2515d31f8",
+   "cover": "world-dance-tour/cover.png",
+   "credit": {
+    "author": "Edwin RodMen",
+    "licence": "CC BY-NC-ND 4.0",
+    "source_url": "https://github.com/VibezZzCoder/World-Dance-Tour-SNES/tree/e3ec12e87f3bdae10fb07772ba02e54e5af9f642",
+    "line": "Dance through nine cities, from Irish steps to tango, with a friend or the game as partner.",
+    "licence_url": "world-dance-tour/LICENCE.txt"
+   }
+  },
+  {
+   "id": "coqui-al-anochecer",
+   "title": "Coquí al Anochecer",
+   "system": "SNES",
+   "kind": "action",
+   "file": "coqui-al-anochecer/game.sfc",
+   "bytes": 524288,
+   "sha256": "0864982ed8fecea280bb5713db855ca449ffae7bac17615fc00776f5dd530709",
+   "cover": "coqui-al-anochecer/cover.png",
+   "credit": {
+    "author": "Edwin RodMen",
+    "licence": "CC BY-NC-ND 4.0",
+    "source_url": "https://github.com/VibezZzCoder/coqui-snes/tree/9dfe2c21911cda588720252e7dcdad955cdfc299",
+    "line": "Help a tiny tree frog hop past hens, mopeds and cars to sing with its friends at dusk.",
+    "licence_url": "coqui-al-anochecer/LICENCE.txt"
+   }
+  },
+  {
+   "id": "mice-and-frogs",
+   "title": "War of the Mice and Frogs",
+   "system": "MD",
+   "kind": "board",
+   "players": 2,
+   "together": "versus",
+   "file": "mice-and-frogs/game.bin",
+   "bytes": 393216,
+   "sha256": "34d75490e6b00eafa19a1bddc300ddcb79b1276bef4c0a2bf3dcdaf89fa51b29",
+   "cover": "mice-and-frogs/cover.png",
+   "credit": {
+    "author": "Ivan Vorontsov",
+    "licence": "MIT",
+    "source_url": "https://github.com/ivanivorontsov-sudo/batrachomyomachia-md/tree/6f04b791458bfcde78494fc1f3dcff58347c354b",
+    "line": "Checkers as a Greek legend, alone or with a friend. The words are in Russian.",
+    "licence_url": "mice-and-frogs/LICENCE.txt"
+   }
+  },
+  {
+   "id": "kleleatoms",
+   "title": "KłełeAtoms",
+   "system": "MD",
+   "kind": "board",
+   "players": 2,
+   "together": "versus",
+   "file": "kleleatoms/game.bin",
+   "bytes": 262144,
+   "sha256": "d0660df5af9d39696272b0c6774f25f296ee38e86eacf8b52645eab3ea8b003a",
+   "cover": "kleleatoms/cover.png",
+   "credit": {
+    "author": "Nightwolf-47 and GreffMASTER",
+    "licence": "MIT",
+    "source_url": "https://github.com/Nightwolf-47/KleleAtoms-MD/tree/53f2344636c65b66ae0033e5345fa5502ebb0a21",
+    "line": "Fill the board with atoms and set off chain reactions that take over your rivals.",
+    "licence_url": "kleleatoms/LICENCE.txt"
+   }
+  },
+  {
+   "id": "euc-thrills",
+   "title": "EUC Thrills",
+   "system": "SNES",
+   "kind": "racing",
+   "file": "euc-thrills/game.sfc",
+   "bytes": 524288,
+   "sha256": "95e297a726f1b474dbf2db715e6c612851597e6d2bd4c6e087de9fb283dc7cee",
+   "cover": "euc-thrills/cover.png",
+   "credit": {
+    "author": "Edwin RodMen",
+    "licence": "CC BY-NC-ND 4.0",
+    "source_url": "https://github.com/VibezZzCoder/EUC-Thrills-SNES-Edition/tree/00151c286c6f2b4cce8b4f01ac1ebf8a68bb275b",
+    "line": "Race an electric unicycle from the city to the forest: lean, jump the gaps, duck the birds.",
+    "licence_url": "euc-thrills/LICENCE.txt"
+   }
+  },
+  {
+   "id": "beacon",
+   "title": "Beacon: Night Watch",
+   "system": "SNES",
+   "kind": "puzzle",
+   "file": "beacon/game.sfc",
+   "bytes": 4194304,
+   "sha256": "0e69bdb9e50b3b50da213f404e359860ec4d77e1892e58d3e48a91a26d4e8980",
+   "cover": "beacon/cover.png",
+   "credit": {
+    "author": "ImperishableNEET",
+    "licence": "MIT, sounds CC0",
+    "source_url": "https://github.com/ImperishableNEET/BEACON/tree/a38686e2699ee0cd7b5c855ffd37944866686edf",
+    "line": "Talk by radio with a lighthouse computer and find out which boat needs rescue tonight.",
+    "licence_url": "beacon/LICENCE.txt"
+   }
+  },
+  {
+   "id": "super-sudoku",
+   "title": "Super Sudoku",
+   "system": "SNES",
+   "kind": "puzzle",
+   "file": "super-sudoku/game.sfc",
+   "bytes": 262144,
+   "sha256": "2810aa0c4d95ed225c3ac0e669575d20285272b69ec0359a52bfb79628fb0939",
+   "cover": "super-sudoku/cover.png",
+   "credit": {
+    "author": "Raphaël Assenat",
+    "licence": "MIT",
+    "source_url": "https://github.com/raphnet/super_sudoku/tree/227c9ff570c80f5cf58d0d7b62fe1a99e6f3844b",
+    "line": "Four hundred sudoku puzzles from simple to expert, with hints when you are stuck.",
+    "licence_url": "super-sudoku/LICENCE.txt"
+   }
+  },
+  {
+   "id": "alex-vs-bus",
+   "title": "Alex vs Bus: The Race",
+   "system": "MD",
+   "kind": "action",
+   "file": "alex-vs-bus/game.bin",
+   "bytes": 524288,
+   "sha256": "1b05f681125445cfedf4cdc0819a79c9d372d5dc198cc36afbd61d6876161be1",
+   "cover": "alex-vs-bus/cover.png",
+   "credit": {
+    "author": "Alexandre Almeida",
+    "licence": "GPL 3, pictures and sound CC BY-SA 4.0",
+    "source_url": "https://github.com/M374LX/alexvsbus-md/tree/5af107964524a58c391e98ec8fdac3e22b53c1cb",
+    "line": "Run, jump over crates and cars, and catch the bus before the clock runs out.",
+    "licence_url": "alex-vs-bus/LICENCE.txt"
+   }
+  },
+  {
+   "id": "retail-clerk-89",
+   "title": "Retail Clerk '89",
+   "system": "MD",
+   "kind": "story",
+   "file": "retail-clerk-89/game.bin",
+   "bytes": 2097153,
+   "sha256": "62abfb90be3055ef5054562fb4fdbf099da19bd99e739de7e630e09fe49868a4",
+   "cover": "retail-clerk-89/cover.png",
+   "credit": {
+    "author": "Hugues Johnson, music by Drozerix and Blurry",
+    "licence": "MIT, story and pictures CC BY-SA 4.0",
+    "source_url": "https://github.com/huguesjohnson/RetailClerk89/tree/96647e9417c9225b00488279df57eb7f94d9278e",
+    "line": "A small story about working in a shop before Christmas 1989, with three endings.",
+    "licence_url": "retail-clerk-89/LICENCE.txt"
+   }
+  },
+  {
+   "id": "miss-input",
+   "title": "Miss Input 1 + 2",
+   "system": "MD",
+   "kind": "action",
+   "players": 2,
+   "together": "coop",
+   "file": "miss-input/game.bin",
+   "bytes": 393216,
+   "sha256": "de65f7cc5b72f41251cc964a7eafac8b3f3df93545ddcd7c8db83c5ce8d03ef2",
+   "cover": "miss-input/cover.png",
+   "credit": {
+    "author": "Chupi Games and Kapitostes",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/kapi21/miss-input-1-2-md/tree/44e0f6c1bd8c133e99c174352ade945b9b63a36b",
+    "line": "Leap off walls and dodge spikes in tiny caves; the second part is also for two.",
+    "licence_url": "miss-input/LICENCE.txt"
+   }
+  },
+  {
+   "id": "ssss",
+   "title": "Seesaw Space Security Squad",
+   "system": "MD",
+   "kind": "action",
+   "players": 2,
+   "together": "coop",
+   "file": "ssss/game.bin",
+   "bytes": 917504,
+   "sha256": "188d8fc3b9095739f0432c8b853672b5f891359c7522b856f21629f001db43fe",
+   "cover": "ssss/cover.png",
+   "credit": {
+    "author": "Safety Stoat Studios",
+    "licence": "Apache 2.0, a sound CC BY 4.0",
+    "source_url": "https://github.com/jerellsworth/ssss/tree/1164787b46aee685487ec7d267bed2cf3f6dd508",
+    "line": "Push a cannon along a tilting beam together and hold off the space invaders.",
+    "licence_url": "ssss/LICENCE.txt"
+   }
+  },
+  {
+   "id": "coco",
+   "title": "Coco Battle Royale II",
+   "system": "NES",
+   "kind": "action",
+   "players": 2,
+   "together": "versus",
+   "file": "coco/game.nes",
+   "bytes": 24592,
+   "sha256": "0b2bcbb19e671b5daba6917fe486bf8b7fbbdc4de948694bd18eaca50a671ea9",
+   "cover": "coco/cover.png",
+   "credit": {
+    "author": "Rodrigo Dornelles",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/psywave-games/coco-battle-royale-2/tree/468e078a3eb063940def0c29143bcd3c748e5672",
+    "line": "Twenty roosters, one arena: peck the others out and be the last one standing.",
+    "licence_url": "coco/LICENCE.txt"
+   }
+  },
+  {
+   "id": "firebrawl",
+   "title": "Firebrawl",
+   "system": "MD",
+   "kind": "action",
+   "players": 2,
+   "together": "versus",
+   "file": "firebrawl/game.bin",
+   "bytes": 786432,
+   "sha256": "08e09ba381b11e4f7ac966c439394e0d994c9f958050244a491146d01679d216",
+   "cover": "firebrawl/cover.png",
+   "credit": {
+    "author": "Safety Stoat Studios",
+    "licence": "Apache 2.0, figure and sounds CC BY",
+    "source_url": "https://github.com/jerellsworth/FIREBRAWL/tree/fb97490ad59ca4b7b3f3327468038c3e62c6e525",
+    "line": "A quick duel with fireballs in a painted field: three hits decide the round.",
+    "licence_url": "firebrawl/LICENCE.txt"
+   }
   }
  ]
 }

@@ -632,10 +632,11 @@ def test_a_ds_game_has_no_ai(page):
 # --- Playing and going back -----------------------------------------------------------
 
 
-def test_every_free_game_starts(page):
-    result = page.js("""
-      const found = [];
-      for (const {id, title, system, bytes, cover, credit} of await engine.games()) {
+@pytest.mark.parametrize("first", range(0, len(GAMES), 8))
+def test_every_free_game_starts(page, first):
+    result = page.js(f"const first = {first};" """
+      const found = [], games = (await engine.games()).slice(first, first + 8);
+      for (const {id, title, system, bytes, cover, credit} of games) {
         const game = await start(id);
         await until(() => game.last?.frame > 20);
         const picture = await fetch(cover), licence = await fetch(credit.licence_url);
@@ -646,7 +647,7 @@ def test_every_free_game_starts(page):
       }
       return found;
     """)
-    assert result == ["right"] * len(GAMES)
+    assert result == ["right"] * len(GAMES[first : first + 8])
 
 
 @pytest.mark.parametrize(
