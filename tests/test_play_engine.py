@@ -1065,7 +1065,8 @@ def test_the_ai_joins_a_game_that_it_has_learned(page):
     """
     )
     assert result[:3] == ["opponent", True, None]
-    assert result[3] == ["You play now. The AI goes on as the second player."]
+    who = "You play now. The AI goes on as the second player."
+    assert result[3] == [f"{who} Where you were before is under Moments."]
 
 
 LEARNED = [game["id"] for game in GAMES if "partner" in game]
