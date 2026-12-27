@@ -629,7 +629,8 @@ def test_the_state_of_a_playstation_has_its_memory_card(page):
 
 
 def test_a_neo_geo_pocket_goes_back_past_a_save(page):
-    """It saves into its cartridge, so that its state becomes longer."""
+    """It saves into its cartridge, so that its state becomes longer. That is also the
+    save, for the next time and as a file."""
     result = page.js("""
       const {Core} = await import("/web/play/engine/core.js"), clock = 1.7e9;
       const get = async name => (await fetch(`/web/play/${name}`)).arrayBuffer();
@@ -654,9 +655,52 @@ def test_a_neo_geo_pocket_goes_back_past_a_save(page):
         core.load(state);
         done.push(same(core.state(), state));
       }
-      return done;
+      for (let n = 0; n < 120; n++) run(0);
+      core.load(after);
+      for (let n = 0; n < 120; n++) run(0);
+      const save = core.battery(), left = core.state().slice();
+      core.start(null, clock);
+      const none = core.battery().length;
+      core.start(save, clock);
+      done.push(same(core.battery(), save));
+
+      const {id} = (await engine.games()).find(({id}) => id === "stargunner");
+      let game = await start(id);
+      await game.frames(60);
+      await game.close();
+      const refused = [], [{id: sha}] = await store.readAll("games");
+      const cut = [save.subarray(1), save.subarray(0, 40)];
+      for (const wrong of [new Uint8Array(8192), ...cut])
+        await engine.importSave(id, new Blob([wrong]))
+          .catch(({message}) => refused.push(message));
+      const place = await store.read("places", sha);
+      await engine.importSave(id, new Blob([save]));
+      game = await start(id);
+      game.send("restart");
+      await until(() => game.moments.length === 2);
+      await game.frames(60);
+      await game.close();
+      const place2 = await store.read("places", sha);
+      core.load(place2.data);
+      done.push(same(core.battery(), save), same(await savedBy(id), save));
+
+      // From before there is only the place, and no save.
+      await store.forget(sha, ["saves"]);
+      await store.write("places", sha, {...place, save: 0, busy: false, data: left});
+      game = await start(id);
+      await until(async () => await store.read("saves", sha));
+      done.push(same(await savedBy(id), save));
+      await game.close();
+      return [done, none, new Set(refused).size, refused[0], [...save.subarray(0, 20)]];
     """)
-    assert result == [True] * 4
+    assert result[:3] == [[True] * 8, 0, 1]
+    assert "no save of a Neo Geo Pocket game" in result[3]
+    # The game's own mark, after the head of an .ngf file. Its file ends long before the
+    # place on the chip where it writes that.
+    assert (
+        bytes(result[4][:2]) == b"\x53\0"
+        and bytes(result[4][16:20]).hex() == "cafe2026"
+    )
 
 
 SMALL = """
@@ -2563,6 +2607,25 @@ def test_a_save_of_a_mega_drive_game_comes_in_with_any_length(page):
     assert result[2] == [[702, 7, 0, 0], *[[702, 7, 1, 1]] * 5]
 
 
+def test_a_game_without_a_memory_takes_no_save(page):
+    """It would never look at it, and the place where it was left would be given up."""
+    plain = bytearray(GAME)
+    plain[0x147:0x14A] = bytes(3)
+    plain[0x14D] = -sum(byte + 1 for byte in plain[0x134:0x14D]) & 255
+    result = page.js(f"""
+      const file = {file(bytes(plain))}, game = await start({{file}});
+      await game.frames(90);
+      await game.close();
+      const [{{id}}] = (await engine.games()).filter(({{own}}) => own);
+      const why = await engine.importSave(id, new Blob([new Uint8Array(8192)]))
+        .then(() => "", ({{message}}) => message);
+      const again = await start({{file}});
+      await again.close();
+      return [why, again.ready.resumed, (await store.readAll("saves")).length];
+    """)
+    assert result == ["this game keeps no save of its own", True, 0]
+
+
 def test_what_is_damaged_in_the_browser_is_told(page):
     """Without the place a game starts from its save. If it cannot start, it says so."""
     result = page.js(f"""
@@ -2584,7 +2647,8 @@ def test_what_is_damaged_in_the_browser_is_told(page):
       const third = new Running({{file}});
       await until(() => third.error);
       return {{resumed: second.ready.resumed, notes: second.notes, count, kept,
-        frame: moment.frame === place.frame, auto: moment.auto, error: third.error.text}};
+        frame: moment.frame === place.frame, auto: moment.auto,
+        error: third.error.text}};
     """)
     assert not result["resumed"] and result["count"] == 2
     assert "place where you stopped cannot be opened" in result["notes"][0]

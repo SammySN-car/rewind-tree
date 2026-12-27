@@ -83,10 +83,12 @@ export class Player {
   /* ---- beginning and end ---- */
 
   async begin() {
-    const {id, system: console} = this.game, alike = ["GB", "GBA", "DS"].includes(console)
-      ? sameButClock : SYSTEMS[console].core === "genesis" ? sameToTheEnd : sameInBoth;
+    const {id, system: which} = this.game, alike = ["GB", "GBA", "DS"].includes(which)
+      ? sameButClock : SYSTEMS[which].core === "genesis" ? sameToTheEnd
+        : which === "NGP" ? same : sameInBoth;
     this.saves = await SaveMemory.open(id, this.how.quiet, this.unsaved, alike);
     this.core.start(this.saves.data, seconds());
+    this.hasMemory = this.core.battery().length > 0;
     this.#beginHistory();
     for (const {n, ...moment} of await momentsOf(this.game.id)) this.moments.set(n, moment);
     const resumed = await this.#resume();
@@ -94,7 +96,9 @@ export class Player {
     if (!resumed) this.born = this.frame;
     this.pixels = this.newestPixels = this.#peek();
     const memory = this.core.battery();
-    if (resumed?.busy) this.saves.goesOn(memory, this.time);
+    // Places from before have a save of a Neo Geo Pocket game that was never stored on its own.
+    const only = resumed && which === "NGP" && !this.saves.data && memory.length > 0;
+    if (resumed?.busy || only) this.saves.goesOn(memory, this.time);
     else {
       this.saves.wentBack(memory);
       if (resumed) this.#compareSaves(memory);
@@ -712,7 +716,9 @@ export class Player {
   #writeAbout(cover) {
     const {id, about} = this.game, played = this.played / this.fps;
     this.played = 0;
-    return update("games", id, old => ({...old, ...about, cover: cover ?? old?.cover ?? null,
+    // Whether there is a memory that lasts. A DS or Neo Geo Pocket game only shows it when it saves.
+    const saves = ["DS", "NGP"].includes(this.game.system) || this.hasMemory;
+    return update("games", id, old => ({...old, ...about, saves, cover: cover ?? old?.cover ?? null,
       last_played: new Date().toISOString(), seconds_played: (old?.seconds_played ?? 0) + played}));
   }
 

@@ -14,6 +14,7 @@ over the internet](#two-players-over-the-internet).
 | `history.js` | A second worker: states, stored as what changed, and compressed |
 | `helper.js` | How the first asks the second, and what happens if that one has stopped |
 | `core.js` | An emulator, one of `../cores/*.wasm` |
+| `flash.js` | What a Neo Geo Pocket game saves into its own cartridge |
 | `cart.js` | Runs a WASM-4 game, which is WebAssembly itself |
 | `systems.js` | The consoles: which emulator, which files, which buttons |
 | `load.js` | Gets files from this site, again if the connection falls asleep |
@@ -41,6 +42,10 @@ Doom's engine has nothing that a game saves by itself, and no menu for it here: 
 
 The emulator of the Mega Drive, Master System, Game Gear and SG-1000 leaves the memory of the cartridge out of its
 states. So `core.js` puts it behind them, and it goes back with the game like that of all others.
+
+A Neo Geo Pocket game saves into its own cartridge. Its emulator hands that out only within a state, and
+`flash.js` takes it from there and puts it back. A file is the same as an `.ngf` file of other emulators. If a game's
+file is shorter than its chip, the rest is added, as the game would otherwise save beyond its end.
 
 On a device with 8 GB of memory the history has 10 minutes, or 5 for DS and PlayStation, and at most 192 MB.
 With less memory it is shorter. If its worker stops, a new one begins with an empty history. Going back runs up to 8 times as fast as playing if the button is
@@ -73,7 +78,8 @@ Each byte of that memory counts, and only a clock behind it does not, which chan
 Half a save never takes the place of a whole one: a game that is left while it saves goes on saving when it is
 opened again, and a restart begins with the last whole save. Only a game that writes for more than a minute without
 end is stored as it is, marked as unfinished, with the last whole save behind it. An older save can be put back. If a
-save cannot be written, the player is told and can export it, and it is tried again.
+save cannot be written, the player is told and can export it, and it is tried again. A game without a memory
+for saves takes none from a file.
 
 A game can only run in one tab. Another tab that opens it lets the first one save and stop.
 

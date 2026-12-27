@@ -1,6 +1,7 @@
 /* The engine as the page sees it: the list of games, opening one, and what is kept of them.
    The games run in workers, see `worker.js`. */
 
+import {isFlash} from "./flash.js";
 import {load} from "./load.js";
 import {alone, forget as forgetIn, read, readAll, update, write} from "./store.js";
 import {unpacked} from "./zip.js";
@@ -404,6 +405,23 @@ export async function exportSave(id, n = 0, when = undefined) {
 }
 
 const LARGEST = {GB: 128 << 10, GBA: 128 << 10, DS: 8 << 20, MD: 64 << 10};
+/* Why a file cannot be the save of a game that has the save `old`, or null. */
+function notFor({system, saves}, data, old) {
+  if (saves === false && !old) return "this game keeps no save of its own";
+  const wrong = "this file has not the size of a save for this game";
+  if (old?.length === data.length && data.length && system !== "NGP") return null;
+  if (system === "NGP")
+    return isFlash(data) ? null : "this file is no save of a Neo Geo Pocket game (.ngf)";
+  // Of a Mega Drive game the end is left out where nothing was written, so any length is right.
+  if (SYSTEMS[system]?.core === "genesis")
+    return data.length && data.length <= LARGEST.MD ? null : wrong;
+  // The others have a round size. Some emulators add a clock or a few words.
+  const round = ({length}) => length < 256 ? 0 : 2 ** Math.floor(Math.log2(length));
+  const size = round(data), has = old && round(old) || size;
+  if (!size || data.length - size > 8192 || size > (LARGEST[system] ?? LARGEST.DS)) return wrong;
+  return size === has ? null
+    : `this save has ${size >> 10} KB, but those of this game have ${has >> 10} KB`;
+}
 /* The game starts from it the next time. The place where it was left becomes a moment, and
    the save before stays as an older version, also one that could not be stored yet. */
 export async function importSave(id, file) {
@@ -411,18 +429,10 @@ export async function importSave(id, file) {
     .arrayBuffer());
   await Promise.all(closing);
   await alone(game, async () => {
-    const {system} = await read("games", game) ?? {}, due = unsaved.get(game);
+    const about = await read("games", game) ?? {}, due = unsaved.get(game);
     const stored = await read("saves", game), old = due ? nextSave(stored, due) : stored;
-    // Of a Mega Drive game the end is left out where nothing was written, so any length is right.
-    const anyLength = SYSTEMS[system]?.core === "genesis";
-    // The others have a round size. Some emulators add a clock or a few words.
-    const size = data.length < 256 ? 0 : 2 ** Math.floor(Math.log2(data.length));
-    if (anyLength ? !data.length || data.length > LARGEST.MD
-      : !size || data.length - size > 8192 || size > (LARGEST[system] ?? LARGEST.DS))
-      throw new Error("this file has not the size of a save for this game");
-    const has = old?.data && 2 ** Math.floor(Math.log2(old.data.length));
-    if (!anyLength && has && has !== size)
-      throw new Error(`this save has ${size >> 10} KB, but those of this game have ${has >> 10} KB`);
+    const problem = notFor(about, data, old?.data);
+    if (problem) throw new Error(problem);
     await write("saves", game, await newerThanPlace(game, nextSave(old, data)), true);
     unsaved.delete(game);
   });

@@ -2,6 +2,7 @@
    `../cores/dingbat/src/lib.rs`; `../cores/libretro/shim.c` gives them to the others. */
 
 import {cartFor} from "./cart.js";
+import {chipFor, flashOf, isFlash, withFlash} from "./flash.js";
 import {SYSTEMS} from "./systems.js";
 
 export const BUTTONS = ["a", "b", "x", "y", "l", "r", "start", "select", "up", "down", "left",
@@ -58,10 +59,13 @@ export class Core {
 
   /* Where to write a game of this size, before `start`. */
   room(size) {
-    this.place = this.#call("rom_room", size) >>> 0;
-    this.size = size;
+    const whole = this.#savesInGame ? chipFor(size) : size;
+    this.place = this.#call("rom_room", whole) >>> 0;
+    this.size = whole;
+    this.#view(this.place + size, whole - size).fill(255);
     return this.game = this.#view(this.place, size);
   }
+  get #savesInGame() { return this.system === "NGP"; }
 
   /* Switch on, with a save file if there is one. */
   start(save, clock) {
@@ -73,10 +77,12 @@ export class Core {
       this.room(this.rom.length).set(this.rom);
     }
     this.game = null;
-    const length = save?.length ?? 0;
+    const flash = this.#savesInGame && isFlash(save) ? save : null;
+    const length = this.#savesInGame ? 0 : save?.length ?? 0;
     if (length) this.#view(this.#call("room", length) >>> 0, length).set(save);
     if (!this.#call("start", this.number, length, clock, this.#zone(clock)))
       throw new CoreError(this.#why());
+    if (flash) this.#load(withFlash(this.state(), flash));
     const {width, height, fps, rate} = this.wasm;
     if (width) Object.assign(this, {width: width(), height: height(), fps: fps(),
       rate: Math.round(rate())});
@@ -204,7 +210,10 @@ export class Core {
     const length = this.wasm.ram_len?.() ?? 0;
     return length ? this.#view(this.wasm.ram() >>> 0, length) : null;
   }
-  battery() { return this.#out(this.#call("battery")).slice(); }
+  battery() {
+    if (this.#savesInGame) return flashOf(this.#out(this.#call("state")));
+    return this.#out(this.#call("battery")).slice();
+  }
   /* Changes while a DS game uses the chip of its save memory, also if that stays the same. */
   chip() { return this.wasm.chip(); }
   off() { return !!this.wasm.off(); }
