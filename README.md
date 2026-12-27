@@ -92,9 +92,21 @@ computer](#play-your-own-games-on-your-computer).
 
 ## An AI teammate
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/teammate.png">
+  <img src="docs/images/teammate.gif" alt="Left: two fighters attack each other on a stone platform. Right: a blue and a red cross-hair shoot down missiles that fall on a village at night">
+</picture>
+
+*Two AIs against each other in [Super Tilt Bro.](https://github.com/sgadrat/super-tilt-bro) by
+Sylvain Gadrat, and two side by side in [Thwaite](https://github.com/pinobatch/thwaite-nes) by
+Damian Yerrick.*
+
 Many old games are best with two. In these the second controller can go to an AI:
 
-@TABLE
+| Game | The AI is | |
+|---|---|---|
+| Thwaite (NES) | your teammate | Both of you shoot down the missiles that fall on a village |
+| Super Tilt Bro. (NES) | your opponent | Knock each other off the platform. Even the medium one is not easy |
 
 Choose **With the AI** when the game starts, and how good it should be. You can also watch two of
 them play, and take over at any moment. If a round goes wrong, rewind it: the AI goes back in time
