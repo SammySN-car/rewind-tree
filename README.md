@@ -1,6 +1,6 @@
 # Rewind Tree
 
-Play games for 21 old consoles in your browser, and take back any mistake: hold one button
+Play games for 21 old consoles and two old PC engines in your browser, and take back any mistake: hold one button
 and time runs backwards. Or let an AI play them. It grew out of an [AI that rewinds its own
 mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
 
@@ -42,8 +42,9 @@ supplied here.
 | Atari | 2600, 7800, Lynx |
 | Sony | PlayStation (beta) |
 | Others | PC Engine, Neo Geo Pocket, WonderSwan, Supervision, Arduboy, WASM-4 |
+| PC | Games for the engine of Doom (`.wad`, whole ones only), Jump 'n Bump (`.dat`) |
 
-They run in [16 emulators by other people](web/play/cores/README.md), each with its own licence.
+They run in [18 emulators and engines by other people](web/play/cores/README.md), each with its own licence.
 Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
 
 **What it can do**

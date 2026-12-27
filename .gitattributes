@@ -24,6 +24,8 @@
 *.zip binary
 *.hex binary
 *.arduboy binary
+*.dat binary
+*.wad binary
 *.woff2 binary
 # They have the line ends of the source that they change.
 *.patch -text -whitespace

@@ -1,0 +1,1079 @@
+diff --git a/Makefile.common b/Makefile.common
+index 1c3dd1a..00e528e 100644
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -181,9 +181,6 @@ SOURCES_C += $(CORE_DIR)/am_map.c \
+ 				 $(CORE_DIR)/oplplayer.c \
+ 				 $(CORE_DIR)/flplayer.c \
+ 				 $(CORE_DIR)/libretro_midiout.c \
+-				 $(CORE_DIR)/sc55.c \
+-				 $(CORE_DIR)/sc55player.c \
+-				 $(CORE_DIR)/sc88.c \
+ 				 $(CORE_DIR)/midifile.c \
+ 				 $(CORE_DIR)/madplayer.c \
+ 				 $(CORE_DIR)/modplayer.c \
+diff --git a/libretro/libretro.c b/libretro/libretro.c
+index 1ccbe12..50fa0c6 100644
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -54,6 +54,9 @@ static int hw_scale_option = 1;
+ #include "../src/st_stuff.h"
+ #include "../src/hu_stuff.h"
+ #include "../src/f_wipe.h"
++#include "../src/f_finale.h"
++#include "../src/am_map.h"
++#include "../src/m_menu.h"
+ #include "../src/p_setup.h"
+ #include "../src/m_random.h"
+ #include "../src/p_saveg.h"
+@@ -101,6 +104,8 @@ static unsigned advertised_max_height = 200;
+ 
+ /* i_video */
+ static unsigned char *screen_buf = NULL;
++/* D_MeltNear as the frame began: a state from then has the picture, or no melt begins */
++static int wipe_near = 1;
+ static bool have_sw_fb           = false;
+ static bool sw_fb_checked        = false;
+ 
+@@ -2274,6 +2279,7 @@ void retro_run(void)
+ #endif
+ 
+    in_retro_run = true;
++   wipe_near = D_MeltNear();
+ 
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated)
+       update_variables(false);
+@@ -3401,6 +3407,7 @@ bool retro_load_game(const struct retro_game_info *info)
+    if (!D_DoomMainSetup())
+       goto failed;
+    D_LinkInit();
++   gamestate = GS_DEMOSCREEN;   /* a state from before the first tic has no level */
+ 
+    /* Game type (Doom vs Heretic vs Hexen) is now known. The controller
+     * info was registered with Doom device names in retro_set_environment
+@@ -3814,6 +3821,12 @@ struct extra_serialize {
+   uint32_t rngseed;
+   /* P_RestSave's words, after the light of the sectors */
+   uint32_t rest_count;
++  /* after the melt's columns: its two pictures, and the one shown now, where a melt can start
++   * from it (D_MeltNear) */
++  uint32_t pictures;
++  int32_t  map[AM_STATE_WORDS];
++  int32_t  menu[M_STATE_WORDS];
++  int32_t  finale[F_STATE_WORDS];
+ };
+ 
+ #define STATE_MOBJ_WORDS 6
+@@ -4034,6 +4047,7 @@ size_t retro_serialize_size(void)
+   return sizeof(struct extra_serialize) + D_LinkStateSize()
+      + I_SoundStateSize() + 8192 + 32 * STATE_CHAN_WORDS * sizeof(int32_t)
+      + STATE_MUSIC_MAX + MAX_SCREENWIDTH * sizeof(int32_t)
++     + 3 * (size_t)SCREENPITCH * SCREENHEIGHT
+      + state_need;
+ }
+ 
+@@ -4192,7 +4206,8 @@ bool retro_serialize(void *data_, size_t size)
+   extra->link_size = (uint32_t)D_LinkStateSize();
+   D_LinkStateSave((char *) data_ + sizeof(*extra));
+ 
+-  if (gamestate == GS_LEVEL && thinkercap.next)
++  extra->gameless = !G_LevelThere();
++  if (!extra->gameless)
+   {
+      thinker_t *th;
+      char *out;
+@@ -4325,7 +4340,7 @@ bool retro_serialize(void *data_, size_t size)
+      {
+         int32_t w[STATE_CHAN_WORDS];
+         void *origin = S_ChannelSave((int)k, w);
+-        state_name_origin(origin, gamestate == GS_LEVEL && prevs > 0,
++        state_name_origin(origin, G_LevelThere() && prevs > 0,
+               w + S_CHANNEL_WORDS);
+         memcpy(out + (size_t)k * sizeof(w), w, sizeof(w));
+      }
+@@ -4351,17 +4366,33 @@ bool retro_serialize(void *data_, size_t size)
+            memcpy((unsigned char *) data_ + head + (size_t)k * sizeof(y),
+                  &y, sizeof(y));
+         }
+-        extra->melt_serial = wipe_Serial();
+         extra->melt_count  = cols;
+         head += (size_t)cols * sizeof(int32_t);
+      }
++     {
++        const size_t one = (size_t)SCREENPITCH * SCREENHEIGHT;
++        if (size - head < 3 * one)
++           return false;
++        if (D_MeltRunning())
++        {
++           wipe_StateScreens((unsigned char *) data_ + head, NULL);
++           head += 2 * one;
++           extra->pictures += 2;
++        }
++        if (D_MeltNear())
++        {
++           memcpy((unsigned char *) data_ + head, screen_buf, one);
++           head += one;
++           extra->pictures++;
++        }
++     }
+   }
+ 
+   /* the savegame starts where it can be read in place */
+   while ((head & 15) && head < size)
+      ((unsigned char *) data_)[head++] = 0;
+ 
+-  if (gamestate == GS_LEVEL)
++  if (G_LevelThere())
+   {
+      int ret = G_DoSaveGameToBuffer((char *) data_ + head, size - head);
+      if (!ret)
+@@ -4396,7 +4427,7 @@ bool retro_serialize(void *data_, size_t size)
+         extra->hexen_anim[k] = words[k];
+      extra->hexen_count = n;
+   }
+-  if (gamestate == GS_LEVEL)
++  if (G_LevelThere())
+   {
+      int words[STATE_BUTTON_WORDS], k;
+      P_ButtonsSave(words, STATE_BUTTON_WORDS);
+@@ -4428,6 +4459,11 @@ bool retro_serialize(void *data_, size_t size)
+   extra->FinaleCount = FinaleCount;
+   extra->itemOn      = itemOn;
+   extra->whichSkull  = whichSkull;
++  if (G_LevelThere())
++     AM_StateSave(extra->map);
++  if (gamestate == GS_FINALE && !raven)
++     F_StateSave(extra->finale);
++  M_StateSave(extra->menu);
+   extra->currentMenu = 0;
+   extra->set_menu_itemon = set_menu_itemon;
+   extra->menuactive = menuactive;
+@@ -4465,14 +4501,16 @@ bool retro_unserialize(const void *data_, size_t size)
+   struct extra_serialize header;
+   const struct extra_serialize *extra = &header;
+   int gameless = 0;
+-  size_t head, prev_at = 0, order_at = 0, interp_at = 0, flash_at = 0, rest_at = 0, chan_at = 0, sound_at = 0, music_at = 0, melt_at = 0;
++  size_t head, prev_at = 0, order_at = 0, interp_at = 0, flash_at = 0, rest_at = 0, chan_at = 0, sound_at = 0, music_at = 0, melt_at = 0, pictures_at = 0;
+   if (size < sizeof(header))
+     return false;
+   memcpy(&header, data_, sizeof(header));
++  if (header.extra_size != sizeof(header))
++    return false;             /* no state, or one of another version */
+   head = extra->extra_size;
+   if (extra->extra_size == sizeof(*extra))
+   {
+-    gameless = (extra->gamestate != GS_LEVEL);
++    gameless = extra->gameless;
+     if (extra->link_size != D_LinkStateSize() || size < head + extra->link_size)
+       return false;
+     head += extra->link_size;
+@@ -4512,6 +4550,12 @@ bool retro_unserialize(const void *data_, size_t size)
+       return false;
+     melt_at = head;
+     head   += (size_t)extra->melt_count * sizeof(int32_t);
++    if (extra->pictures > 3
++          || extra->pictures * (size_t)SCREENPITCH * SCREENHEIGHT > size - head
++          || (extra->melting && (extra->pictures < 2 || extra->melt_count != SCREENWIDTH)))
++      return false;
++    pictures_at = head;
++    head   += extra->pictures * (size_t)SCREENPITCH * SCREENHEIGHT;
+     head    = (head + 15) & ~(size_t)15;
+   }
+   if (size < head)
+@@ -4590,6 +4634,13 @@ bool retro_unserialize(const void *data_, size_t size)
+         }
+      }
+ 
++     if (extra->gamestate != GS_LEVEL)
++     {
++        /* G_PlayerFinishLevel has taken them their bodies */
++        int p;
++        for (p = 0; p < MAXPLAYERS; p++)
++           players[p].mo = NULL;
++     }
+      if (players[displayplayer].mo)
+      {
+         players[displayplayer].mo->PrevX = extra->prevx;
+@@ -4607,12 +4658,16 @@ bool retro_unserialize(const void *data_, size_t size)
+      basetic = extra->basetic;
+      wipegamestate = (gamestate_t)extra->wipegamestate;
+      D_ShownState(1, extra->shown_state);
++     if (extra->gamestate != GS_LEVEL && (uint32_t)extra->shown_state == extra->gamestate)
++        V_SetPalette(0);   /* it was then, and is not set again; here there may be none yet */
+      HU_MessageLoad(extra->hu_message);
+-     /* the melt that is running is carried on from where the state
+-      * has it; any other is over, its screens being in no state */
+-     if (extra->melting && melt_at && D_MeltResume(extra->melt_serial)
+-           && extra->melt_count == (uint32_t)wipe_StateCount())
++     if (pictures_at && (extra->pictures & 1))
++        memcpy(screen_buf, (const unsigned char *) data_ + pictures_at
++              + (extra->pictures & 2) * (size_t)SCREENPITCH * SCREENHEIGHT,
++              (size_t)SCREENPITCH * SCREENHEIGHT);
++     if (extra->melting && pictures_at)
+      {
++        D_MeltTake((const unsigned char *) data_ + pictures_at);
+         const unsigned char *in = (const unsigned char *) data_ + melt_at;
+         uint32_t x;
+         for (x = 0; x < extra->melt_count; x++)
+@@ -4624,7 +4679,7 @@ bool retro_unserialize(const void *data_, size_t size)
+      }
+      else
+         D_MeltEnd();
+-     if (!gameless && gamestate == GS_LEVEL && interp_at)
++     if (!gameless && interp_at)
+      {
+         const unsigned char *in = (const unsigned char *) data_ + interp_at;
+         uint32_t k;
+@@ -4681,6 +4736,12 @@ bool retro_unserialize(const void *data_, size_t size)
+      if (extra->fuzz[0] >= 0) R_FuzzPos(extra->fuzz[0]);
+      if (extra->fuzz[1] >= 0) R_FuzzPosTC(extra->fuzz[1]);
+      D_PageLoad(extra->page_seq, extra->page_tic, extra->page_advance, extra->page_name);
++     if (!gameless && extra->gamestate == GS_FINALE && !raven)
++     {
++        FinaleStage = extra->FinaleStage;
++        FinaleCount = extra->FinaleCount;
++        F_StateLoad(extra->finale);
++     }
+      gameaction = extra->gameaction;
+      turnheld = extra->turnheld;
+      gamestate = extra->gamestate;
+@@ -4689,7 +4750,11 @@ bool retro_unserialize(const void *data_, size_t size)
+      WI_Load(&extra->wi_state);
+      itemOn = extra->itemOn;
+      whichSkull = extra->whichSkull;
+-     currentMenu = menus[extra->currentMenu];
++     if (!gameless)
++        AM_StateLoad(extra->map);
++     M_StateLoad(extra->menu);
++     currentMenu = menus[(unsigned)extra->currentMenu < sizeof(menus) / sizeof(menus[0])
++        ? extra->currentMenu : 0];
+      set_menu_itemon = extra->set_menu_itemon;
+      for (i = 0; i < NUMKEYS; i++)
+         gamekeydown[i] = extra->gamekeydown[i];
+@@ -4751,8 +4816,45 @@ bool retro_unserialize(const void *data_, size_t size)
+   return true;
+ }
+ 
+-void *retro_get_memory_data(unsigned id) { return NULL; }
+-size_t retro_get_memory_size(unsigned id) { return 0; }
++/* What an AI that plays looks at: the numbers of the player, not the memory of the game. */
++static int32_t shown[32];
++void *retro_get_memory_data(unsigned id)
++{
++   const player_t *p = &players[displayplayer];
++   const mobj_t *mo = gamestate == GS_LEVEL ? p->mo : NULL;
++   int i, n = 0;
++   if (id != RETRO_MEMORY_SYSTEM_RAM)
++      return NULL;
++   memset(shown, 0, sizeof(shown));
++   shown[n++] = gamestate;              /* 0 level, 1 what was done, 2 end, 3 title */
++   shown[n++] = gameepisode;
++   shown[n++] = gamemap;
++   shown[n++] = leveltime;              /* 35 a second */
++   shown[n++] = menuactive != mnact_inactive;
++   shown[n++] = demoplayback;
++   if (!mo)
++      return shown;
++   shown[n++] = mo->x;                  /* 65536 to a unit */
++   shown[n++] = mo->y;
++   shown[n++] = mo->z;
++   shown[n++] = mo->momx;
++   shown[n++] = mo->momy;
++   shown[n++] = (int32_t)mo->angle;     /* 2^32 to a turn, 0 is east, then north */
++   shown[n++] = p->health;
++   shown[n++] = p->playerstate;         /* 0 lives, 1 dead */
++   shown[n++] = p->readyweapon;
++   shown[n++] = p->killcount;
++   shown[n++] = totalkills;
++   shown[n++] = p->itemcount;
++   shown[n++] = p->secretcount;
++   for (i = 0; i < 4; i++)
++      shown[n++] = p->ammo[i];          /* bullets, shells, cells, rockets */
++   return shown;
++}
++size_t retro_get_memory_size(unsigned id)
++{
++   return id == RETRO_MEMORY_SYSTEM_RAM ? sizeof(shown) : 0;
++}
+ void retro_cheat_reset(void) { }
+ 
+ void retro_cheat_set(unsigned index, bool enabled, const char *code)
+@@ -5406,7 +5508,7 @@ dbool I_WipeSourceValid(void)
+ {
+    if (hw_active)
+       return HW_WipeReady() ? true : false;
+-   return wipe_src_valid ? true : false;
++   return wipe_near && screen_buf;   /* drawn here, or from a state */
+ }
+ 
+ void I_FinishUpdate (void)
+diff --git a/libretro/libretro_sound.c b/libretro/libretro_sound.c
+index ef7dd03..bf877e6 100644
+--- a/libretro/libretro_sound.c
++++ b/libretro/libretro_sound.c
+@@ -98,7 +98,6 @@ static int I_OggDecodeMemory(const unsigned char *mem, int len,
+ #include "../src/modplayer.h"
+ #include "../src/oggplayer.h"
+ #include "../src/libretro_midiout.h"
+-#include "../src/sc55player.h"
+ 
+ #include "../src/lprintf.h"
+ #include "../src/doomdef.h"
+@@ -284,8 +283,6 @@ static const music_player_t *music_players[] =
+   &fl_player, // flplayer.h
+ #endif
+   &opl_synth_player, // oplplayer.h
+-  &sc55_player, // sc55player.h (Roland SC-55 emulation)
+-  &sc88_player, // sc55player.h (Roland SC-88 family emulation)
+   &libretro_midi_player, // libretro_midiout.h (raw MIDI to the frontend)
+   &mp_player, // madplayer.h (MP3 via rmp3)
+   &mod_player, // modplayer.h (MOD/S3M/XM via rmodtracker)
+@@ -1425,6 +1422,13 @@ int I_MusicUnserialize(const void *src, size_t size)
+ int I_RegisterSong(const void* data, size_t len)
+ {
+   music_player_t *chosen_midi = NULL;
++  /* a new chip, or how the song before has left this one would be heard, and it is not in a
++   * state from when no song is there */
++  if (current_player)
++  {
++     current_player->shutdown();
++     current_player->init(SAMPLERATE);
++  }
+   music_handle = NULL;
+   mus_song     = I_MusicSum((uint32_t)len, (const uint8_t*)data,
+         len < 65536 ? len : 65536);
+@@ -1442,18 +1446,6 @@ int I_RegisterSong(const void* data, size_t len)
+      case MIDI_PLAYER_ADLIB:
+         chosen_midi = (music_player_t *)&opl_synth_player;
+         break;
+-     case MIDI_PLAYER_SC55:
+-        /* No ROM set, no SC-55: Adlib stands in so the choice (or a
+-         * config written before SC55 took this number) is not silence. */
+-        chosen_midi = I_SC55Available()
+-                    ? (music_player_t *)&sc55_player
+-                    : (music_player_t *)&opl_synth_player;
+-        break;
+-     case MIDI_PLAYER_SC88:
+-        chosen_midi = I_SC88Available()
+-                    ? (music_player_t *)&sc88_player
+-                    : (music_player_t *)&opl_synth_player;
+-        break;
+ #ifdef HAVE_LIBFLUIDSYNTH
+      case MIDI_PLAYER_FLUID:
+         chosen_midi = (music_player_t *)&fl_player;
+@@ -1492,10 +1484,6 @@ int I_RegisterSong(const void* data, size_t len)
+ #endif
+         if (p == &libretro_midi_player && chosen_midi != (music_player_t *)&libretro_midi_player)
+            continue;
+-        if (p == &sc55_player && chosen_midi != (music_player_t *)&sc55_player)
+-           continue;
+-        if (p == &sc88_player && chosen_midi != (music_player_t *)&sc88_player)
+-           continue;
+ 
+         music_handle = p->registersong(data, len);
+         if (music_handle)
+@@ -1758,6 +1746,9 @@ size_t I_SoundStateSave(void *dest, size_t cap)
+       unsigned char *at = p + (size_t)i * sizeof(voice_t)
+                         + offsetof(voice_t, pcm);
+       memset(at, voices[i].pcm ? 0xff : 0, sizeof(voices[i].pcm));
++      /* nor is one that has ended part of the state */
++      if (!voices[i].pcm)
++         memset(p + (size_t)i * sizeof(voice_t), 0, sizeof(voice_t));
+    }
+    p += sizeof(voices);
+    memcpy(p, &snd_limit, sizeof(snd_limit));       p += sizeof(snd_limit);
+@@ -1828,9 +1819,8 @@ int I_SoundStateLoad(const void *src, size_t size)
+    snd_kept      = h.kept;
+    mus_last[0]   = h.mus_last[0];
+    mus_last[1]   = h.mus_last[1];
+-   /* a song the load moved comes in under what was playing; one put
+-    * back exactly carries on */
+-   mus_cut       = mus_exact ? h.mus_cut : (h.mus_cut | mus_cut);
++   /* one song: what is heard is what was heard then */
++   mus_cut       = h.mus_cut;
+    mus_exact     = 0;
+    mus_fade      = h.mus_fade;
+    mus_gain_now  = h.mus_gain_now;
+diff --git a/src/am_map.c b/src/am_map.c
+index d8cbcb0..89a1b57 100644
+--- a/src/am_map.c
++++ b/src/am_map.c
+@@ -530,6 +530,46 @@ static void AM_LevelInit(void)
+  *
+  * Passed nothing, returns nothing
+ */
++/* each level's map begins with its own scale, also when it is the one from before again */
++void AM_NewLevel(void)
++{
++  am_lastlevel = am_lastepisode = -1;
++}
++
++static fixed_t *const am_state[AM_STATE_WORDS - 2] =
++{
++  &m_x, &m_y, &m_x2, &m_y2, &m_w, &m_h, &old_m_x, &old_m_y, &old_m_w, &old_m_h,
++  &m_paninc.x, &m_paninc.y, &mtof_zoommul, &ftom_zoommul, &f_oldloc.x, &f_oldloc.y,
++  &scale_mtof, &scale_ftom
++};
++
++void AM_StateSave(int *out)
++{
++  int i;
++  memset(out, 0, AM_STATE_WORDS * sizeof(*out));
++  if (am_lastlevel < 0)
++    return;
++  out[0] = am_lastlevel + 1;
++  out[1] = am_lastepisode + 1;
++  for (i = 2; i < AM_STATE_WORDS; i++)
++    out[i] = *am_state[i - 2];
++}
++
++/* The level is there already. */
++void AM_StateLoad(const int *in)
++{
++  int i;
++  AM_NewLevel();
++  if (!in[0])
++    return;
++  plr = &players[consoleplayer];
++  AM_LevelInit();
++  am_lastlevel   = in[0] - 1;
++  am_lastepisode = in[1] - 1;
++  for (i = 2; i < AM_STATE_WORDS; i++)
++    *am_state[i - 2] = in[i];
++}
++
+ void AM_Stop (void)
+ {
+   static event_t st_notify = { 0, ev_keyup, AM_MSGEXITED, 0 };
+diff --git a/src/am_map.h b/src/am_map.h
+index 297bda9..2e33bd6 100644
+--- a/src/am_map.h
++++ b/src/am_map.h
+@@ -68,6 +68,11 @@ extern void AM_Start(void);
+ //jff 4/16/98 make externally available
+ 
+ extern void AM_clearMarks(void);
++/* the map's window and scale, for a save state: AM_STATE_WORDS numbers given out or taken in */
++#define AM_STATE_WORDS 20
++extern void AM_StateSave(int *out);
++extern void AM_StateLoad(const int *in);
++extern void AM_NewLevel(void);
+ 
+ typedef struct
+ {
+diff --git a/src/d_main.c b/src/d_main.c
+index 553a8f9..257d4e2 100644
+--- a/src/d_main.c
++++ b/src/d_main.c
+@@ -366,7 +366,8 @@ void D_Display (void)
+        * an explicit pause) advances no tics, so every layer below renders
+        * the same pixels each frame.  viewz==1 is the level-load sentinel
+        * P_Ticker also excludes. */
+-      const dbool frozen =
++      /* Not used here: the face below goes on, and a load draws anew. */
++      const dbool frozen = FALSE &&
+         (paused
+          || (menuactive && !demoplayback && !netgame
+              && players[consoleplayer].viewz != 1))
+@@ -567,6 +568,27 @@ int D_MeltResume(unsigned serial)
+   return 1;
+ }
+ 
++/* carries on the melt whose two pictures these are */
++void D_MeltTake(const unsigned char *in)
++{
++  wipe_StateScreens(NULL, in);
++  in_d_wipe = TRUE;
++}
++
++/* Can the next frame begin a melt? It starts from the picture of now, which then has to be in a
++ * state. In a level the reason is always there a tic before, but for what a menu does. */
++int D_MeltNear(void)
++{
++  int i;
++  if (gamestate != GS_LEVEL || gamestate != wipegamestate || menuactive != mnact_inactive
++      || gameaction != ga_nothing || advancedemo || paused)
++    return 1;
++  for (i = 0; i < MAXPLAYERS; i++)
++    if (playeringame[i] && players[i].playerstate == PST_REBORN)
++      return 1;
++  return 0;
++}
++
+ void D_PageLoad(int seq, int tic, int advance, const char name[16])
+ {
+   demosequence = seq;
+@@ -671,9 +693,10 @@ static void D_PageDrawer(void)
+       unsigned int   *saved_int_tl      = drawvars.int_topleft;
+ 
+       if (!page_cache)
+-        page_cache = (uint16_t*)malloc((size_t)MAX_SCREENWIDTH
+-                                       * MAX_SCREENHEIGHT
+-                                       * SURFACE_PIXEL_DEPTH);
++        /* the size never changes here; and a page that is not there is black */
++        page_cache = (uint16_t*)calloc((size_t)SCREENWIDTH
++                                       * SCREENHEIGHT,
++                                       SURFACE_PIXEL_DEPTH);
+ 
+       if (page_cache)
+       {
+@@ -2094,8 +2117,8 @@ void D_DoomLoop(void)
+    TryRunTics (); // will run at least one tic
+ 
+    // killough 3/16/98: change consoleplayer to displayplayer
+-   if (players[displayplayer].mo) // cph 2002/08/10
+-      S_UpdateSounds(players[displayplayer].mo);// move positional sounds
++   /* outside of a level there is nobody, but an old pointer, for a sound to be far from */
++   S_UpdateSounds(gamestate == GS_LEVEL ? players[displayplayer].mo : NULL);// move positional sounds
+ 
+    /* Always render the next frame.  The libretro frontend drives
+     * one D_Display per retro_run; there is no equivalent of the
+@@ -2154,6 +2177,12 @@ void D_DoomDeinit(void)
+    * sequence at the start. */
+   gameaction   = ga_nothing;
+   gamestate    = GS_DEMOSCREEN;
++  {
++    extern int FinaleStage, FinaleCount;
++    FinaleStage = FinaleCount = 0;
++    WI_Forget();
++  }
++  pagename     = NULL;
+   usergame     = FALSE;
+   paused       = FALSE;
+   advancedemo  = FALSE;
+diff --git a/src/d_main.h b/src/d_main.h
+index 63d59c6..de8c743 100644
+--- a/src/d_main.h
++++ b/src/d_main.h
+@@ -80,6 +80,8 @@ void D_PageLoad(int seq, int tic, int advance, const char name[16]);
+ int  D_MeltRunning(void);
+ void D_MeltEnd(void);
+ int  D_MeltResume(unsigned serial);
++void D_MeltTake(const unsigned char *in);
++int  D_MeltNear(void);
+ int  D_ShownState(int set, int state);
+ 
+ #endif
+diff --git a/src/f_finale.c b/src/f_finale.c
+index 3f61f55..210bce5 100644
+--- a/src/f_finale.c
++++ b/src/f_finale.c
+@@ -41,6 +41,7 @@
+ #include "sounds.h"
+ #include "d_deh.h"  // Ty 03/22/98 - externalizations
+ #include "f_finale.h"
++#include "dsda_hacked.h"
+ #include "heretic/f_finale.h"
+ #include "hexen/f_finale.h" // CPhipps - hmm...
+ 
+@@ -87,6 +88,7 @@ void F_StartFinale (void)
+ 
+   // killough 3/28/98: clear accelerative text flags
+   acceleratestage = midstage = 0;
++  finaletext = NULL;   /* or it would be the one from before */
+ 
+   if (gamemapinfo)
+   {
+@@ -685,11 +687,12 @@ void F_CastDrawer (void)
+ static const char pfub2[] = { "PFUB2" };
+ static const char pfub1[] = { "PFUB1" };
+ 
++static int  laststage;
++
+ static void F_BunnyScroll (void)
+ {
+   char        name[10];
+   int         stage;
+-  static int  laststage;
+ 
+   {
+     int scrolled = 320 - (FinaleCount-230)/2;
+@@ -780,3 +783,45 @@ void F_Drawer (void)
+     }
+   }
+ }
++
++void F_StateSave(int *out)
++{
++  memset(out, 0, F_STATE_WORDS * sizeof(*out));
++  out[0] = midstage;
++  out[1] = laststage;
++  if (FinaleStage != 2)
++    return;
++  out[2] = castnum;
++  out[3] = casttics;
++  out[4] = caststate ? (int)(caststate - states) : 0;
++  out[5] = castdeath;
++  out[6] = castframes;
++  out[7] = castonmelee;
++  out[8] = castattacking;
++}
++
++/* FinaleStage is the state's, and the level is there. */
++void F_StateLoad(const int *in)
++{
++  const gamestate_t wipe = wipegamestate;
++  const int stage = FinaleStage, count = FinaleCount;
++  F_StartFinale();
++  if (stage == 2)
++    F_StartCast();
++  wipegamestate = wipe;
++  FinaleStage   = stage;
++  FinaleCount   = count;
++  midstage      = in[0];
++  laststage     = in[1];
++  if (stage != 2)
++    return;
++  if (in[2] >= 0 && in[2] < (int)(sizeof(castorder) / sizeof(castorder[0])) - 1)
++    castnum     = in[2];
++  casttics      = in[3];
++  if (in[4] >= 0 && in[4] < num_states)
++    caststate   = &states[in[4]];
++  castdeath     = in[5];
++  castframes    = in[6];
++  castonmelee   = in[7];
++  castattacking = in[8];
++}
+diff --git a/src/f_finale.h b/src/f_finale.h
+index 2085dd1..6a57f9d 100644
+--- a/src/f_finale.h
++++ b/src/f_finale.h
+@@ -53,4 +53,9 @@ void F_Drawer (void);
+ 
+ void F_StartFinale (void);
+ 
++/* what else is known at the end, for a save state */
++#define F_STATE_WORDS 9
++void F_StateSave(int *out);
++void F_StateLoad(const int *in);
++
+ #endif
+diff --git a/src/f_wipe.c b/src/f_wipe.c
+index 06f37ae..af4975c 100644
+--- a/src/f_wipe.c
++++ b/src/f_wipe.c
+@@ -363,6 +363,7 @@ void wipe_Abort(void)
+     wipe_keep = 1;
+   wipe_go    = 0;
+   wipe_valid = 0;
++  wipe_keep  = 0;   /* a state has the picture that the next one starts from */
+ }
+ 
+ /* The melt a state was saved in: 1 when it is the one running, or the
+@@ -376,6 +377,33 @@ int wipe_Resume(unsigned serial)
+   return 1;
+ }
+ 
++/* The two pictures of the melt that is running, for a save state: given out, or taken in, and
++ * then it is running from where wipe_StatePut puts the columns. */
++int wipe_StateScreens(unsigned char *out, const unsigned char *in)
++{
++  const size_t size = (size_t)SURFACE_BYTE_PITCH * SCREENHEIGHT;
++  if (out)
++  {
++    memcpy(out,        wipe_scr_start.data, size);
++    memcpy(out + size, wipe_scr_end.data,   size);
++    return 1;
++  }
++  wipe_scr_start.height      = wipe_scr_end.height      = SCREENHEIGHT;
++  wipe_scr_start.not_on_heap = wipe_scr_end.not_on_heap = FALSE;
++  V_AllocScreen(&wipe_scr_start);
++  V_AllocScreen(&wipe_scr_end);
++  V_FreeScreen(&screens[SRC_SCR]);
++  V_FreeScreen(&screens[DEST_SCR]);
++  screens[SRC_SCR]  = wipe_scr_start;
++  screens[DEST_SCR] = wipe_scr_end;
++  memcpy(wipe_scr_start.data, in,        size);
++  memcpy(wipe_scr_end.data,   in + size, size);
++  wipe_scr  = screens[0];
++  wipe_keep = 0;
++  wipe_go   = wipe_valid = 1;
++  return 1;
++}
++
+ /* a frame has been drawn: a start screen kept for it and not used is
+  * not kept for a later one */
+ void wipe_FrameDone(void)
+diff --git a/src/f_wipe.h b/src/f_wipe.h
+index 864d144..7b6176c 100644
+--- a/src/f_wipe.h
++++ b/src/f_wipe.h
+@@ -49,6 +49,7 @@ int  wipe_StateGet(int x);
+ void wipe_StatePut(int x, int y);
+ void wipe_Abort(void);
+ int  wipe_Resume(unsigned serial);
++int  wipe_StateScreens(unsigned char *out, const unsigned char *in);
+ void wipe_FrameDone(void);
+ 
+ #endif
+diff --git a/src/g_game.c b/src/g_game.c
+index 0a31105..fe0a3ce 100644
+--- a/src/g_game.c
++++ b/src/g_game.c
+@@ -1685,6 +1685,13 @@ int cpars[32] = {
+ 
+ dbool   secretexit;
+ 
++dbool G_LevelThere(void)
++{
++  return thinkercap.next && (gamestate == GS_LEVEL || gamestate == GS_INTERMISSION
++                             || gamestate == GS_FINALE);
++}
++char *G_NextMapName(void) { return g_nextmapname; }
++
+ /*
+ ====================
+ =
+diff --git a/src/g_game.h b/src/g_game.h
+index 64c61f0..c0495da 100644
+--- a/src/g_game.h
++++ b/src/g_game.h
+@@ -80,6 +80,10 @@ void G_Completed(int map, int position);
+ extern int RebornPosition;
+ void G_SecretExitLevel(void);
+ void G_WorldDone(void);
++/* Is there a level, which a save state then has to have? Also after it, until the next begins. */
++dbool G_LevelThere(void);
++/* the name of the next one, where it has another than a number: 9 bytes */
++char *G_NextMapName(void);
+ int G_GetLeaveMap(void); /* hexen: staged Teleport_NewMap warp number */
+ void G_EndGame(void); /* cph - make m_menu.c call a G_* function for this */
+ void G_Ticker(void);
+diff --git a/src/m_menu.c b/src/m_menu.c
+index 4c03273..676c34d 100644
+--- a/src/m_menu.c
++++ b/src/m_menu.c
+@@ -6393,6 +6393,7 @@ void M_Init(void)
+   static menuitem_t skills_saved[newg_end];
+   static menu_t     read_saved[2];
+   static menuitem_t readitem_saved;
++  static int state_saved[M_STATE_WORDS];    /* where the skull stood in each */
+ 
+   if (maindef_numitems_saved < 0) {
+     maindef_numitems_saved = MainDef.numitems;
+@@ -6403,6 +6404,7 @@ void M_Init(void)
+     read_saved[0]  = ReadDef1;
+     read_saved[1]  = ReadDef2;
+     readitem_saved = ReadMenu1[0];
++    M_StateSave(state_saved);
+   } else {
+     MainDef.numitems = maindef_numitems_saved;
+     MainDef.y        = maindef_y_saved;
+@@ -6412,6 +6414,7 @@ void M_Init(void)
+     ReadDef1     = read_saved[0];
+     ReadDef2     = read_saved[1];
+     ReadMenu1[0] = readitem_saved;
++    M_StateLoad(state_saved);
+   }
+   RavenMainDef.numitems = rv_main_end;
+   memcpy(MainMenu, MainMenuStock, sizeof(MainMenu));
+@@ -6498,6 +6501,13 @@ void M_Init(void)
+       break;
+     }
+ 
++  /* Here are no files to save into, and no window to quit. What the options change is in no
++   * state, so going back over a change would not come back to the same game. */
++  MainMenu[1]           = MainMenuStock[readthis];
++  MainDef.numitems      = gamemode == commercial ? 1 : 2;
++  RavenMainMenu[1]      = RavenMainMenuStock[rv_info];
++  RavenMainDef.numitems = 2;
++
+   link_sel_mode     = LINK_MODE_COOP;
+   link_sel_skill    = sk_medium;
+   link_sel_level    = 0;
+@@ -6637,3 +6647,37 @@ void M_Init(void)
+ // End of General Routines
+ //
+ /////////////////////////////////////////////////////////////////////////////
++
++static menu_t *const m_state[] =
++{
++  &MainDef, &EpiDef, &NewDef, &ReadDef1, &ReadDef2, &RavenMainDef, &ClassDef
++};
++
++void M_StateSave(int *out)
++{
++  int i, n = 0;
++  memset(out, 0, M_STATE_WORDS * sizeof(*out));
++  for (i = 0; i < (int)(sizeof(m_state) / sizeof(m_state[0])); i++)
++    out[n++] = m_state[i]->lastOn;
++  out[n++] = epi;
++  out[n++] = inhelpscreens;
++  out[n++] = extended_help_index;
++  out[n++] = messageToPrint;
++  out[n++] = messageLastMenuActive;
++}
++
++void M_StateLoad(const int *in)
++{
++  int i, n = 0;
++  for (i = 0; i < (int)(sizeof(m_state) / sizeof(m_state[0])); i++)
++    m_state[i]->lastOn = (short)in[n++];
++  epi                   = in[n++];
++  inhelpscreens         = in[n++];
++  extended_help_index   = in[n++];
++  messageToPrint        = in[n++];
++  messageLastMenuActive = in[n++];
++  /* the only one that can still come: there are no more episodes in this game */
++  messageString     = s_SWSTRING;
++  messageRoutine    = NULL;
++  messageNeedsInput = FALSE;
++}
+diff --git a/src/m_menu.h b/src/m_menu.h
+index 0bb2699..ad07f32 100644
+--- a/src/m_menu.h
++++ b/src/m_menu.h
+@@ -52,6 +52,10 @@ dbool   M_Responder (event_t *ev);
+ // only used for menu (skull cursor) animation.
+ 
+ void M_Ticker (void);
++/* what the menus know besides where the cursor is, for a save state */
++#define M_STATE_WORDS 16
++void M_StateSave(int *out);
++void M_StateLoad(const int *in);
+ 
+ // Called by main loop,
+ // draws the menus directly into the screen buffer.
+diff --git a/src/p_saveg.c b/src/p_saveg.c
+index ca80217..8b4be80 100644
+--- a/src/p_saveg.c
++++ b/src/p_saveg.c
+@@ -2098,7 +2098,7 @@ int P_RestCount(void)
+ {
+   return REST_HEAD + ITEMQUESIZE * 4
+        + (bodyquesize > 0 ? bodyquesize : 0)
+-       + (gamestate == GS_LEVEL ? numsectors * REST_SECTOR : 0);
++       + (G_LevelThere() ? numsectors * REST_SECTOR : 0);
+ }
+ 
+ static int P_RestThing(const mobj_t *mo)
+@@ -2138,7 +2138,7 @@ int P_RestSave(unsigned char *out)
+   said = players[displayplayer].message;
+   for (i = 0; said && said[i] && i < REST_SAID - 1; i++)
+     out[REST_SAY * sizeof(int32_t) + i] = (unsigned char)said[i];
+-  if (gamestate != GS_LEVEL)
++  if (!G_LevelThere())
+     return n;
+ 
+   P_RestPut(out, 4, P_RestThing(musinfo.mapthing));
+@@ -2221,7 +2221,7 @@ void P_RestLoad(const unsigned char *in, int count)
+     S_PauseSound();
+   else if (was && !paused)
+     S_ResumeSound();
+-  if (gamestate != GS_LEVEL)
++  if (gamestate != GS_LEVEL)          /* a load has made it so, if there is one */
+     return;
+ 
+   musinfo.mapthing = musinfo.lastmapthing = BlockingMobj = NULL;
+diff --git a/src/p_setup.c b/src/p_setup.c
+index 5201bed..bc4cf0e 100644
+--- a/src/p_setup.c
++++ b/src/p_setup.c
+@@ -56,6 +56,7 @@
+ #include "p_map.h"
+ #include "hw/hw_rhi.h"
+ #include "p_setup.h"
++#include "am_map.h"
+ #include "p_user.h"
+ #include "r_decal.h"
+ #include "u_zanimdefs.h"
+@@ -3209,6 +3210,7 @@ void P_SetupLevel(int episode, int map, int playermask, skill_t skill)
+    dbool udmf_level, again;
+ 
+    R_StopAllInterpolations();
++   AM_NewLevel();
+ 
+    level_setup_failed = FALSE;
+ 
+diff --git a/src/r_main.c b/src/r_main.c
+index b02408e..87277a4 100644
+--- a/src/r_main.c
++++ b/src/r_main.c
+@@ -1317,7 +1317,10 @@ void R_RenderPlayerView (player_t* player)
+       unsigned char color=(gametic % 20) < 9 ? 0xb0 : 0;
+       V_FillRect(0, 0, viewwidth, viewheight, color);
+     }
+-    else if (render_aspect != 0)
++    else
++      /* where a level has a hole there would be what was drawn there before, which no state has */
++      V_FillRect(0, 0, viewwidth, viewheight, 0);
++    if (render_aspect != 0)
+     {
+       /* hor+ widescreen: projection rounding at the extreme view edges
+        * can leave a 1-2px column with no wall or plane covering it,
+diff --git a/src/s_sound.c b/src/s_sound.c
+index 1113ab8..1e6a9fa 100644
+--- a/src/s_sound.c
++++ b/src/s_sound.c
+@@ -812,7 +812,7 @@ void S_UpdateSounds(void* listener_p)
+ 
+               // check non-local sounds for distance clipping
+               // or modify their params
+-              if (c->origin && listener_p != c->origin) { // killough 3/20/98
++              if (listener_p && c->origin && listener_p != c->origin) { // killough 3/20/98
+                 if (!S_AdjustSoundParams(listener, c->origin,
+                                          &volume, &sep, &pitch))
+                   S_StopChannel(cnum);
+diff --git a/src/wi_stuff.c b/src/wi_stuff.c
+index 1e1aa6c..3e19987 100644
+--- a/src/wi_stuff.c
++++ b/src/wi_stuff.c
+@@ -495,9 +495,9 @@ static void WI_slamBackground(void)
+       unsigned int  *saved_int_tl    = drawvars.int_topleft;
+ 
+       if (!wi_bg_cache)
+-        wi_bg_cache = (uint16_t*)malloc((size_t)MAX_SCREENWIDTH
+-                                        * MAX_SCREENHEIGHT
+-                                        * SURFACE_PIXEL_DEPTH);
++        wi_bg_cache = (uint16_t*)calloc((size_t)SCREENWIDTH
++                                        * SCREENHEIGHT,
++                                        SURFACE_PIXEL_DEPTH);
+ 
+       if (wi_bg_cache)
+       {
+@@ -2159,6 +2159,7 @@ void WI_Drawer (void)
+ //
+ void WI_initVariables(wbstartstruct_t* wbstartstruct)
+ {
++  snl_pointeron = FALSE;
+   wbs_real = *wbstartstruct;
+ 
+   acceleratestage = 0;
+@@ -2206,9 +2207,32 @@ void WI_Start(wbstartstruct_t* wbstartstruct)
+ 
+ #define NULL_SERIALIZE 0x77777777
+ 
++void WI_Forget(void)
++{
++  memset(&wminfo, 0, sizeof(wminfo));
++  G_NextMapName()[0] = 0;
++  acceleratestage = 0;
++}
++
++/* a pointer is another one in the next build: the number of the map, or 0 */
++static mapentry_t *WI_NumberOf(const mapentry_t *map)
++{
++  uintptr_t i;
++  for (i = 0; map && i < U_mapinfo.mapcount; i++)
++    if (map == &U_mapinfo.maps[i])
++      return (mapentry_t *)(i + 1);
++  return NULL;
++}
++static mapentry_t *WI_MapOf(const mapentry_t *number)
++{
++  const uintptr_t i = (uintptr_t)number;
++  return i && i <= U_mapinfo.mapcount ? &U_mapinfo.maps[i - 1] : NULL;
++}
++
+ static int *
+-intp_unpack(uint32_t val) {
++intp_unpack(int *before, uint32_t val) {
+   int *ret;
++  free(before);
+   if (val == NULL_SERIALIZE)
+     return NULL;
+   ret     = malloc (sizeof(int) * MAXPLAYERS);
+@@ -2224,6 +2248,23 @@ intp_pack(int *val) {
+ 
+ void
+ WI_Save(struct wi_state *save) {
++  unsigned i;
++
++  save->game = wminfo;
++  save->game.lastmapinfo = WI_NumberOf(wminfo.lastmapinfo);
++  save->game.nextmapinfo = WI_NumberOf(wminfo.nextmapinfo);
++  memcpy(save->next, G_NextMapName(), 9);
++  save->accelerate = acceleratestage;
++  if (gamestate != GS_INTERMISSION || raven)
++    return;                 /* what the last one has left is no part of it */
++  save->pointer   = snl_pointeron;
++  save->suckhours = wi_suckhours;
++  if (gamemode != commercial && wbs->epsd >= 0 && wbs->epsd < 3)
++    for (i = 0; i < NUMANIMS[wbs->epsd]; i++)
++    {
++      save->anims[i][0] = anims[wbs->epsd][i].ctr;
++      save->anims[i][1] = anims[wbs->epsd][i].nexttic;
++    }
+   save->state = state;
+   save->cnt = cnt;
+   save->bcnt = bcnt;
+@@ -2237,6 +2278,8 @@ WI_Save(struct wi_state *save) {
+   save->cnt_secret = intp_pack(cnt_secret);
+   save->cnt_frags = intp_pack(cnt_frags);
+   memcpy (&save->wbs, &wbs_real, sizeof(save->wbs));
++  save->wbs.lastmapinfo = WI_NumberOf(wbs_real.lastmapinfo);
++  save->wbs.nextmapinfo = WI_NumberOf(wbs_real.nextmapinfo);
+   memcpy (&save->plrs, &plrs_real, sizeof(save->plrs));
+   save->dofrags = dofrags;
+   save->ng_state = ng_state;
+@@ -2244,6 +2287,17 @@ WI_Save(struct wi_state *save) {
+ 
+ void
+ WI_Load(const struct wi_state *save) {
++  unsigned i;
++
++  wminfo = save->game;
++  wminfo.lastmapinfo = WI_MapOf(save->game.lastmapinfo);
++  wminfo.nextmapinfo = WI_MapOf(save->game.nextmapinfo);
++  memcpy(G_NextMapName(), save->next, 9);
++  acceleratestage = save->accelerate;
++  if (gamestate != GS_INTERMISSION || raven)
++    return;
++  snl_pointeron = save->pointer;
++  wi_suckhours  = save->suckhours;
+   state = save->state;
+   cnt = save->cnt;
+   bcnt = save->bcnt;
+@@ -2253,12 +2307,23 @@ WI_Load(const struct wi_state *save) {
+   cnt_pause = save->cnt_pause;
+   sp_state = save->sp_state;
+   memcpy (&wbs_real, &save->wbs, sizeof(wbs_real));
++  wbs_real.lastmapinfo = WI_MapOf(save->wbs.lastmapinfo);
++  wbs_real.nextmapinfo = WI_MapOf(save->wbs.nextmapinfo);
++  exitpic  = (wbs->lastmapinfo && wbs->lastmapinfo->exitpic[0]) ? wbs->lastmapinfo->exitpic : NULL;
++  enterpic = (wbs->nextmapinfo && wbs->nextmapinfo->enterpic[0]) ? wbs->nextmapinfo->enterpic : NULL;
++  WI_loadData();
++  if (gamemode != commercial && wbs->epsd >= 0 && wbs->epsd < 3)
++    for (i = 0; i < NUMANIMS[wbs->epsd]; i++)
++    {
++      anims[wbs->epsd][i].ctr     = save->anims[i][0];
++      anims[wbs->epsd][i].nexttic = save->anims[i][1];
++    }
+   memcpy (&plrs_real, &save->plrs, sizeof(plrs_real));
+   me = wbs->pnum;
+-  cnt_kills = intp_unpack(save->cnt_kills);
+-  cnt_items = intp_unpack(save->cnt_items);
+-  cnt_secret = intp_unpack(save->cnt_secret);
+-  cnt_frags = intp_unpack(save->cnt_frags);
++  cnt_kills = intp_unpack(cnt_kills, save->cnt_kills);
++  cnt_items = intp_unpack(cnt_items, save->cnt_items);
++  cnt_secret = intp_unpack(cnt_secret, save->cnt_secret);
++  cnt_frags = intp_unpack(cnt_frags, save->cnt_frags);
+   dofrags = save->dofrags;
+   ng_state = save->ng_state;
+ }
+diff --git a/src/wi_stuff.h b/src/wi_stuff.h
+index a76058e..4d075b5 100644
+--- a/src/wi_stuff.h
++++ b/src/wi_stuff.h
+@@ -65,6 +65,13 @@ struct wi_state {
+   uint32_t ng_state;
+   wbstartstruct_t wbs;
+   wbplayerstruct_t plrs[MAXPLAYERS];
++  /* what G_DoWorldDone goes on with */
++  wbstartstruct_t game;
++  char     next[12];
++  uint32_t accelerate;
++  uint32_t pointer;
++  uint32_t suckhours;
++  int32_t  anims[10][2];
+ };
+ 
+ // Called by main loop, animate the intermission.
+@@ -85,5 +92,6 @@ WI_Save(struct wi_state *save);
+ 
+ void
+ WI_Load(const struct wi_state *save);
++void WI_Forget(void);   /* what a game before this one has left */
+ 
+ #endif

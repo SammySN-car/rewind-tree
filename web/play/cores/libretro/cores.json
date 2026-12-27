@@ -8,8 +8,8 @@
   "endings": [
    "nes"
   ],
-  "bytes": 1274046,
-  "sha256": "17149ac1d29c488a791716b2caeb6332ca0b31e68c012973f5cb05bd1e2cb858"
+  "bytes": 1274056,
+  "sha256": "c646f25e1f698c139db18224d7cf118fc2e7432429d1c9166643dccd4eed3767"
  },
  "snes9x": {
   "source": "https://github.com/libretro/snes9x",
@@ -22,8 +22,8 @@
    "sfc"
   ],
   "common": "libretro/libretro-common",
-  "bytes": 2966500,
-  "sha256": "eb18a06b27ee80fffb20ee46f026e36ea4fc2bc31f14c5ad462b4a6d2e3505a5"
+  "bytes": 2966508,
+  "sha256": "09db7f15116f9c758a8e9c7e0e3f85822d2ff5bddde22af2a2f5e35c1ee32dd3"
  },
  "genesis": {
   "source": "https://github.com/libretro/Genesis-Plus-GX",
@@ -37,8 +37,8 @@
    "gg",
    "sg"
   ],
-  "bytes": 2958848,
-  "sha256": "10af11fca4ed19ed383c9f0c2ab1b715c259fba3007f2225a51243d277c39cfc",
+  "bytes": 2958857,
+  "sha256": "ca1e7791e1fb24377e28425384a2e1e34d0b9284f663632bd6bbc7e0ce4283b6",
   "sizes": [
    [
     320,
@@ -67,8 +67,8 @@
   "endings": [
    "pce"
   ],
-  "bytes": 693226,
-  "sha256": "7571238c7c00e0d89ccb0bc416c75f0288397edab3f2f4a907ce6ba79040ad63"
+  "bytes": 693241,
+  "sha256": "f29bace9ce5adf7e9ddc11502a8dcf7d6c09c566849304f684344ab1b69f0004"
  },
  "stella": {
   "source": "https://github.com/libretro/stella2014-libretro",
@@ -85,8 +85,8 @@
    "-DNDEBUG",
    "-sSUPPORT_LONGJMP=wasm"
   ],
-  "bytes": 1018458,
-  "sha256": "a21a5da6506702c3a3fc3025339e451af0806da317935c483f7f66a2e8bc0efc"
+  "bytes": 1018468,
+  "sha256": "bf7169899cdf546b2d9e44e76f42714d33c34aea77b4522e838c9d785065fbdf"
  },
  "prosystem": {
   "source": "https://github.com/libretro/prosystem-libretro",
@@ -97,8 +97,8 @@
   "endings": [
    "a78"
   ],
-  "bytes": 94135,
-  "sha256": "cc88581646e553960cd41c2cd234c0fb700c4256386e7d91771d631a3bad9094"
+  "bytes": 94180,
+  "sha256": "13ff970c788cfb64aea174f5b74b1ca2ee2364d9e5561ed2e036848380ac0532"
  },
  "handy": {
   "source": "https://github.com/libretro/libretro-handy",
@@ -109,8 +109,8 @@
   "endings": [
    "lnx"
   ],
-  "bytes": 167843,
-  "sha256": "7fb3c3dad19ef59949a4989fcaa9ce1bc154f3666a9722e25afc79e8dae5b5eb"
+  "bytes": 167853,
+  "sha256": "1c34771ab48df2ad7837b32d89ac61d20bf4132383729d2ce46aa497bd1b6c8d"
  },
  "ngp": {
   "source": "https://github.com/libretro/beetle-ngp-libretro",
@@ -124,8 +124,8 @@
   "endings": [
    "ngc"
   ],
-  "bytes": 239376,
-  "sha256": "0061b5026a032d8c85b5e3d7248c4537431833ae9cca793fa66b445f0300a460"
+  "bytes": 239386,
+  "sha256": "63c6dff4e66aab4474cf830cd5b937580a51b27c8bd4499704eae01b1c94236e"
  },
  "wswan": {
   "source": "https://github.com/libretro/beetle-wswan-libretro",
@@ -136,8 +136,8 @@
   "endings": [
    "wsc"
   ],
-  "bytes": 221836,
-  "sha256": "960c7970c9645e9e3cac5c967cf69f2d6f2e64456d9e86a853f7db7cf52dec22"
+  "bytes": 221852,
+  "sha256": "ca93c0a31ea772f7f7431b10f821c094340665070d8def2863ea6aad7c4843cc"
  },
  "vb": {
   "source": "https://github.com/libretro/beetle-vb-libretro",
@@ -148,8 +148,8 @@
   "endings": [
    "vb"
   ],
-  "bytes": 141856,
-  "sha256": "8c6794ea159407abad442f311d05fb7e54ddf0b21bbf35bddd815d670afc2f5e",
+  "bytes": 141881,
+  "sha256": "75897222219f181ac463e0f582628828017b16c09177521eb345386dc37d0143",
   "defines": [
    "VIRTUAL_BOY"
   ]
@@ -163,8 +163,8 @@
   "endings": [
    "min"
   ],
-  "bytes": 222642,
-  "sha256": "e1a5a143cfbe4e862262f9f4addd4a1a3432f0ad944f2c691167401a0d7bccfc",
+  "bytes": 222657,
+  "sha256": "2ae142135482872418318db0a40300329900cf879c92fd1af1db561009a550ba",
   "options": {
    "pokemini_video_scale": "1x",
    "pokemini_lcdfilter": "none"
@@ -180,8 +180,8 @@
   "endings": [
    "sv"
   ],
-  "bytes": 57093,
-  "sha256": "539191af4b309593331ba2b02d9a3af2585f0b4135bbd58cade467875868c3c5"
+  "bytes": 57107,
+  "sha256": "4d52497bf997a3cad88ded6c13cbfe35847fe7c93b1adae1c8a6398f44775ec0"
  },
  "psx": {
   "source": "https://github.com/libretro/pcsx_rearmed",
@@ -234,8 +234,8 @@
    "wasm4_audio_type": "normal",
    "wasm4_pixel_type": "xrgb8888"
   },
-  "bytes": 40718,
-  "sha256": "65f703a5040cb324f570ba34e3bac81fd736a2692dcc4733eacdd4131b560398"
+  "bytes": 40728,
+  "sha256": "f428ae7e089eb18399860bce6a4b3d32d612d3e1b01a0bec0823b9bc8c4d5b0b"
  },
  "ardens": {
   "source": "https://github.com/tiberiusbrown/Ardens",
@@ -255,7 +255,63 @@
   "endings": [
    "hex"
   ],
-  "bytes": 517864,
-  "sha256": "ef11a38e781ad8f19979d726e1d582076f27e116cd45575c13c5d19a3c2c3b67"
+  "bytes": 517872,
+  "sha256": "26596d0cd622705036bb6338ad2f85e80318c1b20316965f6deba1f1828dc041"
+ },
+ "jumpnbump": {
+  "source": "https://github.com/libretro/jumpnbump-libretro",
+  "commit": "2cc840155ce4bf42b2e9e0ef3854b32d534e607e",
+  "defines": [
+   "WHOLE_MEMORY",
+   "PLACES 0, 3, 7, 6, 8, 9, 10, 11, 1, 2, 4, 5"
+  ],
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile",
+  "header": ".",
+  "common": "libretro-common",
+  "endings": [
+   "dat"
+  ],
+  "bytes": 75706,
+  "sha256": "d4069d6b36b0eec890c7d184414e879791c615286f5c1843759bdca62b986765"
+ },
+ "prboom": {
+  "source": "https://github.com/libretro/libretro-prboom",
+  "commit": "446285a964f03d6ee692105e5841d8dea5d4fdf6",
+  "defines": [
+   "MAPS_A_FILE \"/play/game.wad\"",
+   "SHORT_STATES",
+   "PLACES 31, 3, 7, 6, 8, 9, 10, 11, 0, 1, 4, 5, 31, 2"
+  ],
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile",
+  "make": [
+   "GIT_VERSION=",
+   "HAVE_THREADS=0"
+  ],
+  "header": "libretro/libretro-common/include",
+  "flags": [
+   "-O3",
+   "-fno-exceptions",
+   "-fno-rtti",
+   "-DNDEBUG",
+   "-sSUPPORT_LONGJMP=wasm",
+   "-DHAVE_MMAP"
+  ],
+  "endings": [
+   "wad"
+  ],
+  "link": [
+   "-Wl,--wrap=fopen,--wrap=open,--wrap=stat,--wrap=mmap,--wrap=munmap"
+  ],
+  "options": {
+   "prboom-renderer": "software",
+   "prboom-resolution": "320x200",
+   "prboom-color_format": "24bits (truecolor)",
+   "prboom-sound_samplerate": "44100",
+   "prboom-mmap_wads": "enabled"
+  },
+  "bytes": 2059652,
+  "sha256": "8f98e192a329348597a81ffa4bdcc2ac16bdb421c41248ae23bebdf0794d2bf0"
  }
 }

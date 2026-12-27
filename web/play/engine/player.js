@@ -29,8 +29,9 @@ const FASTER = [[0, 1], [2, 2], [4, 4], [7, 8]];   // of rewinding: seconds held
 /* `spacing` is the number of frames between two states, `recent` the seconds that are kept
    ready, `keep` the seconds between two copies of the place where the game is, `hurry` the
    milliseconds between two of them while the game saves, and `quiet` those after which a save
-   is complete. The state of a DS has 6 MB, and that of a
-   PlayStation 4.
+   is complete. The state of a DS has 6 MB, that of a
+   PlayStation 4, and that of Jump 'n Bump, which is its whole memory, 3.3. Those of the
+   engine of Doom have one at most, and 60 frames take it 50 milliseconds.
    Rewinding it faster would need a processor that hardly anybody has. */
 const HOW = {
   GB: {spacing: 15, recent: 2, keep: 2, hurry: 100, quiet: 500, speeds: FASTER},
@@ -38,6 +39,7 @@ const HOW = {
   DS: {spacing: 30, recent: 1, keep: 10, hurry: 2000, quiet: 1500,
     speeds: [[0, 1]]},
   PSX: {spacing: 30, recent: 1, keep: 10, hurry: 2000, quiet: 1500, speeds: [[0, 1], [2, 2]]},
+  JNB: {spacing: 15, recent: 2, keep: 5, hurry: 2000, quiet: 1500, speeds: FASTER},
 };
 
 const FIRST = (1 << PLAYER) - 1;   // the bits of the first player

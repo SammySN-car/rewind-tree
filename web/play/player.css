@@ -136,6 +136,13 @@ input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0;
   var(--display); letter-spacing: 0.02em; }
 #made::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 9px;
   border-radius: 2px; vertical-align: middle; background: var(--trim); }
+/* A computer's monitor is square below, and has a lamp that tells that it is on. */
+[data-screen=monitor] #screens::before { border-radius: 9px 9px 14px 14px;
+  background: linear-gradient(#ffffff2e, #0000 12%, #0000 88%, #0000002e) var(--case); }
+[data-screen=monitor] #screens canvas { border-radius: 7px; box-shadow: 0 0 0 3px #0a0a0c,
+  0 0 0 5px #0000002e; }
+[data-screen=monitor] #made::before { width: 7px; height: 7px; border-radius: 50%;
+  box-shadow: 0 0 5px var(--trim), 0 0 0 1px #0005; }
 #screens .badge { position: absolute; top: 12px; left: 12px; z-index: 1; }
 #paused { background: var(--raised); color: var(--ink); font-stretch: 100%; }
 .undone #paused { background: var(--back); color: var(--on-back); }

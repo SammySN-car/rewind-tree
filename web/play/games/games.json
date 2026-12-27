@@ -2797,6 +2797,66 @@
     "line": "Fly a taxi in space: land softly, take the passengers to their gate, watch the fuel.",
     "licence_url": "space-cab/LICENCE.txt"
    }
+  },
+  {
+   "id": "jump-n-bump",
+   "title": "Jump 'n Bump",
+   "system": "JNB",
+   "kind": "action",
+   "short": "cartoon splatter",
+   "warning": "A squashed rabbit bursts into cartoon splatter.",
+   "hint": "In the menu jump over the log and walk out to the right to begin.",
+   "players": 2,
+   "together": "versus",
+   "file": "jump-n-bump/game.dat",
+   "bytes": 365875,
+   "sha256": "e151eeba65672ad1c5b9e313974b21b63e8ba8b0a2b0cd833685e6fb1c0af703",
+   "cover": "jump-n-bump/cover.png",
+   "credit": {
+    "author": "Brainchild Design",
+    "licence": "GPL 2 or later",
+    "source_url": "https://github.com/libretro/jumpnbump-libretro/tree/2cc840155ce4bf42b2e9e0ef3854b32d534e607e",
+    "line": "Fluffy rabbits hop on each other's heads: a quick party game for two at one screen.",
+    "licence_url": "jump-n-bump/LICENCE.txt"
+   }
+  },
+  {
+   "id": "freedoom-phase-1",
+   "title": "Freedoom: Phase 1",
+   "system": "DOOM",
+   "kind": "action",
+   "short": "violence",
+   "warning": "There is fighting with blood in this game. It is not for children.",
+   "file": "freedoom-phase-1/game.zip",
+   "bytes": 10225798,
+   "sha256": "7323bcc168c5a45ff10749b339960e98314740a734c30d4b9f3337001f9e703d",
+   "cover": "freedoom-phase-1/cover.png",
+   "credit": {
+    "author": "Contributors to the Freedoom project",
+    "licence": "BSD 3-clause",
+    "source_url": "https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae",
+    "line": "Fight through four episodes of bases full of monsters, in a big free first-person shooter.",
+    "licence_url": "freedoom-phase-1/LICENCE.txt"
+   }
+  },
+  {
+   "id": "freedoom-phase-2",
+   "title": "Freedoom: Phase 2",
+   "system": "DOOM",
+   "kind": "action",
+   "short": "violence",
+   "warning": "There is fighting with blood in this game. It is not for children.",
+   "file": "freedoom-phase-2/game.zip",
+   "bytes": 10863726,
+   "sha256": "a8772e088847032510d97ba2312406a6998f21cbab44d4ff10696faa9c0ecd4b",
+   "cover": "freedoom-phase-2/cover.png",
+   "credit": {
+    "author": "Contributors to the Freedoom project",
+    "licence": "BSD 3-clause",
+    "source_url": "https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae",
+    "line": "One long journey of 32 maps through the same world, with more monsters and more weapons.",
+    "licence_url": "freedoom-phase-2/LICENCE.txt"
+   }
   }
  ]
 }

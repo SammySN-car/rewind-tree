@@ -1,6 +1,6 @@
 # The free games
 
-These 159 games come with the page. They belong to their authors,
+These 162 games come with the page. They belong to their authors,
 who allow everybody to share them, and each folder has a `LICENCE.txt` with
 the terms and the source. Some may not be used commercially. This list is
 made by `list.py`.
@@ -73,10 +73,13 @@ made by `list.py`.
 | [Dusky Dungeon](https://github.com/inverted-hat/duskyDungeon/tree/bcc4d9db67d4bc53f7cedf0af296d246d35b47d7) | Game Boy | invertedHat | [MIT, pictures CC BY 4.0](dusky-dungeon/LICENCE.txt) |
 | [Dustline](https://github.com/abhuva/dustline/tree/48e0fa7514e67f3f0590fc31f5e0a9dc6bf20490) | Game Boy Advance | Marc Bielert | [CC BY-SA 4.0](dustline/LICENCE.txt) |
 | [Firebrawl](https://github.com/jerellsworth/FIREBRAWL/tree/fb97490ad59ca4b7b3f3327468038c3e62c6e525) (two people against each other) | Mega Drive | Safety Stoat Studios | [Apache 2.0, figure and sounds CC BY](firebrawl/LICENCE.txt) |
+| [Freedoom: Phase 1](https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae) (violence) | Doom engine | Contributors to the Freedoom project | [BSD 3-clause](freedoom-phase-1/LICENCE.txt) |
+| [Freedoom: Phase 2](https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae) (violence) | Doom engine | Contributors to the Freedoom project | [BSD 3-clause](freedoom-phase-2/LICENCE.txt) |
 | [GothicVania Cemetery](https://github.com/donth77/snes-homebrew/tree/f94da8b5b79b019a9250fdae4b1667737d30412d) | Super Nintendo | Tom Donohue | [MIT, pictures CC0](gothicvania-cemetery/LICENCE.txt) |
 | [Jet Paco](https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac) | SG-1000 | The Mojon Twins | [LGPL 3](jet-paco/LICENCE.txt) |
 | [Journey to Entorus](https://wasm4.org/play/journey-to-entorus) | WASM-4 | Marcus Ramse (JerwuQu) | [CC BY-NC-SA 4.0](journey-to-entorus/LICENCE.txt) |
 | [Journey to the Centre of the Alien](https://www.mojontwins.com/juegos_mojonos/journey-centre-alien-nes) | Nintendo Entertainment System | The Mojon Twins | [CC BY-NC-SA 3.0](journey-centre-alien/LICENCE.txt) |
+| [Jump 'n Bump](https://github.com/libretro/jumpnbump-libretro/tree/2cc840155ce4bf42b2e9e0ef3854b32d534e607e) (cartoon splatter, two people against each other) | Jump 'n Bump | Brainchild Design | [GPL 2 or later](jump-n-bump/LICENCE.txt) |
 | [Kitty Game](https://wasm4.org/play/kittygame) (two people together) | WASM-4 | Cannon Tuttle (CanyonTurtle), BurntSugar | [CC BY-NC-SA 4.0](kittygame/LICENCE.txt) |
 | [Lander Advance](https://edefelice.itch.io/lander-advance) | Game Boy Advance | Ernesto and Pierluca De Felice, Raffaele Colamarino and Raffaele Aucelli | [MIT, pictures and sound CC BY 4.0](lander-advance/LICENCE.txt) |
 | [Lawn Mower](https://shiru.untergrund.net/software.shtml) | Nintendo Entertainment System | Shiru | [Public domain](lawn-mower/LICENCE.txt) |

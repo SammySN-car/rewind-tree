@@ -1,0 +1,80 @@
+diff --git a/libretro.c b/libretro.c
+index a9b39eb..32fef40 100644
+--- a/libretro.c
++++ b/libretro.c
+@@ -146,7 +146,8 @@ static void update_controller(int port)
+       const int16_t active = input_state_cb(port, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK);
+       left = (active & (1 << RETRO_DEVICE_ID_JOYPAD_LEFT));
+       right = (active & (1 << RETRO_DEVICE_ID_JOYPAD_RIGHT));
+-      jump = (active & (1 << RETRO_DEVICE_ID_JOYPAD_A));
++      /* or up, as on the keys of the original */
++      jump = (active & ((1 << RETRO_DEVICE_ID_JOYPAD_A) | (1 << RETRO_DEVICE_ID_JOYPAD_UP)));
+    }
+    else
+    {
+@@ -215,6 +216,30 @@ static void audio_callback(void)
+    audio_batch_cb(audio_buffer, 735);
+ }
+ 
++/* What somebody needs who plays by numbers, always at the same places: the rabbits as they
++ * are in globals.h, then a byte for each field of the level, line by line, and then the part
++ * of the game (see GAME_STATE_MENU). */
++static struct
++{
++   player_t rabbits[JNB_MAX_PLAYERS];
++   unsigned char level[17][22];
++   unsigned char part, ends;
++} shown;
++
++extern unsigned int ban_map[17][22];
++
++static void show_numbers(void)
++{
++   int x, y;
++
++   memcpy(shown.rabbits, player, sizeof(shown.rabbits));
++   for (y = 0; y < 17; y++)
++      for (x = 0; x < 22; x++)
++         shown.level[y][x] = ban_map[y][x];
++   shown.part = game_state;
++   shown.ends = endscore_reached;
++}
++
+ void retro_run(void)
+ {
+    bool updated;
+@@ -253,6 +278,7 @@ void retro_run(void)
+    }
+ 
+    video_cb(frame_buf, JNB_WIDTH, JNB_HEIGHT, JNB_WIDTH << 1);
++   show_numbers();
+ 
+    updated = false;
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated)
+@@ -289,7 +315,8 @@ bool retro_load_game(const struct retro_game_info *info)
+    }
+    memcpy(datafile_buffer, info->data, info->size);
+ 
+-   init_program();
++   if (init_program() != 0)
++      return false;
+    game_state = GAME_STATE_BOOT;
+ 
+    return true;
+@@ -329,14 +356,12 @@ bool retro_unserialize(const void *data_, size_t size)
+ 
+ void *retro_get_memory_data(unsigned id)
+ {
+-   (void)id;
+-   return NULL;
++   return id == RETRO_MEMORY_SYSTEM_RAM ? &shown : NULL;
+ }
+ 
+ size_t retro_get_memory_size(unsigned id)
+ {
+-   (void)id;
+-   return 0;
++   return id == RETRO_MEMORY_SYSTEM_RAM ? sizeof(shown) : 0;
+ }
+ 
+ void retro_cheat_reset(void) { }

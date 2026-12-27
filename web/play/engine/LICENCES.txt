@@ -93,6 +93,15 @@ with a copy of this site has to leave them out.
   MIT. It has bitsery, miniz, yyjson, LZAV and the Cathy3K boot program in it (all MIT)
   https://github.com/tiberiusbrown/Ardens
   commit 5653e15d75e61ce748699bd8f3283deac52c829f
+- jumpnbump.wasm: the game Jump 'n Bump without its data file
+  GPL-2.0-or-later. It has Micromod (BSD) in it
+  https://github.com/libretro/jumpnbump-libretro
+  commit 2cc840155ce4bf42b2e9e0ef3854b32d534e607e
+- prboom.wasm: PrBoom, for games made for the engine of Doom
+  GPL-2.0-or-later, and so is its own data file prboom.wad, which is inside. It has parts of DOSBox (GPL)
+  and some under the BSD and MIT licences in it. Nothing of the games by id Software is in it
+  https://github.com/libretro/libretro-prboom
+  commit 446285a964f03d6ee692105e5841d8dea5d4fdf6
 
 They also contain parts of libretro-common (MIT, https://github.com/libretro/libretro-common),
 and of the C and C++ libraries of Emscripten (MIT and Apache 2.0 with LLVM exceptions,

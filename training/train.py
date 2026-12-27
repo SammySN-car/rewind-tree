@@ -326,6 +326,8 @@ def main() -> None:
         changes = []
         for _ in range(3):
             for part in flat[torch.randperm(len(flat), device=device)].split(4096):
+                if len(part) < 64:  # a rest, too small to compare its gains
+                    continue
                 chances = player.actor(all_seen[part]).log_softmax(-1)
                 chance = chances.gather(-1, all_did[part].unsqueeze(-1)).squeeze(-1)
                 ratio = (chance - all_chance[part]).exp()

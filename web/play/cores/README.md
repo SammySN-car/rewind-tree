@@ -37,21 +37,23 @@ original start-up program inside.
 
 | File | Consoles | Licence | Bytes |
 |---|---|---|---|
-| `fceumm.wasm` | NES (FCEUmm) | GPL-2.0-or-later | 1,274,046 |
-| `snes9x.wasm` | Super Nintendo (Snes9x) | Snes9x licence: not for commercial use | 2,966,500 |
-| `genesis.wasm` | Mega Drive, Master System, Game Gear and SG-1000 (Genesis Plus GX) | Genesis Plus GX licence: not for commercial use | 2,958,848 |
-| `pce.wasm` | PC Engine (Beetle PCE Fast (Mednafen)) | GPL-2.0-or-later | 693,226 |
+| `fceumm.wasm` | NES (FCEUmm) | GPL-2.0-or-later | 1,274,056 |
+| `snes9x.wasm` | Super Nintendo (Snes9x) | Snes9x licence: not for commercial use | 2,966,508 |
+| `genesis.wasm` | Mega Drive, Master System, Game Gear and SG-1000 (Genesis Plus GX) | Genesis Plus GX licence: not for commercial use | 2,958,857 |
+| `pce.wasm` | PC Engine (Beetle PCE Fast (Mednafen)) | GPL-2.0-or-later | 693,241 |
 | `psx.wasm` | PlayStation (PCSX-ReARMed) | GPL-2.0-or-later | 911,708 |
-| `stella.wasm` | Atari 2600 (Stella 2014) | GPL-2.0-or-later | 1,018,458 |
-| `prosystem.wasm` | Atari 7800 (ProSystem) | GPL-2.0-or-later | 94,135 |
-| `handy.wasm` | Atari Lynx (Handy) | Zlib | 167,843 |
-| `ngp.wasm` | Neo Geo Pocket (Beetle NeoPop (Mednafen)) | GPL-2.0-or-later | 239,376 |
-| `wswan.wasm` | WonderSwan (Beetle Cygne (Mednafen)) | GPL-2.0-or-later | 221,836 |
-| `vb.wasm` | Virtual Boy (Beetle VB (Mednafen)) | GPL-2.0-or-later | 141,856 |
-| `pokemini.wasm` | Pokémon mini (PokeMini) | GPL-3.0-or-later | 222,642 |
-| `potator.wasm` | Supervision (Potator) | Unlicense | 57,093 |
-| `wasm4.wasm` | WASM-4 (its own native runtime) | ISC | 40,718 |
-| `ardens.wasm` | Arduboy (Ardens) | MIT | 517,864 |
+| `stella.wasm` | Atari 2600 (Stella 2014) | GPL-2.0-or-later | 1,018,468 |
+| `prosystem.wasm` | Atari 7800 (ProSystem) | GPL-2.0-or-later | 94,180 |
+| `handy.wasm` | Atari Lynx (Handy) | Zlib | 167,853 |
+| `ngp.wasm` | Neo Geo Pocket (Beetle NeoPop (Mednafen)) | GPL-2.0-or-later | 239,386 |
+| `wswan.wasm` | WonderSwan (Beetle Cygne (Mednafen)) | GPL-2.0-or-later | 221,852 |
+| `vb.wasm` | Virtual Boy (Beetle VB (Mednafen)) | GPL-2.0-or-later | 141,881 |
+| `pokemini.wasm` | Pokémon mini (PokeMini) | GPL-3.0-or-later | 222,657 |
+| `potator.wasm` | Supervision (Potator) | Unlicense | 57,107 |
+| `wasm4.wasm` | WASM-4 (its own native runtime) | ISC | 40,728 |
+| `ardens.wasm` | Arduboy (Ardens) | MIT | 517,872 |
+| `jumpnbump.wasm` | Jump 'n Bump | GPL-2.0-or-later | 75,706 |
+| `prboom.wasm` | Games for the engine of Doom (PrBoom) | GPL-2.0-or-later | 2,059,652 |
 
 Sources, commits, options and checksums are in `libretro/cores.json`, the licence texts in
 `libretro/licences/`. **Snes9x and Genesis Plus GX may not be used commercially.**
@@ -79,6 +81,25 @@ with 64 KB of memory of its own and nothing but the console's functions
 the states. `ardens.patch` builds only the part of Ardens without windows and debugger, and its
 states have all that a game needs to go on in exactly the same way. An Arduboy game may also be an
 .arduboy file, with the contents of the additional memory chip (`STATES_GROW`: its states are longer).
+
+### Two engines for the PC
+
+They play no console but the data file of a game: `.dat` for Jump 'n Bump, `.wad` for Doom's engine.
+
+**Jump 'n Bump has no saved states.** Its shim (`WHOLE_MEMORY`) tells instead where the memory in use
+ends, and `core.js` copies all of that. The program rests between two frames, so nothing else is to be
+known. The game's file is let go after the start, as the emulator has unpacked it. Each build has a
+`mark` in its memory, made from its source and settings, because in another one everything may lie
+elsewhere: a state with another mark is refused. The patch gives the page a block to look at with the
+rabbits and the level, lets a rabbit jump with Up as well, and ends the start if the file is not one of this game.
+
+**PrBoom's states** are kept only as long as they are (`SHORT_STATES`), as it asks for room for the
+largest level there could be. The `.wad` is not copied: the emulator thinks that it maps a file into its
+memory (`MAPS_A_FILE`). Its states left things out, so the patch adds them: the pictures that melt
+into each other, the screens between levels and at the end, the menu, the map and where its music
+is cut. Options, saving and leaving are gone from the menu, as they are in no state or do nothing on a page. Its own data
+file `prboom.wad` is inside. The emulators of Roland's SC-55 and SC-88 are left out: they do nothing without
+those devices' programs, and one has another licence.
 
 To build them again you need Git, GNU make, Python and Emscripten 7.0.5 on the path:
 

@@ -29,14 +29,18 @@ function nothing(module) {
 
 export class Core {
   constructor(module, system) {
-    const imports = {...nothing(module), cart: cartFor(() => this.wasm)};
-    this.wasm = new WebAssembly.Instance(module, imports).exports;
-    this.wasm._initialize?.();
     Object.assign(this, {module, system});
+    this.#make();
     const {number, width, height, fps, rate, buttons} = SYSTEMS[system];
     Object.assign(this, {number, width, height, fps, rate, buttons});
   }
 
+  #make() {
+    const imports = {...nothing(this.module), cart: cartFor(() => this.wasm)};
+    this.wasm = new WebAssembly.Instance(this.module, imports).exports;
+    this.wasm._initialize?.();
+    if (this.plugged) this.plug(this.plugged);
+  }
   /* A part of the memory of the core. It is gone when that memory grows. */
   #view(at, length) { return new Uint8Array(this.wasm.memory.buffer, at, length); }
   #call(name, ...values) {
@@ -57,6 +61,11 @@ export class Core {
   start(save, clock) {
     // The game's bytes for a `twin`. Some games are too large to be there twice.
     if (this.game && this.system !== "DS" && this.game.length <= TWICE) this.rom = this.game.slice();
+    // An emulator without states of its own is new each time: then nothing is left of before.
+    else if (this.wasm.mark) {
+      this.#make();
+      this.room(this.rom.length).set(this.rom);
+    }
     this.game = null;
     const length = save?.length ?? 0;
     if (length) this.#view(this.#call("room", length) >>> 0, length).set(save);
@@ -98,19 +107,37 @@ export class Core {
   }
 
   /* Copies the machine into `target`, or into a new buffer if that is too small. After its
-     end there are only zeros. */
+     end there are only zeros. An emulator without states of its own is copied as a whole, see
+     `../cores/libretro/shim.c`. */
   state(target) {
-    const length = this.#call("state"), state = this.#out(length);
+    const {wasm} = this, length = wasm.mark ? wasm.used() : this.#call("state");
+    const state = wasm.mark ? this.#view(0, length) : this.#out(length);
     if (!(target?.byteLength >= length)) target = new ArrayBuffer(length + 65536 & ~65535);
     new Uint8Array(target, length).fill(0);
     const copy = new Uint8Array(target, 0, length);
     copy.set(state);
+    if (wasm.mark) {   // what the next frame makes anew
+      const picture = wasm.picture() >>> 0;
+      copy.fill(0, wasm.stack(), wasm.stack_end())
+        .fill(0, picture, picture + 4 * this.width * this.height);
+    }
     return copy;
   }
   /* If this throws, nothing has changed. */
   load(state) {
+    if (this.wasm.mark) return this.#become(state);
     this.#view(this.#call("room", state.length) >>> 0, state.length).set(state);
     if (!this.#call("load", state.length)) throw new CoreError(this.#why());
+  }
+  #become(state) {
+    const {mark, mark_len, used, memory} = this.wasm, at = mark(), before = used();
+    if (!this.#view(at, mark_len()).every((byte, i) => byte === state[at + i]))
+      throw new CoreError("it belongs to another version of this emulator");
+    const missing = state.length - memory.buffer.byteLength;
+    if (missing > 0) memory.grow(Math.ceil(missing / 65536));
+    this.#view(0, state.length).set(state);
+    // The emulator may count on zeros in what it has not used yet.
+    if (before > state.length) this.#view(state.length, before - state.length).fill(0);
   }
   /* The memory of the console itself, not a copy, or null. It is gone when more is needed. */
   ram() {
