@@ -96,7 +96,7 @@ $("far-code").addEventListener("focus", () => $("far-code").select());
 export function invite(game, play) {
   drop();
   const more = () => invite(game, play);
-  askFirst({title: "Play with a friend over the internet", about: `${game.title}, for two.`,
+  askFirst({title: "Play with a friend over the internet", about: `The game: ${game.title}`,
     own: "Your own place in it and your saves stay as they are."
       + (game.own ? " Your friend needs the same file of this game. It is never sent: the pages only "
         + "compare whether both are the same. The invitation has the game's name in it." : ""),
@@ -193,9 +193,10 @@ export function joined(code, find, play) {
     + "invitation again.", "This invitation does not work");
   // Whoever has invited may call a game what they like. The name that is known here counts.
   const title = game.title || "a game", here = game.ready || !game.own;
-  askFirst({title: "A friend invites you to play", about: here ? `${title}, for two.`
-    : `${title}. It is no free game of this page, so you need the same file as your friend. It `
-      + "stays on your device.", own: (game.words ?? []).join(" "),
+  const needs = "It is no free game of this page, so you need the same file as your friend. It "
+    + "stays on your device.";
+  askFirst({title: "A friend invites you to play", about: `The game: ${title}`,
+    own: here ? (game.words ?? []).join(" ") : needs,
     button: here ? "Join" : "Choose the file and join",
     go: here ? () => join(found, play, game) : () => choose(found, play, game)});
 }

@@ -88,8 +88,8 @@ function sdpOf({name, password, print}, setup) {
     `a=fingerprint:sha-256 ${hex(print).join(":").toUpperCase()}`, `a=setup:${setup}`, "a=mid:0",
     "a=sctp-port:5000", "a=max-message-size:262144", ""].join("\r\n");
 }
-const candidateOf = ({seen, kind, bytes, port}, i) => ({sdpMid: "0", sdpMLineIndex: 0,
-  candidate: `candidate:${i + 1} 1 udp ${(seen ? 1677729535 : 2122260223) - 256 * i} `
+const candidateOf = ({seen, kind, bytes, port}, i, name) => ({sdpMid: "0", sdpMLineIndex: 0,
+  candidate: `candidate:${name} 1 udp ${(seen ? 1677729535 : 2122260223) - 256 * i} `
     + `${addressOf(kind, bytes)} ${port} typ ${seen ? "srflx raddr 0.0.0.0 rport 0" : "host"}`});
 
 /* `about` is {free: id} for a game of this site, or {sum, title} for a file. `tag` tells which
@@ -227,12 +227,14 @@ export class Meeting {
     this.near = !parts.places.some(({seen}) => seen);
     return parts;
   }
-  /* A browser gives up after some seconds, but an answer takes minutes on its way. It looks
-     again when it is told the same once more. */
+  /* A browser gives up after half a minute, but an answer may take many on its way. Until then
+     both have to call each other, or their routers let nobody in. So it is told the same again,
+     each time by a new name, as it would not listen otherwise. */
   #look({places}) {
+    let name = 0;
     const look = () => {
       for (const [i, place] of places.entries())
-        this.browser.addIceCandidate(candidateOf(place, i)).catch(() => {});
+        this.browser.addIceCandidate(candidateOf(place, i, ++name)).catch(() => {});
     };
     look();
     this.renewing = setInterval(look, RENEW);

@@ -31,6 +31,7 @@ const BEHIND = 3;                  // frames that are made up for after a wait
 const LATE = 400, WEAK = 2000;     // milliseconds until a wait is told, and silence is
 const SILENT = 25_000;             // milliseconds of silence that end the game
 const OFTEN = 700;                 // milliseconds between two times of going back
+const ENOUGH = 30;                 // messages that are taken between two frames
 const WRONG = 20;                  // messages that are none, until that is enough
 const REPAIRS = 3, MINUTE = 60_000;
 
@@ -57,8 +58,9 @@ export class Together {
     Object.assign(this, {game, core, send, port, first, sum, over: false, begun: false, wake: null,
       quick: new MessageChannel(), unseen: 0, held: 0, tapped: 0, paused: false, resting: false,
       soundOn: true, met: false, turn: 0, copies: [], early: new Map(), wrong: 0, repairs: [],
-      delay: DELAY, calm: 4000, heardAt: performance.now(), wentAt: -Infinity, told: null, toldAt: 0});
+      delay: DELAY, calm: 4000, heardAt: performance.now(), wentAt: -Infinity, heard: 0, told: null, toldAt: 0});
     port.onmessage = ({data}) => {
+      this.heard++;
       if (this.over) return;
       if (data === "gone") this.#end("The connection to your friend was lost.");
       else this.#take(data);
@@ -117,6 +119,14 @@ export class Together {
         continue;
       }
       this.#tick(at);
+      await this.#listen();
+    }
+  }
+  /* A browser hands over one message at each rest. On a slow device more of them come than
+     there are frames, so all that wait are taken before the next one. */
+  async #listen() {
+    for (let left = ENOUGH, before = -1; left && before !== this.heard && !this.over; left--) {
+      before = this.heard;
       await this.#sleep(0);
     }
   }
@@ -174,14 +184,15 @@ export class Together {
 
   /* How far this side is ahead: the way takes as long there as back, so it falls out. */
   #ahead() { return (this.lead - this.theirLead) / 2; }
-  /* How early the buttons of the other one came, if both were at the same frame. */
+  /* How early the buttons of the other one came, if both were at the same frame. If one of them
+     has a slow device, they are not, and then it is no matter of the way. */
   #measure(at) {
-    const waited = this.since === null ? 0 : at - this.since;
+    const waited = this.since === null ? 0 : at - this.since, ahead = this.#ahead();
     this.since = null;
-    if (waited > LATE) return;   // that was no matter of a few frames
     const early = waited > this.step / 4 ? -Math.ceil(waited / this.step)
       : this.theirs.next - 1 - this.frame;
-    this.low = Math.min(this.low, Math.floor(early + this.#ahead() + 0.25));
+    if (waited < LATE && Math.abs(ahead) < 1)
+      this.low = Math.min(this.low, Math.floor(early + ahead + 0.25));
     if (at < this.nextLow) return;
     [this.lowBefore, this.low, this.nextLow] = [this.low, Infinity, at + 1000];
   }
