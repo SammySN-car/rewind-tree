@@ -81,12 +81,22 @@ export async function systemOf(file) {
 /* Why this cannot be a whole game, or null. */
 function problemOf(system, head, size) {
   const {name, most} = SYSTEMS[system];
-  if (system === "DOOM" && new TextDecoder().decode(head.subarray(0, 4)) === "PWAD")
-    return "This .wad only adds to a game (PWAD). Here only a whole one can be played (IWAD).";
   if (!size || !fits(system, head)) return `This file is damaged, or it is no ${name} game.`;
   if (size > most) return `This file is too large for a ${name} game.`;
   if (size < (LENGTH[system]?.(head) ?? 0)) return "This file is damaged: its end is missing.";
   return null;
+}
+
+/* A WAD that begins with PWAD mostly has only levels, and needs the game that it was made for. A few
+   have everything that a game needs, such as REKKR. Returns why this is not one of them, or null. */
+const NEEDS = ["PLAYPAL", "COLORMAP", "PNAMES", "TEXTURE1", "TITLEPIC", "STBAR", "S_START", "DSPISTOL"];
+function missingIn(system, game) {
+  const text = (at, length) => String.fromCharCode(...game.subarray(at, at + length)).split("\0")[0];
+  if (system !== "DOOM" || text(0, 4) !== "PWAD") return null;
+  const count = viewOf(game).getUint32(4, true), list = viewOf(game).getUint32(8, true);
+  const names = new Set(Array.from({length: count}, (_, i) => text(list + 16 * i + 8, 8).toUpperCase()));
+  if (NEEDS.every(name => names.has(name)) && (names.has("E1M1") || names.has("MAP01"))) return null;
+  return "This .wad only adds to a game (PWAD). Here only a whole one can be played.";
 }
 
 /* The title and the picture in a DS game, where there are any. */
@@ -126,7 +136,7 @@ export async function readGame({file, patch, system, core, progress}) {
     });
     const room = size => core.room(size);
     ({data: game, warning} = applyPatch(await bytesOf(patch), source, room, LARGEST[system] ?? SYSTEMS[system].most));
-    const problem = problemOf(system, game, game.length);
+    const problem = problemOf(system, game, game.length) ?? missingIn(system, game);
     if (problem) throw new BadFile(`The patched game cannot be played. ${problem} ${warning ?? ""}`);
     for (let at = 0; at < game.length; at += PART) {
       tell("Checking the game", at / game.length);
@@ -140,6 +150,8 @@ export async function readGame({file, patch, system, core, progress}) {
       game.set(part, at);
       sum.add(part);
     }
+    const problem = missingIn(system, game);
+    if (problem) throw new BadFile(problem);
   }
   const {title, icon = null} = system === "DS" ? await bannerOf(game) : {};
   const name = cleanName((patch ?? file).name ?? "");
