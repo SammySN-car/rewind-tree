@@ -198,12 +198,14 @@ class Channel {
     if (!listed) visit.set(id, {file, patch});
     // The name of its folder is also that of what an AI has learned about it.
     const slug = listed?.id ?? null, partner = listed?.partner ?? null;
+    // Of a game that somebody has brought nobody knows for how many it is.
+    const players = listed ? listed.players ?? 1 : null;
     const about = {id, system, title, icon, bytes: file.size + (patch?.size ?? 0),
       file: file.name ?? null, patch: patch?.name ?? null, base: null};
     await Promise.all(closing);   // the same game may only just have been left
     if (this.#over) return;
     this.content = id;
-    const game = {id, system, title, about, slug, partner}, {online} = this;
+    const game = {id, system, title, about, slug, partner, players}, {online} = this;
     if (online) {   // it begins anew and leaves nothing behind
       const {port, first} = online;
       return this.#worker.postMessage({do: "play", game, online: {port, first}}, [port]);

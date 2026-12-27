@@ -390,6 +390,7 @@ function showStatus() {
   $("ai").classList.toggle("now", !!state.ai);
   write($("ai").querySelector("span"), state.ai ? "Stop the AI" : "Let the AI play");
   showSecond();
+  showHint();
   const why = WAITING[state.waiting];
   $("paused").hidden = !(paused || why) || back > 0;
   write($("paused").querySelector("span"), !paused ? why ?? ""
@@ -632,6 +633,8 @@ function meet({players = 1, partner = null, id = ""}) {
 function invite(who, level) {
   input.letGo();
   input.together = who === "friend";
+  hideHint();
+  if (/ai|both/.test(who) && game.partner?.how) hint = {who};
   tell({type: "second", who, level: Number(level)});
 }
 function askSecond() {
@@ -641,10 +644,12 @@ function askSecond() {
   $("with-ai").hidden = $("with-both").hidden = !game.partner;
   write($("ai-how"), `It learned this game by playing it. ${AS[game.partner?.as] ?? ""}`);
   const keys = friendKeysOf(system), name = one => keyName(keys[one]);
-  const main = [...keyNames()].filter(([one]) => /^[abxy]$/.test(one));
-  write($("friend-how"), `On the same keyboard with ${["up", "left", "down", "right"].map(name)
-    .join(" ")} and ${main.map(([one, text]) => `${name(one)} for ${text}`).join(", ")}, or with `
-    + "a gamepad.");
+  const main = [...keyNames()].filter(([one]) => /^([abxylr]|[lr]2|start|select)$/.test(one));
+  const alone = !matchMedia("(any-pointer: fine)").matches;   // a phone, or a tablet without a mouse
+  const where = alone ? "Needs a keyboard or a gamepad. The keys are"
+    : "With a gamepad, or on the same keyboard:";
+  write($("friend-how"), `${where} ${["up", "left", "down", "right"].map(name).join(" ")} to move, `
+    + `${main.map(([one, text]) => `${name(one)} = ${text}`).join(", ")}.`);
   for (const one of $("seconds").querySelectorAll("[name=who]")) one.checked = one.value === who;
   $("level").value = level;
   showLevel();
@@ -664,7 +669,6 @@ $("seconds").addEventListener("close", () => {
   if (who === "far") return meetFriend();
   remember(/ai|both/.test(who) ? `${who} ${level}` : who);
   invite(who, level);
-  if (who !== "nobody" && game.partner?.how) note(game.partner.how);
 });
 /* A game over the internet: which player this is, or 0. */
 let far = 0;
@@ -681,6 +685,27 @@ $("both-back").addEventListener("click", () => {
   sound.cut();
   $("screens").focus({preventScroll: true});
 });
+$("seconds-cancel").addEventListener("click", () => $("seconds").close(""));
+/* What to choose in the menu of the game is told as long as the AI waits for it, and at most half
+   a minute. */
+let hint = null;
+function showHint() {
+  const [who] = (state.second ?? "").split(" "), {waits = null} = state;
+  if (hint?.shown) {
+    if (who !== hint.who || !waits && performance.now() - hint.shown > 3500) hideHint();
+  } else if (hint && who === hint.who && waits !== null) {
+    if (!waits) return void (hint = null);
+    note(waits === "soon" ? "The AI goes through the menu by itself. Just watch." : game.partner.how);
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(hideHint, 30000);
+    hint.shown = performance.now();
+    hint.text = $("note").textContent;
+  }
+}
+function hideHint() {
+  if (hint?.shown && $("note").textContent === hint.text) $("note").hidden = true;
+  hint = null;
+}
 function remember(second) { keep({seconds: {...settings.seconds, [game.id]: second}}); }
 function showSecond() {
   const [who] = (state.second ?? "nobody").split(" ");

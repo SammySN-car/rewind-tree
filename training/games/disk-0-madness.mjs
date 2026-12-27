@@ -2,7 +2,8 @@
    share their hearts: https://github.com/maxcurzi/disk-0-madness. The addresses were found in the
    running game with the help of its source.
 
-   One round is a part of a game: it begins after some time of play, with few or many hearts. */
+   One round is a part of a game: it begins after some time of play, which may already have cost
+   some of the six hearts. */
 
 const HEARTS = 0xe8fc, SCORE = 0xea90, FACTOR = 0xea94, IN = [0xe8c0, 0xe908];
 export const HOW_LONG = 60;   // seconds
@@ -22,11 +23,9 @@ export function begin(machine, random) {
   // Where the discs come from depends on the time, and later there are more of them.
   const names = ["left", "right", "up", "down", "a"], one = () => [names[random() * 5 | 0]];
   for (let i = random() ** 2 * 400 | 0; i > 0; i--) {
-    machine.ram[HEARTS] = 99;
     machine.press(one(), one(), 4 + random() * 16 | 0, 0);
   }
-  machine.ram[HEARTS] = 1 + (random() * 6 | 0);
-  return true;
+  return machine.ram[HEARTS] > 0;
 }
 
 const number = (ram, at) => ram[at] + 256 * ram[at + 1] + 65536 * ram[at + 2];

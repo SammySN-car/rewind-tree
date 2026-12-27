@@ -55,7 +55,7 @@ export function begin(machine, random) {
   return BUSY.includes(ram[STATE]) && ram[SHARE] < ENOUGH - 15 && !hangs(score(ram));
 }
 
-const LIFE = 0.25;
+const LIFE = 1;   // a whole field is worth 20
 export const score = ram => ({state: ram[STATE], lives: ram[LIVES], share: ram[SHARE],
   level: ram[LEVEL], inside: covered(ram) / ram[BALLS], cleared: ram[CLEARED] + 256 * ram[CLEARED + 1]});
 
@@ -65,10 +65,10 @@ export function judge(before, now) {
   now.tricked = now.share - before.share > 40 && now.inside > 0.5;
   const over = now.tricked || !BUSY.includes(now.state) || hangs(now);
   if (over) {
-    const worth = now.state === LEVEL_UP && !now.tricked ? 2 : now.tricked ? -3 - LIFE * now.lives : -1;
+    const worth = now.state === LEVEL_UP && !now.tricked ? 8 : now.tricked ? -12 - LIFE * now.lives : -4;
     return {reward: [worth, worth], over};
   }
-  const worth = 4 * Math.max(0, now.share - before.share) / 100
+  const worth = 0.2 * Math.max(0, now.share - before.share)
     - LIFE * Math.max(0, before.lives - now.lives);
   return {reward: [worth, worth], over};
 }
@@ -84,7 +84,9 @@ const SHIPS = [61, 68], TURNED = [65, 72], LINES = [180, 188], AHEAD = 440, STEP
 const flown = Array.from({length: 20}, () => new Uint8Array(2 * AHEAD));
 const seen = new Uint8Array(WIDE * HIGH), queue = new Uint16Array(WIDE * HIGH);
 export function teach(ram, side) {
-  const free = (column, row) => (ram[FIELD + WIDE * row + column] & 3) !== 1;
+  // Outside is a wall: the fault of the game can take away all of them.
+  const free = (column, row) => column >= 0 && column < WIDE && row >= 0 && row < HIGH
+    && (ram[FIELD + WIDE * row + column] & 3) !== 1;
   const balls = Math.min(20, ram[BALLS]);
   for (let ball = 0; ball < balls; ball++) {
     const at = BALL + 5 * ball, way = flown[ball];

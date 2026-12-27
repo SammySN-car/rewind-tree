@@ -4,6 +4,10 @@
  "layers": [256, 256],
  "plays": [[212, 0]],
  "menu": [
+  {"side": 0, "when": [[212, 1]], "press": ["start"], "rest": 12},
+  {"side": 0, "when": [[212, 7]], "press": ["start"], "rest": 12},
+  {"side": 0, "when": [[212, 4], [218, 0]], "press": ["start"], "rest": 12},
+  {"side": 0, "when": [[212, 5]], "press": ["right", "a"], "rest": 12},
   {"side": 1, "when": [[212, 4], [57, 0], [218, 1]], "press": ["down"], "rest": 3},
   {"side": 1, "when": [[212, 4], [57, 1], [218, 1]], "press": ["down"], "rest": 3},
   {"side": 1, "when": [[212, 4], [57, 2], [218, 1]], "press": ["left"], "rest": 3},
@@ -14,7 +18,8 @@
   {"side": 1, "when": [[212, 4], [57, 1], [218, 3]], "press": ["down"], "rest": 3},
   {"side": 1, "when": [[212, 4], [57, 2], [218, 3]], "press": ["left"], "rest": 3},
   {"when": [[212, 6], [71, 0], [72, 0]], "press": ["right", "right", "left", "a"], "rest": 6},
-  {"when": [[212, 6], [71, 1], [72, 0]], "press": ["right", "a"], "rest": 3}
+  {"when": [[212, 6], [71, 1], [72, 0]], "press": ["right", "a"], "rest": 3},
+  {"side": 0, "when": [[212, 6], [71, 0], [72, 1]], "press": ["right", "a"], "rest": 6}
  ],
  "fields": [
   {"name": "x", "at": [[74, 4, 14], [75, 5, 15]], "signed": true, "minus": 32768, "by": 25600},

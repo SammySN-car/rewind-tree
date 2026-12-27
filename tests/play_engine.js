@@ -47,6 +47,7 @@ if (localStorage.getItem("many"))
     FREE.push([`many-${i}`, `Number ${i}`, ["GB", "GBA"][i % 2], `It is game ${i} of many.`,
       {kind: i <= 14 ? "action" : "racing", ...i % 6 ? {} : {players: 2, together: "coop"},
         ...i === 6 ? {partner: {as: "teammate"}} : {}}]);
+const PARTNER = {as: "teammate", how: "Choose 2 Players in the menu."};
 const BYTES = {"night-walk": 20 << 20};
 const credit = line => ({author: "A. Nobody", licence: "MIT", line,
   licence_url: "https://example.org/licence", source_url: "https://example.org/"});
@@ -128,11 +129,12 @@ export async function open(what) {
   const {title, system} = about, [width, height] = SIZES[system];
   change(id, {...about, last_played: new Date().toISOString(), seconds_played: 60});
   const seen = {frame: read()[id].frame ?? 0, paused: false, rewinding: false, speed: 1,
-    sound: true, touch: null, moments: []};
+    sound: true, touch: null, moments: [], second: "nobody", waits: null};
   seen.newest = seen.frame;
   const tell = message => { if (!seen.closed) channel.onmessage?.(message); };
   const status = () => tell({type: "status", paused: seen.paused, rewinding: seen.rewinding,
-    speed: seen.speed, sound: seen.sound, frame: seen.frame, oldest: 0, newest: seen.newest,
+    speed: seen.speed, sound: seen.sound, second: seen.second,
+    waits: seen.waits, frame: seen.frame, oldest: 0, newest: seen.newest,
     history_bytes: 0});
   const show = () => {
     draw(system, seen.frame, seen.touch);
@@ -150,6 +152,10 @@ export async function open(what) {
     pause: ({on}) => { seen.paused = on; }, speed: ({value}) => { seen.speed = value; },
     sound: ({on}) => { seen.sound = on; }, rewind: ({on}) => { seen.rewinding = on; },
     touch: ({x, y}) => { seen.touch = x === null ? null : {x, y}; },
+    second: ({who, level}) => {
+      seen.second = /ai|both/.test(who) ? `${who} ${level}` : who;
+      seen.waits = /ai|both/.test(who) ? true : null;
+    },
     seek: ({frame}) => { [seen.frame, seen.paused] = [frame, true]; show(); },
     moment: ({do: what}) => {
       if (what === "save") seen.moments.push({n: seen.moments.length + 1, auto: false,
@@ -174,7 +180,9 @@ export async function open(what) {
   };
   let due = performance.now(), clock = 0, ticks = 0;
   const begin = () => {
-    tell({type: "ready", title, system, buttons: BUTTONS[system], width, height, fps: 60, resumed: seen.frame > 0});
+    tell({type: "ready", title, system, buttons: BUTTONS[system], width, height, fps: 60, resumed: seen.frame > 0,
+      id, ...FREE.find(([free]) => free === id)?.[4]?.players > 1
+        ? {players: 2, partner: PARTNER} : {}});
     tell({type: "moments", list: []});
     for (let frame = 0; frame <= seen.frame; frame += 300) thumb(frame);
     show();

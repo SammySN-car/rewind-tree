@@ -989,20 +989,73 @@ def test_the_ai_joins_a_game_that_it_has_learned(page):
     """
     )
     assert result[:3] == ["opponent", True, None]
-    assert result[3] == ["You play now, together with the AI."]
+    assert result[3] == ["You play now. The AI goes on as the second player."]
+
+
+LEARNED = [game["id"] for game in GAMES if "partner" in game]
+
+
+@pytest.mark.parametrize("name", LEARNED)
+def test_two_ais_find_the_way_to_a_round_by_themselves(page, name):
+    """Who only wants to watch presses nothing, not even in the menus."""
+    result = page.js(
+        f"const game = await start({json.dumps(name)});"
+        """
+      game.send("second", {who: "both", level: 3});
+      await until(() => game.status.second === "both 3");
+      await until(() => game.status.waits === false, 40);
+      const frame = game.last.frame;
+      await game.frames(60);
+      const {second} = game.status;
+      // During a round any button takes over.
+      await until(() => {
+        game.send("keys", {held: ["left"]});
+        game.send("keys", {held: []});
+        return game.status.second === "ai 3";
+      });
+      await game.close();
+      return [second, frame > 60, game.notes];
+    """
+    )
+    assert result == [
+        "both 3",
+        True,
+        ["You play now. The AI goes on as the second player."],
+    ]
+
+
+def test_an_ai_does_not_start_the_game_before_the_visitor(page):
+    result = page.js("""
+      const game = await start("disk-0-madness");
+      game.send("second", {who: "ai", level: 3});
+      await until(() => game.status.second === "ai 3");
+      await game.frames(300);
+      const alone = game.status.waits;
+      for (let i = 0; i < 12 && game.status.waits; i++) {
+        await game.press("a");
+        await game.frames(40);
+      }
+      const joined = !game.status.waits;
+      await game.close();
+      return [alone, joined];
+    """)
+    assert result == [True, True]
 
 
 def test_every_ai_has_three_levels_that_fit_its_game(page):
-    learned = [game["id"] for game in GAMES if "partner" in game]
-    assert {"super-tilt-bro", "thwaite"} <= set(learned)
+    assert {"super-tilt-bro", "thwaite"} <= set(LEARNED)
     result = page.js(
-        f"const learned = {json.dumps(learned)};"
+        f"const learned = {json.dumps(LEARNED)};"
         """
       const {partnerOf, Sight} = await import("/web/play/engine/partner.js");
       const wrong = [], ram = Uint8Array.from({length: 65536}, (_, i) => i * 97);
       for (const id of learned)
         for (const level of [1, 2, 3]) {
           const {about, network} = await partnerOf(id, level), sight = new Sight(about);
+          // Full bits everywhere: as numbers with a point they are not a number.
+          const odd = new Float32Array(sight.size);
+          sight.look(new Uint8Array(65536).fill(255), 1, 0, odd);
+          if (!odd.every(Number.isFinite)) wrong.push([id, level, "view"]);
           const view = sight.look(ram, 1, 0, new Float32Array(sight.size));
           const worth = view && network.run(view);
           if (worth?.length !== about.actions.length || !worth.every(Number.isFinite))
@@ -1016,7 +1069,7 @@ def test_every_ai_has_three_levels_that_fit_its_game(page):
 
 def test_a_game_without_an_ai_says_so(page):
     result = page.js("""
-      const game = await start("miniplanets");
+      const game = await start("rhde");
       game.send("second", {who: "ai", level: 3});
       await until(() => game.notes.length);
       const {partner, players} = game.ready, {second} = game.status;

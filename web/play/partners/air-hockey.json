@@ -4,6 +4,7 @@
  "each": [32, 32],
  "plays": [[267, 1], [275, 1]],
  "menu": [],
+ "watch": [[60, "down"], [100, "start"], [200, "start"], [300, "start"], [400, "start"]],
  "mirror": {"up": "down", "down": "up"},
  "fields": [
   {"name": "x", "at": [[1014], [1015]], "minus": 128, "by": 56},

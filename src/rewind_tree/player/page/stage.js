@@ -155,7 +155,7 @@ export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-titl
       <label><input type="radio" name="who" value="nobody"><span><b>Nobody</b>
         You play alone.</span></label>
       <label id="with-both"><input type="radio" name="who" value="both"><span><b>Just watch</b>
-        The AI plays for both. Press any button to take over.</span></label>
+        The AI plays for both. Press any button during a round to take over.</span></label>
     </div>
     <label class="level" id="level-of">How well the AI plays
       <select class="field-of" id="level">
@@ -163,7 +163,7 @@ export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-titl
         <option value="2">Medium: it knows its way around</option>
         <option value="3">Hard: as good as it became</option>
       </select></label>
-    <div class="row"><button class="button" value="" formnovalidate>Cancel</button>
+    <div class="row"><button class="button" type="button" id="seconds-cancel">Cancel</button>
       <button class="button now" value="play">Play</button></div>
   </form>
 </dialog>

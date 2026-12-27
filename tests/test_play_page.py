@@ -706,6 +706,82 @@ def test_a_phone_has_everything_in_reach(site, width, height):
     assert page.problems == []
 
 
+WINDOWS = [(844, 390), (844, 340), (667, 320), (390, 664), (360, 640)]
+
+
+@pytest.mark.parametrize(("width", "height"), WINDOWS)
+def test_on_a_phone_no_button_of_any_console_is_under_another(site, width, height):
+    page = open_free(site, "kites", width, height)
+    page.js("document.querySelector('#second').hidden = false; 0")
+    result = page.js(
+        """const {dress} = await import("/web/play/console.js");
+        const {SYSTEMS} = await import("/web/play/engine/systems.js");
+        const play = document.querySelector("#play");
+        const pads = play.querySelector("#pads");
+        const wrong = [], narrow = [];
+        for (const [system, {buttons}] of Object.entries(SYSTEMS)) {
+          for (const button of pads.querySelectorAll("[data-hold]")) {
+            const name = button.dataset.hold;
+            if (/^(up|down|left|right)$/.test(name)) continue;
+            button.hidden = !buttons[name];
+            button.textContent = buttons[name] ?? "";
+          }
+          dress(play, pads, system, buttons);
+          for (let n = 0; n < 3; n++) await new Promise(requestAnimationFrame);
+          for (const button of play.querySelectorAll("button, a")) {
+            const {x, y, width: w, height: h} = button.getBoundingClientRect();
+            if (!button.checkVisibility() || w < 2) continue;
+            const places = [[w / 2, h / 2], [4, h / 2], [w - 4, h / 2], [w / 2, 4],
+              [w / 2, h - 4]];
+            const at = places.map(([right, down]) =>
+              document.elementFromPoint(x + right, y + down)?.closest("button, a"));
+            if (at.some(found => found !== button))
+              wrong.push(`${system}: ${button.dataset.hold ?? (button.id || w)}`);
+          }
+          const part = document.querySelector("#upper").offsetWidth / innerWidth;
+          if (innerWidth < innerHeight && part < 0.55) narrow.push([system, part]);
+        }
+        return {wrong, narrow}"""
+    )
+    assert result == {"wrong": [], "narrow": []}
+
+
+def test_the_question_who_plays_too_keeps_its_buttons_in_sight(site):
+    page = open_free(site, "kites", 844, 390)
+    for width, height in ((844, 390), (667, 320), (360, 640)):
+        page(
+            "Emulation.setDeviceMetricsOverride",
+            width=width,
+            height=height,
+            deviceScaleFactor=2,
+            mobile=True,
+        )
+        page.wait(f"innerWidth === {width}")
+        seen = page.js(
+            """const dialog = document.querySelector("#seconds");
+            dialog.showModal();
+            const {bottom, right} = dialog.querySelector("[value=play]")
+              .getBoundingClientRect();
+            dialog.close();
+            return [bottom <= innerHeight, right <= innerWidth]"""
+        )
+        assert seen == [True, True], (width, height)
+
+
+@pytest.mark.parametrize("width", [521, 600, 768])
+def test_on_a_tablet_the_last_game_leaves_room_for_the_words(site, width):
+    page = open_free(site, "kites", width, 1024)
+    page.js("location.hash = ''; 0")
+    page.wait("!!document.querySelector('#last:not([hidden]) .picture')")
+    result = page.js(
+        """const parts = [...document.querySelectorAll("#last *")];
+        return [Math.max(...parts.map(part => part.getBoundingClientRect().right)),
+          document.querySelector("#last .picture").offsetWidth]"""
+    )
+    assert result[0] <= width
+    assert result[1] >= 150
+
+
 def test_a_phone_vibrates_only_if_wanted_and_stays_awake(site):
     page = show(site, 390, 844)
     page.js(
@@ -835,6 +911,53 @@ def test_a_console_can_have_its_own_keys(site):
         "AZXR",
         "ASDR",
     ]
+
+
+def with_a_partner(site, width: int = 1366, height: int = 650) -> Page:
+    """A game for two that an AI has learned, as seen on the first visit."""
+    page = show(site, width, height)
+    page.js("localStorage.setItem('many', '1'); 0")
+    page("Page.navigate", url="about:blank")
+    page("Page.navigate", url=site[1] + "#play/many-6")
+    # The game waits for the answer.
+    page.wait("document.querySelector('#seconds')?.open")
+    return page
+
+
+def test_enter_in_the_question_for_the_second_player_means_play(site):
+    page = with_a_partner(site)
+    page.press_enter()
+    page.wait("!document.querySelector('#seconds').open")
+    page.wait("engine.log.some(message => message.type === 'second')")
+    assert [(one["who"], one["level"]) for one in said(page, "second")] == [("ai", 2)]
+    # What to choose in the menu stays there until the round begins, and then goes.
+    page.wait("!document.querySelector('#note').hidden")
+    time.sleep(4)  # a usual note is gone by now
+    assert page.js("document.querySelector('#note').hidden") is False
+    assert noted(page) == "Choose 2 Players in the menu."
+    page.js("engine.active.seen.waits = false; 0")
+    page.wait("document.querySelector('#note').hidden")
+
+
+def test_only_who_plays_with_the_ai_is_told_about_its_menu(site):
+    page = with_a_partner(site)
+    page.js("document.querySelector('#seconds [value=friend]').click(); 0")
+    words = page.js("document.querySelector('#friend-how').textContent")
+    assert "Start" in words and "Select" in words
+    push(page, "#seconds [value=play]")
+    page.wait("engine.log.some(message => message.type === 'second')")
+    time.sleep(0.5)
+    assert "Choose 2 Players" not in noted(page)
+    # Cancel asks nothing of the engine, and Escape neither.
+    push(page, "#second")
+    push(page, "#seconds-cancel")
+    page.wait("!document.querySelector('#seconds').open")
+    assert len(said(page, "second")) == 1
+
+
+def test_a_game_for_one_offers_no_second_player(site):
+    page = open_free(site, "kites")
+    assert page.js("document.querySelector('#second').hidden") is True
 
 
 def test_a_playstation_has_two_more_shoulder_buttons(site, made):
