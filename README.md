@@ -114,9 +114,10 @@ Many old games are best with two. In these the second controller can go to an AI
 |---|---|---|
 | Thwaite (NES) | your teammate | Both of you shoot down the missiles that fall on a village |
 | Kitty Game (WASM-4) | your teammate | Two cats look for lost kittens in a house that is another one each time |
-| Miss Input 2 (Mega Drive) | your teammate | Jump through 25 caves full of spikes, and meet at the door |
+| Miss Input 1 + 2 (Mega Drive) | your teammate | In the second part: jump through 25 caves full of spikes, and meet at the door |
 | Seesaw Space Security Squad (Mega Drive) | your teammate | Push a cannon along a tilting beam and hold off the aliens |
 | disk-0 MADNESS (WASM-4) | your teammate | Swallow the discs of your own colour, and change it in time |
+| Pickleball: 1985 Edition (NES) | your teammate | Doubles against two of the game's own players, who come in five strengths |
 | Super Uwol! (NES) | your teammate or opponent | Collect the coins of a haunted pyramid together, or be quicker than the other one |
 | Air Hockey (NES) | your opponent | Slam the puck into the goal of the other one |
 | Super Tilt Bro. (NES) | your opponent | Knock each other off the platform. Even the medium one is not easy |

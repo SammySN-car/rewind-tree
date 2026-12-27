@@ -1414,7 +1414,7 @@
    },
    "partner": {
     "as": "teammate",
-    "how": "Choose Multiplayer in the game's menu. The AI has the round head. A cave is done when you are both at the door."
+    "how": "Choose Miss Input 2 with right, then Multiplayer. The AI has the round head. A cave is done when you are both at the door."
    }
   },
   {
@@ -1477,6 +1477,10 @@
     "source_url": "https://github.com/mercurious/nes-pickleball/tree/6c1fd3656a3de95f1c9a6b126a94aa6d5f9337a7",
     "line": "Tennis with wooden bats: doubles with a friend against the computer, and an umpire who speaks.",
     "licence_url": "pickleball/LICENCE.txt"
+   },
+   "partner": {
+    "as": "teammate",
+    "how": "In the game's menu choose 2 Players Doubles with right, then press Start. The AI is your partner and starts on the left."
    }
   },
   {
