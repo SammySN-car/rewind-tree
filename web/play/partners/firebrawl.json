@@ -1,0 +1,33 @@
+{
+ "skip": 4,
+ "layers": [256, 256],
+ "plays": [
+  [{"through": [64962], "at": 104}, 0], [{"through": [64962, 2], "at": 19}, 1],
+  [{"through": [64962, 6], "at": 19}, 2], [{"through": [64962, 6], "at": 0}, 1]
+ ],
+ "menu": [
+  {"side": 1, "when": [[{"through": [64962, 2], "at": 19}, 1], [{"through": [64962, 6], "at": 19}, 2], [{"through": [64962, 6], "at": 0}, 2]], "press": ["start"], "rest": 20},
+  {"side": 0, "when": [[64963, 8, "<"]], "press": ["start"], "rest": 20}
+ ],
+ "mirror": {"left": "right", "right": "left"},
+ "fields": [
+  {"name": "x", "at": [[6, 7], [6, 7]], "through": [[64962, 2, 4], [64962, 6, 4]], "signed": true, "minus": 145, "by": 135, "mirror": true},
+  {"name": "y", "at": [[8, 9], [8, 9]], "through": [[64962, 2, 4], [64962, 6, 4]], "signed": true, "minus": 160, "by": 64},
+  {"name": "speed across", "at": [[10, 11], [10, 11]], "through": [[64962, 2, 4], [64962, 6, 4]], "signed": true, "by": 4, "mirror": true},
+  {"name": "speed down", "at": [[12, 13], [12, 13]], "through": [[64962, 2, 4], [64962, 6, 4]], "signed": true, "by": 10},
+  {"name": "is pulled down", "at": [[16, 17], [16, 17]], "through": [[64962, 2, 4], [64962, 6, 4]], "signed": true, "by": 4},
+  {"name": "looks to the right", "at": [[19], [19]], "through": [[64962, 2, 4], [64962, 6, 4]], "signed": true, "mirror": true},
+  {"name": "jumps", "at": [[17], [17]], "through": [[64962, 2], [64962, 6]], "by": 2},
+  {"name": "until it may shoot", "at": [[15], [15]], "through": [[64962, 2], [64962, 6]], "by": 30},
+  {"name": "until it may jump", "at": [[14], [14]], "through": [[64962, 2], [64962, 6]], "by": 10},
+  {"name": "health", "at": [[18], [18]], "through": [[64962, 2], [64962, 6]], "by": 3},
+  {"name": "x apart", "kind": "apart", "at": [[6, 7], [6, 7]], "through": [[64962, 2, 4], [64962, 6, 4]], "signed": true, "by": 270, "mirror": true},
+  {"name": "y apart", "kind": "apart", "at": [[8, 9], [8, 9]], "through": [[64962, 2, 4], [64962, 6, 4]], "signed": true, "by": 128},
+  {"name": "fireball goes on for", "at": [[20, 21], [20, 21]], "through": [[64962, 2, 8], [64962, 6, 8]], "signed": true, "by": 30},
+  {"name": "fireball's speed across", "at": [[10, 11], [10, 11]], "through": [[64962, 2, 8], [64962, 6, 8]], "signed": true, "by": 10, "mirror": true},
+  {"name": "fireball's speed down", "at": [[12, 13], [12, 13]], "through": [[64962, 2, 8], [64962, 6, 8]], "signed": true, "by": 10},
+  {"name": "x to the other's fireball", "kind": "from", "at": [[6, 7], [6, 7]], "through": [[64962, 2, 4], [64962, 6, 4]], "both": [6, 7], "to": [[64962, 6, 8], [64962, 2, 8]], "signed": true, "by": 270, "mirror": true},
+  {"name": "y to the other's fireball", "kind": "from", "at": [[8, 9], [8, 9]], "through": [[64962, 2, 4], [64962, 6, 4]], "both": [8, 9], "to": [[64962, 6, 8], [64962, 2, 8]], "signed": true, "by": 128}
+ ],
+ "actions": [[], ["left"], ["right"], ["a"], ["left", "a"], ["right", "a"], ["b"], ["left", "b"], ["right", "b"], ["up", "b"], ["left", "up", "b"], ["right", "up", "b"], ["down", "b"], ["left", "down", "b"], ["right", "down", "b"]]
+}
