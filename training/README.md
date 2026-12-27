@@ -45,8 +45,15 @@ buttons in between. It picks what seems best by chance, so it does not play the 
 - **From an example.** Where success is too rare to be found by chance, a few simple written
   rules show the way at first (`teach` in the game's file). Their weight falls to nothing, and
   the network goes on alone.
+- **At school.** Where the example plays well, `--school 4` makes the first four million steps
+  a school: the network plays, the example says at every moment what it would do, and the
+  network learns that again and again from its notes. So it also learns how to get out of what
+  only a beginner gets into. After ten minutes it did in Pickleball what the example does in 93
+  of 100 moments. Practice comes afterwards.
 - **From any beginning.** Rounds start on many days, levels and places, so that it also meets
-  what a beginner would never reach.
+  what a beginner would never reach. Measure from the real beginning all the same: in Miss Input
+  a network that finished nearly all caves from somewhere in them stood still at the entrance of
+  five.
 
 The three levels are the same network at different ages: the easy one was taken early, the hard
 one at the end. Where even the early one was too good, `sure` in the `.json` makes a level less

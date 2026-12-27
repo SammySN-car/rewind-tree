@@ -60,7 +60,7 @@ function far(way, one) {
   return way.least[tileOf(one) + (one.bits & TURNED ? WIDE * HIGH : 0)] + 2;
 }
 
-const HARD = [8, 9, 13, 15, 15, 15, 17, 18, 18, 18, 19, 20, 22, 24, 24, 24];   // these need more practice
+const HARD = [8, 9, 9, 13, 15, 17, 18, 18, 18, 20, 20, 21, 22, 24, 24, 24];   // these need more practice
 let game = null;   // the state at the beginning of a game for two
 const starts = [];
 export function begin(machine, random) {
@@ -94,7 +94,7 @@ export function begin(machine, random) {
   const {ram} = machine;
   if (byte(ram, STATE) !== PLAYS) return null;
   if (random() < 0.4) put(ram, STARS + level, 1);
-  if (random() < 0.65) {
+  if (random() < 0.45) {
     const {chart} = waysOf(level).door, foes = cave.foes.map((_, i) => foe(ram, cave, i));
     if (cave.check && random() < 0.8) {   // somebody has lit the checkpoint
       long(ram, CHECK - 4, cave.check.x);
