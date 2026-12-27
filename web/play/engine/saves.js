@@ -10,7 +10,7 @@
    Some games never stop writing, as they use this memory for other things, too. After a
    minute of that it is stored without being complete, and never among the older versions. */
 
-import {read, write} from "./store.js";
+import {read, write, writeAll} from "./store.js";
 
 const OLDER = 3, NEVER_ENDS = 60_000, OFTEN = 1400;   // versions, milliseconds
 const NEVER_RESTS = 30_000;   // then the chip tells nothing, and the memory alone counts
@@ -112,10 +112,19 @@ export class SaveMemory {
   async #write(next, place) {
     const isNew = next !== this.stored;
     const {game, busy} = this, save = next?.number ?? 0;
-    // At once, but on their own: the page may be closing, and the save is small.
-    await Promise.all([isNew && write("saves", game, next, true),
-      place && write("places", game, {...place, save, busy}, true)]);
-    [this.stored, this.due] = [next, null];
+    const done = () => { [this.stored, this.due] = [next, null]; };
+    if (isNew && place) {
+      // A place must never belong to a save that is not there. But there may be room for the save
+      // alone, which is small.
+      await writeAll(["saves", "places"], game, [next, {...place, save, busy}])
+        .catch(async error => {
+          await write("saves", game, next, true);
+          done();
+          throw error;
+        });
+    } else if (isNew) await write("saves", game, next, true);
+    else if (place) await write("places", game, {...place, save, busy}, true);
+    done();
     return isNew;
   }
 

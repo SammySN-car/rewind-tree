@@ -77,6 +77,13 @@ export const write = (store, key, value, strict = false) =>
     handOver(one);
   },
     {durability: strict ? "strict" : "relaxed"});
+/* Several at once, all or none: `values` has one for each of the stores. */
+export const writeAll = (stores, key, values) =>
+  change(stores, "readwrite", (...open) => {
+    open.forEach((one, index) => one.put(values[index], key));
+    handOver(open[0]);
+  },
+    {durability: "strict"});
 /* Change what is there: `act` gets the old value, or undefined, and returns the new one. */
 export const update = (store, key, act) => change([store], "readwrite", one => {
   const asked = one.get(key);

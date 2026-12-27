@@ -2452,6 +2452,41 @@ def test_a_database_with_other_stores_can_be_opened(page):
     assert result == [7, 8]
 
 
+def test_a_save_and_its_place_are_stored_together_or_the_save_alone(page):
+    """A place of a save that is not there would make an older memory a new save."""
+    result = page.js("""
+      const memory = value => new Uint8Array(512).fill(value), found = [];
+      const {put} = IDBObjectStore.prototype;
+      let refused = [];
+      IDBObjectStore.prototype.put = function (...what) {
+        if (refused.includes(this.name)) {
+          this.transaction.abort();
+          throw new DOMException("", "QuotaExceededError");
+        }
+        return put.apply(this, what);
+      };
+      const one = await parts.saves.SaveMemory.open("x", 500);
+      one.wentBack(memory(0));
+      for (const [value, ...stores] of [[1], [2, "saves"], [3, "places"], [4]]) {
+        refused = stores;
+        await one.look(memory(value), 1000 * value);
+        const worked = await one.look(memory(value), 1000 * value + 1,
+          {place: {frame: value}, sure: true}).then(() => true, () => false);
+        const {data, number} = await store.read("saves", "x");
+        const {frame, save} = await store.read("places", "x");
+        found.push([worked, data[0], number, frame, save, !!one.due]);
+      }
+      IDBObjectStore.prototype.put = put;
+      return found;
+    """)
+    assert result == [
+        [True, 1, 1, 1, 1, False],
+        [False, 1, 1, 1, 1, True],
+        [False, 3, 3, 1, 1, False],  # and the one before was stored at last
+        [True, 4, 4, 4, 4, False],
+    ]
+
+
 def test_a_save_that_waits_is_kept_when_another_is_put_in(page):
     """The game was left when nothing could be stored. Now there is room again."""
     fill(page, False)
