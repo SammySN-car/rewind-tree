@@ -13,6 +13,7 @@ import lzma
 import re
 import runpy
 import struct
+import subprocess
 import threading
 import zipfile
 from pathlib import Path
@@ -223,6 +224,17 @@ def sha(data: bytes) -> str:
 
 
 # --- What lies in the folders ---------------------------------------------------------
+
+
+@pytest.mark.skipif(not (ROOT / ".git").exists(), reason="this is not a clone")
+def test_git_leaves_out_no_game_of_the_list():
+    files = [f"web/play/games/{game['file']}" for game in GAMES]
+    asked = ["git", "check-ignore", "--no-index", "--stdin"]
+    done = subprocess.run(
+        asked, input="\n".join(files), cwd=ROOT, capture_output=True, text=True
+    )
+    assert done.returncode in (0, 1), done.stderr
+    assert not done.stdout, done.stdout
 
 
 def test_the_games_and_the_emulator_are_what_the_lists_say():

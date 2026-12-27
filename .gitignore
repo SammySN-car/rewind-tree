@@ -54,6 +54,10 @@ runs/
 *.nds
 *.gbc
 *.sav
+# The free games of the site are in games.json, each with its licence.
+!/web/play/games/*/game.gba
+!/web/play/games/*/game.nds
+!/web/play/games/*/game.gbc
 /cores/
 
 # Rust build output
