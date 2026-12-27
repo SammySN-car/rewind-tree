@@ -686,30 +686,47 @@ $("both-back").addEventListener("click", () => {
   $("screens").focus({preventScroll: true});
 });
 $("seconds-cancel").addEventListener("click", () => $("seconds").close(""));
-/* What to choose in the menu of the game is told as long as the AI waits for it, and at most half
-   a minute. */
+/* What to choose in the menu of the game is told until the first round, however long that takes.
+   It comes back once whenever the AI has nothing to do for a while after that, and at once in a
+   game that it cannot join. */
 let hint = null;
 function showHint() {
-  const [who] = (state.second ?? "").split(" "), {waits = null} = state;
-  if (hint?.shown) {
-    if (who !== hint.who || !waits && performance.now() - hint.shown > 3500) hideHint();
-  } else if (hint && who === hint.who && waits !== null) {
-    if (!waits) return void (hint = null);
-    note(waits === "soon" ? "The AI goes through the menu by itself. Just watch." : game.partner.how);
-    clearTimeout(noteTimer);
-    noteTimer = setTimeout(hideHint, 30000);
-    hint.shown = performance.now();
-    hint.text = $("note").textContent;
+  const [who] = (state.second ?? "").split(" "), {waits = null} = state, now = performance.now();
+  if (!hint || waits === null) return;
+  if (who !== hint.who) {
+    if (hint.reason === undefined) return;   // the engine has not got it yet
+    clearHint();                             // somebody has taken over from an AI
+    Object.assign(hint, {who, began: true});
   }
+  if (waits !== hint.reason) Object.assign(hint, {reason: waits, since: now});
+  if (!waits) {
+    hint.began ||= now - hint.since > 1000;
+    if (now - hint.shown > 3500) clearHint();
+    return;
+  }
+  const alone = waits === "alone", stays = !hint.began && !alone;
+  if (!stays && (hint.told === hint.since || waits === "soon"
+    || now - hint.since < (alone ? 1000 : 15000))) return;
+  const text = waits === "soon" ? "The AI goes through the menu by itself. Just watch."
+    : alone ? `This is a game for one, so the AI cannot join. ${game.partner.how}` : game.partner.how;
+  // Another note is read first.
+  if (!$("note").hidden && (!hint.text || $("note").textContent !== hint.text || hint.text === text)) return;
+  note(text, text === hint.text ? "" : text);
+  if (stays) clearTimeout(noteTimer);
+  Object.assign(hint, {text, shown: now, told: hint.since});
+}
+function clearHint() {
+  if (hint?.text && $("note").textContent === hint.text) $("note").hidden = true;
 }
 function hideHint() {
-  if (hint?.shown && $("note").textContent === hint.text) $("note").hidden = true;
+  clearHint();
   hint = null;
 }
 function remember(second) { keep({seconds: {...settings.seconds, [game.id]: second}}); }
 function showSecond() {
   const [who] = (state.second ?? "nobody").split(" ");
-  write($("second").querySelector("span"), NAMES[who] ?? "Second player");
+  write($("second").querySelector("span"), state.waits === "alone" ? "The AI cannot join"
+    : NAMES[who] ?? "Second player");
   $("second").classList.toggle("together", who in NAMES);
 }
 

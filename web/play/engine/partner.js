@@ -232,10 +232,11 @@ const listed = places => [places].flat();
 const moved = (places, by) => listed(places).map(place => place + by);
 
 /* Whether all these places in the memory, from `from` on, have their values: see `Partner`. */
-const fits = (ram, places, side = 0, from = 0) => places.every(([place, value, so = true]) => {
+export const fits = (ram, places, side = 0, from = 0) => places.every(([place, value, so = true]) => {
   const way = place.through ? follow(ram, place.through) : from;
   if (place.through && !way) return false;
   const here = ram[way + (place.through ? place.at : Array.isArray(place) ? place[side] : place)];
+  if (so === "as" || so === "unlike") return (here === ram[value]) === (so === "as");
   return so === "<" ? here < value : (here === value) === so;
 });
 
@@ -452,8 +453,10 @@ export class Network {
 /* The one who plays. It decides after every `skip` frames, as in its training, and holds its
    buttons until then. In the menus it follows the first of the rules `menu` whose places in the
    memory have these values, and otherwise it waits for the others. A rule with a `side` is only for
-   the first player (0) or the second one (1). It plays while the `plays` have their values, and
-   with `false` behind such a value it must be another one, and with "<" a smaller one. Where
+   the first player (0) or the second one (1), and it waits `after` times at first, so that
+   somebody can read who has won. It plays while the `plays` have their values, and
+   with `false` behind such a value it must be another one, and with "<" a smaller one. With "as"
+   or "unlike" the value is a place, too, that must hold the same or something else. Where
    several buttons belong together, `press` has a list of them. */
 export class Partner {
   /* `side` is 0 for the first player and 1 for the second, `bit` the number of a button. */
@@ -463,7 +466,10 @@ export class Partner {
       sum | 1 << bit(name) + (side ? -PLAYER : PLAYER), 0);
     Object.assign(this, {about, network, side, bits, others, random, sight: new Sight(about),
       buttons: buttonsOf(about, side, bit), last: 0, held: 0, left: 0, rest: 0,
-      heard: 0});   // what the other one has pressed since the last round
+      most: Infinity,
+      heard: 0,             // what the other one has pressed since the last round
+      rule: null,            // the one of the menu that holds now
+      lies: null, idle: 0});   // where the thing to fetch is, and the decisions since it moved
     this.view = new Float32Array(this.sight.size);
   }
   /* Whether a round is on, so that the network decides and not the rules for the menu. */
@@ -475,25 +481,49 @@ export class Partner {
     if (this.left-- > 0) return this.held;
     const {about, side} = this, is = places => fits(ram, places, side);
     if (this.plays(ram)) {
-      this.heard = 0;
+      [this.heard, this.rule] = [0, null];
       this.left = about.skip - 1;
-      this.last = this.#choose(this.network.run(this.sight.look(ram, side, this.last, this.view)));
+      const way = this.#fetch(ram);
+      this.last = way >= 0 ? way
+        : this.#choose(this.network.run(this.sight.look(ram, side, this.last, this.view)));
       return this.held = this.buttons[this.last];
     }
-    [this.last, this.held, this.left] = [0, 0, 3];
+    [this.last, this.held, this.left, this.lies] = [0, 0, 3, null];
     // A button is let go before the next one, and nobody hurries through a menu.
     if (this.rest-- > 0) return 0;
     const rule = about.menu.find(rule => (rule.side ?? side) === side && is(rule.when)
       && (!rule.waits || this.heard & this.others(rule.waits)));
+    const fresh = rule !== this.rule;
+    this.rule = rule;
     if (!rule) return 0;
+    if (fresh && rule.after) return (this.rest = rule.after, 0);
     this.rest = rule.rest ?? 5;
     return this.held = this.bits([rule.press[this.random() * rule.press.length | 0]].flat());
   }
+  /* A network can have learned to wait for a puck that lies still where both could get it, and then
+     nobody ever fetches it. `fetch` in the file of a game says where that is (`at`, across and
+     down), where the players are (`me`), after how many frames one has waited long enough, and
+     from where to where, down, each of them gets it (`within`). Returns the action that leads
+     straight to it, or -1. */
+  #fetch(ram) {
+    const {fetch, actions, mirror, skip} = this.about;
+    if (!fetch) return -1;
+    const lies = fetch.at.map(place => ram[place]), [low, high] = fetch.within[this.side];
+    this.idle = this.lies && lies.every((at, i) => at === this.lies[i]) ? this.idle + 1 : 0;
+    this.lies = lies;
+    if (this.idle * skip < fetch.after || lies[1] < low || lies[1] > high) return -1;
+    const [across, down] = fetch.me.map((places, i) => lies[i] - ram[places[this.side]]);
+    // The actions are those of the first player, and the second one's are turned round.
+    const names = [across && (across < 0 ? "left" : "right"), down && (down < 0 ? "up" : "down")]
+      .filter(Boolean).map(name => this.side && mirror?.[name] || name);
+    return actions.findIndex(action => action.length === names.length
+      && action.every(name => names.includes(name)));
+  }
   /* By chance, but what is worth more comes more often, all the more if it is `sure`. The list
-     `sure` of a game has a number for each level. */
+     `sure` of a game has a number for each level, and `most` is the largest for this one. */
   #choose(worth) {
-    const most = Math.max(...worth), sure = this.network.sure ?? 1;
-    const chances = Array.from(worth, one => Math.exp(sure * (one - most)));
+    const best = Math.max(...worth), sure = Math.min(this.most, this.network.sure ?? 1);
+    const chances = Array.from(worth, one => Math.exp(sure * (one - best)));
     let left = this.random() * chances.reduce((sum, one) => sum + one, 0);
     const which = chances.findIndex(chance => (left -= chance) < 0);
     return Math.max(0, which);

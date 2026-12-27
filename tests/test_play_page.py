@@ -939,6 +939,64 @@ def test_enter_in_the_question_for_the_second_player_means_play(site):
     page.wait("document.querySelector('#note').hidden")
 
 
+def test_what_to_choose_in_the_menu_is_told_until_a_round_begins(site):
+    page = with_a_partner(site)
+    page.js("""
+      const now = performance.now.bind(performance);
+      window.later = 0;
+      performance.now = () => now() + later;
+      0""")
+    page.press_enter()
+    page.wait("!document.querySelector('#note').hidden")
+    how, shown = (
+        "Choose 2 Players in the menu.",
+        "!document.querySelector('#note').hidden",
+    )
+    # A moment that looks like a round changes nothing, and neither does a long time.
+    page.js("engine.active.seen.waits = false; 0")
+    time.sleep(0.5)
+    page.js("engine.active.seen.waits = true; later += 60000; 0")
+    time.sleep(0.5)
+    assert page.js(shown) is True and noted(page) == how
+    # Another note is read first, and then it comes back.
+    page.js("engine.active.tell({type: 'note', text: 'Something else.'}); 0")
+    page.wait("document.querySelector('#note').textContent === 'Something else.'")
+    page.wait(f"document.querySelector('#note').textContent === {how!r} && {shown}")
+    # The round begins. A pause between two of them is no reason to say it again.
+    page.js("engine.active.seen.waits = false; 0")
+    time.sleep(1.5)
+    page.js("later += 10000; 0")
+    page.wait("document.querySelector('#note').hidden")
+    page.js("engine.active.seen.waits = true; 0")
+    time.sleep(0.5)
+    assert page.js(shown) is False
+    # But somebody who is in the menu for longer is told once more.
+    page.js("later += 20000; 0")
+    page.wait(shown)
+    assert noted(page) == how
+    page.wait("document.querySelector('#note').hidden")
+    time.sleep(0.5)
+    assert page.js(shown) is False
+
+
+def test_a_game_for_one_is_no_game_with_the_ai(site):
+    page = with_a_partner(site)
+    page.press_enter()
+    page.wait("!document.querySelector('#note').hidden")
+    label = "document.querySelector('#second span').textContent"
+    assert page.js(label) == "With the AI"
+    page.js("engine.active.seen.waits = 'alone'; 0")
+    page.wait(f"{label} === 'The AI cannot join'")
+    page.wait("document.querySelector('#note').textContent.includes('a game for one')")
+    assert noted(page).endswith("Choose 2 Players in the menu.")
+    # Who plays on alone is not told again and again.
+    page.wait("document.querySelector('#note').hidden")
+    time.sleep(1.5)
+    assert page.js("document.querySelector('#note').hidden") is True
+    page.js("engine.active.seen.waits = false; 0")
+    page.wait(f"{label} === 'With the AI'")
+
+
 def test_only_who_plays_with_the_ai_is_told_about_its_menu(site):
     page = with_a_partner(site)
     page.js("document.querySelector('#seconds [value=friend]').click(); 0")

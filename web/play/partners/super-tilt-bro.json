@@ -1,11 +1,14 @@
 {
  "skip": 4,
  "sure": [0.4, 0.6, 1.5],
+ "looser": 0.6,
  "layers": [256, 256],
- "plays": [[212, 0]],
+ "plays": [[212, 0], [218, 0]],
+ "alone": [[212, 0], [218, 0, false]],
  "menu": [
   {"side": 0, "when": [[212, 1]], "press": ["start"], "rest": 12},
   {"side": 0, "when": [[212, 7]], "press": ["start"], "rest": 12},
+  {"side": 0, "when": [[212, 2]], "press": ["start"], "after": 40, "rest": 12},
   {"side": 0, "when": [[212, 4], [218, 0]], "press": ["start"], "rest": 12},
   {"side": 0, "when": [[212, 5]], "press": ["right", "a"], "rest": 12},
   {"side": 1, "when": [[212, 4], [57, 0], [218, 1]], "press": ["down"], "rest": 3},
