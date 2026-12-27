@@ -1,9 +1,9 @@
 # The free games
 
-These 139 games come with the page. They belong to their authors, who
-allow everybody to share them, and each folder has a `LICENCE.txt` with the
-terms and the source. Some may not be used commercially. This list is made by
-`list.py`.
+These 139 games come with the page. They belong to their authors,
+who allow everybody to share them, and each folder has a `LICENCE.txt` with
+the terms and the source. Some may not be used commercially. This list is
+made by `list.py`.
 
 ## Stories and adventures
 

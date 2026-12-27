@@ -38,10 +38,10 @@ def written() -> str:
     lines = [
         "# The free games",
         "",
-        f"These {len(games)} games come with the page. They belong to their authors, who",
-        "allow everybody to share them, and each folder has a `LICENCE.txt` with the",
-        "terms and the source. Some may not be used commercially. This list is made by",
-        "`list.py`.",
+        f"These {len(games)} games come with the page. They belong to their authors,",
+        "who allow everybody to share them, and each folder has a `LICENCE.txt` with",
+        "the terms and the source. Some may not be used commercially. This list is",
+        "made by `list.py`.",
     ]
     for kind, title in KINDS.items():
         some = [game for game in games if game.get("kind", "more") == kind]

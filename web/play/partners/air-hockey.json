@@ -15,7 +15,7 @@
   {"name": "goals", "at": [[1902], [1901]], "by": 3},
   {"name": "puck across", "both": 1016, "minus": 128, "by": 56},
   {"name": "puck down", "both": 1019, "minus": 120, "by": 96, "mirror": true},
-  {"name": "puck's speed across", "both": 1022, "signed": true, "by": 2},
+  {"name": "puck's speed across", "both": [1789, 1022], "signed": true, "by": 512},
   {"name": "puck's speed down", "both": [1845, 1842], "signed": true, "by": 512, "mirror": true}
  ],
  "many": [

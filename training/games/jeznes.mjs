@@ -4,7 +4,7 @@
    One round is one level, any of the first ten, and often some walls are there already. */
 
 const STATE = 0xbd, PLAYING = 1, LEVEL_UP = 2, SHOW = 6, BUSY = [PLAYING, 5, SHOW];
-const PLAYERS = 0xc1, LEVEL = 0xbe, LIVES = 0xc2, SHARE = 0xc3, CLEARED = 0xc4;
+const PLAYERS = 0xc1, LEVEL = 0xbe, BALLS = 0xbf, LIVES = 0xc2, SHARE = 0xc3, CLEARED = 0xc4;
 const TILES = 560, ENOUGH = 76;
 // A wall that begins right beside another one can make this version hang, counting without end.
 const hangs = ({cleared}) => cleared > TILES + 60;
@@ -34,7 +34,7 @@ export function begin(machine, random) {
     idle(90);
     if (machine.ram[STATE] !== LEVEL_UP) return null;
     for (let i = 0; i < 20 && machine.ram[STATE] !== PLAYING; i++) machine.press(["start"], [], 5, 40);
-    if (machine.ram[LEVEL] !== level) return null;
+    if (machine.ram[LEVEL] !== level || machine.ram[BALLS] !== level + 1) return null;
   }
   if (random() < 0.6) {
     // Somebody was here before.
