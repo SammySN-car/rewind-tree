@@ -68,7 +68,7 @@ made by `list.py`.
 | [Corvane](https://github.com/devgyurak/cleancart.nds/tree/2deae77cda26ab2ef6d90ee361847ade2de7dcd0) (flashing lights) | Nintendo DS | Devgyurak | [Apache 2.0](corvane/LICENCE.txt) |
 | [Dead Dungeon](https://robert-doman.itch.io/dead-dungeon) | Game Boy | Robert Doman | [GPL 3, pictures and music CC BY 4.0](dead-dungeon/LICENCE.txt) |
 | [Delve](https://github.com/pandymic/delve-nds/tree/v2.5.1) | Nintendo DS | Michal Pandyra | [MIT, pictures and music CC0 or public domain](delve/LICENCE.txt) |
-| [disk-0 MADNESS](https://wasm4.org/play/disk-0-madness) (two people together) | WASM-4 | Max Curzi | [CC BY-NC-SA 4.0](disk-0-madness/LICENCE.txt) |
+| [disk-0 MADNESS](https://wasm4.org/play/disk-0-madness) (two people together, an AI has learned it) | WASM-4 | Max Curzi | [CC BY-NC-SA 4.0](disk-0-madness/LICENCE.txt) |
 | [Dragon Blaster](https://github.com/haroldo-ok/dragon-blaster/tree/d40b8c97d753783993ec86715a3c0f076bec64e9) | Master System | Haroldo de Oliveira Pinheiro | [MIT, some pictures CC BY-SA or CC BY](dragon-blaster/LICENCE.txt) |
 | [Dusky Dungeon](https://github.com/inverted-hat/duskyDungeon/tree/bcc4d9db67d4bc53f7cedf0af296d246d35b47d7) | Game Boy | invertedHat | [MIT, pictures CC BY 4.0](dusky-dungeon/LICENCE.txt) |
 | [Dustline](https://github.com/abhuva/dustline/tree/48e0fa7514e67f3f0590fc31f5e0a9dc6bf20490) | Game Boy Advance | Marc Bielert | [CC BY-SA 4.0](dustline/LICENCE.txt) |

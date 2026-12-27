@@ -1,8 +1,8 @@
 # Rewind Tree
 
 Play 162 free games for 21 old consoles and the PC in your browser, and take back any mistake:
-hold one button and time runs backwards. In some games [an AI that taught
-itself](#an-ai-teammate) plays with you, as your teammate or against you. It all grew out of an
+hold one button and time runs backwards. In some games [an AI that learned by
+playing](#an-ai-teammate) joins you, as your teammate or against you. It all grew out of an
 [AI that rewinds its own mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
 
 **[Play now](https://sammysn-car.github.io/rewind-tree/web/play/)**: free games, one click, no
@@ -106,6 +106,7 @@ Many old games are best with two. In these the second controller can go to an AI
 | Game | The AI is | |
 |---|---|---|
 | Thwaite (NES) | your teammate | Both of you shoot down the missiles that fall on a village |
+| disk-0 MADNESS (WASM-4) | your teammate | Swallow the discs of your own colour, and change it in time |
 | Super Uwol! (NES) | your teammate or opponent | Collect the coins of a haunted pyramid together, or be quicker than the other one |
 | Air Hockey (NES) | your opponent | Slam the puck into the goal of the other one |
 | Super Tilt Bro. (NES) | your opponent | Knock each other off the platform. Even the medium one is not easy |
@@ -114,11 +115,12 @@ Choose **With the AI** when the game starts, and how good it should be. You can 
 them play, and take over at any moment. If a round goes wrong, rewind it: the AI goes back in time
 with you.
 
-Nobody told these players how to play. Each is a small neural network that began with random
-buttons and learned one game by playing it for millions of moves, on one home computer. A
-teammate learned with many different partners, also poor ones, because it cannot know who you
-are. The networks run in your browser and need no server. [How they learned, and how to train
-your own](training/README.md).
+Each of these players is a small neural network that learned one game by playing it for millions
+of moves, on one home computer. In Super Tilt Bro., Super Uwol! and disk-0 MADNESS it began with
+random buttons. In Thwaite and Air Hockey a few simple written rules showed it the way at first,
+and then it went on alone. A teammate also learned beside older versions of itself and beside
+somebody who does nothing, because it cannot know who you are. The networks run in your browser
+and need no server. [How they learned, and how to train your own](training/README.md).
 
 ## An AI that rewinds its mistakes
 

@@ -2489,6 +2489,10 @@
    "hint": "X twice starts. Player 2 presses X during the game to join and brings three more hearts.",
    "players": 2,
    "together": "coop",
+   "partner": {
+    "as": "teammate",
+    "how": "Just start. The AI joins you by itself, and you share your hearts."
+   },
    "file": "disk-0-madness/game.wasm",
    "bytes": 54280,
    "sha256": "4552c6048b60afd6fe8e5186b3a3632f15fa490ccf059985693cad7040f98338",

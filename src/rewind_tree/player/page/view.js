@@ -624,7 +624,7 @@ function askSecond() {
   const [who = "nobody", level = 2] = (settings.seconds[game.id] ?? (game.partner ? "ai 2" : ""))
     .split(" ").filter(Boolean);
   $("with-ai").hidden = $("with-both").hidden = !game.partner;
-  write($("ai-how"), `It has taught itself this game. ${AS[game.partner?.as] ?? ""}`);
+  write($("ai-how"), `It learned this game by playing it. ${AS[game.partner?.as] ?? ""}`);
   const keys = friendKeysOf(system), name = one => keyName(keys[one]);
   const main = [...keyNames()].filter(([one]) => /^[abxy]$/.test(one));
   write($("friend-how"), `On the same keyboard with ${["up", "left", "down", "right"].map(name)
