@@ -14,6 +14,7 @@ console, and no server is needed.
 | `match.mjs` | Lets two of them play, to see who is better |
 | `look.mjs` | Pictures and numbers of a few beginnings, to check a new game |
 | `fceumm.patch` | Leaves out the picture and the sound of the NES: training is 2.5 times as fast |
+| `genesis.patch` | The same for the Mega Drive, 1.3 times as fast. The sound chip keeps its timers |
 
 What a network sees and which buttons it has is in `web/play/partners/<game>.json`, and the
 networks are beside it, one for each level. The page and the training use the same code to read
@@ -57,15 +58,18 @@ node training/match.mjs air-hockey runs/partner/air-hockey/0040.bin runs/partner
 Everything goes to `runs/partner/<game>/`. The second line plays 100 rounds between two ages.
 `nobody` and `chance` are players too, and `0010.bin@0.5` is one that is less sure.
 
-For the faster NES emulator, build it with the patch and say where it is:
+For the faster emulators of the NES (`fceumm`) and the Mega Drive (`genesis`), build them with the
+patches and say where they are:
 
 ```
-python web/play/cores/libretro/build.py fceumm --quick runs/partner/cores
+python web/play/cores/libretro/build.py fceumm genesis --quick runs/partner/cores
 CORES=runs/partner/cores python training/train.py air-hockey
 ```
 
-It must not change the games. It was compared with the ordinary one over 12,000 pictures with
-random buttons in each of six games: the memory of the console was the same after every one.
+They must not change the games. `fceumm` was compared with the ordinary one over 12,000 pictures
+with random buttons in each of six games, `genesis` over 24,000 in Seesaw Space Security Squad:
+the memory of the console was the same after every one. Without the timers of its sound chip the
+Mega Drive did not remember the same.
 
 Games for WASM-4 need no other emulator. With `BLIND` in the game's file they do not draw while they
 train, which made Kitty Game eight times as fast. That is only for games that never look at their
