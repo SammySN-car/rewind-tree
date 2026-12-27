@@ -289,9 +289,66 @@ def a78(program: str) -> bytes:
 
 
 A78 = a78("78e680a58085204c0180")
+
+
+def wasm(*sections: tuple[int, bytes]) -> bytes:
+    made = b"".join(bytes([id, len(body)]) + body for id, body in sections)
+    return b"\0asm\1\0\0\0" + made
+
+
+def word(text: str) -> bytes:
+    return bytes([len(text)]) + text.encode()
+
+
+def w4() -> bytes:
+    """A square goes to the right, faster if a player holds that button. X saves.
+
+    Its place is in a variable of the game, not in its memory. Each picture has a sound.
+    """
+    calls = (("rect", 1), ("tone", 1), ("diskr", 2), ("diskw", 2))
+    imports = word("env") + word("memory") + b"\2\0\1"
+    for name, kind in calls:
+        imports += word("env") + word(name) + bytes([0, kind])
+    load = "41 80 20 41 04 10 02 1a  41 00 28 02 80 20 24 00 0b"
+    right = "41 00 2d 00 {} 41 05 76 41 01 71 6a"  # the bit of a gamepad for "right"
+    step = f"23 00 41 01 6a {right.format('16')} {right.format('17')} 24 00"
+    draw = "23 00 41 ff 00 71 41 0a 41 14 41 14 10 00"
+    sound = "23 00 41 ff 00 71 41 86 02 6a 41 01 41 e4 00 41 00 10 01"
+    save = (
+        "41 00 2d 00 16 41 01 71 04 40"
+        " 41 00 23 00 36 02 80 20 41 80 20 41 04 10 03 1a 0b"
+    )
+    bodies = [bytes.fromhex(load), bytes.fromhex(f"{step} {draw} {sound} {save} 0b")]
+    code = b"".join(
+        len(body := b"\0" + one).to_bytes(1, "big") + body for one in bodies
+    )
+    return wasm(
+        (1, bytes.fromhex("03 60 00 00 60 04 7f 7f 7f 7f 00 60 02 7f 7f 01 7f")),
+        (2, bytes([1 + len(calls)]) + imports),
+        (3, bytes([2, 0, 0])),
+        (6, bytes.fromhex("01 7f 01 41 00 0b")),
+        (7, b"\2" + word("start") + b"\0\4" + word("update") + b"\0\5"),
+        (10, b"\2" + code),
+    )
+
+
+def ardu() -> bytes:
+    """It adds one to the first byte that it keeps, then counts and reads buttons."""
+    keep = "9af8 b500 9503 bd00 9afa 9af9"
+    count = "9513 9310 0100 b12f 9320 0101 b13c 9330 0102 b143 9340 0103 cff3"
+    words = [int(word, 16) for word in f"{keep} {count}".split()]
+    program, lines = b"".join(word.to_bytes(2, "little") for word in words), []
+    for at in range(0, len(program), 16):
+        part = program[at : at + 16]
+        line = bytes([len(part)]) + at.to_bytes(2, "big") + b"\0" + part
+        lines.append(f":{line.hex()}{-sum(line) & 255:02x}\r\n".upper())
+    return "".join([*lines, ":00000001FF\r\n"]).encode()
+
+
 CARTRIDGES = {  # of zeros, if nothing else is said: they start, and do nothing much
     "A26": ("own.a26", A26),
     "A78": ("own.a78", A78),
+    "ARDU": ("own.hex", ardu()),
     "GG": ("own.gg", bytes(32768)),
     "LYNX": ("own.lnx", LYNX),
     "PCE": ("own.pce", bytes(8192)),
@@ -300,6 +357,7 @@ CARTRIDGES = {  # of zeros, if nothing else is said: they start, and do nothing 
     "SNES": ("own.sfc", bytes(32768)),
     "SV": ("own.sv", bytes(16384)),
     "VB": ("own.vb", bytes(65536)),
+    "W4": ("own.wasm", w4()),
     "WS": ("own.ws", bytes(65536)),
 }
 
@@ -467,6 +525,93 @@ def test_a_neo_geo_pocket_goes_back_past_a_save(page):
       return done;
     """)
     assert result == [True] * 4
+
+
+SMALL = """
+  const {Core, BUTTONS, PLAYER} = await import("/web/play/engine/core.js");
+  const get = async name => (await fetch(`/web/play/cores/${name}.wasm`)).arrayBuffer();
+  const module = await WebAssembly.compile(await get(name)), clock = 1.7e9;
+  const rom = new Uint8Array(await file.arrayBuffer());
+  const open = save => {
+    const core = new Core(module, system);
+    core.room(rom.length).set(rom);
+    core.start(save, clock);
+    return core;
+  };
+  const bit = (name, player = 0) => 1 << BUTTONS.indexOf(name) + PLAYER * player;
+  const run = (core, held, frames = 1) => {
+    const all = [];
+    while (frames--) {
+      core.run({held, touch: -1, clock}, true);
+      all.push(core.picture().join(), core.sound().join());
+    }
+    return all.join("|");
+  };
+"""
+
+
+def test_a_wasm_4_game_goes_back_with_its_variables(page):
+    """The browser runs it, and a part of its state is not in its memory."""
+    result = page.js(f"""
+      const system = "W4", name = "wasm4", file = {file(w4(), "own.wasm")};
+      {SMALL}
+      const place = core => {{
+        const dots = core.picture(), line = dots.slice(1600, 1760);
+        return line.findIndex(dot => dot !== dots[0]);
+      }};
+      const core = open(null), places = [];
+      run(core, 0, 10);
+      places.push(place(core));
+      run(core, bit("right"), 5);
+      places.push(place(core));
+      run(core, bit("right", 1), 5);         // the second player
+      places.push(place(core));
+      const state = core.state(), then = run(core, 0, 30);
+      core.load(state);
+      const again = run(core, 0, 30);
+      const other = open(null);              // one that has not been there
+      other.load(state);
+      const there = run(other, 0, 30);
+      run(core, bit("a"));
+      const next = open(core.battery()), before = place(core);
+      run(next, 0);
+      return [places, again === then, there === then, place(next) - before,
+        new Set(then.split("|")).size > 30];
+    """)
+    assert result == [[10, 20, 30], True, True, 1, True]
+
+
+def test_an_arduboy_keeps_its_memory_and_has_its_buttons(page):
+    result = page.js(f"""
+      const system = "ARDU", name = "ardens", file = {file(ardu(), "own.hex")};
+      {SMALL}
+      const core = open(null), seen = [];
+      run(core, 0, 5);
+      const none = core.ram().slice(0x101, 0x104);
+      for (const name of ["right", "b", "a"]) {{   // A is the left one of its buttons
+        run(core, bit(name));
+        seen.push([...core.ram().slice(0x101, 0x104)].map((byte, i) => byte ^ none[i]));
+      }}
+      const state = core.state();
+      run(core, 0, 20);
+      const then = core.ram().join();
+      const other = open(null);
+      other.load(state);
+      run(other, 0, 20);
+      const next = open(core.battery());
+      run(next, 0, 5);
+      return [seen, other.ram().join() === then, core.battery()[0], next.battery()[0]];
+    """)
+    assert result == [[[64, 0, 0], [0, 64, 0], [0, 0, 16]], True, 0, 1]
+
+
+def test_the_name_counts_where_a_beginning_is_not_enough(page):
+    """WebAssembly, lines of hexadecimal numbers and .zip files have many uses."""
+    for system, name in (("W4", "own.wasm"), ("ARDU", "own.hex")):
+        data = CARTRIDGES[system][1]
+        assert inspect(page, file(data, name))["system"] == system
+        assert not inspect(page, file(data, "other.txt"))["ok"]
+        assert not inspect(page, file(b"Hello" * 100, name))["ok"]
 
 
 def test_a_game_can_be_inside_a_zip_file(page):

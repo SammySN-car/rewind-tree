@@ -1,6 +1,6 @@
 # Rewind Tree
 
-Play games for 19 old consoles in your browser, and take back any mistake: hold one button
+Play games for 21 old consoles in your browser, and take back any mistake: hold one button
 and time runs backwards. Or let an AI play them. It grew out of an [AI that rewinds its own
 mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
 
@@ -41,9 +41,9 @@ supplied here.
 | Sega | Mega Drive, Master System, Game Gear, SG-1000 |
 | Atari | 2600, 7800, Lynx |
 | Sony | PlayStation (beta) |
-| Others | PC Engine, Neo Geo Pocket, WonderSwan, Supervision |
+| Others | PC Engine, Neo Geo Pocket, WonderSwan, Supervision, Arduboy, WASM-4 |
 
-They run in [14 emulators by other people](web/play/cores/README.md), each with its own licence.
+They run in [16 emulators by other people](web/play/cores/README.md), each with its own licence.
 Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
 
 **What it can do**

@@ -26,13 +26,13 @@ const extent = rects => [Math.max(...rects.map(([x, , w]) => x + w)),
 
 /* The best scale: a whole number of the display's own pixels for each of the game's,
    except where that would waste much of the room. */
-function scaleFor(layout, size, [width, height]) {
+function scaleFor(layout, size, [width, height], always) {
   const at1 = extent(LAYOUTS[layout](size, 1)), at0 = extent(LAYOUTS[layout](size, 0));
   const most = Math.min((width - at0[0]) / (at1[0] - at0[0]),
     (height - at0[1]) / (at1[1] - at0[1]));
   if (settings.size === "fill") return Math.max(0.2, most);
   const dots = devicePixelRatio, whole = Math.floor(most * dots) / dots;
-  const least = settings.size === "whole" ? 0 : (dots < 2 ? 0.85 : 0.94) * most;
+  const least = always || settings.size === "whole" ? 0 : (dots < 2 ? 0.85 : 0.94) * most;
   return whole > 0 && whole >= least ? whole : Math.max(0.2, most);
 }
 
@@ -49,6 +49,7 @@ export class Screen {
     this.size = [width, height];
     // Some pictures are twice as fine, and then twice as wide, too.
     this.wide = (LOOKS[system]?.line ?? width) * (LOOKS[system]?.line && height > 300 ? 2 : 1);
+    this.always = LOOKS[system]?.whole;
     this.over = overlay(system, plain);
     this.small = [this.two ? HALF : height, HALF].map(height =>
       Object.assign(document.createElement("canvas"), {width, height}));
@@ -66,7 +67,7 @@ export class Screen {
     const size = settings.shape === "square" ? this.size : [this.wide, this.size[1]];
     let best = null;
     for (const layout of this.two ? CHOICES[settings.layout] : ["one"]) {
-      const scale = scaleFor(layout, size, room);
+      const scale = scaleFor(layout, size, room, this.always);
       if (!best || scale > best.scale + 0.01) best = {layout, scale};
     }
     this.rects = LAYOUTS[best.layout](size, best.scale);
@@ -83,7 +84,7 @@ export class Screen {
       // Pixels are made larger by a whole number first. What is then still missing or too
       // much is smoothed by the browser, so all look equally large at any size.
       const times = (shown, dots) =>
-        dots * Math.min(8, Math.ceil(shown * devicePixelRatio / dots - 0.01));
+        dots * Math.min(Math.max(8, Math.floor(2048 / dots)), Math.ceil(shown * devicePixelRatio / dots - 0.01));
       canvas.width = times(width, small.width);
       canvas.height = times(height, small.height);
     }
