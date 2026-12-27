@@ -57,7 +57,7 @@ function tell(message) { if (live) link.send(message); }
 
 /* ---- opening and closing ---- */
 
-let words = {}, save = null, listSaves = null, meetFriend = null;
+let words = () => [], save = null, listSaves = null, meetFriend = null;
 /* `connect` returns a channel to an engine, or a promise of one, see `link.js`. With
    `again` a cut channel is opened again. `messages` replaces some of MESSAGES below, and
    `ready` is called whenever the game has started. `exportSave` gives the visitor the save
@@ -67,7 +67,7 @@ let words = {}, save = null, listSaves = null, meetFriend = null;
 export function openGame({connect, again = false, messages = {}, ready: started, exportSave,
   saves, far: invitation = null}) {
   link?.leave();
-  words = {...MESSAGES, ...messages};
+  words = name => messages[name] ?? MESSAGES[name];
   $("play").hidden = false;
   delete $("play").dataset.system;   // until the game is there, its screen stays empty
   document.title = "Starting…";
@@ -226,7 +226,7 @@ function showState(name, text = "", offer = false) {
     $("message").hidden = name === "live";
     $("play").classList.toggle("stopped", name !== "live");
     if (name === "live") return;
-    const [title, usual, again] = words[name];
+    const [title, usual, again] = words(name);
     $("message").querySelector("h2").textContent = title;
     $("message").querySelector("p").textContent = text || usual;
     $("message").querySelector(".row").hidden = !again;
@@ -259,7 +259,7 @@ function showProgress() {
   const {text, part} = latest;
   $("message").hidden = false;
   $("play").classList.add("stopped");
-  write($("message").querySelector("h2"), words.connecting[0]);
+  write($("message").querySelector("h2"), words("connecting")[0]);
   write($("message").querySelector("p"), text ?? "");
   $("message").querySelector(".row").hidden = false;
   $("again").hidden = $("save-now").hidden = true;

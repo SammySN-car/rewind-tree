@@ -606,14 +606,16 @@ async function route() {
   for (const dialog of document.querySelectorAll("#front ~ dialog[open]")) dialog.close();
   $("front").hidden = true;
   let online = far;
+  const messages = far ? {...MESSAGES, ...FAR} : MESSAGES;
   const connect = () => {
     const once = online;
     online = null;
+    if (!once) messages.error = MESSAGES.error;   // from now on alone
     const channel = chosen || game.own ? engine.open(chosen ?? id, once) : playFree(game, once);
     return channel instanceof Promise ? channel.then(it => told(id, it)) : told(id, channel);
   };
   const {title} = game ?? {}, own = !game || game.own;
-  openGame({connect, messages: far ? {...MESSAGES, ...FAR} : MESSAGES,
+  openGame({connect, messages,
     far: "RTCPeerConnection" in window ? () => invite({id, title: title ?? document.title, own},
       online => playTogether(id, online)) : null,
     saves: () => engine.saves(id),

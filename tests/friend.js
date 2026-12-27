@@ -8,6 +8,7 @@ addEventListener("securitypolicyviolation", event =>
   window.Worker = class extends Real {
     constructor(...all) {
       super(...all);
+      window.newest = this;
       this.addEventListener("message", ({data}) => {
         if (data?.type === "sum") sums.set(`${data.turn} ${data.frame}`, data.sum);
       });
