@@ -63,6 +63,8 @@ export async function systemOf(file) {
 /* Why this cannot be a whole game, or null. */
 function problemOf(system, head, size) {
   const {name, most} = SYSTEMS[system];
+  if (system === "DOOM" && new TextDecoder().decode(head.subarray(0, 4)) === "PWAD")
+    return "This .wad only adds to a game (PWAD). Here only a whole one can be played (IWAD).";
   if (!size || !fits(system, head)) return `This file is damaged, or it is no ${name} game.`;
   if (size > most) return `This file is too large for a ${name} game.`;
   if (size < (LENGTH[system]?.(head) ?? 0)) return "This file is damaged: its end is missing.";

@@ -5,11 +5,14 @@
    and y, or one for all. `pad` says where these stand: "slope" is two of them with the right
    one higher, "row" two side by side, "cross" four, "six" two rows of three, "one" a single
    large one. `line` is how wide a television showed one line of the picture, where one is as
-   high as a dot; without it a dot is square. `screen` is "tv" or "lcd", and `tint` are the
-   darkest and lightest colour of a screen that had no others. */
+   high as a dot; without it a dot is square. `screen` is "tv", "lcd" or "monitor", and `tint`
+   are the darkest and lightest colour of a screen that had no others. A monitor has a lamp in
+   the colour of `trim`, where the others have a line. */
 
 const TV = {screen: "tv", line: 2048 / 7}, ATARI = {screen: "tv", line: 1920 / 7};
 const LCD = {screen: "lcd"};
+/* The picture of a computer filled a screen of 4 by 3, however many dots it had. */
+const monitor = lines => ({screen: "monitor", line: lines * 4 / 3});
 const SIGNS = {"✕": "Cross", "○": "Circle", "△": "Triangle", "□": "Square"};
 
 export const LOOKS = {
@@ -51,6 +54,10 @@ export const LOOKS = {
     pad: "slope"},
   SV: {...LCD, name: "Watara Supervision", case: "#8f9297", trim: "#3a62a8",
     faces: "#3a62a8", pad: "row", tint: ["#23382c", "#b9c06a"]},
+  JNB: {...monitor(256), name: "Jump 'n Bump", case: "#d9d0b8", trim: "#4fbf3a",
+    faces: "#5f9e3c", pad: "one"},
+  DOOM: {...monitor(200), name: "Doom engine", case: "#25262a", trim: "#f0a020",
+    faces: {a: "#55585f", b: "#a82a1e", x: "#55585f", y: "#55585f"}, pad: "cross"},
 };
 
 const parts = colour => [1, 3, 5].map(at => parseInt(colour.slice(at, at + 2), 16));
@@ -70,6 +77,7 @@ export function dress(play, pads, system, buttons) {
   set(play, "--on-case", on(look.case));
   set(play, "--trim", look.trim);
   play.dataset.pad = look.pad;
+  play.dataset.screen = look.screen;
   play.dataset.made = look.name;
   const find = name => pads.querySelector(`[data-hold=${name}]`);
   const six = look.pad === "six", [left, right] = pads.querySelectorAll(".pad");

@@ -216,5 +216,61 @@
   ],
   "bytes": 911506,
   "sha256": "fcea614202bbf2c0c7fb9d94e7091a2e2940194268c74800cb5b311cfb882e5a"
+ },
+ "jumpnbump": {
+  "source": "https://github.com/libretro/jumpnbump-libretro",
+  "commit": "2cc840155ce4bf42b2e9e0ef3854b32d534e607e",
+  "defines": [
+   "WHOLE_MEMORY",
+   "PLACES 0, 3, 7, 6, 8, 9, 10, 11, 1, 2, 4, 5"
+  ],
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile",
+  "header": ".",
+  "common": "libretro-common",
+  "endings": [
+   "dat"
+  ],
+  "bytes": 75692,
+  "sha256": "5e2e3224829bb840f00cafc72d6aef5a03e6b88014a33af68dc9423fcb811a6d"
+ },
+ "prboom": {
+  "source": "https://github.com/libretro/libretro-prboom",
+  "commit": "446285a964f03d6ee692105e5841d8dea5d4fdf6",
+  "defines": [
+   "MAPS_A_FILE \"/play/game.wad\"",
+   "SHORT_STATES",
+   "PLACES 31, 3, 7, 6, 8, 9, 10, 11, 0, 1, 4, 5, 31, 2"
+  ],
+  "licence": "GPL-2.0-or-later",
+  "makefile": "Makefile",
+  "make": [
+   "GIT_VERSION=",
+   "HAVE_THREADS=0"
+  ],
+  "header": "libretro/libretro-common/include",
+  "flags": [
+   "-O3",
+   "-fno-exceptions",
+   "-fno-rtti",
+   "-DNDEBUG",
+   "-sSUPPORT_LONGJMP=wasm",
+   "-DHAVE_MMAP"
+  ],
+  "endings": [
+   "wad"
+  ],
+  "link": [
+   "-Wl,--wrap=fopen,--wrap=open,--wrap=stat,--wrap=mmap,--wrap=munmap"
+  ],
+  "options": {
+   "prboom-renderer": "software",
+   "prboom-resolution": "320x200",
+   "prboom-color_format": "24bits (truecolor)",
+   "prboom-sound_samplerate": "44100",
+   "prboom-mmap_wads": "enabled"
+  },
+  "bytes": 2059642,
+  "sha256": "3fea77feabd1b5030edb68276314b334f742244ee0713c866f7e730f0166e011"
  }
 }

@@ -50,6 +50,8 @@ original start-up program inside.
 | `vb.wasm` | Virtual Boy (Beetle VB (Mednafen)) | GPL-2.0-or-later | 141,814 |
 | `pokemini.wasm` | Pokémon mini (PokeMini) | GPL-3.0-or-later | 222,642 |
 | `potator.wasm` | Supervision (Potator) | Unlicense | 57,093 |
+| `jumpnbump.wasm` | Jump 'n Bump | GPL-2.0-or-later | 75,692 |
+| `prboom.wasm` | Games for the engine of Doom (PrBoom) | GPL-2.0-or-later | 2,059,642 |
 
 Sources, commits, options and checksums are in `libretro/cores.json`, the licence texts in
 `libretro/licences/`. **Snes9x and Genesis Plus GX may not be used commercially.**
@@ -57,7 +59,7 @@ Sources, commits, options and checksums are in `libretro/cores.json`, the licenc
 A Neo Geo Pocket game saves into its cartridge, so its state grows with the first save. The
 shim takes care of that (`SAVES_IN_ROM`), or no rewind could go back past a save.
 
-Two have a patch beside `cores.json`. ProSystem did not know the instructions of the 6502 that
+Four have a patch beside `cores.json`. ProSystem did not know the instructions of the 6502 that
 its makers never wrote down, and many newer games for the Atari 7800 use them. PCSX-ReARMed has
 two changes. Its states left out a few parts of the machine, such as the timers' exact place, so
 a game could go on a little differently after a rewind. And when a game sent several lists of
@@ -65,6 +67,25 @@ drawings that point to each other, it drew only the first, so The Stacks had no 
 
 For the PlayStation the shim also adds the memory card to the states, and hands over the disc as
 a file, as this emulator reads nothing else (`PLAYSTATION`).
+
+### Two engines for the PC
+
+They play no console but the data file of a game: `.dat` for Jump 'n Bump, `.wad` for Doom's engine.
+
+**Jump 'n Bump has no saved states.** Its shim (`WHOLE_MEMORY`) tells instead where the memory in use
+ends, and `core.js` copies all of that. The program rests between two frames, so nothing else is to be
+known. The game's file is let go after the start, as the emulator has unpacked it. Each build has a
+`mark` in its memory, made from its source and settings, because in another one everything may lie
+elsewhere: a state with another mark is refused. The patch gives the page a block to look at with the
+rabbits and the level, lets a rabbit jump with Up as well, and ends the start if the file is not one of this game.
+
+**PrBoom's states** are kept only as long as they are (`SHORT_STATES`), as it asks for room for the
+largest level there could be. The `.wad` is not copied: the emulator thinks that it maps a file into its
+memory (`MAPS_A_FILE`). Its states left things out, so the patch adds them: the pictures that melt
+into each other, the screens between levels and at the end, the menu, the map and where its music
+is cut. Options, saving and leaving are gone from the menu, as they are in no state or do nothing on a page. Its own data
+file `prboom.wad` is inside. The emulators of Roland's SC-55 and SC-88 are left out: they do nothing without
+those devices' programs, and one has another licence.
 
 To build them again you need Git, GNU make, Python and Emscripten 7.0.5 on the path:
 

@@ -10,6 +10,12 @@ const PLAIN = {a: "A", b: "B", start: "Start", select: "Select"};
 const text = (head, at, words) => [...words].every((letter, i) =>
   head[at + i] === letter.charCodeAt(0));
 
+/* Whether all these files are in the list that a `.dat` of Jump 'n Bump begins with. */
+const lists = (head, names) => {
+  const all = String.fromCharCode(...head).toLowerCase();
+  return !head[1] && !head[2] && !head[3] && names.every(name => all.includes(name));
+};
+
 export const SYSTEMS = {
   GB: {name: "Game Boy", short: "GB", core: "dingbat", number: 1, endings: ["gb", "gbc"],
     most: 8 * MB, width: 160, height: 144, fps: 4194304 / 70224, rate: 32768, buttons: PLAIN},
@@ -65,6 +71,16 @@ export const SYSTEMS = {
     endings: ["min"], most: 2 * MB, buttons: {a: "A", b: "B", r: "C", l: "Shake"}},
   SV: {name: "Watara Supervision", short: "Supervision", core: "potator", number: 0,
     endings: ["sv"], most: MB, buttons: PLAIN},
+  JNB: {name: "Jump 'n Bump", players: 2, short: "PC", core: "jumpnbump", number: 0,
+    endings: ["dat"], most: 8 * MB,
+    is: head => lists(head, ["menu.pcx", "level.pcx", "mask.pcx", "levelmap.txt", "rabbit.gob"]),
+    buttons: {b: "Jump", start: "Esc"}},
+  // A WAD of levels alone begins with PWAD and needs the game that it was made for.
+  DOOM: {name: "Doom engine", short: "PC", core: "prboom", number: 0, endings: ["wad"],
+    most: 64 * MB,
+    is: head => text(head, 0, "IWAD"),
+    buttons: {b: "Shoot", a: "Use", y: "Run", x: "Gun", l: "Step left", r: "Step right",
+      start: "Menu", select: "Map"}},
 };
 
 export const ENDINGS = Object.fromEntries(Object.entries(SYSTEMS).flatMap(([system, {endings}]) =>

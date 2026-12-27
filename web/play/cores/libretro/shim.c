@@ -54,6 +54,41 @@ static const char *file_name(void) {
 }
 #endif
 
+#ifdef MAPS_A_FILE
+/* Another one looks into the folder for its file, which has this name, reads the beginning, and
+   then has the whole of it mapped into its memory. There it is already, and is only read. */
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+enum { NUMBER = 900 };   /* of the open file */
+static bool is_game(const char *name) { return !strcmp(name, MAPS_A_FILE); }
+FILE *__wrap_fopen(const char *restrict name, const char *restrict how) {
+  return is_game(name) && how[0] == 'r' ? fmemopen(rom, rom_size, "rb") : NULL;
+}
+int __wrap_open(const char *name, int how, ...) {
+  if (is_game(name) && (how & O_ACCMODE) == O_RDONLY) return NUMBER;
+  errno = ENOENT;
+  return -1;
+}
+int __wrap_stat(const char *restrict name, struct stat *restrict out) {
+  const size_t length = strlen(name);
+  const bool folder = !strncmp(name, MAPS_A_FILE, length) && MAPS_A_FILE[length] == '/';
+  memset(out, 0, sizeof *out);
+  out->st_mode = folder ? S_IFDIR | 0555 : S_IFREG | 0444;
+  out->st_size = folder ? 0 : (off_t)rom_size;
+  if (folder || is_game(name)) return 0;
+  errno = ENOENT;
+  return -1;
+}
+void *__wrap_mmap(void *at, size_t size, int may, int how, int file, off_t from) {
+  (void)at, (void)how;
+  const bool can = file == NUMBER && may == PROT_READ && !from && size <= rom_size;
+  return can ? rom : MAP_FAILED;
+}
+int __wrap_munmap(void *at, size_t size) { return (void)at, (void)size, 0; }
+#endif
+
 static void *more(void *old, size_t size) {
   void *new = realloc(old, size ? size : 1);
   if (!new) abort();
@@ -247,6 +282,9 @@ static int16_t RETRO_CALLCONV press(unsigned port, unsigned device, unsigned ind
 #ifdef PLAYSTATION
   enum { KNOWN = 14 };   /* it has another button for each first finger */
   static const uint8_t bits[16] = {1, 3, 7, 6, 8, 9, 10, 11, 0, 2, 4, 5, 12, 13};
+#elif defined PLACES   /* its buttons are elsewhere on the page, 31 is nowhere */
+  static const uint8_t bits[] = {PLACES};
+  enum { KNOWN = sizeof bits };
 #else
   enum { KNOWN = 12 };
   static const uint8_t bits[16] = {1, 3, 7, 6, 8, 9, 10, 11, 0, 2, 4, 5};
@@ -305,12 +343,19 @@ OUT(start) bool page_start(unsigned system, size_t save, double clock, int zone)
   struct retro_game_info game = {.path = file_name()};
   (void)names, (void)copy, (void)system;
 #else
+#if defined MAPS_A_FILE || defined WHOLE_MEMORY
+  copy = rom;   /* these make their own */
+#else
   /* Some emulators change what they are given. */
   copy = more(copy, rom_size);
   memcpy(copy, rom, rom_size);
+#endif
   const unsigned known = sizeof names / sizeof *names;
   struct retro_game_info game = {.path = names[system < known ? system : 0], .data = copy,
                                  .size = rom_size};
+#ifdef MAPS_A_FILE
+  game.path = MAPS_A_FILE;
+#endif
 #endif
 #ifdef RETRO_ENVIRONMENT_GET_GAME_INFO_EXT
   game_ = (struct retro_game_info_ext){.full_path = game.path, .dir = "/", .name = "game",
@@ -340,6 +385,10 @@ OUT(start) bool page_start(unsigned system, size_t save, double clock, int zone)
   uint8_t *memory = memory_of(&size);
   if (memory) memcpy(memory, room_, save < size ? save : size);
   sounds = 0;
+#ifdef WHOLE_MEMORY
+  free(rom);   /* or it would be in every state */
+  rom = NULL, rom_size = 0;
+#endif
   return true;
 }
 
@@ -349,6 +398,9 @@ OUT(run) void page_run(uint32_t held, int touch, double clock, int zone, bool dr
   held_ = held, draw_ = draw;
   sounds = 0;
   if (running) retro_run();
+#ifdef WHOLE_MEMORY
+  draw_ = false;   /* a state is the same whether somebody has seen the frame or not */
+#endif
 }
 OUT(picture) uint32_t *page_picture(void) { return picture_; }
 OUT(width) unsigned page_width(void) { return width_; }
@@ -377,6 +429,9 @@ OUT(state) size_t page_state(void) {
 #endif
   memset(room_out(size), 0, size);
   if (!size || !retro_serialize(out_, size)) out_size = 0;
+#ifdef SHORT_STATES
+  while (out_size && !out_[out_size - 1]) out_size--;
+#endif
   return out_size;
 }
 #ifdef SAVES_IN_ROM
@@ -399,12 +454,39 @@ static bool fits(size_t size) {
   if (card) memcpy(memory, room_ + state, card);
   return true;
 }
+#elif defined SHORT_STATES
+/* Another one has room in its states for the largest level that there could be, and more when
+   there is more in one. The nothing at the end is left out, and comes back here. */
+static bool fits(size_t size) {
+  size_t whole = retro_serialize_size();
+  page_room(whole);
+  memset(room_ + size, 0, room_size - size);
+  return true;
+}
 #else
 static bool fits(size_t size) { return size == retro_serialize_size(); }
 #endif
+#ifdef WHOLE_MEMORY
+/* An emulator without states of its own. It is one thread that rests between two frames, so all
+   it knows is then in its memory, and `core.js` takes that from here up to `used`. What is
+   under the end of the stack is left over from calls that have ended, and the picture is
+   drawn again. In another build everything lies elsewhere, so each has its own `mark`. */
+#include <emscripten/stack.h>
+#include <unistd.h>
+static const char mark[] = BUILD;
+OUT(mark) const char *page_mark(void) { return mark; }
+OUT(mark_len) size_t page_mark_len(void) { return sizeof mark; }
+OUT(used) size_t page_used(void) { return (size_t)sbrk(0); }
+OUT(stack) size_t page_stack(void) { return emscripten_stack_get_end(); }
+OUT(stack_end) size_t page_stack_end(void) { return emscripten_stack_get_base(); }
+#endif
 OUT(load) bool page_load(size_t size) {
   sounds = 0;
+#ifdef SHORT_STATES
+  if (running && fits(size) && retro_unserialize(room_, room_size)) return true;
+#else
   if (running && fits(size) && retro_unserialize(room_, size)) return true;
+#endif
   strcpy(why, "it does not belong to this emulator");
   return false;
 }

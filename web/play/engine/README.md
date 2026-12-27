@@ -1,6 +1,6 @@
 # The engine of the player for other games
 
-It runs games for 19 consoles in the browser, and can take back any moment of them. The page
+It runs games for 19 consoles, for the engine of Doom and Jump 'n Bump in the browser, and can take back any moment of them. The page
 only uses `client.js`. There is no build step for the files here, and nothing is sent anywhere.
 
 | File | What it does |
@@ -30,6 +30,11 @@ from the history too, not from the computer.
 A few of the emulators are not that exact. In our tests the pictures after going back were the same, but
 the sound of Mega Drive, Neo Geo Pocket and Virtual Boy games can differ a little for a moment.
 
+Jump 'n Bump has no states of its own. There the state is the whole memory of the emulator, 3.3 MB, which is
+simple and exact, but fits only the very build that made it. A state says which one that is, and `core.js` refuses
+those of another. So a new build of that emulator ends the places and moments that were kept with the old one.
+Doom's engine has nothing that a game saves by itself, and no menu for it here: the place where you are is kept for you.
+
 On a device with 8 GB of memory the history has 10 minutes, or 5 for DS and PlayStation, and at most 192 MB.
 With less memory it is shorter. If its worker stops, a new one begins with an empty history. Going back runs up to 8 times as fast as playing if the button is
 held, but always at normal speed for DS and never above 2× for PlayStation.
@@ -42,7 +47,7 @@ always finds its save.
 | | |
 |---|---|
 | Saves of the game itself | When the game has written nothing for half a second (GBA and DS: 1.5 seconds) of its own time, with 3 older versions |
-| The place where you are | Every 2 seconds (10 for DS and PlayStation), on pause, when the page is hidden or closed, and as soon as the game begins to save |
+| The place where you are | Every 2 seconds (5 for Jump 'n Bump, 10 for DS and PlayStation), on pause, when the page is hidden or closed, and as soon as the game begins to save |
 | Moments | At once. The 20 newest automatic ones are kept, and all of your own |
 | The game's file | Only if you ask for it |
 

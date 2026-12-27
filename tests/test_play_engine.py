@@ -235,7 +235,12 @@ def test_the_games_and_the_emulator_are_what_the_lists_say():
         assert len(data) == game["bytes"], game["id"]
         if game["file"].endswith(".zip"):
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                (disc,) = (name for name in archive.namelist() if name.endswith(".bin"))
+                whole = [
+                    name
+                    for name in archive.namelist()
+                    if name.endswith((".bin", ".wad"))
+                ]
+                (disc,) = whole
                 data = archive.read(disc)
         assert sha(data) == game["sha256"], game["id"]
         assert (PLAY / "games" / game["cover"]).read_bytes()[:4] == b"\x89PNG"
@@ -284,10 +289,127 @@ def a78(program: str) -> bytes:
 
 
 A78 = a78("78e680a58085204c0180")
+
+
+def jump_n_bump() -> bytes:
+    """A data file for Jump 'n Bump, a grey for each thing and a flat floor."""
+
+    def gob(images, grey):
+        one = struct.pack("<4h", 8, 8, 0, 0) + bytes([grey]) * 64
+        offsets = [2 + 4 * images + i * len(one) for i in range(images)]
+        return struct.pack(f"<h{images}i", images, *offsets) + one * images
+
+    def picture(grey):
+        return bytes(128) + bytes([255, grey]) * 1626 + b"\x0c" + bytes(range(256)) * 3
+
+    rows = ["0" * 22] * 13 + ["1" * 22] * 3
+    song = bytes(950) + b"\x01\x7f" + bytes(128) + b"M.K." + bytes(1024)
+    files = {name + ".mod": song for name in ("bump", "jump", "scores")}
+    files |= {
+        name + ".smp": bytes(64)
+        for name in ("death", "fly", "jump", "splash", "spring")
+    }
+    files |= {
+        name + ".pcx": picture(grey)
+        for name, grey in {"level": 40, "mask": 0, "menu": 80, "menumask": 0}.items()
+    }
+    files |= {
+        "font.gob": gob(81, 200),
+        "numbers.gob": gob(10, 220),
+        "objects.gob": gob(80, 120),
+        "rabbit.gob": gob(72, 250),
+        "levelmap.txt": "\r\n".join(rows).encode() + b"\r\n",
+    }
+    at, table = 4 + 20 * len(files), struct.pack("<i", len(files))
+    for name, data in files.items():
+        table += struct.pack("<12sii", name.encode(), at, len(data))
+        at += len(data)
+    return table + b"".join(files.values())
+
+
+def doom_patch(grey: int, wide: int = 8, high: int = 8) -> bytes:
+    column = bytes([0, high, grey]) + bytes([grey]) * high + bytes([grey, 255])
+    return struct.pack(f"<4h{wide}i", wide, high, 0, 0, *[8 + 4 * wide] * wide) + column
+
+
+def doom_level() -> list[tuple[str, bytes]]:
+    """Two rooms, and the line between them is the end of the level."""
+    a, b, c, d, e, f = range(6)
+    corners = [(0, 0), (128, 0), (256, 0), (256, 128), (128, 128), (0, 128)]
+    walls = [(a, f), (f, e), (e, d), (d, c), (c, b), (b, a)]
+    lines = [
+        struct.pack("<7H", *ends, 1, 0, 0, n, 65535) for n, ends in enumerate(walls)
+    ]
+    lines.append(struct.pack("<7H", b, e, 4, 52, 0, 6, 7))
+    side = struct.pack("<hh8s8s8sh", 0, 0, b"-", b"-", b"WALL", 0)
+    door = struct.pack("<hh8s8s8sh", 0, 0, b"-", b"-", b"-", 0)
+    parts = [
+        (a, f, 0x4000, 0, 0),
+        (f, e, 0, 1, 0),
+        (e, b, 0xC000, 6, 1),
+        (b, a, 0x8000, 5, 0),
+        (b, e, 0x4000, 6, 0),
+        (e, d, 0, 2, 0),
+        (d, c, 0xC000, 3, 0),
+        (c, b, 0x8000, 4, 0),
+    ]
+    node = (128, 0, 0, 128, 128, 0, 128, 256, 128, 0, 0, 128, 0x8001, 0x8000)
+    blocks = [-8, -8, 3, 2, *[10] * 6, 0, *range(7), -1]
+    return [
+        ("THINGS", struct.pack("<5h", 48, 64, 0, 1, 7)),
+        ("LINEDEFS", b"".join(lines)),
+        ("SIDEDEFS", side * 6 + door * 2),
+        ("VERTEXES", b"".join(struct.pack("<2h", *corner) for corner in corners)),
+        ("SEGS", b"".join(struct.pack("<6H", *part, 0) for part in parts)),
+        ("SSECTORS", struct.pack("<4H", 4, 0, 4, 4)),
+        ("NODES", struct.pack("<12h2H", *node)),
+        ("SECTORS", struct.pack("<hh8s8shhh", 0, 128, b"FLOOR", b"FLOOR", 160, 0, 0)),
+        ("REJECT", b"\0"),
+        ("BLOCKMAP", struct.pack(f"<{len(blocks)}h", *blocks)),
+    ]
+
+
+def doom_wad(kind: bytes = b"IWAD") -> bytes:
+    """The least that Doom's engine plays: nine levels of two rooms, flat pictures."""
+    walls = [b"NONE", b"WALL", b"SKY1", b"SKY2", b"SKY3", b"SKY4"]
+    offsets = [4 + 4 * len(walls) + 32 * n for n in range(len(walls))]
+    textures = struct.pack(f"<{1 + len(walls)}i", len(walls), *offsets)
+    for name in walls:
+        textures += struct.pack("<8sihhihhhhhh", name, 0, 64, 64, 0, 1, 0, 0, 0, 1, 0)
+    demo = (
+        bytes([109, 2, 1, 1, *[0] * 5, 1, 0, 0, 0])
+        + bytes([25, 0, 1, 0]) * 70
+        + b"\x80"
+    )
+    greys = bytes(value * (n % 3 + 1) // 3 for value in range(256) for n in range(3))
+    lumps = [("PLAYPAL", greys * 14), ("COLORMAP", bytes(range(256)) * 34)]
+    for number in range(1, 10):
+        lumps += [(f"E1M{number}", b""), *doom_level()]
+    lumps += [
+        ("TEXTURE1", textures),
+        ("PNAMES", struct.pack("<i8s", 1, b"DOT")),
+        *(("P_START", b""), ("DOT", doom_patch(4, 64, 64)), ("P_END", b"")),
+        *(("F_START", b""), ("FLOOR", bytes([90]) * 4096)),
+        *(("F_SKY1", bytes(4096)), ("F_END", b"")),
+        *((f"DEMO{n}", demo) for n in range(1, 5)),
+        *((name, doom_patch(9)) for name in ("WIF", "WICOLON", "WIENTER")),
+        ("STBAR", doom_patch(200, 320, 32)),
+    ]
+    for n, name in enumerate("TITLEPIC CREDIT HELP1 HELP2 WIMAP0 INTERPIC".split()):
+        lumps.append((name, doom_patch(20 + 9 * n, 320, 200)))
+    body, table = b"", b""
+    for name, data in lumps:
+        table += struct.pack("<ii8s", 12 + len(body), len(data), name.encode())
+        body += data
+    return struct.pack("<4sii", kind, len(lumps), 12 + len(body)) + body + table
+
+
 CARTRIDGES = {  # of zeros, if nothing else is said: they start, and do nothing much
     "A26": ("own.a26", A26),
     "A78": ("own.a78", A78),
+    "DOOM": ("own.wad", doom_wad()),
     "GG": ("own.gg", bytes(32768)),
+    "JNB": ("own.dat", jump_n_bump()),
     "LYNX": ("own.lnx", LYNX),
     "PCE": ("own.pce", bytes(8192)),
     "PM": ("own.min", bytes(16384)),
@@ -462,6 +584,111 @@ def test_a_neo_geo_pocket_goes_back_past_a_save(page):
       return done;
     """)
     assert result == [True] * 4
+
+
+EXACT = """
+  const {Core} = await import("/web/play/engine/core.js"), clock = 1.7e9;
+  const sum = data => {
+    let all = 0;
+    for (const one of new Uint8Array(data.buffer, data.byteOffset, data.byteLength))
+      all = Math.imul(all ^ one, 0x01000193) + 1 | 0;
+    return all;
+  };
+  const make = async (name, system, rom) => {
+    const wasm = await (await fetch(`/web/play/cores/${name}.wasm`)).arrayBuffer();
+    const core = new Core(await WebAssembly.compile(wasm), system);
+    core.room(rom.length).set(rom);
+    core.start(null, clock);
+    return core;
+  };
+  const step = (core, held, draw = true) => core.run({held, touch: -1, clock}, draw);
+  const look = core => [sum(core.picture()), sum(core.sound())].join();
+"""
+
+
+def test_two_rabbits_go_back_exactly(page):
+    """This emulator has no states of its own, so its whole memory is one."""
+    result = page.js(f"""{EXACT}
+      const rom = new Uint8Array(await {file(jump_n_bump())}.arrayBuffer());
+      const core = await make("jumpnbump", "JNB", rom);
+      const both = held => held | held << 14;
+      const right = 1 << 11, jump = 2, part = 726;
+      const keys = [], seen = [], states = [];
+      for (let n = 0; n < 900; n++) {{
+        keys.push(core.ram()[part] === 2
+          ? (n * 7919 >> 4 & 0xC02) | (n * 104729 >> 3 & 0xC02) << 14
+          : both(right | (n % 24 < 12 ? jump : 0)));
+        if (n % 150 === 0) states.push(core.state());
+        step(core, keys[n]);
+        seen.push(look(core));
+      }}
+      const played = core.ram()[part], end = sum(core.state());
+      const again = (one, from) => {{   // all but what is not drawn is the same
+        one.load(states[from / 150]);
+        let wrong = 0;
+        for (let n = from; n < 900; n++) {{
+          step(one, keys[n], n % 5 === 0);
+          wrong += n % 5 === 0 && look(one) !== seen[n];
+        }}
+        return wrong + (sum(one.state()) !== end);
+      }};
+      const other = await make("jumpnbump", "JNB", rom);
+      const wrong = [[core, 750], [core, 300], [other, 450], [other, 0]]
+        .map(([one, from]) => again(one, from));
+      const foreign = states[2].slice(), before = sum(core.state());
+      foreign[core.wasm.mark()] ^= 1;
+      let refused = null;
+      try {{ core.load(foreign); }} catch (error) {{ refused = error.message; }}
+      const kept = sum(core.state()) === before;
+      core.start(null, clock);
+      const fresh = sum(core.state()) === sum(states[0]);
+      const twin = core.twin(clock);
+      return [played, wrong, refused, kept, fresh,
+        sum(twin.state()) === sum(states[0])];
+    """)
+    refused = "it belongs to another version of this emulator"
+    assert result == [2, [0] * 4, refused, True, True, True]
+
+
+def test_a_game_of_the_engine_of_doom_goes_back_exactly(page):
+    """Through its menu, eight levels, the screens between them and the last text."""
+    result = page.js(f"""{EXACT}
+      const rom = new Uint8Array(await {file(doom_wad())}.arrayBuffer());
+      const core = await make("prboom", "DOOM", rom);
+      const [shoot, start, up, map] = [2, 64, 256, 128];
+      const keys = [], seen = [], states = [], parts = new Set();
+      let last = 0;
+      for (let n = 0; n < 4200; n++) {{
+        const [part, , level, , menu] = new Int32Array(core.ram().slice().buffer);
+        parts.add(part);
+        last = Math.max(last, part < 3 ? level : 0);
+        const walk = part === 0 && !menu;
+        keys.push(n === 60 ? start : walk ? up | (n % 97 === 0 ? map : 0)
+          : n > 60 && n % 20 < 3 ? shoot : 0);
+        if (n % 140 === 0) states.push(core.state());
+        step(core, keys[n]);
+        seen.push(look(core));
+      }}
+      const again = async (one, from) => {{
+        one.load(states[from]);
+        let wrong = 0;
+        for (let n = 140 * from; n < Math.min(140 * from + 280, 4200); n++) {{
+          const draw = n % 3 === 0 || from % 2 === 0;
+          step(one, keys[n], draw);
+          wrong += draw && look(one) !== seen[n];
+          const next = states[from + 1];
+          wrong += !!next && n === 140 * from + 139 && sum(one.state()) !== sum(next);
+        }}
+        return wrong;
+      }};
+      const other = await make("prboom", "DOOM", rom);
+      let wrong = 0;
+      for (let from = states.length - 1; from >= 0; from--)
+        wrong += await again(from % 3 ? other : core, from);
+      core.start(null, clock);
+      return [[...parts].sort(), last, wrong, sum(core.state()) === sum(states[0])];
+    """)
+    assert result == [[0, 1, 2, 3], 8, 0, True]
 
 
 def test_a_game_can_be_inside_a_zip_file(page):
@@ -1793,6 +2020,9 @@ def test_files_that_are_no_whole_game(page):
         (bytes(turned), "turned.gb", "no Game Boy game"),
         (delve[:0x300], "short.nds", "its end is missing"),
         (delve[:0x100], "shorter.nds", "no Nintendo DS game"),
+        (doom_wad(b"PWAD"), "levels.wad", "only adds to a game"),
+        (bytes(5000), "zeros.wad", "no Doom engine game"),
+        (bytes(5000), "other.dat", "no Jump 'n Bump game"),
     ):
         found = inspect(page, file(data, name))
         assert not found["ok"] and words in found["problem"], (name, found)
@@ -1803,6 +2033,9 @@ def test_files_that_are_no_whole_game(page):
     ):
         found = inspect(page, file(data, name))
         assert found["ok"] and found["system"] == "PSX", (name, found)
+    for system in ("DOOM", "JNB"):  # by what is in it, whatever its name is
+        found = inspect(page, file(CARTRIDGES[system][1], "own.bin"))
+        assert found["ok"] and found["system"] == system, found
     large = f"new File([{file(GAME)}, new Uint8Array(9 << 20)], 'large.gb')"
     assert "too large" in inspect(page, large)["problem"]
     assert page.js("return (await engine.games()).every(({own}) => !own)")

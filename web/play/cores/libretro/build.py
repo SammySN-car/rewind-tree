@@ -120,6 +120,17 @@ def compile_core(
     archives[0].rename(folder / "core.a")
 
 
+def mark_of(name: str, about: dict) -> str:
+    """Another text for everything that may put something elsewhere in the memory."""
+    made = {key: about[key] for key in about if key not in ("bytes", "sha256")}
+    parts = [EMSCRIPTEN, json.dumps([made, FLAGS, LINK], sort_keys=True)]
+    patch = HERE / f"{name}.patch"
+    for file in (HERE / "shim.c", patch):
+        if file.exists():
+            parts.append(file.read_text("utf-8"))
+    return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:32]
+
+
 def build(name: str, about: dict, work: Path, copies: Path | None, jobs: int) -> dict:
     source = work / name
     folder = source / about.get("folder", ".")
@@ -132,9 +143,12 @@ def build(name: str, about: dict, work: Path, copies: Path | None, jobs: int) ->
     response = work / f"{name}.rsp"  # a command line of Windows would eat the quotes
     header = (source / about["header"]).as_posix()
     settings = work / f"{name}.h"
+    words = about.get("defines", [])
+    if "WHOLE_MEMORY" in words:
+        words = [*words, f'BUILD "{mark_of(name, about)}"']
     settings.write_text(
         f"#define OPTIONS {options}\n#define NAMES {names}\n#define SIZES {sizes}\n"
-        + "".join(f"#define {word}\n" for word in about.get("defines", [])),
+        + "".join(f"#define {word}\n" for word in words),
         "utf-8",
     )
     shim = work / f"{name}-shim.o"
