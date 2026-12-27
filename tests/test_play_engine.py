@@ -1402,13 +1402,13 @@ def test_an_ai_follows_addresses_to_where_a_round_is(page):
 
 def test_an_ai_knows_who_is_in_its_team_and_which_goal_is_its_own(page):
     """Two against two, where each may be in either team. In the second one an AI sees
-    all from the other side, and its buttons change places, too."""
+    all from the other side, and its buttons change places."""
     result = page.js("""
       const {Partner, Sight} = await import("/web/play/engine/partner.js");
       const ram = new Uint8Array(65536);
       const team = [10, 11, 12, 13], at = [[20], [21], [22], [23]];
-      const about = {skip: 1, actions: [[], ["left"]], mirror: {left: "right"}, menu: [],
-        plays: [], turn: [[[10, 11], 1]],
+      const about = {skip: 1, actions: [[], ["left"]], mirror: {left: "right"},
+        plays: [], menu: [], turn: [[[10, 11], 1]],
         seats: {team, there: [[], [], [], [[40, 1]]]},
         fields: [{at, seat: 0, by: 100, mirror: true},
           {kind: "way", at: [[24], [25], [24], [24]], seat: 0, round: 8, mirror: true},
