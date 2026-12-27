@@ -706,6 +706,20 @@ def test_a_phone_has_everything_in_reach(site, width, height):
     assert page.problems == []
 
 
+@pytest.mark.parametrize("width", [521, 600, 768])
+def test_on_a_tablet_the_last_game_leaves_room_for_the_words(site, width):
+    page = open_free(site, "kites", width, 1024)
+    page.js("location.hash = ''; 0")
+    page.wait("!!document.querySelector('#last:not([hidden]) .picture')")
+    result = page.js(
+        """const parts = [...document.querySelectorAll("#last *")];
+        return [Math.max(...parts.map(part => part.getBoundingClientRect().right)),
+          document.querySelector("#last .picture").offsetWidth]"""
+    )
+    assert result[0] <= width
+    assert result[1] >= 150
+
+
 def test_a_phone_vibrates_only_if_wanted_and_stays_awake(site):
     page = show(site, 390, 844)
     page.js(

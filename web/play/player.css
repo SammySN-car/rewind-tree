@@ -15,7 +15,9 @@
 
 .last { display: flex; align-items: center; gap: clamp(28px, 4vw, 64px);
   padding: 40px clamp(24px, 5vw, 88px); }
-.last .picture { flex: none; box-shadow: var(--shade); background: var(--sunk); }
+.last .picture { box-shadow: var(--shade); background: var(--sunk); }
+/* The words keep what they need, and the picture gives way to them. */
+.last > :not(.picture) { flex: 1 0 280px; min-width: 0; }
 .last .gb { width: 480px; aspect-ratio: 160 / 144; }
 .last .gba { width: 480px; aspect-ratio: 240 / 160; }
 .last .ds { width: 512px; aspect-ratio: 256 / 192; }
