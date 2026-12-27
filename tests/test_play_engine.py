@@ -3178,7 +3178,7 @@ def test_files_that_are_no_whole_game(page):
     ):
         found = inspect(page, file(data, name))
         assert found["ok"] and found["system"] == "PSX", (name, found)
-    # Levels alone are no game, but this one has all that a game needs, whatever it says.
+    # Levels alone are no game, but this one has all that a game needs.
     whole = file(doom_wad(b"PWAD", ("S_START", "DSPISTOL")), "own.wad")
     assert inspect(page, whole)["system"] == "DOOM"
     for system in ("DOOM", "JNB"):  # by what is in it, whatever its name is
