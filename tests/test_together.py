@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import functools
+import hashlib
 import json
 import re
 import threading
@@ -53,12 +54,20 @@ def changed(path: str) -> str | None:
 
 
 class Files(Quiet):
+    asked: list = []  # the paths, and whether the browser wanted no old copy
+    broken = False
+
     def end_headers(self) -> None:
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
     def do_GET(self) -> None:
         path = self.path.split("?")[0]
+        self.asked.append((path, "no-cache" in self.headers.get("Cache-Control", "")))
+        if path == "/break":
+            Files.broken = True
+        if self.broken:
+            return self.send_error(503)
         words = "<!doctype html>" if path == "/empty" else changed(path)
         if words is None:
             return super().do_GET()
@@ -274,6 +283,70 @@ def test_a_silent_or_lost_friend_is_told(chrome):
     )
 
 
+def test_buttons_may_come_before_the_first_message(chrome):
+    """What is sure to arrive may take a second, and then buttons overtake it."""
+    result = chrome.js("""
+      const two = new Two(await fileOf("kittygame"), {delay: 60});
+      // The second message is the one that begins the game.
+      const {to} = two.ways[0], held = [];
+      let open = false;
+      two.ways[0].to = {postMessage(message) {
+        if (!message.sure || open) return to.postMessage(message);
+        if (held.push(message) !== 2) return;
+        setTimeout(() => {
+          open = true;
+          for (const one of held) to.postMessage(one);
+        }, 1500);
+      }};
+      await until(() => two.a.error || two.b.error
+        || Math.min(two.a.frame, two.b.frame) > 60);
+      const {different, sums} = two.compare();
+      await two.close();
+      return {different, sums, errors: [two.a.error?.text, two.b.error?.text]};
+    """)
+    assert result["errors"] == [None, None]
+    assert result["different"] == 0 and result["sums"] > 0
+
+
+def test_going_back_all_the_time_ends_the_game(chrome):
+    """A new machine costs time. An honest first player orders one a second at most."""
+    result = chrome.js(f"""
+      const file = await fileOf("kittygame"), near = {json.dumps(NEAR)};
+      const two = await new Two(file, near).started(), {{a, b}} = two;
+      await two.play(60);
+      two.ways[0].cut = true;
+      for (let turn = 1; turn <= 100; turn++)
+        two.ways[0].to.postMessage({{sure: true,
+          data: wire.back({{turn, frame: 0, why: 2}})}});
+      await until(() => b.error || b.notes.length >= 100);
+      const flood = {{error: b.error?.text, times: b.notes.length}};
+      for (const {{to}} of two.ways) to.postMessage("gone");
+      // Honest ones may press it as often as they like, on any way.
+      const other = await new Two(file, near).started();
+      await other.play(400);
+      const [way] = other.ways, post = way.to, held = [];
+      const press = setInterval(() => {{
+        other.a.send("restart");
+        other.b.send("together");
+      }}, 50);
+      await sleep(3000);
+      way.to = {{postMessage: message => held.push(message)}};
+      await sleep(6000);
+      way.to = post;
+      for (const one of held) post.postMessage(one);
+      await sleep(3000);
+      clearInterval(press);
+      await sleep(500);
+      const after = await other.play(200);
+      await other.close();
+      return {{flood, after}};
+    """)
+    assert "does not belong" in result["flood"]["error"]
+    assert result["flood"]["times"] <= 6
+    assert result["after"]["errors"] == [None, None]
+    assert result["after"]["different"] == 0 and len(result["after"]["notes"]) > 6
+
+
 def test_only_the_same_game_is_played_together(chrome):
     result = chrome.js("""
       const said = [];
@@ -287,6 +360,57 @@ def test_only_the_same_game_is_played_together(chrome):
     assert result[0].startswith("The two of you have different files of this game.")
     assert "not of the same version" in result[3]  # it is another emulator, too
     assert result[1:3] == result[4:] == [None, None]
+
+
+ALIKE = ["core.js", "cart.js", "files.js", "systems.js", "together.js", "wire.js"]
+
+
+def test_the_version_is_that_of_the_files():
+    """Both players need the same ones, so a change of any makes another version."""
+    every = b""
+    for name in ALIKE:
+        words = (PLAY / "engine" / name).read_text("utf-8")
+        every += re.sub(r"VERSION = 0x\w+", "", words).encode()
+    version = f"0x{hashlib.sha256(every).hexdigest()[:8].upper()}"
+    here = re.search(r"VERSION = (0x\w+)", (PLAY / "engine" / "wire.js").read_text())[1]
+    assert here == version, f"write VERSION = {version} into web/play/engine/wire.js"
+
+
+def test_after_an_update_both_get_the_newest_files(chrome):
+    """The browser's own copies are good for ten minutes, also for a new page."""
+    look = """
+      const change = (data, sure) => {
+        if (new Uint8Array(data)[0] === 1) new DataView(data).setUint32(1, 7);
+        return [data];
+      };
+      const two = new Two(await fileOf("kittygame"), {delay: 2, change});
+      await until(() => two.a.error && two.b.error);
+      return [two.a.error.text, two.b.error.text];
+    """
+    Files.asked.clear()
+    for said in chrome.js(look):
+        assert "not of the same version" in said and "has got the newest" in said
+    anew = {path.split("/")[-1] for path, new in Files.asked if new}
+    assert {*ALIKE, "worker.js", "client.js", "wasm4.wasm"} <= anew
+    assert "game.wasm" not in anew
+    try:  # "/break" is asked for as soon as both have all that they need
+        said = chrome.js(
+            look.replace(
+                "const change =",
+                """const wait = new XMLHttpRequest();
+          const change =""",
+            ).replace(
+                "return [data];",
+                """if (!wait.status) {
+            wait.open("GET", "/break", false);
+            wait.send();
+          }
+          return [data];""",
+            )
+        )
+    finally:
+        Files.broken = False
+    assert all("in ten minutes" in one for one in said)
 
 
 def test_the_friend_can_only_press_the_second_controller(chrome):

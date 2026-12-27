@@ -27,10 +27,12 @@ const AGO = 3;                     // seconds that going back takes at least
 const DELAY = 3, DELAYS = [1, 15]; // frames until a button counts: at first, and the limits
 const RING = 256;                  // frames of buttons that are remembered
 const AGAIN = 25, SIGN = 500;      // milliseconds between two messages while waiting, or resting
+const LONG = 1000, SELDOM = 250;   // from this wait on they are fewer: nobody may be listening
 const BEHIND = 3;                  // frames that are made up for after a wait
 const LATE = 400, WEAK = 2000;     // milliseconds until a wait is told, and silence is
 const SILENT = 25_000;             // milliseconds of silence that end the game
-const OFTEN = 700;                 // milliseconds between two times of going back
+const OFTEN = 1000;                // milliseconds between two times of going back
+const BACKS = 6, WHILE = 5000;     // more of them in this time are no honest ones
 const SHORT = 0.01;                // milliseconds: the shortest rest with a clock
 const ENOUGH = 30;                 // messages that are taken between two frames
 const WRONG = 20;                  // messages that are none, until that is enough
@@ -54,11 +56,12 @@ class Row {
 
 export class Together {
   /* `port` leads to the other player: it gets {sure, data}, and gives that or the word "gone".
-     `first` tells which player this is, and `sum` is the checksum of the emulator. */
-  constructor({game, core, send, port, first, sum}) {
-    Object.assign(this, {game, core, send, port, first, sum, over: false, begun: false, wake: null,
+     `first` tells which player this is, `sum` is the checksum of the emulator, and `renew` gets
+     the newest files of this page and says whether it could. */
+  constructor({game, core, send, port, first, sum, renew}) {
+    Object.assign(this, {game, core, send, port, first, sum, renew, last: null, over: false, begun: false, wake: null,
       quick: new MessageChannel(), unseen: 0, held: 0, tapped: 0, paused: false, resting: false,
-      soundOn: true, met: false, turn: 0, copies: [], early: new Map(), wrong: 0, repairs: [],
+      soundOn: true, met: false, turn: 0, copies: [], early: new Map(), wrong: 0, repairs: [], backs: [], agreed: true,
       delay: DELAY, calm: 4000, heardAt: performance.now(), wentAt: -Infinity, heard: 0,
       told: null, toldAt: 0});
     port.onmessage = ({data}) => {
@@ -116,7 +119,7 @@ export class Together {
       if (this.said !== this.frame) this.#choose(at);
       if (this.frame >= this.theirs.next) {
         this.since ??= at;
-        if (at >= this.nextWord) this.#press(at, AGAIN);
+        if (at >= this.nextWord) this.#press(at, at - this.since < LONG ? AGAIN : SELDOM);
         await this.#sleep(AGAIN / 2);
         continue;
       }
@@ -235,7 +238,8 @@ export class Together {
     const {type} = message;
     if (type === "bye") return this.#end("Your friend has left the game.");
     if (type === "hello") return this.#meet(message);
-    if (!this.met) return this.#refuse();
+    // Buttons may overtake the first message, which is sent again if it got lost.
+    if (!this.met) return type === "press" ? undefined : this.#refuse();
     // Only the first player decides, and only the second one asks.
     if (type === "start" && !this.first && !this.begun) return this.#begin(message.clock);
     if (!this.begun) return;
@@ -249,9 +253,7 @@ export class Together {
   #refuse() { if (++this.wrong > WRONG) this.#end(NONSENSE); }
   #meet({version, game, core}) {
     if (this.met) return this.#refuse();
-    if (version !== VERSION || !alike(core, this.sum))
-      return this.#end("Your two pages are not of the same version. Both reload the page, then "
-        + "invite again.");
+    if (version !== VERSION || !alike(core, this.sum)) return this.#old();
     if (!alike(game, this.#bytes(this.game.id)))
       return this.#end("The two of you have different files of this game. Both need exactly the "
         + "same one.");
@@ -263,6 +265,7 @@ export class Together {
   }
   #hearButtons({turn, first, need, now, lead, room, held}) {
     if (turn !== this.turn) return;   // from before both went back
+    this.agreed = true;
     const {mine, theirs} = this, end = first + held.length;
     // Nobody gets further ahead than the buttons of the other one allow.
     if (need > mine.next || first > theirs.next || end > mine.next + MOST || now > mine.next)
@@ -310,7 +313,8 @@ export class Together {
   /* Somebody has asked for it, on this side or the other. */
   #goBack(why) {
     const at = performance.now();
-    if (at - this.wentAt < OFTEN) return;
+    // Not before the other side has done it the last time, or they would pile up on a bad way.
+    if (at - this.wentAt < OFTEN || !this.agreed) return;
     this.wentAt = at;
     // The oldest copy may already be gone on the other side.
     const kept = this.copies.length < COPIES[0] ? this.copies : this.copies.slice(1);
@@ -323,8 +327,9 @@ export class Together {
     this.#go({turn: this.turn + 1 & 255, frame, why});
   }
   #follow(message) {
-    const {turn, frame} = message;
-    if (turn !== (this.turn + 1 & 255)
+    const {turn, frame} = message, at = performance.now();
+    this.backs = this.backs.filter(time => at - time < WHILE);
+    if (this.backs.push(at) > BACKS || turn !== (this.turn + 1 & 255)
       || frame && !this.copies.some(copy => copy.frame === frame)) return this.#end(NONSENSE);
     this.#go(message);
   }
@@ -335,6 +340,7 @@ export class Together {
     if (copy) copy.agreed = true;
     this.core = this.core.again(this.clock, copy?.state);
     this.turn = turn;
+    this.agreed = false;
     this.#from(frame);
     this.send({type: "note", text: why === WHY.repair ? "The two games were no longer the same, so "
       + "both went back to where they were." : !frame ? "The game starts again for both of you."
@@ -348,6 +354,16 @@ export class Together {
     this.#say(bye());
     this.over = true;
     this.send({type: "error", text});
+  }
+  /* After an update of the site a browser may use its old files for ten minutes more, also if
+     the page is loaded again. */
+  #old() {
+    this.#say(bye());
+    this.over = true;
+    this.send({type: "progress", part: null, text: "Getting the newest version of this page"});
+    this.last = this.renew().then(done => this.send({type: "error", text: "Your two pages were not "
+      + "of the same version. " + (done ? "This one has got the newest now. Both reload the page, "
+        + "then invite again." : "Both reload the page in ten minutes, then invite again.")}));
   }
   /* What the page shows meanwhile, and whether there is still somebody. */
   #look(at) {

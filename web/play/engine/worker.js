@@ -3,19 +3,18 @@
 
 import {Core, CoreError} from "./core.js";
 import {BadFile, readGame, systemOf} from "./files.js";
-import {load} from "./load.js";
+import {load, renew} from "./load.js";
 import {Helper} from "./helper.js";
 import {BadPatch} from "./patches.js";
 import {Player} from "./player.js";
 import {alone, whenWanted} from "./store.js";
 import {Sha256} from "./sums.js";
 import {SYSTEMS} from "./systems.js";
-import {Together} from "./together.js";
 
 const HOW_OFTEN = 100;   // milliseconds between two messages about progress
 
 const send = (message, moved) => postMessage(message, moved);
-let core = null, emulator = null, player = null, helper = null, told = -Infinity, words = "";
+let core = null, sum = null, player = null, helper = null, told = -Infinity, words = "";
 
 function progress(message) {
   const at = performance.now();
@@ -34,7 +33,7 @@ function problemOf(error) {
   return `This game could not be opened: ${error.message}.`;
 }
 
-async function compiled(name) {
+async function loaded(name) {
   const parts = await load(new URL(`../cores/${name}.wasm`, import.meta.url), {
     progress(got, {headers}) {
       // The length is known only if the file does not come packed.
@@ -42,15 +41,17 @@ async function compiled(name) {
       progress({text: "Loading the emulator", part: size ? Math.min(1, got / size) : null});
     },
   }).catch(error => { throw new Error(`the emulator could not be loaded, ${error.message}`); });
-  emulator = new Blob(parts);
-  return WebAssembly.compile(await emulator.arrayBuffer());
+  return new Blob(parts).arrayBuffer();
 }
 
-async function prepare({file, patch}) {
+/* `online`: the game is for two far from each other, who need the same emulator. */
+async function prepare({file, patch, online}) {
   try {
     const system = await systemOf(file);
     if (!system) throw new BadFile("This file is no game that can be played here.");
-    core = new Core(await compiled(SYSTEMS[system].core), system);
+    const emulator = await loaded(SYSTEMS[system].core);
+    if (online) sum = sumOf(emulator);
+    core = new Core(await WebAssembly.compile(emulator), system);
     const game = await readGame({file, patch, system, core, progress});
     send({type: "prepared", ok: true, system, problem: null, ...game});
   } catch (error) {
@@ -64,13 +65,19 @@ function leave() {
   player.wake?.();
 }
 
-/* With somebody far away. Nothing is stored, so another tab may have the same game. */
-async function playTogether(game, {port, first}) {
+function sumOf(data) {
   const sum = new Sha256();
-  sum.add(new Uint8Array(await emulator.arrayBuffer()));
-  const bytes = Uint8Array.from(sum.hex().match(/../g), pair => parseInt(pair, 16));
-  player = new Together({game, core, send, port, first, sum: bytes});
+  sum.add(new Uint8Array(data));
+  return Uint8Array.from(sum.hex().match(/../g), pair => parseInt(pair, 16));
+}
+/* With somebody far away. Nothing is stored, so another tab may have the same game. `files` are
+   those of the page. */
+async function playTogether(game, {port, first, files}) {
+  const {Together} = await import("./together.js");
+  const own = performance.getEntriesByType("resource").map(({name}) => name);
+  player = new Together({game, core, send, port, first, sum, renew: () => renew([...files, ...own])});
   await player.run();
+  await player.last;
   send({type: "end"});
   close();
 }
@@ -120,8 +127,8 @@ onmessage = ({data}) => {
       send({type: "end"});
       return close();
     }
-    if (player instanceof Together) player.leave();
-    else leave();
+    if (helper) leave();
+    else player.leave();
   } else if (data.do === "seen") {
     if (player) player.unseen--;
   } else if (data.do === "ping") send({type: "pong"});

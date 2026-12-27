@@ -65,9 +65,9 @@ export async function games() {
 
 /* ---- opening ---- */
 
-function newWorker(file, patch) {
+function newWorker(file, patch, online) {
   const worker = new Worker(new URL("worker.js", import.meta.url), {type: "module"});
-  worker.postMessage({do: "prepare", file, patch});
+  worker.postMessage({do: "prepare", file, patch, online});
   return worker;
 }
 /* An error with words is one while the program runs. Without words, its files did not arrive,
@@ -81,26 +81,29 @@ function whyNoWorker({message}) {
 
 /* Files get lost on a bad connection. So a worker that did not arrive is begun once more
    before anybody is told, and `renew` gets the new one. */
-function listen(worker, {file, patch, hear, fail, renew}) {
+function listen(worker, {file, patch, online, hear, fail, renew}) {
   worker.onmessage = hear;
   worker.onerror = event => {
     if (event.message || worker.isSecond) return fail(whyNoWorker(event));
     worker.terminate();
-    const next = newWorker(file, patch);
+    const next = newWorker(file, patch, online);
     next.isSecond = true;
     renew(next);
-    listen(next, {file, patch, hear, fail, renew});
+    listen(next, {file, patch, online, hear, fail, renew});
   };
 }
 
 /* Looks at a file without starting it. The worker stays for a minute, as the game is usually
-   opened next and need not be read again. `signal` ends all that at once. */
-export function inspect(file, patch = null, onProgress = () => {}, {signal} = {}) {
+   opened next and need not be read again. `signal` ends all that at once. `online`: it will be
+   opened to be played with somebody far away. */
+export function inspect(file, patch = null, onProgress = () => {},
+  {signal, online = false} = {}) {
   letGo();
   return new Promise(done => {
     const no = problem => done({ok: false, problem, warning: null});
     if (signal?.aborted) return no("It was stopped.");
-    const worker = newWorker(file, patch), mine = prepared = {worker, file, patch, found: null};
+    const worker = newWorker(file, patch, online);
+    const mine = prepared = {worker, file, patch, online, found: null};
     const renew = next => { mine.worker = next; };
     const fail = problem => {
       no(problem);
@@ -120,7 +123,7 @@ export function inspect(file, patch = null, onProgress = () => {}, {signal} = {}
       const id = message.ok ? await shortId(message.id) : undefined;
       done({...message, id});
     };
-    listen(worker, {file, patch, hear, fail, renew});
+    listen(worker, {file, patch, online, hear, fail, renew});
   });
 }
 /* Calls `act` if there was no sign for too long. Returns what gives a sign. */
@@ -208,7 +211,8 @@ class Channel {
     const game = {id, system, title, about, slug, partner, players}, {online} = this;
     if (online) {   // it begins anew and leaves nothing behind
       const {port, first} = online;
-      return this.#worker.postMessage({do: "play", game, online: {port, first}}, [port]);
+      const files = performance.getEntriesByType("resource").map(({name}) => name);
+      return this.#worker.postMessage({do: "play", game, online: {port, first, files}}, [port]);
     }
     running.set(id, this);
     this.#worker.postMessage({do: "play", game, limits: limits(system),
@@ -223,20 +227,22 @@ class Channel {
 
   #prepare(file, patch) {
     return new Promise((done, failed) => {
-      const ready = prepared?.file === file && prepared.patch === patch ? prepared : null;
+      const online = !!this.online;
+      const ready = prepared?.file === file && prepared.patch === patch && prepared.online === online
+        ? prepared : null;
       if (ready) {
         clearTimeout(ready.timer);
         ready.alive.end();
         prepared = null;
       } else letGo();
-      const worker = this.#worker = ready?.worker ?? newWorker(file, patch);
+      const worker = this.#worker = ready?.worker ?? newWorker(file, patch, online);
       this.alive = whileSilent(() => this.fail(STUCK));
       const hear = ({data}) => {
         this.alive();
         if (data.type === "prepared") done(data);
         else this.#hear(data);
       };
-      listen(worker, {file, patch, hear, fail: problem => this.fail(problem),
+      listen(worker, {file, patch, online, hear, fail: problem => this.fail(problem),
         renew: next => { this.#worker = next; }});
       if (ready?.found) done(ready.found);
       this.dropped = () => done(null);

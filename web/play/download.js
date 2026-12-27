@@ -25,7 +25,7 @@ export function playFree(game, online = null) {
     // The first game also brings the emulator.
     tell({type: "progress", text: "Starting the emulator", part: null});
     const found = await inspect(file, null, message => tell({type: "progress", ...message}),
-      {signal: stop.signal});
+      {signal: stop.signal, online: !!online});
     if (stop.signal.aborted) return;
     if (!found.ok) throw new Error(found.problem);
     if (found.id !== game.id) throw new Error("The game was damaged on its way here. Try again.");

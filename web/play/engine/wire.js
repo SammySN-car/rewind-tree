@@ -4,7 +4,9 @@
    Whoever is at the other end may send anything. So a message counts only if its length and
    every number in it are possible, and `read` gives null for all others. */
 
-export const VERSION = 1;    // two pages of different versions do not play together
+/* Two pages play together only if this is the same: a checksum of all files here that both need to be
+   alike. tests/test_together.py counts it, and says what to write here after a change. */
+export const VERSION = 0xDD541067;
 export const MOST = 64;      // frames of buttons in one message
 export const LARGEST = 17 + 2 * MOST;   // bytes that any message has at most
 
@@ -23,10 +25,10 @@ function made(type, length, fill = () => {}) {
 const small = value => Math.max(-127, Math.min(127, Math.round(value)));
 
 /* `game` and `core` are checksums, as both sides must have the same. */
-export const hello = ({game, core}) => made(HELLO, 2 + 2 * SUM, view => {
-  view.setUint8(1, VERSION);
-  new Uint8Array(view.buffer, 2).set(game);
-  new Uint8Array(view.buffer, 2 + SUM).set(core);
+export const hello = ({game, core}) => made(HELLO, 5 + 2 * SUM, view => {
+  view.setUint32(1, VERSION);
+  new Uint8Array(view.buffer, 5).set(game);
+  new Uint8Array(view.buffer, 5 + SUM).set(core);
 });
 /* The first player begins, and says which time of day it is in the game. */
 export const start = clock => made(START, 5, view => view.setUint32(1, clock));
@@ -63,9 +65,9 @@ export const pause = on => made(PAUSE, 2, view => view.setUint8(1, on ? 1 : 0));
 export const bye = () => made(BYE, 1);
 
 const readers = {
-  [HELLO]: [2 + 2 * SUM, view => ({type: "hello", version: view.getUint8(1),
-    game: new Uint8Array(view.buffer.slice(2, 2 + SUM)),
-    core: new Uint8Array(view.buffer.slice(2 + SUM))})],
+  [HELLO]: [5 + 2 * SUM, view => ({type: "hello", version: view.getUint32(1),
+    game: new Uint8Array(view.buffer.slice(5, 5 + SUM)),
+    core: new Uint8Array(view.buffer.slice(5 + SUM))})],
   [START]: [5, view => {
     const clock = view.getUint32(1);
     return clock > CLOCK[0] && clock < CLOCK[1] && {type: "start", clock};
