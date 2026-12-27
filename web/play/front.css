@@ -148,6 +148,7 @@ dialog h3 + p { color: var(--soft); margin: 4px 0 10px; }
 #far .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #far > div > .row:last-child { margin-top: 24px; justify-content: flex-end; }
 #far input { width: 100%; margin-top: 6px; }
+#far-title { outline: none; }
 #far h3 + p { color: var(--ink); }
 #far-game, #far-end-words { overflow-wrap: anywhere; }
 #far-says:not(:empty) { margin-top: 18px; padding: 10px 14px; border-radius: 10px;

@@ -16,7 +16,7 @@ export const STUN = "stun:stun.cloudflare.com:3478";
 
 const FORMAT = 1, KINDS = {join: 1, answer: 2};
 const GATHER = 5000;       // milliseconds to find out the own addresses
-const RENEW = 10_000;      // milliseconds between two times of telling the browser where to look
+const RENEW = 4000;        // milliseconds between two times of telling the browser where to look
 const SLOW = 15_000;       // milliseconds until the first player is told what may be wrong
 const PATIENCE = 300_000;  // and until this is given up. A phone may have put the other page to sleep
 const MANY = 200;          // messages in a second, more than a game ever sends

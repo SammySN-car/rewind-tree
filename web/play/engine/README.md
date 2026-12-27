@@ -71,6 +71,9 @@ A game can only run in one tab. Another tab that opens it lets the first one sav
 
 ## Two players over the internet
 
+This is a beta. It has been tried with two browsers on one computer, also with a slow and unsteady way that was
+simulated between them, but not yet across two home networks, nor with real phones.
+
 Both browsers run the same emulator, and only the buttons travel. A frame is played when the buttons of both are
 there for it. So what somebody presses counts a few frames later on both sides, between 1 and 15, as
 long as it needs to travel. Each side measures how early the buttons of the other one come, and who is ahead goes
@@ -83,8 +86,8 @@ the start stayed the same in all 32 games that we tried. Sending picture and sou
 times as much data, makes the picture softer, and only one of the two would have it at once.
 
 **It begins with a machine that was just switched on**, with the first player's clock and without a save. So no
-game, no save and no state of a machine has to be sent, and nothing is stored: the place and the saves of both
-stay as they are. With a file of their own both need the same one, and the page compares its SHA-256.
+game, no save and no state of a machine has to be sent. Nothing is stored either, not even what somebody saves inside
+the game, and the page tells both before they agree. The place and the saves of both stay as they were. With a file of their own both need the same one, and the page compares its SHA-256.
 
 **Going back** is only possible for both. A button takes them back a few seconds, to a copy that each has kept
 itself and whose checksums were alike. The same happens if the machines ever differ, and after the third
@@ -95,13 +98,19 @@ their addresses, a fingerprint of the encryption, two passwords for this one con
 of the link after `#`, which browsers do not send to the site. For a file of their own the invitation also holds the
 game's name and SHA-256.
 
+After an answer was pasted, the page tries for five minutes to connect, as a phone puts pages to sleep that nobody sees.
+
+**The same files.** Both pages say a checksum of the emulator and `VERSION` in `wire.js`, which is a checksum of the files that
+both need to be alike. After a change of one of them a test fails and says what to write there. If the two differ, each
+page gets its files again past the browser's memory, and asks both to reload.
+
 **What is shared.** Each of the two can learn the other's internet address. `STUN` in `../meeting.js` names the one server that
 is asked for the own address, and it is asked only after somebody has pressed **Make an invitation** or **Join**. There is no
 server that passes the game on if the two networks allow no direct connection. Then it does not work, and the page says so.
 
 **What the friend can do.** Press the second player's buttons, pause, ask to go back or to begin again, and leave. Every
 message has a fixed form. Its type, length and all numbers are checked, others are refused, and too many of those
-end the game. A friend with a changed page could still make the game wait, or make it differ until it ends.
+end the game. So do more than six orders to go back within five seconds. A friend with a changed page could still make the game wait, or make it differ until it ends.
 
 ## The AI
 

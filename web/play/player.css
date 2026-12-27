@@ -492,7 +492,8 @@ dialog form > .row { margin-top: 22px; justify-content: flex-end; }
   #seconds { width: min(780px, 100% - 24px); }
   #seconds form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px;
     align-items: end; }
-  .who { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; margin-block: 8px; }
+  .who { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; margin-block: 6px; }
+  .who label { padding-block: 4px; }
   .level { margin-bottom: 14px; }
   #seconds form > .row { grid-column: 2; margin-top: 0; padding-block: 12px 14px; }
 }

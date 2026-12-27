@@ -27,6 +27,7 @@ function show(part, title) {
   for (const one of PARTS) $(one).hidden = one !== part;
   $("far-title").textContent = title;
   if (!dialog.open) openDialog(dialog);
+  dialog.scrollTop = 0;   // what is shared is read first, and the buttons are at the end
 }
 function drop() {
   turn++;

@@ -466,6 +466,16 @@ def test_it_fits_on_every_screen(pair):
         for name in SIZES:
             size(page, name)
             if page is two and not shown(two, "#far-send"):
+                two("Page.navigate", url=link)
+                see(two, "#far-ask")
+                size(two, "flat")  # too low for all of it, so it begins at the top
+                two.js("document.querySelector('#far').close()")
+                two.wait("!document.querySelector('#far').open")
+                two("Page.navigate", url=link)
+                see(two, "#far-ask")
+                assert two.js("document.querySelector('#far').scrollTop") == 0
+                assert two.js(fits % "#far-title")
+                size(two, name)
                 join(two, link)
             assert page.js(fits % "#far"), name
     paste(one, two.js("document.querySelector('#far-code').value"))
