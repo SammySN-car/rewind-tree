@@ -8,7 +8,7 @@
 
 import {readFileSync} from "node:fs";
 import {bit, dice, gameOf} from "./env.mjs";
-import {Network, Sight, buttonsOf} from "../web/play/engine/partner.js";
+import {Network, Sight, buttonsOf, turnedIn} from "../web/play/engine/partner.js";
 
 export function playerOf(name, about) {
   if (name === "nobody") return {run: () => null};
@@ -23,7 +23,7 @@ export function playerOf(name, about) {
 export function round({about, rules, machine, players, random, seconds = 120, own = 0, see}) {
   if (!rules.begin(machine, random, own)) return null;
   const sights = [0, 1].map(() => new Sight(about)), last = [0, 0];
-  const view = new Float32Array(sights[0].size), held = [0, 1].map(side => buttonsOf(about, side, bit));
+  const view = new Float32Array(sights[0].size), held = [0, 1].map(turned => buttonsOf(about, turned, bit));
   let before = rules.score(machine.ram), sum = [0, 0];
   for (let step = 0; step < seconds * 60 / about.skip; step++) {
     for (const side of [0, 1]) {
@@ -39,8 +39,9 @@ export function round({about, rules, machine, players, random, seconds = 120, ow
         last[side] = Math.max(0, chances.findIndex(one => (left -= one) < 0));
       }
     }
+    const [first, second] = last.map((action, side) => held[turnedIn(machine.ram, about, side)][action]);
     for (let i = 0; i < about.skip; i++) {
-      machine.run(held[0][last[0]], own ? 0 : held[1][last[1]], !!see);
+      machine.run(first, own ? 0 : second, !!see);
       see?.(machine, step);
     }
     const now = rules.score(machine.ram), {reward, over} = rules.judge(before, now);

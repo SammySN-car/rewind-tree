@@ -14,7 +14,7 @@
 import {existsSync, readFileSync, writeSync, readSync} from "node:fs";
 import {join} from "node:path";
 import {Core, BUTTONS, PLAYER} from "../web/play/engine/core.js";
-import {Sight, buttonsOf} from "../web/play/engine/partner.js";
+import {Sight, buttonsOf, turnedIn} from "../web/play/engine/partner.js";
 import {SYSTEMS} from "../web/play/engine/systems.js";
 
 const HERE = new URL("../web/play/", import.meta.url), CLOCK = 1.7e9;
@@ -90,7 +90,7 @@ function writeAll(buffer) {
 
 async function main(id, count, seed, most) {
   const {about, rules, make} = await gameOf(id), sight = new Sight(about);
-  const random = dice(+seed), skip = about.skip, held = [0, 1].map(side => buttonsOf(about, side, bit));
+  const random = dice(+seed), skip = about.skip, held = [0, 1].map(turned => buttonsOf(about, turned, bit));
   const starts = [];   // states at the beginning of rounds
   const machine = make(), {core} = machine;
   const more = () => {
@@ -117,7 +117,10 @@ async function main(id, count, seed, most) {
     const {own = machine} = one;
     for (let side = 0; side < 2; side++) {
       seen.set(sight.look(own.ram, side, one.last[side], view), (2 * i + side) * size);
-      if (rules.teach) taught[2 * i + side] = held[side].indexOf(bitsOf(rules.teach(own.ram, side)));
+      if (rules.teach) {
+        const now = held[turnedIn(own.ram, about, side)];
+        taught[2 * i + side] = now.indexOf(bitsOf(rules.teach(own.ram, side)));
+      }
     }
     if (!one.own) one.state = core.state(one.state?.buffer);
   };
@@ -135,7 +138,8 @@ async function main(id, count, seed, most) {
       const [first, second] = [actions[2 * i], actions[2 * i + 1]];
       const {own = machine} = one;
       if (!one.own) core.load(one.state);
-      for (let frame = 0; frame < skip; frame++) own.run(held[0][first], held[1][second]);
+      const [left, right] = [first, second].map((action, side) => held[turnedIn(own.ram, about, side)][action]);
+      for (let frame = 0; frame < skip; frame++) own.run(left, right);
       one.last = [first, second];
       const now = rules.score(own.ram);
       const {reward, over} = rules.judge(one.before, now);

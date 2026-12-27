@@ -12,6 +12,7 @@ console, and no server is needed.
 | `env.mjs` | Plays many rounds at once in the site's own emulators, for `train.py` |
 | `games/<game>.mjs` | The rules of one game: how a round begins, what is worth how much, when it is over |
 | `games/miss-input-rules.mjs` | The rules of Miss Input 2 once more, and the maps of its caves that are worked out from them |
+| `games/mega-kharbal-deluxe-rules.mjs` | How the cars and the ball move in Mega KharBal Deluxe, so that its example player can try a shot first |
 | `match.mjs` | Lets two of them play, to see who is better |
 | `look.mjs` | Pictures and numbers of a few beginnings, to check a new game |
 | `fceumm.patch` | Leaves out the picture and the sound of the NES: training is 2.5 times as fast |
@@ -69,8 +70,8 @@ CORES=runs/partner/cores python training/train.py air-hockey
 ```
 
 They must not change the games. `fceumm` was compared with the ordinary one over 12,000 pictures
-with random buttons in each of six games, `genesis` over 24,000 in Seesaw Space Security Squad:
-the memory of the console was the same after every one. Without the timers of its sound chip the
+with random buttons in each of six games, `genesis` over 24,000 in Seesaw Space Security Squad and
+6,000 in Mega KharBal Deluxe: the memory of the console was the same after every one. Without the timers of its sound chip the
 Mega Drive did not remember the same.
 
 Games for WASM-4 need no other emulator. With `BLIND` in the game's file they do not draw while they

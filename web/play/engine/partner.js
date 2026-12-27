@@ -33,6 +33,9 @@
              perhaps a second drawing for a player with one of the bits `turned`. A way is left out
              while the byte at `gone` plus the level is not 0. With `swapped` the bytes of each pair
              have changed places, as in the memory of the Mega Drive
+     way     a direction, as a number of which `round` make a full turn: how far it leads across and
+             down. If it is turned around, only the first changes its sign
+     there   always 1, to tell whether there is somebody on a seat, see below
    Fields with `both: address` are the same for everybody. What is `own` is not told about the other.
    With `from` it is the distance to one thing that is always there, at `both`, or where `to` leads.
    With two ways in `to` each player has another such thing, such as the shot of the other one.
@@ -58,6 +61,13 @@
    A field `through` such addresses counts from where they lead: [100, 6] is the address that is 6
    behind the address that is at 100. There is one way for both, or one for each player.
 
+   In some games more than two take part, in teams. There `seats` says at which places (`team`) it
+   is told who is in which one, the two players first, and `there` when each of them is there and
+   can be seen, as in `plays`; until then their seat is empty. A field with a `seat` has an address
+   `at` for each of all these. Seat 0 is the player, 1 the first other one in their team, and the
+   next ones are the others, in the order of the game. With `kind: "apart"` it is how far it is from the player to the one on that seat, and
+   with "from" how far it is from the one on that seat to the thing at `both`.
+
    A place in `plays` and `menu` is an address, or [mine, theirs], or {"through": [100, 6], "at": 3}
    for what is 3 behind where such a way leads. If it leads nowhere, that does not fit. */
 
@@ -68,11 +78,14 @@ const FAR = 8;   // no number is larger than this
 
 /* The bits of the buttons of each action. In some games the second player sees everything from the
    other side: `mirror` says which buttons change places for them, and numbers of fields with
-   `mirror` change their sign, so that both play as if they were the first. */
-export function buttonsOf({actions, mirror = {}}, side, bit) {
-  const turned = name => side ? mirror[name] ?? name : name;
-  return actions.map(names => names.reduce((sum, name) => sum | 1 << bit(turned(name)), 0));
+   `mirror` change their sign, so that both play as if they were the first. Where that is not always the
+   second player, `turn` says for whom it is so, by places and values as in `plays`. */
+export function buttonsOf({actions, mirror = {}}, turned, bit) {
+  const other = name => turned ? mirror[name] ?? name : name;
+  return actions.map(names => names.reduce((sum, name) => sum | 1 << bit(other(name)), 0));
 }
+/* Whether this player sees everything from the other side now, as 0 or 1. */
+export const turnedIn = (ram, {turn}, side) => turn ? +fits(ram, turn, side) : side;
 
 /* A function that writes a field into `out` from `to` on, and how many numbers it needs. */
 let floats = new DataView(new ArrayBuffer(8));
@@ -98,6 +111,13 @@ function reader(field) {
       const apart = value(ram, theirs) - value(ram, mine) - minus;
       out[to] = cut(apart / by);
       out[to + 1] = cut(8 * apart / by);
+    }];
+  if (kind === "there") return [1, (ram, mine, theirs, out, to) => { out[to] = 1; }];
+  if (kind === "way")
+    return [2, (ram, mine, _, out, to) => {
+      const angle = 2 * Math.PI * value(ram, mine) / field.round;
+      out[to] = Math.cos(angle);
+      out[to + 1] = Math.sin(angle);
     }];
   if (kind === "same")
     return [1, (ram, mine, theirs, out, to) => {
@@ -266,9 +286,23 @@ export function placesIn(ram, table, most = Infinity) {
   return found.filter(at => at < ram.length - 64);
 }
 
+/* Who is on which seat for the player `side`, as numbers of the game: themselves, the first other one
+   of their team, and the other team. Nobody is -1. */
+function seatsOf(ram, {team, there = []}, side, seats) {
+  seats.fill(-1);
+  seats[0] = side;
+  let mates = 0, next = 2;
+  for (const [who, place] of team.entries()) {
+    if (who === side) continue;
+    const seat = ram[place] !== ram[team[side]] ? next++ : mates++ ? 0 : 1;
+    if (seat && fits(ram, there[who] ?? [], side)) seats[seat] = who;
+  }
+}
+
 /* What one player sees: `flat` numbers, and then those of the things of which there are many. */
 export class Sight {
-  constructor({fields, actions, many = []}) {
+  constructor({fields, actions, many = [], turn, seats}) {
+    Object.assign(this, {turn, seats, sits: Array(1 + (seats?.team.length ?? 0)).fill(-1)});
     this.parts = [];
     this.things = [];
     this.tables = [];
@@ -276,10 +310,17 @@ export class Sight {
     const add = (field, turned, places, list = this.parts) => {
       const [length, read] = reader(field), {through} = field;
       const ways = through && (Array.isArray(through[0]) ? through : [through, through]);
-      list.push({read, places, turned, ways, to: size, length: field.mirror ? length : 0});
+      list.push({read, places, turned, ways, to: size,
+        length: !field.mirror ? 0 : field.kind === "way" ? 1 : length});
       size += length;
     };
     for (const field of fields) {
+      if (field.seat !== undefined) {
+        add(field, false, field.at?.map(listed));
+        Object.assign(this.parts.at(-1), {seat: field.seat, target: field.both && listed(field.both),
+          two: field.kind === "apart"});
+        continue;
+      }
       if (field.kind === "from") {
         // One thing that is always there: how far it is from this player, and from the other.
         const {both, to = [], ...rest} = field, places = field.at.map(listed);
@@ -343,8 +384,10 @@ export class Sight {
   /* `side` is 0 for the first player and 1 for the second. */
   look(ram, side, last, out) {
     out.fill(0);
+    const other = turnedIn(ram, this, side);
+    if (this.seats) seatsOf(ram, this.seats, side, this.sits);
     const mirror = ({to, length}) => {
-      if (side) for (let i = to; i < to + length; i++) out[i] = -out[i];
+      if (other) for (let i = to; i < to + length; i++) out[i] = -out[i];
     };
     // The places of a player's field, or null if there is nothing where it leads to.
     const led = ({places, ways}, who) => {
@@ -353,7 +396,15 @@ export class Sight {
       return from && places[who].map(place => from + place);
     };
     for (const part of this.parts) {
-      const {read, turned, to, thing} = part, me = turned ? 1 - side : side, way = part.leads?.[me];
+      const {read, turned, to, thing, seat} = part;
+      if (seat !== undefined) {
+        const who = this.sits[seat];
+        if (who < 0) continue;
+        read(ram, part.places?.[part.two ? side : who], part.target ?? part.places?.[who], out, to);
+        mirror(part);
+        continue;
+      }
+      const me = turned ? 1 - side : side, way = part.leads?.[me];
       const mine = led(part, me);
       let theirs = part.places[1 - me];
       if (thing) {
@@ -462,7 +513,7 @@ export class Partner {
     const others = names => names.reduce((sum, name) =>
       sum | 1 << bit(name) + (side ? -PLAYER : PLAYER), 0);
     Object.assign(this, {about, network, side, bits, others, random, sight: new Sight(about),
-      buttons: buttonsOf(about, side, bit), last: 0, held: 0, left: 0, rest: 0,
+      buttons: [0, 1].map(turned => buttonsOf(about, turned, bit)), last: 0, held: 0, left: 0, rest: 0,
       heard: 0});   // what the other one has pressed since the last round
     this.view = new Float32Array(this.sight.size);
   }
@@ -478,7 +529,7 @@ export class Partner {
       this.heard = 0;
       this.left = about.skip - 1;
       this.last = this.#choose(this.network.run(this.sight.look(ram, side, this.last, this.view)));
-      return this.held = this.buttons[this.last];
+      return this.held = this.buttons[turnedIn(ram, about, side)][this.last];
     }
     [this.last, this.held, this.left] = [0, 0, 3];
     // A button is let go before the next one, and nobody hurries through a menu.
