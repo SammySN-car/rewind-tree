@@ -26,7 +26,7 @@ There are **175 free games** to start with, and their authors allow everybody to
 |---|---|
 | Stories and adventures | Annalog, Anguna: Warriors of Virtue, Infinity, Blind Jump, Dark & Under, The Stacks |
 | Action | Freedoom, GothicVania Cemetery, Tobu Tobu Girl Deluxe, Miniplanets, Delve |
-| Playing with somebody | NitroXide (football with rocket cars), Jump 'n Bump, Super Tilt Bro., Thwaite, Kitty Game |
+| Playing with somebody | NitroXide (football with rocket cars), Mega KharBal Deluxe, Gridrider, GENBand, Jump 'n Bump, Super Tilt Bro., Thwaite, Kitty Game |
 | Puzzles and planning | Waternet, µCity Advance, Glitch Dungeon, Libbet and the Magic Floor |
 
 **Play any other game too.** Have your own game for one of the consoles below, such as a Pokémon
