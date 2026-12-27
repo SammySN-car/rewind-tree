@@ -9,6 +9,7 @@ export const BUTTONS = ["a", "b", "x", "y", "l", "r", "start", "select", "up", "
 export const PLAYER = BUTTONS.length;   // the bits of each player
 
 const TWICE = 64 << 20;
+const KEPT = 0x5045454B;   // the end of a state with the memory of the cartridge behind it
 
 /* The emulator has stopped for good, or refuses the game. */
 export class CoreError extends Error {}
@@ -129,14 +130,23 @@ export class Core {
 
   /* Copies the machine into `target`, or into a new buffer if that is too small. After its
      end there are only zeros. An emulator without states of its own is copied as a whole, see
-     `../cores/libretro/shim.c`. */
+     `../cores/libretro/shim.c`. That of the Mega Drive leaves out the memory of the cartridge, so
+     it is put behind the rest, with its length. */
   state(target) {
-    const {wasm} = this, length = wasm.mark ? wasm.used() : this.#call("state");
-    const state = wasm.mark ? this.#view(0, length) : this.#out(length);
+    const {wasm} = this, memory = this.#leavesOut ? this.#memory() : null;
+    const own = wasm.mark ? wasm.used() : this.#call("state");
+    const state = wasm.mark ? this.#view(0, own) : this.#out(own);
+    const length = own + (memory ? memory.length + 8 : 0);
     if (!(target?.byteLength >= length)) target = new ArrayBuffer(length + 65536 & ~65535);
     new Uint8Array(target, length).fill(0);
     const copy = new Uint8Array(target, 0, length);
     copy.set(state);
+    if (memory) {
+      copy.set(memory, own);
+      const end = new DataView(target, length - 8);
+      end.setUint32(0, memory.length, true);
+      end.setUint32(4, KEPT, true);
+    }
     if (wasm.mark) {   // what the next frame makes anew
       const picture = wasm.picture() >>> 0;
       copy.fill(0, wasm.stack(), wasm.stack_end())
@@ -147,8 +157,37 @@ export class Core {
   /* If this throws, nothing has changed. */
   load(state) {
     if (this.wasm.mark) return this.#become(state);
+    let memory = null;
+    if (this.#leavesOut && state.length > 8) {
+      const end = new DataView(state.buffer, state.byteOffset + state.length - 8);
+      const from = state.length - 8 - end.getUint32(0, true);
+      // An older one has no such end, and then the cartridge stays as it is.
+      if (end.getUint32(4, true) === KEPT && from >= 0)
+        [memory, state] = [state.subarray(from, -8), state.subarray(0, from)];
+    }
+    this.#load(state);
+    if (!memory) return;
+    const now = this.#memory();
+    if (now.length === memory.length && now.every((byte, i) => byte === memory[i])) return;
+    // Only a machine that is switched on takes another one.
+    const {clock = 0} = this;
+    if (memory.length) this.#view(this.#call("room", memory.length) >>> 0, memory.length).set(memory);
+    if (!this.#call("start", this.number, memory.length, clock, this.#zone(clock)))
+      throw new CoreError(this.#why());
+    this.#load(state);
+  }
+  #load(state) {
     this.#view(this.#call("room", state.length) >>> 0, state.length).set(state);
     if (!this.#call("load", state.length)) throw new CoreError(this.#why());
+  }
+  get #leavesOut() { return SYSTEMS[this.system].core === "genesis"; }
+  /* That memory without its end, where nothing was ever written and all is 255. Until the first
+     picture the emulator hands that out, too. */
+  #memory() {
+    const memory = this.battery();
+    let {length} = memory;
+    while (length && memory[length - 1] === 255) length--;
+    return memory.subarray(0, length);
   }
   #become(state) {
     const {mark, mark_len, used, memory} = this.wasm, at = mark(), before = used();

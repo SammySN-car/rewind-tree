@@ -1489,6 +1489,145 @@ def test_only_whole_saves_are_stored(page):
     assert result["busy"] and result["save"] == 1
 
 
+def mega_drive() -> bytes:
+    """Whenever B is pressed, this game saves two bytes, the second 0.6 seconds after
+    the first. Its emulator hands out 702 bytes, as nothing was ever written behind."""
+    code = """13fc 0040 00a1 0009  4a39 0020 0001  0c39 0042 0020 0001  6708
+      13fc 0042 0020 0001
+      13fc 0040 00a1 0003 4e71 4e71  1039 00a1 0003 0200 0010 b200 67e6 1200 4a00 66e0
+      5239 0020 0101  243c 0003 e800 5382 66fc  5239 0020 02bd  60c8"""
+    rom = bytearray(0x20000)
+    rom[:0x100] = struct.pack(">2I", 0xFFFE00, 0x200) + struct.pack(">I", 0x200) * 62
+    rom[0x100:0x120] = b"SEGA MEGA DRIVE (C)TEST 2026.JAN"
+    rom[0x120:0x180] = b"TWO BYTES".ljust(48) * 2
+    rom[0x180:0x18E], rom[0x190:0x1A0] = b"GM 00000000-00", b"J".ljust(16)
+    rom[0x1A0:0x1B0] = struct.pack(">4I", 0, 0x1FFFF, 0xFF0000, 0xFFFFFF)
+    rom[0x1B0:0x1BC] = b"RA\xf8\x20" + struct.pack(">2I", 0x200001, 0x203FFF)
+    rom[0x1F0:0x1F3] = b"JUE"
+    program = bytes.fromhex(code)
+    rom[0x200 : 0x200 + len(program)] = program
+    return bytes(rom)
+
+
+TWO = f"""
+  window.rom = {file(mega_drive(), "two.md")};
+  window.id = "{sha(mega_drive())}";
+  window.pair = data => [data[0x101], data[0x2bd]];
+  window.pairs = async () => {{
+    const save = await store.read("saves", id);
+    return save ? [save, ...save.older].map(({{data}}) => pair(data)) : [];
+  }};
+  window.has = async (...wanted) => until(async () =>
+    JSON.stringify((await pairs())[0]) === JSON.stringify(wanted));
+"""
+
+
+def test_each_byte_of_a_save_counts(page):
+    """The memory of a Mega Drive game has any length, and all of it is the save."""
+    result = page.js(f"""{TWO}
+      const game = await start({{file: rom}});
+      await game.frames(60);
+      for (const count of [0, 1, 2]) {{    // what was never written has the value 255
+        await game.press("b");
+        await has(count, count);
+      }}
+      await game.close();
+      const {{sameButClock: clock, sameToTheEnd: all, sameInBoth: both}} = parts.saves;
+      const one = Uint8Array.of(1, 2), longer = Uint8Array.of(1, 2, 255, 255);
+      const other = Uint8Array.of(1, 2, 255, 3), long = new Uint8Array(530);
+      const later = long.slice().fill(9, 512);
+      return [await pairs(), [all(one, longer), all(longer, one), all(one, other),
+        all(long, later), clock(long, later), both(one, other), both(other, longer)]];
+    """)
+    assert result[0] == [[2, 2], [1, 1], [0, 0]]
+    assert result[1] == [True, True, False, False, True, True, False]
+
+
+def test_the_cartridge_of_a_mega_drive_goes_back_with_the_game(page):
+    """Its emulator leaves that memory out of its states. So a save was made twice when
+    it was played again, and one that was interrupted lost its beginning."""
+    result = page.js(f"""{TWO}
+      const memory = value => new Uint8Array(702).fill(value), later = 1.7e9;
+      const module = await WebAssembly.compileStreaming(
+        fetch("/web/play/cores/genesis.wasm"));
+      const core = new parts.core.Core(module, "MD");
+      core.room(rom.size).set(new Uint8Array(await rom.arrayBuffer()));
+      core.start(memory(5), later);
+      const five = core.state().slice();
+      core.start(null, later);
+      const none = core.state().slice(), last = () => core.battery()[600];
+      const seen = [last()];
+      core.load(five);
+      seen.push(last());
+      core.load(none);
+      seen.push(last());
+      core.load(five.subarray(0, -710));    // one from before, without that memory
+      seen.push(last());
+
+      let game = await start({{file: rom}});
+      await game.frames(60);
+      for (const count of [0, 1]) {{
+        await game.press("b");
+        await has(count, count);
+      }}
+      const {{frame}} = game.last;
+      await game.press("b");
+      await has(2, 2);
+      game.send("seek", {{frame}});
+      await until(() => game.last.frame === frame);
+      game.send("pause", {{on: false}});
+      await game.press("b");
+      await game.frames(150);
+      seen.push(await pairs());
+      await game.press("b");
+      await game.close();                 // between the two bytes
+      seen.push(await pairs());
+      game = await start({{file: rom}});
+      await has(3, 3);
+      await game.close();
+      return [...seen, await pairs()];
+    """)
+    before = [[2, 2], [1, 1], [0, 0]]
+    assert result == [255, 5, 255, 255, before, before, [[3, 3], *before]]
+
+
+def test_what_was_stored_of_a_mega_drive_game_before_still_opens(page):
+    """The save lacks its end, and the places do not have the cartridge's memory."""
+    result = page.js(f"""{TWO}
+      let game = await start({{file: rom}});
+      await game.frames(60);
+      for (const count of [0, 1, 2]) {{
+        await game.press("b");
+        await has(count, count);
+      }}
+      game.send("moment", {{do: "save"}});
+      await until(() => game.moments.length);
+      await game.close();
+      const save = await store.read("saves", id), place = await store.read("places", id);
+      const state = await store.read("states", [id, 1]);
+      save.data[0x2bd] = 1;
+      await store.write("saves", id, save);
+      const old = place.data.slice(0, -710);
+      await store.write("places", id, {{...place, data: old}});
+      const packed = new Blob([old]).stream()
+        .pipeThrough(new CompressionStream("gzip"));
+      await store.write("states", [id, 1],
+        new Uint8Array(await new Response(packed).arrayBuffer()));
+      game = await start({{file: rom}});
+      const {{resumed}} = game.ready;
+      await game.frames(150);
+      const before = await pairs();
+      game.send("moment", {{do: "load", n: 1}});
+      await game.frames(30);
+      await game.press("b");
+      await has(3, 2);
+      await game.close();
+      return [place.raw, state.length > 0, resumed, before, await pairs(), game.notes];
+    """)
+    before = [[2, 1], [1, 1], [0, 0]]
+    assert result == [True, True, True, before, [[3, 2], *before], []]
+
+
 def test_a_save_is_whole_when_the_chip_rests_too(page):
     """And if the chip never rests, when nothing has changed for 30 seconds."""
     result = page.js("""

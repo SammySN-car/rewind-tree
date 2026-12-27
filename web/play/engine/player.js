@@ -13,7 +13,7 @@
 import {BUTTONS, PLAYER} from "./core.js";
 import {partnerOf, Partner} from "./partner.js";
 import {Pilot} from "./pilot.js";
-import {same, SaveMemory} from "./saves.js";
+import {same, sameButClock, sameInBoth, sameToTheEnd, SaveMemory} from "./saves.js";
 import {addMoment, deleteMoment, momentsOf, read, update, write} from "./store.js";
 import {SYSTEMS} from "./systems.js";
 
@@ -81,7 +81,9 @@ export class Player {
   /* ---- beginning and end ---- */
 
   async begin() {
-    this.saves = await SaveMemory.open(this.game.id, this.how.quiet, this.unsaved);
+    const {id, system: console} = this.game, alike = ["GB", "GBA", "DS"].includes(console)
+      ? sameButClock : SYSTEMS[console].core === "genesis" ? sameToTheEnd : sameInBoth;
+    this.saves = await SaveMemory.open(id, this.how.quiet, this.unsaved, alike);
     this.core.start(this.saves.data, seconds());
     this.#beginHistory();
     for (const {n, ...moment} of await momentsOf(this.game.id)) this.moments.set(n, moment);

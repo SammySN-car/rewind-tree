@@ -39,6 +39,9 @@ simple and exact, but fits only the very build that made it. A state says which 
 those of another. So a new build of that emulator ends the places and moments that were kept with the old one.
 Doom's engine has nothing that a game saves by itself, and no menu for it here: the place where you are is kept for you.
 
+The emulator of the Mega Drive, Master System, Game Gear and SG-1000 leaves the memory of the cartridge out of its
+states. So `core.js` puts it behind them, and it goes back with the game like that of all others.
+
 On a device with 8 GB of memory the history has 10 minutes, or 5 for DS and PlayStation, and at most 192 MB.
 With less memory it is shorter. If its worker stops, a new one begins with an empty history. Going back runs up to 8 times as fast as playing if the button is
 held, but always at normal speed for DS and never above 2× for PlayStation.
@@ -61,6 +64,8 @@ byte that a game saves, and again up to ten times a second (DS: every 2 seconds)
 A DS game often writes what is there already, for as long as 13 seconds in the middle of a save. The memory shows nothing
 of that, but the chip that holds it does: `chip()` of the core. So a save is complete when both have rested. Should a
 chip never rest, 30 seconds without a change of the memory are enough.
+
+Each byte of that memory counts, and only a clock behind it does not, which changes without a save.
 
 Half a save never takes the place of a whole one: a game that is left while it saves goes on saving when it is
 opened again, and a restart begins with the last whole save. Only a game that writes for more than a minute without
