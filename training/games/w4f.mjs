@@ -61,28 +61,45 @@ export function judge(before, now) {
 }
 export const about = ({won, health}) => [...won, ...health];
 
-/* A player who knows which move is good against which, for the first lessons. */
-const IDLE = 0, BLOCKS = 1, STUNNED = 2, STARTS = 3, ACTIVE = 4, RESTS = 5, HURT = 7, GRABS = 8, HOLDS = 9;
-const THROW = 0, CROUCHES = [1, 3];
+/* A player who knows what is good against what, for the first lessons. The table has two moves for
+   each situation, as numbers of MOVES, and the clock of the game decides between them, or it would
+   be easy to see through. It was found by trying: a move was changed here and there, and kept if
+   more rounds were won against players of several kinds. Always the same punch wins against most
+   rules that somebody thinks of, but not against this. */
+const MOVES = [[], ["back"], ["ahead"], ["down"], ["a"], ["down", "a"], ["b"], ["ahead", "b"], ["down", "b"], ["a", "b"]];
+const TABLE = {
+  // For each of the three punches: long before it lands, near and far, and later, near and far.
+  strikes: "22 08 88 66 22 77 42 30 00 66 44 30",
+  // Near and far.
+  grabs: "88 22",
+  // Helpless for long, for some time, and for a moment: standing and low, each at three distances.
+  helpless: "33 22 36 88 55 61 03 00 44 76 11 07 28 00 11 87 77 55",
+  // Guards, and has just stopped a punch: standing and low, each at three distances.
+  guards: "99 22 22 77 72 22 66 65 71 99 11 44",
+  // Anything else: standing and low, each at four distances.
+  free: "69 67 22 27 77 77 27 22",
+};
+const PAIRS = Object.fromEntries(Object.entries(TABLE).map(([name, text]) => [name, text.split(" ")]));
+const GUARDS = 1, STOPPED = 2, STARTS = 3, STRIKES = 4, RESTS = 5, HURT = 7, GRABS = 8, HOLDS = 9, BREAKS = 10, THROWS = 11;
+const LANDS = [0, 15, 21, 22];   // how long a punch still goes on when it lands
+const step = (value, ...ends) => ends.filter(end => value > end).length;
+
+function situation({does, move, left, stance}, far) {
+  const low = stance === 1 || stance === 3 ? 1 : 0;
+  if ((does === STARTS || does === STRIKES) && LANDS[move])
+    return ["strikes", 4 * (move - 1) + (left - LANDS[move] > 6 ? 0 : 2) + step(far, 24)];
+  if (does === GRABS || does === HOLDS) return ["grabs", step(far, 24)];
+  if ([RESTS, HURT, BREAKS, THROWS].includes(does))
+    return ["helpless", 6 * (2 - step(left, 8, 13)) + 3 * low + step(far, 22, 28)];
+  if (does === GUARDS || does === STOPPED)
+    return ["guards", (does === STOPPED ? 6 : 0) + 3 * low + step(far, 21, 28)];
+  return ["free", 4 * low + step(far, 21, 25, 31)];
+}
 export function teach(ram, side) {
-  const [me, other] = [side, 1 - side].map(who => ({x: ram[PEOPLE[who] + X], does: ram[PEOPLE[who] + STATE],
-    stance: ram[PEOPLE[who] + STANCE], left: ram[PEOPLE[who] + LEFT_OVER], move: ram[PEOPLE[who] + MOVE]}));
-  const far = Math.abs(other.x - me.x), [ahead, back] = side ? ["left", "right"] : ["right", "left"];
-  const low = CROUCHES.includes(other.stance), room = side ? ENDS[1] - me.x : me.x - ENDS[0];
-  // Always the same would be easy to see through: the clock of the game decides.
-  const luck = (ram[TIME + 5] * 7 + ram[TIME + 4] + 5 * side) % 16;
-  if (other.does === GRABS || other.does === HOLDS) return far < 26 ? ["b"] : [];
-  if (other.does === STARTS || other.does === ACTIVE) return far < 34 ? ["a"] : [];
-  if (other.does === RESTS || other.does === HURT) {
-    if (far <= 26 && other.left > 10) return low ? [ahead, "b"] : ["b"];
-    if (far <= 30 && other.left > 13) return [ahead, "b"];
-  }
-  if (far > 27) return [ahead];
-  if (other.does === BLOCKS && !low) return far <= 21 ? ["a", "b"] : [ahead];
-  if (low) return [ahead, "b"];
-  if (luck < 6) return ["b"];
-  if (luck < 9) return [ahead, "b"];
-  if (luck < 12 && far <= 21) return ["a", "b"];
-  if (luck < 14 || room < 12) return ["a"];
-  return [back];
+  const at = PEOPLE[1 - side], far = Math.abs(ram[PEOPLE[0] + X] - ram[PEOPLE[1] + X]);
+  const [kind, which] = situation({does: ram[at + STATE], move: ram[at + MOVE], left: ram[at + LEFT_OVER],
+    stance: ram[at + STANCE]}, far);
+  const luck = 7 * ram[TIME + 5] + ram[TIME + 4] + side & 1;
+  const turn = {ahead: side ? "left" : "right", back: side ? "right" : "left"};
+  return MOVES[PAIRS[kind][which][luck]].map(name => turn[name] ?? name);
 }
