@@ -1,6 +1,6 @@
 # The free games
 
-These 167 games come with the page. They belong to their authors,
+These 169 games come with the page. They belong to their authors,
 who allow everybody to share them, and each folder has a `LICENCE.txt` with
 the terms and the source. Some may not be used commercially. This list is
 made by `list.py`.
@@ -167,9 +167,11 @@ made by `list.py`.
 
 | Game | Console | Author | Licence |
 |---|---|---|---|
+| [Couch Kart](https://github.com/DanielErCohen/fun-stuff/tree/2bff91831dd8a1d3c942eb949a5e27e8cdd46674) (two people against each other) | Super Nintendo | Daniel Cohen | [MIT](couch-kart/LICENCE.txt) |
 | [EUC Thrills](https://github.com/VibezZzCoder/EUC-Thrills-SNES-Edition/tree/00151c286c6f2b4cce8b4f01ac1ebf8a68bb275b) | Super Nintendo | Edwin RodMen | [CC BY-NC-ND 4.0](euc-thrills/LICENCE.txt) |
 | [Fluxline](https://github.com/haroldo-ok/flux-line-sms/tree/0ea0447624c74b4f1d20c42d437cda503e2ee6ea) | Master System | Haroldo de Oliveira Pinheiro | [MIT](fluxline/LICENCE.txt) |
 | [Midnight Circuit](https://github.com/dallonby/midnight-circuit-ds/tree/c4963520f7630f0e965b739c1205c005c2969777) | Nintendo DS | dallonby | [GPL 2 or later](midnight-circuit/LICENCE.txt) |
+| [Racer](https://wasm4.org/play/racer) (two people against each other) | WASM-4 | Claudio Mattera | [CC BY-NC-SA 4.0](racer/LICENCE.txt) |
 | [Reef Rush](https://github.com/monteslu/retro-3d-jetski/tree/78a7e37a4a934aa36a7e14f8f0a6f88cc976ca5f) | Game Gear | Luis Montes | [MIT](reef-rush-gg/LICENCE.txt) |
 | [Tideline GT](https://github.com/haroldo-ok/tideline-gt-sms/tree/dbca625cb969cf9fa41aac2604df82bc00a8ce53) | Master System | Haroldo de Oliveira Pinheiro | [MIT](tideline-gt/LICENCE.txt) |
 

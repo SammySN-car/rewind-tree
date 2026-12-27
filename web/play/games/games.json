@@ -1320,6 +1320,26 @@
    }
   },
   {
+   "id": "couch-kart",
+   "title": "Couch Kart",
+   "system": "SNES",
+   "kind": "racing",
+   "hint": "Both choose an animal at the same time. B or A drives, X uses an item, L or R hops and drifts.",
+   "players": 2,
+   "together": "versus",
+   "file": "couch-kart/game.sfc",
+   "bytes": 524288,
+   "sha256": "9314844c8d618695e090a7af4381d4c6c5ea41a90aee33faadd0fcd6fc7f07ee",
+   "cover": "couch-kart/cover.png",
+   "credit": {
+    "author": "Daniel Cohen",
+    "licence": "MIT",
+    "source_url": "https://github.com/DanielErCohen/fun-stuff/tree/2bff91831dd8a1d3c942eb949a5e27e8cdd46674",
+    "line": "Animals in karts on a split screen, with items and drifting. It has no sound yet.",
+    "licence_url": "couch-kart/LICENCE.txt"
+   }
+  },
+  {
    "id": "alex-vs-bus",
    "title": "Alex vs Bus: The Race",
    "system": "MD",
@@ -2722,6 +2742,26 @@
     "source_url": "https://wasm4.org/play/wired",
     "line": "Plug cables, pull levers and bring power to the doors on the way to the coins.",
     "licence_url": "wired/LICENCE.txt"
+   }
+  },
+  {
+   "id": "racer",
+   "title": "Racer",
+   "system": "W4",
+   "kind": "racing",
+   "hint": "Press Z, then choose TWO-PLAYERS. Z drives and X brakes.",
+   "players": 2,
+   "together": "versus",
+   "file": "racer/game.wasm",
+   "bytes": 39123,
+   "sha256": "730b26cb2b2faf6b8793174c2541293b1f8b3d26a45cd69877cb0943a35d9c46",
+   "cover": "racer/cover.png",
+   "credit": {
+    "author": "Claudio Mattera",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/racer",
+    "line": "A car race through the desert on a split screen, against a friend or the clock.",
+    "licence_url": "racer/LICENCE.txt"
    }
   },
   {
