@@ -1,5 +1,7 @@
 /* The first game in a .zip file, as a file of its own. Everything stays on this device. */
 
+import {crc32} from "./sums.js";
+
 const END = 0x06054B50, ENTRY = 0x02014B50, LOCAL = 0x04034B50;
 const LONGEST_END = 22 + 65535, LARGEST = 800 << 20;
 
@@ -21,6 +23,7 @@ export async function unzip(file, wanted) {
   for (let at = 0; at + 46 <= list.byteLength && list.getUint32(at, true) === ENTRY;) {
     const [flags, method] = [list.getUint16(at + 8, true), list.getUint16(at + 10, true)];
     const [packed, whole] = [list.getUint32(at + 20, true), list.getUint32(at + 24, true)];
+    const check = list.getUint32(at + 16, true);
     const [name, extra, comment] = [28, 30, 32].map(more => list.getUint16(at + more, true));
     const local = list.getUint32(at + 42, true);
     const path = new TextDecoder().decode(new Uint8Array(list.buffer, at + 46,
@@ -36,17 +39,17 @@ export async function unzip(file, wanted) {
       throw new Error("this .zip file is damaged");
     const from = local + 30 + head.getUint16(26, true) + head.getUint16(28, true);
     const data = file.slice(from, from + packed);
-    if (!method) return new File([data], short);
-    // It says how large it gets. One that gets larger is not believed.
-    const parts = [];
-    let got = 0;
-    for await (const part of pieces(data.stream()
-      .pipeThrough(new DecompressionStream("deflate-raw")))) {
+    // It says how large it gets, and its checksum. One that gets larger is not believed.
+    const parts = [], stream = data.stream();
+    let got = 0, sum;
+    for await (const part of pieces(method ? stream.pipeThrough(new DecompressionStream("deflate-raw"))
+      : stream)) {
       if ((got += part.length) > whole) throw new Error("this .zip file is damaged");
-      parts.push(part);
+      sum = crc32(part, sum);
+      if (method) parts.push(part);
     }
-    if (got !== whole) throw new Error("this .zip file is damaged");
-    return new File(parts, short);
+    if (got !== whole || (sum ?? 0) !== check) throw new Error("this .zip file is damaged");
+    return method ? new File(parts, short) : new File([data], short);
   }
   return null;
 }

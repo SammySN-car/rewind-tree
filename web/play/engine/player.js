@@ -13,7 +13,7 @@
 import {BUTTONS, PLAYER} from "./core.js";
 import {partnerOf, Partner} from "./partner.js";
 import {Pilot} from "./pilot.js";
-import {same, SaveMemory} from "./saves.js";
+import {same, sameButClock, sameInBoth, sameToTheEnd, SaveMemory} from "./saves.js";
 import {addMoment, deleteMoment, momentsOf, read, update, write} from "./store.js";
 import {SYSTEMS} from "./systems.js";
 
@@ -23,6 +23,7 @@ const AUTOMATIC = 20;        // such moments at most
 const SLOW = 4000;           // milliseconds until somebody is told that a save is not stored yet
 const LONG = 2000;           // milliseconds that the machine may run ahead unseen
 const LARGE = 2 << 20;       // bytes of a state that takes a while to be written
+const BEFORE = "The point you came from", LEFT = "The place you left";   // what may be no moment
 const NO_HISTORY = 5000;     // milliseconds before a new history is tried again
 const THUMB_EVERY = 5, THUMB_WIDTH = 120;
 const FASTER = [[0, 1], [2, 2], [4, 4], [7, 8]];   // of rewinding: seconds held, frames at once
@@ -69,6 +70,7 @@ export class Player {
       toldAt: 0, unseen: 0, warned: false, complainedAt: -Infinity, deadline: 0, looking: false,
       saving: Promise.resolve(), last: Promise.resolve(), handedOut: unsaved, alarmed: false,
       lost: false, nextHistory: 0, lostAt: -Infinity, pilot: null, mind: null, goal: null,
+      left: null, thumbed: "", lastMoment: 0, beforeAI: null,
       second: "nobody", partners: [], invited: 0, waits: null, script: null, born: null, begun: 0});
     this.back = new Rewind(this);
     // Nobody hears a tick of 1 ms, and a timer often comes later than asked.
@@ -81,8 +83,12 @@ export class Player {
   /* ---- beginning and end ---- */
 
   async begin() {
-    this.saves = await SaveMemory.open(this.game.id, this.how.quiet, this.unsaved);
+    const {id, system: which} = this.game, alike = ["GB", "GBA", "DS"].includes(which)
+      ? sameButClock : SYSTEMS[which].core === "genesis" ? sameToTheEnd
+        : which === "NGP" ? same : sameInBoth;
+    this.saves = await SaveMemory.open(id, this.how.quiet, this.unsaved, alike);
     this.core.start(this.saves.data, seconds());
+    this.hasMemory = this.core.battery().length > 0;
     this.#beginHistory();
     for (const {n, ...moment} of await momentsOf(this.game.id)) this.moments.set(n, moment);
     const resumed = await this.#resume();
@@ -90,7 +96,9 @@ export class Player {
     if (!resumed) this.born = this.frame;
     this.pixels = this.newestPixels = this.#peek();
     const memory = this.core.battery();
-    if (resumed?.busy) this.saves.goesOn(memory, this.time);
+    // Places from before have a save of a Neo Geo Pocket game that was never stored on its own.
+    const only = resumed && which === "NGP" && !this.saves.data && memory.length > 0;
+    if (resumed?.busy || only) this.saves.goesOn(memory, this.time);
     else {
       this.saves.wentBack(memory);
       if (resumed) this.#compareSaves(memory);
@@ -106,7 +114,8 @@ export class Player {
     this.#show(this.pixels);
     this.#tellMoments();
     this.#thumb();
-    this.#writeAbout();
+    this.#writeAbout().catch(error => console.warn(error));   // it comes again with the place
+    for (const [n, {raw}] of this.moments) if (raw) this.#packMoment(n);
   }
   /* Returns the place where the game was left, if it goes on there. */
   async #resume() {
@@ -116,23 +125,35 @@ export class Player {
     const ahead = place.save > this.saves.number;
     if (this.unsaved || place.save < this.saves.number) {
       // The save is newer: it was imported, or the browser broke down in between.
-      const about = await read("games", id), {data, frame, when} = place;
-      await this.#tryTo(async () => this.#keepMoment({frame, when, picture: about?.cover ?? "",
-        auto: true}, place.raw ? await this.helper("pack", {data}) : data));
+      const kept = await this.#keepPlace(place);
       this.frame = place.frame + 1;
       this.say("The save is newer than the place where you stopped, so the game starts from it."
-        + (this.lastMoment ? " That place is kept as a moment." : ""));
+        + (kept ? " That place is kept as a moment." : ""));
       return null;
     }
     try {
       this.core.load(place.raw ? place.data : await this.helper("unpack", {data: place.data}));
     } catch (error) {
+      // The next place takes its room, and perhaps a later version can open it.
+      const kept = await this.#keepPlace(place);
       this.say(`The place where you stopped cannot be opened (${error.message}). The game `
-        + "starts from its save.");
+        + `starts from its save.${kept ? " That place is kept as a moment." : ""}`);
       return null;
     }
     this.frame = place.frame;
     return {busy: place.busy || ahead};
+  }
+  /* A place that the game does not go on from, as a moment. Returns whether that worked. */
+  async #keepPlace({frame, when, data, raw = false}) {
+    const {id} = this.game, n = this.#number();
+    try {
+      const about = await read("games", id);
+      await this.#keepMoment(n, {frame, when, picture: about?.cover ?? "", auto: true, raw}, data);
+      return true;
+    } catch (error) {
+      console.warn(error);
+      return false;
+    }
   }
 
   /* Saves everything. */
@@ -369,16 +390,24 @@ export class Player {
     this.goal = null;
     if (!on) {
       this.pilot = null;
-      this.saves.wentBack(this.core.battery());
+      const memory = this.core.battery();
+      this.saves.wentBack(memory);
       this.nextKeep = 0;
-      return this.say("You play now, from here. Where you were before is under Moments.");
+      this.warned = !this.saves.holds(memory);
+      return this.say("You play now, from here."
+        + (this.moments.has(this.beforeAI) ? " Where you were before is under Moments." : "")
+        + (this.warned ? " What the AI has saved in the game is not kept, until you save again." : ""));
     }
     this.mind ??= this.core.twin(seconds());
     if (!this.mind) return this.say("The AI cannot play this game.");
     await this.#leaveNewest();
     if (this.frame < this.newest) await this.#dropLater();
     await this.#saveNow();
-    this.#saveMoment(true);
+    // Of what the AI does nothing is stored, so it would never be finished.
+    if (this.saves.busy && !this.saves.endless)
+      return this.say("The game is saving just now. Let the AI play when it has finished.");
+    this.beforeAI = null;
+    this.#saveMoment(true, LEFT).then(n => { this.beforeAI = n; });
     this.paused = false;
     this.pilot = new Pilot({names: Object.keys(this.core.buttons), bits: BUTTONS, fps: this.fps,
       seed: Date.now() | 0});
@@ -514,13 +543,8 @@ export class Player {
 
   /* The game goes on from an older frame: forget what came after it. */
   async #dropLater() {
-    if (!this.pilot && (this.newest - this.frame) / this.fps > AHEAD) {
-      const {newest, newestPixels} = this, start = await this.#reach(newest);
-      if (start) {
-        await this.#makeMoment(start.state, newest, newestPixels, true);
-        this.say("The point you came from is kept as a moment.");
-      }
-    }
+    if (await this.#keepNewest(this.frame, this.over)) this.say(`${BEFORE} is kept as a moment.`);
+    this.left = null;
     if (this.lost) return this.#newHistory();
     this.#changed(this.helper("cut", {frame: this.frame}));
     this.rows.length = this.frame - this.firstRow;
@@ -566,10 +590,13 @@ export class Player {
     }
   }
   /* Before going back: the newest point must be a state, too, and what the game has saved
-     must be written. */
+     must be written. That point is also kept at hand, as there may be no time to ask for it. */
   async #leaveNewest() {
     if (this.frame !== this.newest) return;
     if (this.lastState !== this.frame) this.#remember();
+    const state = this.#state();
+    this.left = {frame: this.frame, state: state.slice(), kept: null};
+    this.free.push(state.buffer);
     await this.#saveWhole();
   }
 
@@ -689,36 +716,77 @@ export class Player {
   #writeAbout(cover) {
     const {id, about} = this.game, played = this.played / this.fps;
     this.played = 0;
-    return update("games", id, old => ({...old, ...about, cover: cover ?? old?.cover ?? null,
+    // Whether there is a memory that lasts. A DS or Neo Geo Pocket game only shows it when it saves.
+    const saves = ["DS", "NGP"].includes(this.game.system) || this.hasMemory;
+    return update("games", id, old => ({...old, ...about, saves, cover: cover ?? old?.cover ?? null,
       last_played: new Date().toISOString(), seconds_played: (old?.seconds_played ?? 0) + played}));
   }
 
   /* ---- moments ---- */
 
-  async #keepMoment(about, data) {
-    const n = Math.max(0, ...this.moments.keys(), this.lastMoment ?? 0) + 1;
+  #number() { return this.lastMoment = 1 + Math.max(this.lastMoment, ...this.moments.keys()); }
+  /* `raw`: the state is not packed. */
+  async #keepMoment(n, about, data) {
     await addMoment(this.game.id, {n, ...about}, data);
-    this.lastMoment = n;
     this.moments.set(n, about);
     const automatic = [...this.moments].filter(([, {auto}]) => auto).map(([n]) => n);
     for (const n of automatic.slice(0, -AUTOMATIC)) await this.#deleteMoment(n);
   }
-  #makeMoment(state, frame, pixels, auto) {
-    const {width, height} = this.core, when = new Date().toISOString();
-    const data = this.helper("pack", {data: state}, [state.buffer]);
+  /* Returns its number when it is stored, or null. If not, that is told, with `what` it was. With
+     `hurry` the page may soon be gone: then it is stored at once as it is, with a small picture
+     that is there already, and packed after that. */
+  #makeMoment({state, frame, pixels, auto, what = "This moment", hurry = false}) {
+    const {width, height} = this.core, n = this.#number();
+    const about = {frame, when: new Date().toISOString(), auto};
+    const early = hurry ? this.#keepMoment(n, {...about, picture: this.thumbed, raw: true}, state)
+      .then(() => this.#tellMoments(), error => console.warn(error)) : null;
+    const data = this.helper("pack", {data: state}, hurry ? [] : [state.buffer]);
     const picture = this.helper("picture", {pixels, width, height});
-    return this.#tryTo(async () => {
-      await this.#keepMoment({frame, when, picture: await picture, auto}, await data);
-      this.#tellMoments();
+    return this.last = this.last.then(async () => {
+      await early;
+      const stored = this.moments.has(n);
+      try {
+        const [small, png] = [await data, await picture];
+        if (stored && !this.moments.has(n)) return null;   // somebody has deleted it by now
+        await this.#keepMoment(n, {...about, picture: png}, small);
+        this.#tellMoments();
+      } catch (error) {
+        console.warn(error);
+        if (stored) return n;
+        this.say(`${what} could not be kept: ${error.message}.`);
+        return null;
+      }
+      return n;
     });
   }
-  #saveMoment(auto = false) {
-    return this.#makeMoment(this.#state(), this.frame, this.pixels, auto);
+  #saveMoment(auto = false, what = undefined) {
+    return this.#makeMoment({state: this.#state(), frame: this.frame, pixels: this.pixels, auto, what});
+  }
+  /* The end of the history, for somebody who is at `frame`, far before it, and leaves or plays on
+     from there. Once for each. Returns whether it is stored. */
+  async #keepNewest(frame, hurry) {
+    const {left, newest} = this;
+    if (this.pilot || left?.frame !== newest || (newest - frame) / this.fps <= AHEAD) return false;
+    left.kept ??= this.#makeMoment({state: left.state, frame: newest, pixels: this.newestPixels,
+      auto: true, what: BEFORE, hurry});
+    const n = await left.kept;
+    if (n === null) left.kept = null;
+    return this.moments.has(n);
+  }
+  /* The page was gone before this one was packed. */
+  #packMoment(n) {
+    return this.#tryTo(async () => {
+      const {raw, ...about} = this.moments.get(n) ?? {};
+      if (!raw) return;
+      const data = await this.helper("pack", {data: await read("states", [this.game.id, n])});
+      if (this.moments.has(n)) await this.#keepMoment(n, about, data);
+    });
   }
   async #loadMoment(n) {
     await this.last;   // one that was made just now is still on its way
     try {
-      const state = await this.helper("unpack", {data: await read("states", [this.game.id, n])});
+      const data = await read("states", [this.game.id, n]);
+      const state = this.moments.get(n).raw ? data : await this.helper("unpack", {data});
       await this.#jump();
       this.core.load(state);
     } catch (error) {
@@ -752,11 +820,10 @@ export class Player {
     this.#thumb();
   }
   /* The power button. It starts from the last complete save, also if that could not be
-     stored. `restore` is the number of one in the list that it starts from instead. */
-  async #restart(restore = null) {
-    const chosen = this.saves.all[restore];
+     stored. `chosen` is one from the list that it starts from instead. */
+  async #restart(chosen = null) {
     await this.#jump();
-    this.#saveMoment(true);
+    this.#saveMoment(true, LEFT);
     if (chosen && !await this.#save(() => this.saves.restore(chosen))) return;
     this.core.start(this.saves.data, seconds());
     await this.#landed(true);
@@ -771,7 +838,10 @@ export class Player {
     const {frame, pixels} = this, {width, height} = this.core;
     this.thumbs.push(frame);
     this.helper("picture", {pixels, width, height, wide: THUMB_WIDTH})
-      .then(png => this.send({type: "thumb", frame, png}), error => console.warn(error));
+      .then(png => {
+        this.thumbed = png;
+        this.send({type: "thumb", frame, png});
+      }, error => console.warn(error));
   }
   #status() {
     const {paused, rewinding, speed, soundOn: sound, oldest, newest} = this;
@@ -833,19 +903,26 @@ export class Player {
       if (message.do === "load") await this.#letItPlay(false);
       await this.#stopRewinding();
       const n = whole(message.n);
-      if (message.do === "save") this.#saveMoment();
+      if (message.do === "save")
+        this.#saveMoment().then(n => { if (n !== null) this.say("Moment kept."); });
       else if (message.do === "load" && this.moments.has(n)) await this.#loadMoment(n);
       else if (message.do === "delete" && this.moments.has(n))
         await this.#tryTo(() => this.#deleteMoment(n));
     } else if (type === "restart") {
       await this.#stopRewinding();
       await this.#restart();
-    } else if (type === "restore" && this.saves.all[whole(message.n)]) {
+    } else if (type === "restore") {
+      const chosen = this.saves.find(whole(message.n), message.when);
       await this.#stopRewinding();
-      await this.#restart(whole(message.n));
+      if (chosen) await this.#restart(chosen);
+      else this.say("This save is no longer in the list. Open Moments again to see the newest ones.");
     } else if (type === "hide") {
+      // Nothing is waited for that needs the worker of the history, unless the place needs it.
+      if (this.rewinding) this.#keepNewest(this.back.shown, true);
       await this.#stopRewinding();
-      await this.#saveNow();
+      const saved = this.#saveNow();
+      this.#keepNewest(this.frame, true);
+      await saved;
     }
   }
 }

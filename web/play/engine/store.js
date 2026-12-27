@@ -16,7 +16,9 @@ function database() {
   opened ??= new Promise((done, failed) => {
     const asked = indexedDB.open(NAME, VERSION);
     asked.onupgradeneeded = () => {
-      for (const store of STORES) asked.result.createObjectStore(store);
+      // There may be some already, from an earlier version.
+      for (const store of STORES)
+        if (!asked.result.objectStoreNames.contains(store)) asked.result.createObjectStore(store);
     };
     asked.onsuccess = () => {
       const base = asked.result;
@@ -48,10 +50,18 @@ const handOver = one => one.transaction.commit?.();
 /* All or nothing of what `act` does with the stores. Returns what it returns, or the
    result of the request that it returns, when everything is safely written. */
 async function change(names, mode, act, options) {
-  const base = await database();
+  const asked = database(), begin = base => base.transaction(names, mode, options);
+  let change;
+  try {
+    change = begin(await asked);
+  } catch (error) {
+    // The browser has cut the connection, and not every one says so. A new one may work.
+    if (error.name !== "InvalidStateError") throw error;
+    if (opened === asked) opened = null;
+    change = begin(await database());
+  }
   return new Promise((done, failed) => {
     let result;
-    const change = base.transaction(names, mode, options);
     change.oncomplete = () => done(result instanceof IDBRequest ? result.result : result);
     change.onabort = () => failed(explained(change.error));
     result = act(...names.map(name => change.objectStore(name)));
@@ -67,11 +77,37 @@ export const write = (store, key, value, strict = false) =>
     handOver(one);
   },
     {durability: strict ? "strict" : "relaxed"});
+/* Several at once, all or none: `values` has one for each of the stores. */
+export const writeAll = (stores, key, values) =>
+  change(stores, "readwrite", (...open) => {
+    open.forEach((one, index) => one.put(values[index], key));
+    handOver(open[0]);
+  },
+    {durability: "strict"});
 /* Change what is there: `act` gets the old value, or undefined, and returns the new one. */
 export const update = (store, key, act) => change([store], "readwrite", one => {
   const asked = one.get(key);
   asked.onsuccess = () => one.put(act(asked.result), key);
 });
+
+/* What is known of a game and what it has saved, under the name of its newer file. `join` makes one
+   save of two. */
+export const carryOver = (from, to, join) =>
+  change(["games", "saves"], "readwrite", (games, saves) => {
+    const played = (now, old) => ({...old, ...now, id: to,
+      seconds_played: (now?.seconds_played ?? 0) + (old.seconds_played ?? 0)});
+    for (const [store, act] of [[games, played], [saves, join]]) {
+      const before = store.get(from);
+      before.onsuccess = () => {
+        if (!before.result) return;
+        const now = store.get(to);
+        now.onsuccess = () => {
+          store.put(act(now.result, before.result), to);
+          store.delete(from);
+        };
+      };
+    }
+  });
 
 /* Moments and their states. */
 const allOf = game => IDBKeyRange.bound([game], [game, []]);
@@ -80,6 +116,7 @@ export const addMoment = (game, about, state) =>
   change(["moments", "states"], "readwrite", (moments, states) => {
     moments.put(about, [game, about.n]);
     states.put(state, [game, about.n]);
+    handOver(moments);
   });
 export const deleteMoment = (game, n) =>
   change(["moments", "states"], "readwrite", (moments, states) => {

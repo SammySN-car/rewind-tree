@@ -1,10 +1,12 @@
 /* The engine as the page sees it: the list of games, opening one, and what is kept of them.
    The games run in workers, see `worker.js`. */
 
+import {isFlash} from "./flash.js";
 import {load} from "./load.js";
-import {alone, forget as forgetIn, read, readAll, update, write} from "./store.js";
+import {alone, carryOver, forget as forgetIn, read, readAll, write} from "./store.js";
 import {unpacked} from "./zip.js";
-import {nextSave, restored, versions} from "./saves.js";
+import {findIn, joined, nextSave, restored, versions} from "./saves.js";
+import {SYSTEMS} from "./systems.js";
 
 const GAMES = new URL("../games/", import.meta.url);
 const QUIET = 3000, ANSWERS = 5;      // milliseconds between two questions, and how many may
@@ -18,18 +20,27 @@ let prepared = null;                  // a worker that has read a file and waits
 
 /* ---- the list ---- */
 
-let free = null;
-/* The free games. Their files are only loaded when somebody plays them. */
-function freeGames() {
-  free ??= (async () => {
+let theList = null;
+function wholeList() {
+  theList ??= (async () => {
     const answer = await fetch(new URL("games.json", GAMES));
     if (!answer.ok) throw new Error(`the list of games is missing (${answer.status})`);
-    return (await answer.json()).games;
+    return await answer.json();
   })().catch(error => {
-    free = null;
+    theList = null;
     throw error;
   });
-  return free;
+  return theList;
+}
+/* The free games. Their files are only loaded when somebody plays them. */
+const freeGames = async () => (await wholeList()).games;
+/* A game of the list has got a newer file, and `before` has the SHA-256 of the older ones. What it
+   has saved goes over to the new one. The places and moments cannot, as they belong to the very
+   program that made them. */
+async function takeOver({sha256, before = []}) {
+  for (const old of before)
+    if (!visit.has(old) && await read("games", old))
+      await alone(old, () => alone(sha256, () => carryOver(old, sha256, joined)));
 }
 /* A free game has a short name of its own in addresses; what is kept goes by its content. */
 async function contentOf(id) {
@@ -38,10 +49,11 @@ async function contentOf(id) {
 }
 
 export async function games() {
-  const list = await freeGames();
+  const {games: list, removed = []} = await wholeList();
   await Promise.all(closing);
   const known = new Map(), kept = new Set();
   try {
+    for (const game of list) if (game.before) await takeOver(game);
     for (const game of await readAll("games")) known.set(game.id, game);
     for (const {id} of await readAll("files")) kept.add(id);
   } catch (error) {
@@ -50,16 +62,19 @@ export async function games() {
   const played = game => ({playable: true, problem: null, last_played: game?.last_played ?? null,
     seconds_played: Math.round(game?.seconds_played ?? 0)});
   const at = path => new URL(path, GAMES).href;
-  const entries = list.map(({sha256, file, cover, credit, ...game}) => {
+  const entries = list.map(({sha256, before, file, cover, credit, ...game}) => {
     const about = known.get(sha256);
     known.delete(sha256);
     return {...game, file, own: false, needs_file: false, icon: null, patch: null, base: null,
       ...played(about), cover: about?.cover ?? at(cover),
       credit: {...credit, licence_url: at(credit.licence_url)}};
   });
-  for (const {id, cover, ...game} of known.values())
+  for (const {id, cover, ...game} of known.values()) {
+    const needsFile = !kept.has(id) && !visit.has(id);
     entries.push({...game, id, cover, own: true, kept: kept.has(id), ...played(game),
-      needs_file: !kept.has(id) && !visit.has(id)});
+      needs_file: needsFile, ...needsFile && removed.includes(id) && {playable: false,
+        problem: "no longer offered here, but you can export your save"}});
+  }
   return entries;
 }
 
@@ -188,6 +203,7 @@ class Channel {
     this.#tell({type: "progress", text: "Getting the game", part: null});
     const known = typeof what === "string" ? (await freeGames().catch(() => []))
       .find(({id}) => id === what) : null;
+    if (known?.before) await takeOver(known).catch(error => console.warn(error));
     const {file, patch = null} = known ? {file: await this.#fetch(known)}
       : typeof what === "string" ? await fileOf(what) : what;
     if (this.#over) return;
@@ -359,6 +375,9 @@ export async function forget(id) {
   await Promise.all(closing);
   await alone(game, () => forgetIn(game));
   unsaved.delete(game);
+  // The places and moments of its older files, see `takeOver`.
+  const {before = []} = (await freeGames().catch(() => [])).find(({sha256}) => sha256 === game) ?? {};
+  for (const old of before) await alone(old, () => forgetIn(old));
 }
 
 /* All that is kept of what a game has saved: [{n, when, unfinished}]. The first is what the
@@ -382,25 +401,44 @@ async function newerThanPlace(game, save) {
   return {...save, number: Math.max(save.number, (place?.save ?? 0) + 1)};
 }
 /* The game goes on from one of that list, and the present save becomes an older one. A game
-   that runs here is started again, as with the message `restore`. */
-export async function restoreSave(id, n) {
-  const game = await contentOf(id), chosen = (await savesOf(id))[n];
+   that runs here is started again, as with the message `restore`. `when` is the time of that save
+   in the list, as the numbers change with each new one. */
+export async function restoreSave(id, n, when) {
+  const game = await contentOf(id), all = await savesOf(id), chosen = findIn(all, n, when);
   if (!chosen) throw new Error("this save is no longer there");
-  if (n === 0) return;
+  if (chosen === all[0]) return;
   const channel = running.get(game);
-  if (channel) return channel.send({type: "restore", n});
+  if (channel) return channel.send({type: "restore", n, when: chosen.when});
   await alone(game, async () => write("saves", game, await newerThanPlace(game,
     restored(await read("saves", game), unsaved.get(game), chosen)), true));
   unsaved.delete(game);
 }
-/* The save as other emulators have it in a file, or null if there is none. `n` is one from
-   the list of `saves`. */
-export async function exportSave(id, n = 0) {
-  const data = (await savesOf(id))[n]?.data;
+/* The save as other emulators have it in a file, or null if there is none. `n` and `when` are
+   from the list of `saves`. */
+export async function exportSave(id, n = 0, when = undefined) {
+  const data = findIn(await savesOf(id), n, when)?.data;
+  if (!data && when) throw new Error("it is no longer in the list");
   return data ? new Blob([data], {type: "application/octet-stream"}) : null;
 }
 
-const LARGEST = {GB: 128 << 10, GBA: 128 << 10, DS: 8 << 20};
+const LARGEST = {GB: 128 << 10, GBA: 128 << 10, DS: 8 << 20, MD: 64 << 10};
+/* Why a file cannot be the save of a game that has the save `old`, or null. */
+function notFor({system, saves}, data, old) {
+  if (saves === false && !old) return "this game keeps no save of its own";
+  const wrong = "this file has not the size of a save for this game";
+  if (old?.length === data.length && data.length && system !== "NGP") return null;
+  if (system === "NGP")
+    return isFlash(data) ? null : "this file is no save of a Neo Geo Pocket game (.ngf)";
+  // Of a Mega Drive game the end is left out where nothing was written, so any length is right.
+  if (SYSTEMS[system]?.core === "genesis")
+    return data.length && data.length <= LARGEST.MD ? null : wrong;
+  // The others have a round size. Some emulators add a clock or a few words.
+  const round = ({length}) => length < 256 ? 0 : 2 ** Math.floor(Math.log2(length));
+  const size = round(data), has = old && round(old) || size;
+  if (!size || data.length - size > 8192 || size > (LARGEST[system] ?? LARGEST.DS)) return wrong;
+  return size === has ? null
+    : `this save has ${size >> 10} KB, but those of this game have ${has >> 10} KB`;
+}
 /* The game starts from it the next time. The place where it was left becomes a moment, and
    the save before stays as an older version, also one that could not be stored yet. */
 export async function importSave(id, file) {
@@ -408,15 +446,10 @@ export async function importSave(id, file) {
     .arrayBuffer());
   await Promise.all(closing);
   await alone(game, async () => {
-    const {system} = await read("games", game) ?? {}, due = unsaved.get(game);
+    const about = await read("games", game) ?? {}, due = unsaved.get(game);
     const stored = await read("saves", game), old = due ? nextSave(stored, due) : stored;
-    // The memory has a round size. Some emulators add a clock or a few words.
-    const size = data.length < 256 ? 0 : 2 ** Math.floor(Math.log2(data.length));
-    if (!size || data.length - size > 8192 || size > (LARGEST[system] ?? LARGEST.DS))
-      throw new Error("this file has not the size of a save for this game");
-    const has = old?.data && 2 ** Math.floor(Math.log2(old.data.length));
-    if (has && has !== size)
-      throw new Error(`this save has ${size >> 10} KB, but those of this game have ${has >> 10} KB`);
+    const problem = notFor(about, data, old?.data);
+    if (problem) throw new Error(problem);
     await write("saves", game, await newerThanPlace(game, nextSave(old, data)), true);
     unsaved.delete(game);
   });

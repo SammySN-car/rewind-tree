@@ -75,7 +75,7 @@ function item(game) {
   const large = !game.own && game.bytes >= LARGE && size(game.bytes);
   const facts = [game.system === "DS" ? "DS (beta)" : nameOf(game.system),
     game.partner ? `AI ${PARTNERS[game.partner.as]}` : game.players > 1 && "2 players", large,
-    about(game).short, played, missing(game) && "choose the file again to go on",
+    about(game).short, played, game.playable && missing(game) && "choose the file again to go on",
     !game.playable && (game.problem ?? "cannot be played here")].filter(Boolean).join(", ");
   const item = make("li", {}, make(game.playable ? "a" : "div",
     game.playable ? {href: address(game)} : {}, picture(game),
@@ -405,11 +405,11 @@ $("managing-done").addEventListener("click", () => $("managing").close());
 $("managing").addEventListener("close", load);
 
 /* Gives a save as a file, the last one or an older one, and says how that went. */
-async function exportSave({id, title}, n = 0) {
+async function exportSave({id, title}, n = 0, when = undefined) {
   try {
-    const save = await engine.exportSave(id, n);
+    const save = await engine.exportSave(id, n, when);
     const list = await Promise.resolve(engine.saves?.(id)).catch(() => []) ?? [];
-    const unfinished = list.find(one => one.n === n)?.unfinished;
+    const unfinished = list.find(one => when ? one.when === when : one.n === n)?.unfinished;
     if (!save) return "The game has not saved anything yet.";
     const link = make("a", {href: URL.createObjectURL(save),
       download: `${title.replace(/[^\p{L}\p{N} -]/gu, "").trim() || "game"}${unfinished
@@ -436,7 +436,7 @@ async function showOlder(game) {
     const time = unfinished ? `${date}, unfinished` : date;
     const button = make("button", {className: "link", textContent: "Export",
       ariaLabel: `Export the save of ${time}`});
-    button.addEventListener("click", async () => sayManaging(await exportSave(game, n)));
+    button.addEventListener("click", async () => sayManaging(await exportSave(game, n, when)));
     return make("li", {}, time, button);
   }));
 }

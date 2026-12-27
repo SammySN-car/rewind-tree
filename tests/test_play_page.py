@@ -436,7 +436,8 @@ def test_saves_can_be_exported_imported_and_deleted(site, made):
     push(page, "#older summary")
     assert page.js("document.querySelectorAll('#older li').length") == 2
     push(page, "#older li button")
-    until(lambda: calls(page, "export") == [["export", "own-one", 1]])
+    until(lambda: [call[2] for call in calls(page, "export")] == [1])
+    assert calls(page, "export")[0][3].startswith("2025-01-08T")  # by its time, too
     assert "unfinished" in text(page, "#older li")
     page.wait(
         "/not finished/.test(document.querySelector('#managing-says').textContent)"
@@ -463,6 +464,25 @@ def test_saves_can_be_exported_imported_and_deleted(site, made):
     page.wait("document.querySelector('#mine-part').hidden")
     assert calls(page, "forget") == [["forget", "own-one"]]
     assert not hidden(page, "#open")  # it was in the part that is gone
+    assert page.problems == []
+
+
+def test_a_game_that_is_gone_can_still_export_its_save(site):
+    page = show(site)
+    words = "no longer offered here, but you can export your save"
+    gone = {"title": "Old Friend", "system": "GB", "own": True}
+    all = json.dumps({"gone": gone | {"playable": False, "problem": words}})
+    page.js(f"localStorage.setItem('fake', {json.dumps(all)}); 0")
+    page("Page.navigate", url="about:blank")
+    page("Page.navigate", url=site[1])
+    page.wait("document.querySelectorAll('#mine li').length === 1")
+    said = text(page, "#mine .facts")
+    assert words in said and "choose the file" not in said
+    assert page.js("document.querySelector('#mine a[href]')") is None
+    page("Browser.setDownloadBehavior", behavior="deny")
+    page.js("document.querySelector('#mine .link').click()")
+    push(page, "#export")
+    until(lambda: calls(page, "export") == [["export", "gone", 0]])
     assert page.problems == []
 
 
@@ -536,6 +556,23 @@ def test_a_save_that_could_not_be_written_is_not_overlooked(site):
     push(page, "#save-now")
     until(lambda: len(calls(page, "export")) == 2)
     assert page.problems == []
+
+
+def test_a_moment_is_called_kept_when_the_engine_says_so(site):
+    page = open_free(site, "kites")
+    why = "This moment could not be kept: there is no room left."
+    page.js(f"""window.heard = [];
+      const line = document.querySelector("#note");
+      new MutationObserver(() => heard.push(line.textContent))
+        .observe(line, {{childList: true}});
+      engine.fail.moment = {json.dumps(why)}; 0""")
+    push(page, "#keep")
+    page.wait("heard.length > 0")
+    assert page.js("heard") == [why]
+    page.js("delete engine.fail.moment; 0")
+    push(page, "#keep")
+    page.wait("heard.length > 1")
+    assert noted(page) == "Moment kept." and page.problems == []
 
 
 def test_the_alarm_about_a_save_goes_when_it_is_stored(site):
@@ -937,6 +974,25 @@ def test_enter_in_the_question_for_the_second_player_means_play(site):
     assert noted(page) == "Choose 2 Players in the menu."
     page.js("engine.active.seen.waits = false; 0")
     page.wait("document.querySelector('#note').hidden")
+
+
+def test_a_pause_in_one_game_is_none_in_the_next(site):
+    """The question for the second player pauses the game, also after such a pause."""
+    page = show(site)
+    page.js("localStorage.setItem('many', '1'); 0")
+    page("Page.navigate", url="about:blank")
+    page("Page.navigate", url=site[1] + "#play/lantern")
+    playing(page)
+    push(page, "#pause")
+    page.wait("!document.querySelector('#paused').hidden")
+    push(page, "#leave")
+    page.wait("!document.querySelector('#front').hidden")
+    page.js("engine.log.length = 0; location.hash = '#play/many-6'; 0")
+    page.wait("document.querySelector('#seconds')?.open")
+    page.wait("engine.active.seen.paused === true")
+    page.press_enter()
+    page.wait("engine.active.seen.paused === false")
+    assert [one["on"] for one in said(page, "pause")] == [True, False]
 
 
 def test_only_who_plays_with_the_ai_is_told_about_its_menu(site):

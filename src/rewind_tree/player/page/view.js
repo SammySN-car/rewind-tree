@@ -31,7 +31,8 @@ const coarse = matchMedia("(pointer: coarse)");
 let link = null;          // the connection of the game that is open
 let live = false;         // it answers
 let fps = 60, system = "GBA", buttons = {};
-let state = {paused: false, speed: 1, frame: 0, oldest: 0, newest: 0};
+const BEGINNING = {paused: false, speed: 1, frame: 0, oldest: 0, newest: 0};
+let state = {...BEGINNING};
 let back = 0;             // since when time runs backwards, or 0
 let pausedFor = new Set();  // reasons of the page to pause: a dialog, a hidden tab
 let toldUndone = false;
@@ -73,6 +74,7 @@ export function openGame({connect, again = false, messages = {}, ready: started,
   document.title = "Starting…";
   write($("title"), "");
   forget();
+  [state, told] = [{...BEGINNING}, null];   // the game before may have been left in a pause
   $("message").hidden = $("alarm").hidden = true;
   [save, listSaves, meetFriend] = [exportSave, saves, invitation];
   showFar(0);
@@ -349,11 +351,8 @@ function speed(value) {
   sound.cut();
   showStatus();
 }
-const keepMoment = () => {
-  if (!live) return;
-  tell({type: "moment", do: "save"});
-  note("Moment kept.");
-};
+/* The engine says when it is kept. */
+const keepMoment = () => tell({type: "moment", do: "save"});
 
 /* The whole field turns while time runs backwards. */
 function showDirection() {
@@ -500,7 +499,7 @@ async function showSaves() {
     back.setAttribute("aria-label", `Go back to the save of ${name.textContent}`);
     back.addEventListener("click", () => {
       if (!sure(back, "Really?")) return;
-      tell({type: "restore", n});
+      tell({type: "restore", n, when});   // the numbers change when the game saves meanwhile
       sound.cut();
       showMoments(false);
     });

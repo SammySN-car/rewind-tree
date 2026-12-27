@@ -39,6 +39,7 @@ from rewind_tree.player.saves import (
     Lock,
     Moments,
     SaveFile,
+    list_saves,
     read_state,
     write_state,
     write_whole,
@@ -1466,6 +1467,23 @@ def test_a_full_disk_is_told_and_tried_again(desk, monkeypatch):
     assert desk.player.save_file.path.read_bytes() == bytes(desk.toy.inside)
 
 
+def test_a_moment_is_only_called_kept_when_it_is(desk, monkeypatch):
+    def full(*_, **__):
+        raise OSError(28, "No space left on device")
+
+    desk.play(700)
+    with monkeypatch.context() as patch:
+        patch.setattr(desk.player.moments, "add", full)
+        desk.ask("moment", do="save")
+        desk.rewind_to(40)
+        desk.play(5)
+        desk.disk()
+    assert "No space left" in desk.said.notes() and "kept" not in desk.said.notes()
+    desk.ask("moment", do="save")
+    desk.disk()
+    assert "Moment kept." in desk.said.notes()
+
+
 def test_no_message_from_the_page_does_harm(desk):
     desk.play(20)
     odd = [None, True, -1, 1e400, float("nan"), "x", [], {}, [[]], [{"a": 1}], 10**30]
@@ -1710,6 +1728,7 @@ def test_the_first_save_of_a_game_can_be_left_half_way(
     desk.ask("restart")
     assert not desk.player.save_file.path.exists()
     assert set(desk.toy.inside) == {255}  # as a new cartridge, not a broken one
+    desk.disk()
     assert "had not finished saving" in desk.said.notes()
     listed = saves.list_saves(tmp_path / "new")
     assert [(one["n"], one["unfinished"]) for one in listed] == [(4, True)]
@@ -1908,6 +1927,16 @@ def test_an_older_save_is_put_back(slow):
     for number in (3, 9, -1, None, "1", True):
         slow.ask("restore", n=number)
     assert slow.player.frame in (frame, frame + 1) and slow.save() == slow.good
+
+    # A page goes by the time of the save, as its list may be an old one.
+    for number in (1, 2):
+        os.utime(file.older(number), (1e9 - number, 1e9 - number))
+    listed = list_saves(slow.player.folder)
+    assert [one["n"] for one in listed] == [0, 1, 2]
+    slow.ask("restore", n=1, when=listed[2]["when"])
+    assert slow.save() == newer
+    slow.ask("restore", n=1, when="2020-01-01T00:00:00+00:00")
+    assert slow.save() == newer and "no longer in the list" in slow.said.notes()
 
 
 def test_rewinding_a_slow_game_never_runs_out_of_pictures(tmp_path, monkeypatch):
