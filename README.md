@@ -1,6 +1,6 @@
 # Rewind Tree
 
-Play 164 free games in your browser, for 19 consoles from the Atari 2600 to the DS and for the PC,
+Play 167 free games in your browser, for 19 consoles from the Atari 2600 to the DS and for the PC,
 and take back any mistake: hold one button and time runs backwards. In some games [an AI that learned by
 playing](#an-ai-teammate) joins you, as your teammate or against you. It all grew out of an
 [AI that rewinds its own mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
@@ -19,7 +19,7 @@ Deluxe](https://tangramgames.itch.io/tobu-tobu-girl-deluxe) by Tangram Games, [C
 
 ## Play in your browser
 
-There are **164 free games** to start with, and their authors allow everybody to share them:
+There are **167 free games** to start with, and their authors allow everybody to share them:
 [all of them, with author and licence](web/play/games/README.md). A few to begin with:
 
 | If you like | Try |

@@ -1,6 +1,6 @@
 # The free games
 
-These 164 games come with the page. They belong to their authors,
+These 167 games come with the page. They belong to their authors,
 who allow everybody to share them, and each folder has a `LICENCE.txt` with
 the terms and the source. Some may not be used commercially. This list is
 made by `list.py`.
@@ -55,6 +55,7 @@ made by `list.py`.
 | [Astro Wing: Starfighter](https://github.com/jasonfrowe/Astrowing/tree/100d83401d01a4fe8ef044a6ae5d24e9d6022a65) | Atari 7800 | Jason Rowe | [GPL 3](astro-wing-starfighter/LICENCE.txt) |
 | [Attack on Voxelburg](https://github.com/MutantStargoat/voxelburg/tree/a2eed50ae66a71a418334d46e45afdbb25142a12) | Game Boy Advance | John Tsiombikas | [GPL 3 or later](voxelburg/LICENCE.txt) |
 | [Azure Lancer: The Drowned Spires](https://github.com/haroldo-ok/azure-lancer-sms/tree/60b96afde1c2f7b775d48981eb254ccf1d026abc) | Master System | Haroldo de Oliveira Pinheiro | [MIT](azure-lancer/LICENCE.txt) |
+| [Bombadventure](https://github.com/workadventure-maps/bombadventure/tree/a762f5856ed4e9ccd51b3425a03dcc9d281f9338) (two people against each other) | Super Nintendo | WorkAdventure | [MIT](bombadventure/LICENCE.txt) |
 | [Bootèe](https://www.mojontwins.com/juegos_mojonos/bootee-nes) | Nintendo Entertainment System | The Mojon Twins | [CC BY-NC-SA 3.0](bootee/LICENCE.txt) |
 | [Bot Manager](https://github.com/waterys419/bot-manager/tree/c87980804d0ebc8dc301f0b396b1fdb9731a5319) | Super Nintendo | waterys419 | [MIT licence](bot-manager/LICENCE.txt) |
 | [Butano Fighter](https://gvaliente.itch.io/butano-fighter) | Game Boy Advance | GValiente | [zlib, pictures and music CC BY-NC-SA 4.0](butano-fighter/LICENCE.txt) |
@@ -76,6 +77,7 @@ made by `list.py`.
 | [Freedoom: Phase 1](https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae) (violence) | Doom engine | Contributors to the Freedoom project | [BSD 3-clause](freedoom-phase-1/LICENCE.txt) |
 | [Freedoom: Phase 2](https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae) (violence) | Doom engine | Contributors to the Freedoom project | [BSD 3-clause](freedoom-phase-2/LICENCE.txt) |
 | [GothicVania Cemetery](https://github.com/donth77/snes-homebrew/tree/f94da8b5b79b019a9250fdae4b1667737d30412d) | Super Nintendo | Tom Donohue | [MIT, pictures CC0](gothicvania-cemetery/LICENCE.txt) |
+| [Gridrider](https://github.com/DanielMerchan/sms-gridrider/tree/cd36b93617ee259c25140af9f0c1ffad7aad5004) (two people against each other) | Master System | RetroCodeCats | [MIT](gridrider/LICENCE.txt) |
 | [Jet Paco](https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac) | SG-1000 | The Mojon Twins | [LGPL 3](jet-paco/LICENCE.txt) |
 | [Journey to Entorus](https://wasm4.org/play/journey-to-entorus) | WASM-4 | Marcus Ramse (JerwuQu) | [CC BY-NC-SA 4.0](journey-to-entorus/LICENCE.txt) |
 | [Journey to the Centre of the Alien](https://www.mojontwins.com/juegos_mojonos/journey-centre-alien-nes) | Nintendo Entertainment System | The Mojon Twins | [CC BY-NC-SA 3.0](journey-centre-alien/LICENCE.txt) |
@@ -113,6 +115,7 @@ made by `list.py`.
 | [Tobu Tobu Girl Deluxe](https://github.com/SimonLarsen/tobutobugirl-dx/tree/4985d4d282aa43229f250ffa3b0d86998ebd55d3) | Game Boy | Tangram Games | [MIT for the program, CC BY 4.0 for pictures, text, sound and music](tobu-tobu-girl-deluxe/LICENCE.txt) |
 | [Tree Jumper](https://github.com/OldAtAtari/TreeJumper/tree/a5134a5e0a3bbf8ccf9e6ab7b12390bbfa1cb299) | Atari Lynx | OldAtAtari | [GPL 3 or later](tree-jumper/LICENCE.txt) |
 | [Turtle Bay](https://github.com/unlink2/turtlebay/tree/422b97c336f7079ec0d5897cc3cd7090351c98c7) | Atari 2600 | Lukas Myers | [GPL 3 or later](turtle-bay/LICENCE.txt) |
+| [Unarmed](https://github.com/stuij/unarmed/tree/664d40d77637f406ae267fbede2fbab597f298e4) (two people against each other) | Super Nintendo | Ties Stuij | [GPL 3, pictures at the beginning CC BY-SA, some sounds CC BY and CC0](unarmed/LICENCE.txt) |
 | [Virtualcraft](https://github.com/supermochi64/virtualcraft/tree/326f56ae16686c15710b10cff7afcd256aa94816) | Virtual Boy | supermochi64 | [MIT, block sounds CC BY-SA or CC BY](virtualcraft/LICENCE.txt) |
 | [VIRUS LQP-79](https://github.com/T-arg/ID-40-VIRUS-LQP-79/tree/ed3f05c8696cf66c170132f2928ba4268495240d) | Arduboy | TEAM a.r.g. (Fuopy, JO3RI, STG, CastPixel, Justin Cyr) | [MIT](virus-lqp-79/LICENCE.txt) |
 | [Void Lancer](https://github.com/Riyoway/void-lancer-nes/tree/f936b33073cb40915e3195a653710d6f3ec767b5) | Nintendo Entertainment System | Riyoway | [MIT](void-lancer/LICENCE.txt) |
