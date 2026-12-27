@@ -858,6 +858,10 @@
    "kind": "action",
    "players": 2,
    "together": "both",
+   "partner": {
+    "as": "both",
+    "how": "In the game's menu 2 Players is together with the AI, and Vs. Mode is against it. The AI is the mermaid."
+   },
    "file": "super-uwol/game.nes",
    "bytes": 40976,
    "sha256": "67eaa300c8abc5eca33f96f8d80df6a6b7ce8a808218a159b38c567e05f5fbdd",

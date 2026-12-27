@@ -106,6 +106,7 @@ Many old games are best with two. In these the second controller can go to an AI
 | Game | The AI is | |
 |---|---|---|
 | Thwaite (NES) | your teammate | Both of you shoot down the missiles that fall on a village |
+| Super Uwol! (NES) | your teammate or opponent | Collect the coins of a haunted pyramid together, or be quicker than the other one |
 | Air Hockey (NES) | your opponent | Slam the puck into the goal of the other one |
 | Super Tilt Bro. (NES) | your opponent | Knock each other off the platform. Even the medium one is not easy |
 

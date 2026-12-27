@@ -103,7 +103,7 @@ made by `list.py`.
 | [Stargunner](https://github.com/Tixul/Stargunner/tree/67324771976a8d4a510788fcb041112c1d7ef7b8) | Neo Geo Pocket | Tixul | [MIT licence](stargunner/LICENCE.txt) |
 | [Steel Fortress](https://github.com/InfinityFactory/nfps/tree/54d12e32e2f94ab6664eb2ed1a17f17c15104883) (violence) | Nintendo Entertainment System | Infinity Factory | [GPL 3, pictures and music CC BY-NC-ND 4.0](steel-fortress/LICENCE.txt) |
 | [Super Tilt Bro.](https://github.com/sgadrat/super-tilt-bro/tree/a0b25e56ec8bde7bea623573b76343fdd3d584bc) (two people against each other, an AI has learned it) | Nintendo Entertainment System | Sylvain "sgadrat" Gadrat | [WTFPL](super-tilt-bro/LICENCE.txt) |
-| [Super Uwol!](https://www.mojontwins.com/juegos_mojonos/super-uwol-nes) (two people, together or against each other) | Nintendo Entertainment System | The Mojon Twins | [CC BY-NC-SA 3.0](super-uwol/LICENCE.txt) |
+| [Super Uwol!](https://www.mojontwins.com/juegos_mojonos/super-uwol-nes) (two people, together or against each other, an AI has learned it) | Nintendo Entertainment System | The Mojon Twins | [CC BY-NC-SA 3.0](super-uwol/LICENCE.txt) |
 | [Sushi Nights](https://github.com/Zal0/SushiNights/tree/11bfad461858a071d755a816547ba06cb022865e) | Game Boy | Zalo, Kirblue, MaikelOrtega and Sergio de Prado | [MIT](sushi-nights/LICENCE.txt) |
 | [Suta-Suta Counterattack](https://github.com/yhzmr442/P.C.Engine/tree/353d8856afc54e96e20e8ab72189662ac04f24fb) | PC Engine | yhzmr442 (Gorimuchu) | [GPL 3](suta-suta-counterattack/LICENCE.txt) |
 | [Suta-Suta Invasion](https://github.com/yhzmr442/P.C.Engine/tree/353d8856afc54e96e20e8ab72189662ac04f24fb) | PC Engine | yhzmr442 (Gorimuchu) | [GPL 3](suta-suta-invasion/LICENCE.txt) |
