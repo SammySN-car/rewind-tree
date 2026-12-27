@@ -2479,16 +2479,22 @@ def test_what_is_damaged_in_the_browser_is_told(page):
       const second = await start({{file}});
       await second.press("a");
       await second.close();
-      const [count] = await savedBy(id);
+      const [count] = await savedBy(id), [moment] = await store.readAll("moments");
+      const packed = new Blob([await store.read("states", [id, moment.n])]).stream();
+      const whole = new Response(packed.pipeThrough(new DecompressionStream("gzip")));
+      const kept = alike(place.data, new Uint8Array(await whole.arrayBuffer()));
       const data = new BigUint64Array(1024);   // numbers of a kind that no save has
       await store.write("saves", id, {{number: 9, data, older: []}});
       const third = new Running({{file}});
       await until(() => third.error);
-      return {{resumed: second.ready.resumed, notes: second.notes, count,
-        error: third.error.text}};
+      return {{resumed: second.ready.resumed, notes: second.notes, count, kept,
+        frame: moment.frame === place.frame, auto: moment.auto, error: third.error.text}};
     """)
     assert not result["resumed"] and result["count"] == 2
     assert "place where you stopped cannot be opened" in result["notes"][0]
+    # It would be overwritten, and somebody may still want it.
+    assert result["notes"][0].endswith("That place is kept as a moment.")
+    assert result["kept"] and result["frame"] and result["auto"]
     assert "had to stop" in result["error"]
 
 

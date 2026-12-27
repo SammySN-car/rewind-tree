@@ -130,8 +130,10 @@ export class Player {
     try {
       this.core.load(place.raw ? place.data : await this.helper("unpack", {data: place.data}));
     } catch (error) {
+      // The next place takes its room, and perhaps a later version can open it.
+      const kept = await this.#keepPlace(place);
       this.say(`The place where you stopped cannot be opened (${error.message}). The game `
-        + "starts from its save.");
+        + `starts from its save.${kept ? " That place is kept as a moment." : ""}`);
       return null;
     }
     this.frame = place.frame;
