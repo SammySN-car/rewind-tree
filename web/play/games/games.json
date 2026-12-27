@@ -1375,6 +1375,26 @@
    }
   },
   {
+   "id": "pickleball",
+   "title": "Pickleball: 1985 Edition",
+   "system": "NES",
+   "kind": "sport",
+   "hint": "For two choose 2 PLAYERS DOUBLES (you are partners) or SINGLES with left and right. A serves and hits hard, B hits softly.",
+   "players": 2,
+   "together": "both",
+   "file": "pickleball/game.nes",
+   "bytes": 294928,
+   "sha256": "01b464bf5b8de17de03379657aa5bd1dcb3c69ab5ce980bd33374dfbccf8a674",
+   "cover": "pickleball/cover.png",
+   "credit": {
+    "author": "mercurious",
+    "licence": "MIT, sounds CC0, voice Apache 2.0",
+    "source_url": "https://github.com/mercurious/nes-pickleball/tree/6c1fd3656a3de95f1c9a6b126a94aa6d5f9337a7",
+    "line": "Tennis with wooden bats: doubles with a friend against the computer, and an umpire who speaks.",
+    "licence_url": "pickleball/LICENCE.txt"
+   }
+  },
+  {
    "id": "firebrawl",
    "title": "Firebrawl",
    "system": "MD",
@@ -1391,6 +1411,26 @@
     "source_url": "https://github.com/jerellsworth/FIREBRAWL/tree/fb97490ad59ca4b7b3f3327468038c3e62c6e525",
     "line": "A quick duel with fireballs in a painted field: three hits decide the round.",
     "licence_url": "firebrawl/LICENCE.txt"
+   }
+  },
+  {
+   "id": "mega-kharbal-deluxe",
+   "title": "Mega KharBal Deluxe",
+   "system": "MD",
+   "kind": "sport",
+   "hint": "For two choose 2V2 and set P2 CONTROL to HUMAN. You are one team if P1 TEAM and P2 TEAM are the same.",
+   "players": 2,
+   "together": "both",
+   "file": "mega-kharbal-deluxe/game.bin",
+   "bytes": 2097152,
+   "sha256": "007ddb38d4fc4ac8d7d11d2d1e05f346601cc1379b9568860a7831841cc3afc1",
+   "cover": "mega-kharbal-deluxe/cover.png",
+   "credit": {
+    "author": "Jan Sikusi",
+    "licence": "MIT, pictures and music CC BY 4.0",
+    "source_url": "https://github.com/Jan-Sikusi/mega-kharbal-deluxe/tree/730d14d7e7952f65ee23315151016ff0bb865c90",
+    "line": "Football with flying cars: one team with a friend against the computer, or against each other.",
+    "licence_url": "mega-kharbal-deluxe/LICENCE.txt"
    }
   },
   {

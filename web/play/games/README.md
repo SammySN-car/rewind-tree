@@ -1,6 +1,6 @@
 # The free games
 
-These 162 games come with the page. They belong to their authors,
+These 164 games come with the page. They belong to their authors,
 who allow everybody to share them, and each folder has a `LICENCE.txt` with
 the terms and the source. Some may not be used commercially. This list is
 made by `list.py`.
@@ -178,7 +178,9 @@ made by `list.py`.
 | [ArduGolf](https://github.com/tiberiusbrown/arduboy_minigolf/tree/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666) | Arduboy | Peter Brown (tiberiusbrown) | [MPL 2.0](ardugolf/LICENCE.txt) |
 | [Crazy Shot](https://github.com/garethjw/crazy-shot/tree/2f8387b767a0f591f31b0719a1697943ea372f0c) | Game Boy | garethjw | [MIT](crazy-shot/LICENCE.txt) |
 | [Knuckle Meridian](https://github.com/haroldo-ok/knuckle-meridian-sms/tree/96f47eab7bb36ec0d88024359ea1353544710976) (two people against each other) | Master System | Haroldo de Oliveira Pinheiro | [MIT](knuckle-meridian/LICENCE.txt) |
+| [Mega KharBal Deluxe](https://github.com/Jan-Sikusi/mega-kharbal-deluxe/tree/730d14d7e7952f65ee23315151016ff0bb865c90) (two people, together or against each other) | Mega Drive | Jan Sikusi | [MIT, pictures and music CC BY 4.0](mega-kharbal-deluxe/LICENCE.txt) |
 | [NitroXide](https://github.com/EBonura/nitroxide/tree/cb51cd716cf28636d96c5b9aa7c17916c2b7f376) (two people against each other) | PlayStation | Bonnie Studios | [GPL 2 or later, music and cars CC BY 4.0](nitroxide/LICENCE.txt) |
+| [Pickleball: 1985 Edition](https://github.com/mercurious/nes-pickleball/tree/6c1fd3656a3de95f1c9a6b126a94aa6d5f9337a7) (two people, together or against each other) | Nintendo Entertainment System | mercurious | [MIT, sounds CC0, voice Apache 2.0](pickleball/LICENCE.txt) |
 | [Puck Orbit](https://github.com/haroldo-ok/puck-orbit-sms/tree/8cd246960b11ec46ad0de2ccd6e7e612a67bbe9e) | Master System | Haroldo de Oliveira Pinheiro | [MIT](puck-orbit/LICENCE.txt) |
 | [Punch-A-Rooney](https://github.com/seaners42/Punch-A-Rooney/tree/1804ff4b57e6943b74cbd9e264843906668a58ae) | Nintendo DS | seaners42 | [Apache 2.0, pictures and music CC BY-NC-SA 4.0](punch-a-rooney/LICENCE.txt) |
 | [Totally Not Sumo](https://wasm4.org/play/totally-not-sumo) (two people against each other) | WASM-4 | Andre L. Alvares (Andre-LA) | [CC BY-NC-SA 4.0](totally-not-sumo/LICENCE.txt) |
