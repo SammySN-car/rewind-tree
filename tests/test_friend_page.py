@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import test_together
 from test_player_page import push, text
-from test_together import ALONE, PLAY, code
+from test_together import ALONE, PLAY, Files, code
 from test_web import Page, tab
 
 site = test_together.site
@@ -244,6 +244,106 @@ def test_an_answer_can_be_opened_as_a_link(pair):
     see(two, "#far-send")
     assert "No other tab of this browser waits" in text(two, "#far-send")
     assert two.js("document.querySelector('#far-code').value") == answer
+
+
+def test_an_answer_may_be_opened_in_the_tab_that_waits(pair):
+    """Nothing is lost by it, also not if it is opened again later."""
+    one, two, url = pair
+    link = invite(one, url, "w4f")
+    game = one.js("location.hash")
+    answer = join(two, link)
+    two("Page.navigate", url=answer)  # by mistake, where it was made
+    two.wait("/your own answer/.test(document.querySelector('#far-says').textContent)")
+    assert shown(two, "#far-send") and "#" not in two.js("location.href")
+    one("Page.navigate", url=answer.replace("#answer/", "#answer/AAAA"))
+    one.wait("/not a whole/.test(document.querySelector('#far-says').textContent)")
+    assert shown(one, "#far-send") and one.js("location.hash") == game
+    one("Page.navigate", url=answer)
+    together(one, two)
+    assert one.js("location.hash") == game
+    one("Page.navigate", url=answer)
+    time.sleep(1)
+    assert one.js("location.hash") == game
+    same(one, two, 6)
+
+
+def test_an_answer_opened_in_another_game_can_be_copied(pair):
+    """A dialog that is closed late must not take the place of the next one."""
+    one, two, url = pair
+    answer = join(two, invite(one, url, "kittygame"))
+    two("Page.navigate", url="about:blank")
+    two("Page.navigate", url=f"{url}#play/w4f")
+    two.wait("document.querySelector('#play').dataset.system")
+    push(two, "#second")
+    push(two, "#with-far")
+    push(two, "#seconds [value=play]")
+    see(two, "#far-ask")
+    two("Page.navigate", url=answer)
+    see(two, "#far-send")
+    assert two.js("document.querySelector('#far-code').value") == answer
+
+
+def test_a_page_that_stood_still_goes_on(pair):
+    one, two, url = pair
+    meet(one, two, url, "kittygame")
+    same(one, two, 4)
+    one.js("""(() => {
+      const end = performance.now() + 14000;
+      while (performance.now() < end);
+    })()""")
+    same(one, two, 12)
+    for page in (one, two):
+        assert not shown(page, "#message")
+
+
+def test_a_save_that_was_not_stored_is_still_told_afterwards(pair):
+    one, two, url = pair
+    link = invite(one, url, "rhde")
+    two("Page.navigate", url=f"{url}#play/rhde")
+    see(two, "#rewind")
+    time.sleep(1)
+    two.js("""newest.dispatchEvent(new MessageEvent("message",
+      {data: {type: "unsaved", data: new Uint8Array(8192)}}))""")
+    push(two, "#leave")
+    see(two, "#trouble")
+    two("Page.navigate", url=link)
+    see(two, "#far-ask")
+    push(two, "#far-go")
+    see(two, "#far-send")
+    paste(one, two.js("document.querySelector('#far-code').value"))
+    together(one, two)
+    push(two, "#leave")
+    see(two, "#front")
+    assert shown(two, "#trouble")
+    assert "could not be stored" in text(two, "#trouble")
+
+
+def test_a_game_alone_loads_nothing_of_all_this(pair):
+    one, _, url = pair
+    Files.asked.clear()
+    one("Page.navigate", url=f"{url}#play/w4f")
+    one.wait("document.querySelector('#play').dataset.system")
+    asked = {path.split("/")[-1] for path, _ in Files.asked}
+    assert "worker.js" in asked
+    assert not asked & {"friend.js", "meeting.js", "together.js", "wire.js"}
+
+
+def test_both_are_told_that_nothing_is_kept(pair):
+    one, two, url = pair
+    link = invite(one, url, "kittygame")
+    push(one, "#far-send [data-far=close]")
+    push(one, "#second")
+    assert "beta" in text(one, "#with-far").lower()
+    push(one, "#with-far")
+    push(one, "#seconds [value=play]")
+    see(one, "#far-ask")
+    two("Page.navigate", url=link)
+    see(two, "#far-ask")
+    for page in (one, two):
+        words = text(page, "#far-ask")
+        assert "Nothing of this game is kept, not even what you save inside it" in words
+        assert "your own saves stay as they are" in words
+        assert "beta" in words.lower()
 
 
 def test_wrong_texts_are_explained(pair):

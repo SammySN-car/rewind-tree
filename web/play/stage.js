@@ -151,7 +151,8 @@ export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-titl
       <label><input type="radio" name="who" value="friend"><span><b>A friend beside you</b>
         <span id="friend-how"></span></span></label>
       <label id="with-far" hidden><input type="radio" name="who" value="far"><span><b>A friend over the
-        internet</b> You send a link, and each of you plays on a device of your own.</span></label>
+        internet (beta)</b> You send a link, and each of you plays on a device of your own. Not every
+        network allows it.</span></label>
       <label><input type="radio" name="who" value="nobody"><span><b>Nobody</b>
         You play alone.</span></label>
       <label id="with-both"><input type="radio" name="who" value="both"><span><b>Just watch</b>

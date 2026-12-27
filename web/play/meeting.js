@@ -16,9 +16,11 @@ export const STUN = "stun:stun.cloudflare.com:3478";
 
 const FORMAT = 1, KINDS = {join: 1, answer: 2};
 const GATHER = 5000;       // milliseconds to find out the own addresses
-const RENEW = 4000;        // milliseconds between two times of telling the browser where to look
-const PATIENCE = 45_000;   // milliseconds that the first player waits for a connection
-const MANY = 400;          // messages in a second, more than a game ever sends
+const RENEW = 10_000;      // milliseconds between two times of telling the browser where to look
+const SLOW = 15_000;       // milliseconds until the first player is told what may be wrong
+const PATIENCE = 300_000;  // and until this is given up. A phone may have put the other page to sleep
+const MANY = 200;          // messages in a second, more than a game ever sends
+const SAVED = 5000;        // and how many at once, as they pile up while a page stands still
 const PLACES = 8, NAME = 60;
 const HOST = 0, SEEN = 1;  // an address of the device itself, and the one that others see
 
@@ -113,7 +115,7 @@ function unpack(code) {
   } catch { return null; }
   if (all.length < 50 || sumOf(all.subarray(0, -2)) !== (all.at(-2) << 8 | all.at(-1))) return null;
   if (all[0] !== FORMAT) throw new BadCode("Your two pages are not of the same version. Both reload "
-    + "the page, then begin again.");
+    + "the page, then begin again. If that does not help, wait ten minutes and do it once more.");
   let at = 1;
   const end = all.length - 2, take = count => {
     if (at + count > end) throw new Error("too short");
@@ -163,7 +165,7 @@ export function readCode(pasted, wanted) {
 /* ---- the connection ---- */
 
 export class Meeting {
-  /* `on` is called once with "connected", "failed" or "gone". */
+  /* `on` is called once with "connected", "failed" or "gone", and before that perhaps with "slow". */
   constructor(on) {
     Object.assign(this, {on, state: "new", first: true, port: null});
     this.browser = new RTCPeerConnection({iceServers: STUN ? [{urls: STUN}] : []});
@@ -173,16 +175,17 @@ export class Meeting {
     this.quick = this.browser.createDataChannel("quick", {negotiated: true, id: 0, ordered: false,
       maxRetransmits: 0});
     this.sure = this.browser.createDataChannel("sure", {negotiated: true, id: 1});
-    let count = 0, second = 0;
+    let budget = SAVED, before = performance.now();
     for (const way of [this.quick, this.sure]) {
       way.binaryType = "arraybuffer";
       way.onopen = () => this.quick.readyState === "open" && this.sure.readyState === "open"
         && this.#become("connected");
       way.onclose = () => this.#become("gone");
       way.onmessage = ({data}) => {
-        const now = Math.floor(performance.now() / 1000);
-        [count, second] = [second === now ? count + 1 : 1, now];
-        if (count > MANY) return this.close();
+        const now = performance.now();
+        budget = Math.min(SAVED, budget + (now - before) / 1000 * MANY) - 1;
+        before = now;
+        if (budget < 0) return this.close();
         const fits = data instanceof ArrayBuffer && data.byteLength <= LARGEST;
         this.inside.postMessage({sure: way === this.sure, data: fits ? data : null});
       };
@@ -205,8 +208,14 @@ export class Meeting {
     if (this.state === "gone" || this.state === "closed" || this.state === state) return;
     this.state = state;
     if (state === "gone") this.inside.postMessage("gone");
-    if (state !== "new") clearInterval(this.renewing), clearTimeout(this.waiting);
+    if (state !== "new") this.#rest();
     this.on(state);
+  }
+
+  #rest() {
+    clearInterval(this.renewing);
+    clearTimeout(this.telling);
+    clearTimeout(this.waiting);
   }
 
   async #own() {
@@ -252,6 +261,7 @@ export class Meeting {
         + "or begin again.");
     await this.browser.setRemoteDescription({type: "answer", sdp: sdpOf(side, "active")});
     this.#look(side);
+    this.telling = setTimeout(() => this.on("slow"), SLOW);
     this.waiting = setTimeout(() => this.#become("failed"), PATIENCE);
   }
   /* The second player: takes the invitation and makes the answer. */
@@ -274,8 +284,7 @@ export class Meeting {
     this.#sayBye();
     this.#become("gone");
     this.state = "closed";
-    clearInterval(this.renewing);
-    clearTimeout(this.waiting);
+    this.#rest();
     removeEventListener("pagehide", this.leave);
     setTimeout(() => this.browser.close(), 500);   // the last word needs a moment
   }

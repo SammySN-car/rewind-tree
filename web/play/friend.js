@@ -16,9 +16,14 @@ const FAILED = "No connection came about. Your friend's page may have been close
   + "networks does not let two browsers reach each other directly. Many mobile networks do not, "
   + "nor do those of companies and schools. It often helps if both use a Wi-Fi at home.";
 
-let meeting = null, turn = 0, act = () => {}, answer = () => {}, again = () => {};
+const STILL = "No connection yet. The page of your friend has to be on their screen: a phone puts "
+  + "pages to sleep that nobody sees. So ask your friend to go back to it, without loading it "
+  + "again. This page goes on trying for five minutes.";
+
+let meeting = null, turn = 0, seen = 0, act = () => {}, answer = () => {}, again = () => {};
 
 function show(part, title) {
+  seen = turn;
   for (const one of PARTS) $(one).hidden = one !== part;
   $("far-title").textContent = title;
   if (!dialog.open) openDialog(dialog);
@@ -29,7 +34,8 @@ function drop() {
   meeting = null;
   answer = () => {};
 }
-dialog.addEventListener("close", () => { if (!dialog.open) drop(); });
+/* The browser tells it a little later. Then something else may have begun already. */
+dialog.addEventListener("close", () => { if (!dialog.open && seen === turn) drop(); });
 for (const button of dialog.querySelectorAll("[data-far=close]"))
   button.addEventListener("click", () => dialog.close());
 $("far-go").addEventListener("click", () => act());
@@ -58,9 +64,10 @@ function problem(text) {
 }
 /* `play` opens the game with the connection. This is the end of the dialog. */
 function meet(play, more) {
-  const mine = ++turn;
+  const mine = seen = ++turn;
   const now = meeting = new Meeting(state => {
     if (now !== meeting || mine !== turn) return;
+    if (state === "slow") return void ($("far-says").textContent = STILL);
     if (state === "connected") {
       meeting = null;   // it belongs to the game now
       dialog.close();
@@ -97,8 +104,7 @@ export function invite(game, play) {
   drop();
   const more = () => invite(game, play);
   askFirst({title: "Play with a friend over the internet", about: `The game: ${game.title}`,
-    own: "Your own place in it and your saves stay as they are."
-      + (game.own ? " Your friend needs the same file of this game. It is never sent: the pages only "
+    own: (game.own ? "Your friend needs the same file of this game. It is never sent: the pages only "
         + "compare whether both are the same. The invitation has the game's name and its "
         + "checksum in it, which can tell what game it is." : ""),
     button: "Make an invitation", async go() {
@@ -145,7 +151,14 @@ $("far-answer").addEventListener("input", () => {
   else $("far-says").textContent = "";
 });
 
-/* An answer that is a link opens a tab of its own. That one hands it to the tab that waits. */
+/* An answer that somebody has opened in the very tab that waits. Returns whether one does. */
+export function arrived(code) {
+  if (!meeting || !dialog.open) return false;
+  if (meeting.first) answer(code);
+  else $("far-says").textContent = "This is your own answer. Send it to your friend.";
+  return true;
+}
+/* Mostly an answer that is a link opens a tab of its own. That one hands it to the tab that waits. */
 const tabs = new BroadcastChannel(TABS);
 tabs.addEventListener("message", async ({data}) => {
   if (typeof data?.answer !== "string" || $("far-send").hidden || !dialog.open) return;
@@ -216,7 +229,7 @@ function choose(found, play, game) {
         file = await unzip(file, name => endings.includes(name.split(".").at(-1).toLowerCase()))
           ?? file;
       }
-      const {ok, id, problem: why} = await inspect(file, patch);
+      const {ok, id, problem: why} = await inspect(file, patch, () => {}, {online: true});
       if (mine !== turn) return;
       if (!ok) throw new Error(why);
       if (id !== game.id) throw new Error("This is not the same file as that of your friend. Both "
@@ -240,7 +253,8 @@ async function join(found, play, game) {
     $("far-send-words").textContent = "The two of you are connected as soon as your friend has "
       + "opened or pasted it. Then the game starts here by itself.";
     $("far-back").hidden = true;
-    $("far-says").textContent = "Keep this page open. It waits for your friend."
+    $("far-says").textContent = "Then come back to this page and keep it on the screen. It waits for "
+      + "your friend."
       + (now.near ? " Your browser could not find out its address in the internet, so this works "
         + "only if both of you are in the same network." : "");
     show("far-send", "One more step");
