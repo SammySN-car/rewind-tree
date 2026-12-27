@@ -10,8 +10,9 @@
    and not for the worker of the history, which may be gone. What it has only half saved is
    not stored, see `saves.js`. */
 
+import {Company} from "./company.js";
 import {BUTTONS, PLAYER} from "./core.js";
-import {partnerOf, Partner} from "./partner.js";
+import {partnerOf} from "./partner.js";
 import {Pilot} from "./pilot.js";
 import {same, sameButClock, sameInBoth, sameToTheEnd, SaveMemory} from "./saves.js";
 import {addMoment, deleteMoment, momentsOf, read, update, write} from "./store.js";
@@ -45,8 +46,6 @@ const HOW = {
 };
 
 const FIRST = (1 << PLAYER) - 1;   // the bits of the first player
-const EMPTY = 30;            // frames in which a machine that was switched on fills its memory
-const HOLD = 5;              // frames that a button is held to get through a menu
 const WHO = ["nobody", "friend", "ai", "both"];
 
 const whole = value => Number.isFinite(value) ? Math.trunc(value) : null;
@@ -73,12 +72,17 @@ export class Player {
       saving: Promise.resolve(), last: Promise.resolve(), handedOut: unsaved, alarmed: false,
       lost: false, nextHistory: 0, lostAt: -Infinity, pilot: null, mind: null, goal: null,
       left: null, thumbed: "", lastMoment: 0, beforeAI: null,
-      second: "nobody", partners: [], invited: 0, waits: null, script: null, born: null, begun: 0});
+      // Of two AIs: whether somebody only watches them, and where that visitor was before.
+      second: "nobody", company: null, invited: 0, watching: false, before: null,
+      // When the machine was switched on, or null, and whether the visitor has played since.
+      born: null, touched: false});
     this.back = new Rewind(this);
     // Nobody hears a tick of 1 ms, and a timer often comes later than asked.
     this.quick = new MessageChannel();
   }
   get fps() { return this.core.fps; }
+  /* Whether nobody plays who could keep anything: neither saves nor the place. */
+  get watched() { return !!this.pilot || this.watching; }
   /* The game's own time. It stands still during a pause, and never goes back. */
   get time() { return 1000 * this.ran / this.fps; }
 
@@ -95,7 +99,7 @@ export class Player {
     for (const {n, ...moment} of await momentsOf(this.game.id)) this.moments.set(n, moment);
     const resumed = await this.#resume();
     this.firstRow = this.newest = this.lastState = this.oldest = this.frame;
-    if (!resumed) this.born = this.frame;
+    [this.born, this.touched] = [resumed ? null : this.frame, !!resumed];
     this.pixels = this.newestPixels = this.#peek();
     const memory = this.core.battery();
     // Places from before have a save of a Neo Geo Pocket game that was never stored on its own.
@@ -170,7 +174,7 @@ export class Player {
   }
   /* There may be hardly any time left, so the place is not packed. */
   async #saveNow() {
-    if (this.pilot) return;   // the visitor's own place is stored already
+    if (this.watched) return;   // the visitor's own place is stored already
     const {frame, pixels, saves, time} = this;
     if (this.savedAt === frame && !saves.due) return;
     const memory = this.core.battery(), state = this.#state(), data = state.slice();
@@ -269,6 +273,8 @@ export class Player {
 
   async #tick() {
     if (this.frame < this.newest) await this.#dropLater();
+    if (this.watching !== !!this.company?.alone) await this.#watch(!this.watching);
+    if (this.watching && this.company.stuck) await this.#beginAnew();
     const {held, touch, speed, core} = this, clock = seconds();
     let mistake = 0;
     for (let left = speed; left > 0 && !mistake; left--) {
@@ -296,7 +302,8 @@ export class Player {
     if (at >= this.nextLook) {
       this.nextLook = at + 250;
       if (!this.looking) this.#lookAtSave();
-      if (core.off()) {
+      if (core.off() && this.watching) await this.#beginAnew();
+      else if (core.off()) {
         this.paused = true;
         this.say("The game has switched itself off. Restart it, or go back in time.");
       }
@@ -329,60 +336,44 @@ export class Player {
       }
     if (turn !== this.invited) return;   // somebody has chosen again in the meantime
     this.held &= FIRST;
-    const sides = {ai: [1], both: [0, 1]}[who] ?? [];
-    this.partners = sides.map(side => new Partner({...found, side,
-      bit: name => BUTTONS.indexOf(name) + side * PLAYER}));
+    const {frame, born, fps} = this, sides = {ai: [1], both: [0, 1]}[who];
+    this.company = found ? new Company({...found, sides, fps}) : null;
+    this.company?.arrived({frame, born});
     this.second = found ? `${who} ${whole(level)}` : who;
-    this.waits = null;
-    this.#prepareScript();
     this.core.plug(who === "nobody" ? 1 : 2);
     this.mind?.plug(this.core.plugged);
   }
-  /* An AI does not know the menus. So for two of them the file of the game says which buttons lead
-     to the first round after switching on: [frame, button]. They may be loaded a little late. Who
-     comes much later, or has pressed a button, goes through the menus as always. */
-  #prepareScript() {
-    const [first] = this.partners, watch = first?.about.watch, since = this.frame - this.born;
-    const fresh = this.born !== null && watch && since < watch[0][0] + 5 * this.fps;
-    this.script = this.partners.length > 1 && fresh ? watch : null;
-    if (fresh) this.begun = Math.max(this.born, this.frame - watch[0][0]);
-  }
-  /* Or the file has rules for the first of two AIs, which hold at any time. */
-  #findsItsWay() {
-    return !!this.script || this.partners.length > 1
-      && this.partners[0].about.menu.some(({side}) => side === 0);
-  }
-  #scripted() {
-    const now = this.frame - this.begun;
-    if (!this.script || now > this.script.at(-1)[0] + HOLD) this.script = null;
-    const step = this.script?.find(([at]) => now >= at && now < at + HOLD);
-    return step ? 1 << BUTTONS.indexOf(step[1]) : 0;
-  }
-  #together(held) {
-    if (!this.partners.length) return held;
-    // Just after switching on the memory is empty, which can look like anything.
-    if (this.born !== null && this.frame - this.born < EMPTY) {
-      this.waits = this.#findsItsWay() ? "soon" : true;
-      return held;
+  /* Of what two AIs do nothing is stored, as it is not the visitor's game: who leaves finds
+     their own as it was before. Only when they play on from the AIs' game, theirs has to become
+     a moment. */
+  async #watch(on) {
+    if (on) {
+      // A save that is not complete yet is waited for.
+      if (this.saves.busy && !this.saves.endless) return;
+      await this.#saveNow();
+      const {frame, pixels, touched} = this;
+      this.before = touched && !this.pilot ? {state: this.#state(), frame, pixels} : null;
+      this.watching = true;
+      return;
     }
-    const ram = this.core.ram(), two = this.partners.at(-1);
-    let first = held;
-    if (this.partners.length > 1) {
-      const [one] = this.partners;
-      first = one.next(ram) | this.#scripted() | (one.plays(ram) ? 0 : held);
-    }
-    const both = first | two.next(ram, first);
-    this.waits = !two.plays(ram) && (this.#findsItsWay() ? "soon" : true);
-    return both;
+    const {before} = this, memory = this.core.battery();
+    [this.watching, this.before, this.nextKeep] = [false, null, 0];
+    await this.#save(() => this.saves.wentBack(memory));
+    this.warned = !this.saves.holds(memory);
+    if (before) await this.#makeMoment({...before, auto: true, what: LEFT});
   }
-  /* Somebody takes the first controller from the AI that has played with itself. In a menu they
-     only help it. */
+  /* For two AIs the machine is switched on again when their game is over. */
+  async #beginAnew() {
+    await this.#jump();
+    this.core.start(this.saves.data, seconds());
+    await this.#landed(true);
+  }
+  #together(held) { return this.company?.next(this.core.ram(), held, this.frame) ?? held; }
   #takeOver() {
-    this.script = null;
-    if (this.partners.length < 2 || !this.partners[0].plays(this.core.ram())) return;
-    this.partners.shift();
+    if (!this.company?.takeOver(this.core.ram())) return;
     this.second = this.second.replace("both", "ai");
-    this.say("You play now. The AI goes on as the second player.");
+    this.say("You play now. The AI goes on as the second player."
+      + (this.before ? " Where you were before is under Moments." : ""));
   }
 
   /* ---- the AI ---- */
@@ -575,6 +566,9 @@ export class Player {
       this.replayFrame(frame, frame === start.last - 1);
     this.frame = start.last;
     this.pixels = start.frame < start.last ? this.core.picture() : this.#peek();
+    // Whether it is before the last time that the machine was switched on.
+    if (this.frame < this.born) this.born = null;
+    this.company?.arrived(this);
     await this.#arrived();
   }
   /* The machine is now somewhere else, and so is the memory of its cartridge. */
@@ -587,7 +581,7 @@ export class Player {
     this.deadline = performance.now();
   }
   #compareSaves(memory) {
-    if (this.pilot || this.saves.holds(memory)) this.warned = false;
+    if (this.watched || this.saves.holds(memory)) this.warned = false;
     else if (!this.warned) {
       this.warned = true;
       this.say("You are now before your last save in the game. That save is still kept, until you "
@@ -667,7 +661,7 @@ export class Player {
     return this.last;
   }
   async #lookAtSave(sure = false) {
-    if (this.pilot) return;   // only people save
+    if (this.watched) return;   // only people save
     const memory = this.core.battery(), chip = this.core.chip(), {time} = this;
     if (!memory.length) return;
     this.looking = true;
@@ -686,7 +680,7 @@ export class Player {
   }
   /* Keep the place where the game is, for when the page is closed. */
   async #keep() {
-    if (this.pilot || this.keeping || (this.kept === this.frame && this.nextKeep)) return;
+    if (this.watched || this.keeping || (this.kept === this.frame && this.nextKeep)) return;
     [this.keeping, this.kept] = [true, this.frame];
     this.nextKeep = performance.now() + 1000 * this.how.keep;
     const {frame, pixels} = this, state = this.#state(), turn = ++this.keeps;
@@ -704,7 +698,7 @@ export class Player {
   /* The page may be gone at any time, and does not always get to say so. So while the game
      saves, the machine is stored at once, as it holds what is saved up to now. */
   #hurry(at) {
-    if (this.pilot || this.hurrying || at < this.nextHurry || this.saves.endless) return;
+    if (this.watched || this.hurrying || at < this.nextHurry || this.saves.endless) return;
     const memory = this.core.battery();
     if (!this.saves.mayBeBusy(memory) || same(memory, this.hurried)) return;
     [this.hurrying, this.hurried, this.nextHurry] = [true, memory, at + this.how.hurry];
@@ -778,7 +772,7 @@ export class Player {
      from there. Once for each. Returns whether it is stored. */
   async #keepNewest(frame, hurry) {
     const {left, newest} = this;
-    if (this.pilot || left?.frame !== newest || (newest - frame) / this.fps <= AHEAD) return false;
+    if (this.watched || left?.frame !== newest || (newest - frame) / this.fps <= AHEAD) return false;
     left.kept ??= this.#makeMoment({state: left.state, frame: newest, pixels: this.newestPixels,
       auto: true, what: BEFORE, hurry});
     const n = await left.kept;
@@ -827,6 +821,8 @@ export class Player {
   async #landed(switchedOn = false) {
     this.rows.push(null);   // nobody plays this one
     this.newest = ++this.frame;
+    [this.born, this.touched] = [switchedOn ? this.frame : null, !switchedOn];
+    this.company?.arrived(this);
     this.pixels = this.newestPixels = this.#peek(switchedOn && this.paused);
     await this.#arrived();
     this.#remember(true);
@@ -837,12 +833,10 @@ export class Player {
      stored. `chosen` is one from the list that it starts from instead. */
   async #restart(chosen = null) {
     await this.#jump();
-    this.#saveMoment(true, LEFT);
+    if (!this.watching) this.#saveMoment(true, LEFT);
     if (chosen && !await this.#save(() => this.saves.restore(chosen))) return;
     this.core.start(this.saves.data, seconds());
     await this.#landed(true);
-    this.born = this.frame;
-    this.#prepareScript();
   }
 
   /* ---- telling the page ---- */
@@ -860,7 +854,7 @@ export class Player {
   #status() {
     const {paused, rewinding, speed, soundOn: sound, oldest, newest} = this;
     const frame = rewinding ? this.back.shown : this.frame;
-    const ai = !!this.pilot, {second, waits} = this;
+    const ai = !!this.pilot, {second} = this, waits = this.company?.waits ?? null;
     const message = {paused, rewinding, speed, sound, ai, second, waits, frame, oldest, newest};
     const at = performance.now(), {told} = this;
     if (told && Object.keys(message).every(key => message[key] === told[key]))
@@ -889,8 +883,9 @@ export class Player {
       const friend = this.second === "friend" ? bitsOf(message.friend) : 0;
       this.held = bitsOf(message.held) | friend << PLAYER;
       if (!this.held) return;
-      if (!this.partners.length) this.born = null;   // the way through the menus is another one now
+      if (!this.company) this.born = null;   // the way through the menus is another one now
       this.#takeOver();
+      if (!this.company?.alone) this.touched = true;
       await this.#letItPlay(false);
     } else if (type === "touch") {
       const x = whole(message.x), y = whole(message.y);

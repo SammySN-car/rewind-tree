@@ -3,6 +3,7 @@
  "layers": [256, 256],
  "each": [64, 64],
  "plays": [[21140, 17], [21155, 0]],
+ "long": 60,
  "menu": [{"side": 0, "when": [[21155, 1]], "press": [[]]}],
  "mirror": {"up": "down", "down": "up", "left": "right", "right": "left"},
  "fields": [

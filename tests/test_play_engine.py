@@ -1100,6 +1100,229 @@ def test_two_ais_find_the_way_to_a_round_by_themselves(page, name):
     ]
 
 
+# What ends a round at once, and the frames in which the usual presses lead to one
+# before that.
+OVER = {
+    "disk-0-madness": ({}, 1500),  # whoever does nothing loses soon
+    "thwaite": ({at: 0 for at in range(0x3CC, 0x3D8)}, 330),
+    "super-uwol": (None, 400),  # nothing was pressed, so it is still at its title
+    "air-hockey": (None, 300),
+}
+
+
+@pytest.mark.parametrize("name", OVER)
+def test_two_ais_go_on_where_a_game_has_ended(page, name):
+    """Also for somebody who was here before, and has left at that screen."""
+    game = next(game for game in GAMES if game["id"] == name)
+    values = [name, game["sha256"], game["file"], *OVER[name]]
+    result = page.js(
+        f"const [name, id, file, pokes, frames] = {json.dumps(values)};"
+        """
+      const {Core, BUTTONS} = await import("/web/play/engine/core.js");
+      const {SYSTEMS} = await import("/web/play/engine/systems.js");
+      const {write} = await import("/web/play/engine/store.js");
+      const bytes = async path => (await fetch("/web/play/" + path)).arrayBuffer();
+      const about = await (await fetch(`/web/play/partners/${name}.json`)).json();
+      const visit = await start(name), {system} = visit.ready;
+      await visit.close();
+      const core = new Core(new WebAssembly.Module(
+        await bytes(`cores/${SYSTEMS[system].core}.wasm`)), system);
+      const rom = new Uint8Array(await bytes("games/" + file));
+      core.room(rom.length).set(rom);
+      core.plug(2);
+      core.start(null, 1.7e9);
+      const run = held => core.run({held, touch: -1, clock: 1.7e9}, false);
+      for (let i = 0; i < frames; i++) {
+        const step = pokes && about.watch.find(([at]) => i >= at && i < at + 5);
+        run(step ? 1 << BUTTONS.indexOf(step[1]) : 0);
+      }
+      for (const [at, value] of Object.entries(pokes ?? {})) core.ram()[at] = value;
+      for (let i = 0; i < 900; i++) run(0);
+      await write("places", id, {frame: 5000, save: 0, busy: false, raw: true,
+        when: new Date().toISOString(), data: core.state().slice()});
+      const game = await start(name);
+      game.send("speed", {value: 4});
+      game.send("second", {who: "both", level: 3});
+      await until(() => game.status.second === "both 3" && game.status.waits !== null);
+      const before = game.status.waits;
+      await until(() => game.status.waits === false, 60);
+      const {moments} = game;
+      await game.close();
+      return [game.ready.resumed, before, moments.length];
+    """
+    )
+    assert result == [True, "soon", 0]
+
+
+def test_what_two_ais_do_is_not_kept(page):
+    """The place and the save are those of the visitor, until they play on from there.
+    Then their own game becomes a moment."""
+    result = page.js("""
+      const {read, readAll} = await import("/web/play/engine/store.js");
+      const game = await start("disk-0-madness"), [{id}] = await readAll("games");
+      const place = () => read("places", id);
+      const watch = async () => {
+        game.send("second", {who: "both", level: 3});
+        await until(() => game.status.second === "both 3"
+          && game.status.waits === false, 30);
+      };
+      await game.frames(60);
+      await game.press("a");   // now it is a game of the visitor
+      await game.frames(60);
+      await watch();
+      const {frame} = game.last;
+      await game.frames(400);
+      const kept = (await place()).frame <= frame, before = game.moments.length;
+      game.send("keys", {held: ["left"]});
+      await until(() => game.status.second === "ai 3");
+      game.send("keys", {held: []});
+      await until(() => game.moments.length);
+      const after = game.moments.map(({auto, frame: at}) => [auto, at <= frame]);
+      await game.close();
+      return [kept, before, after, (await place()).frame > frame];
+    """)
+    assert result == [True, 0, [[True, True]], True]
+
+
+COMPANY = """
+  const {Company} = await import("/web/play/engine/company.js");
+  // At 4 a 1 is a round, 2 the title and 3 a game for one.
+  const ram = new Uint8Array(65536);
+  const about = {skip: 1, actions: [["left"]], fields: [{at: [[8], [9]]}], menu: [],
+    plays: [[4, 1]], alone: [[4, 3]], title: [[4, 2]],
+    watch: [[40, "start"], [60, "a"]]};
+  const company = (sides, more) => {
+    const one = new Company({about: {...about, ...more}, network: {run: () => [0]},
+      sides, fps: 60, random: () => 0});
+    one.arrived({frame: 0, born: 0});
+    return one;
+  };
+  // The seconds until it wants to begin anew, or null.
+  const patience = (one, most = 200) => {
+    for (let i = 0; i < most * 60; i++) {
+      one.next(ram, 0, frame++);
+      if (one.stuck) return Math.round(i / 60);
+    }
+    return null;
+  };
+  let frame = 0;
+"""
+
+
+def test_two_ais_begin_anew_when_there_is_no_round_for_long(page):
+    result = page.js(
+        COMPANY
+        + """
+      const one = company([0, 1]), seen = [];
+      seen.push(patience(one));       // after the way through the menu
+      one.arrived({frame, born: frame});
+      seen.push(one.stuck);
+      ram[4] = 1;
+      seen.push(patience(one));       // a round may be as long as it likes
+      ram[4] = 2;
+      seen.push(patience(one));       // back at the title
+      ram[4] = 0;
+      // A rule that presses again and again leads nowhere either.
+      const lost = company([0, 1],
+        {menu: [{side: 0, when: [[4, 0]], press: ["a"]}], watch: null});
+      seen.push(patience(lost));
+      // Two that defend well can go on for ever in some games.
+      ram[4] = 1;
+      seen.push(patience(company([0, 1], {long: 60})));
+      return seen;
+    """
+    )
+    assert result == [16, False, None, 2, 45, 60]
+
+
+def test_nobody_who_has_pressed_a_button_loses_their_game(page):
+    result = page.js(
+        COMPANY
+        + """
+      const seen = [];
+      // Somebody takes over, and the game ends.
+      const one = company([0, 1]);
+      ram[4] = 1;
+      patience(one, 2);
+      seen.push(one.takeOver(ram), one.alone);
+      ram[4] = 2;
+      seen.push(patience(one));
+      // Somebody helps in the menu and begins a game for one.
+      const two = company([0, 1]);
+      two.takeOver(ram);
+      two.next(ram, 1, frame += 100);
+      ram[4] = 3;
+      seen.push(patience(two), two.waits);
+      // After a round of the two AIs nobody else is there.
+      ram[4] = 1;
+      patience(two, 1);
+      ram[4] = 0;
+      seen.push(patience(two));
+      // With only one AI it is always the visitor's game.
+      seen.push(patience(company([1])));
+      ram[4] = 1;
+      seen.push(patience(company([1], {long: 60})));
+      return seen;
+    """
+    )
+    assert result == [True, False, None, None, "alone", 15, None, None]
+
+
+def test_the_ai_does_not_play_in_a_game_for_one(page):
+    """Air Hockey has an opponent of its own for that, and shows a game by itself."""
+    result = page.js("""
+      const game = await start("air-hockey");
+      game.send("second", {who: "ai", level: 1});
+      await until(() => game.status.second === "ai 1");
+      game.send("speed", {value: 4});
+      const waits = new Set();
+      const look = async count => {
+        const end = game.last.frame + count;
+        await until(() => (waits.add(game.status.waits), game.last.frame >= end), 20);
+      };
+      await game.frames(40);
+      await look(1200);                 // the game shows itself at its title
+      const title = [...waits];
+      game.send("restart");
+      await until(() => game.status.waits === true);
+      game.send("speed", {value: 1});
+      await game.frames(90);
+      for (let i = 0; i < 12 && game.status.waits !== "alone"; i++) {
+        await game.press("start");
+        await game.frames(60);
+      }
+      const {waits: alone} = game.status;
+      await game.close();
+      return [title, alone];
+    """)
+    assert result == [[True], "alone"]
+
+
+def test_an_ai_fetches_a_puck_that_lies_still(page):
+    result = page.js("""
+      const {Partner} = await import("/web/play/engine/partner.js");
+      const {BUTTONS} = await import("/web/play/engine/core.js");
+      const about = await (await fetch("/web/play/partners/air-hockey.json")).json();
+      const ram = new Uint8Array(65536);
+      // A round for two up to 7 goals, the players in their goals, and the puck just
+      // below the middle at the left.
+      for (const [at, value] of [[267, 1], [275, 1], [811, 1], [813, 7], [1014, 128],
+        [1015, 128], [1017, 210], [1018, 30], [1016, 97], [1019, 125]]) ram[at] = value;
+      const after = (side, seconds) => {
+        const worth = about.actions.map((_, i) => i ? -99 : 0);   // it only waits
+        const one = new Partner({about, side, network: {run: () => worth},
+          bit: name => BUTTONS.indexOf(name)});
+        let held = 0;
+        for (let i = 0; i < seconds * 60; i++) held = one.next(ram);
+        return BUTTONS.filter((_, i) => held >> i & 1).sort();
+      };
+      const seen = [after(0, 3), after(0, 5), after(1, 5)];
+      ram[1019] = 115;
+      return [...seen, after(0, 5), after(1, 5)];
+    """)
+    assert result == [[], ["left", "up"], [], [], ["down", "left"]]
+
+
 def test_an_ai_does_not_start_the_game_before_the_visitor(page):
     result = page.js("""
       const game = await start("disk-0-madness");
