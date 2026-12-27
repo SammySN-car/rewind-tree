@@ -1,0 +1,40 @@
+{
+ "skip": 4,
+ "layers": [256, 256],
+ "each": [64, 64],
+ "plays": [[[59584, 59656], 1], [59644, 0, false]],
+ "menu": [{"side": 1, "when": [[59584, 1], [59656, 0], [59644, 0, false]], "press": ["a"], "rest": 8}],
+ "fields": [
+  {"name": "x", "at": [[59592], [59664]], "real": 8, "minus": 76, "by": 76},
+  {"name": "y", "at": [[59600], [59672]], "real": 8, "minus": 76, "by": 76},
+  {"name": "x apart", "at": [[59592], [59664]], "kind": "apart", "real": 8, "by": 80},
+  {"name": "y apart", "at": [[59600], [59672]], "kind": "apart", "real": 8, "by": 80},
+  {"name": "colour", "at": [[59648], [59720]], "minus": 51, "by": 1},
+  {"name": "hearts", "both": 59644, "by": 6},
+  {"name": "factor", "both": [60052, 60053], "by": 100}
+ ],
+ "many": [
+  {"name": "discs", "count": 24, "table": 59920, "fields": [
+   {"name": "x", "both": 0, "real": 8, "minus": 76, "by": 76},
+   {"name": "y", "both": 8, "real": 8, "minus": 76, "by": 76},
+   {"name": "goes across", "both": 16, "real": 8, "by": 1},
+   {"name": "goes down", "both": 24, "real": 8, "by": 1},
+   {"name": "x from the player", "kind": "from", "at": [[59592], [59664]], "both": 0, "real": 8, "by": 80},
+   {"name": "y from the player", "kind": "from", "at": [[59600], [59672]], "both": 8, "real": 8, "by": 80},
+   {"name": "speed", "both": 40, "real": 8, "by": 1},
+   {"name": "of the player's colour", "kind": "same", "at": [[59648], [59720]], "both": [56, 57]},
+   {"name": "size", "both": 32, "real": 8, "by": 5}
+  ]},
+  {"name": "bombs", "count": 4, "table": 59888, "fields": [
+   {"name": "x", "both": 0, "real": 8, "minus": 76, "by": 76},
+   {"name": "y", "both": 8, "real": 8, "minus": 76, "by": 76},
+   {"name": "goes across", "both": 16, "real": 8, "by": 1},
+   {"name": "goes down", "both": 24, "real": 8, "by": 1},
+   {"name": "x from the player", "kind": "from", "at": [[59592], [59664]], "both": 0, "real": 8, "by": 80},
+   {"name": "y from the player", "kind": "from", "at": [[59600], [59672]], "both": 8, "real": 8, "by": 80},
+   {"name": "speed", "both": 40, "real": 8, "by": 1},
+   {"name": "size", "both": 32, "real": 8, "by": 9}
+  ]}
+ ],
+ "actions": [[], ["left"], ["right"], ["up"], ["down"], ["up", "left"], ["up", "right"], ["down", "left"], ["down", "right"], ["a"], ["left", "a"], ["right", "a"], ["up", "a"], ["down", "a"], ["up", "left", "a"], ["up", "right", "a"], ["down", "left", "a"], ["down", "right", "a"]]
+}

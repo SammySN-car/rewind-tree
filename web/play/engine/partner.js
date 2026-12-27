@@ -6,7 +6,8 @@
    there are to choose from. The training uses this file too, so both see the same.
 
    A field says where it is for each player, as `at: [mine, theirs]`. Its kinds:
-     number  bytes from low to high, `signed`, minus `minus`, divided by `by`
+     number  bytes from low to high, `signed`, minus `minus`, divided by `by`. With `real: 4` or
+             `real: 8` it is a floating-point number of so many bytes, also in the kinds below
      one     which of `of` values it has; two addresses with `of: [a, b]` make a pair
      bits    each bit by itself
      apart   the distance to the same field of the other player, near and far
@@ -17,13 +18,21 @@
              the middle. For each there is a number for each of the `marks`, [bits, their value].
              Here `map` also says how `high` it is, and it goes on at the other side. `middle` is
              where in the player's picture the middle is, and `tile` how many dots a tile has
+     same    whether it is the same number as that of the other
    Fields with `both: address` are the same for everybody. What is `own` is not told about the other.
 
    Of some things there are `many`, such as missiles: `count` of them, `step` addresses apart. One
    is there if the byte at `there` is not `gone`, or if the byte at `below` says that there are
    more. Their fields have `both`, or `at` if each player
    has some, and one more kind:
-     from    the distance from a player, who is at `at`, to the thing, which is at `both` */
+     from    the distance from a player, who is at `at`, to the thing, which is at `both`
+   And `same` compares what the player has `at` with what the thing has as `both`.
+
+   In newer games such things may be anywhere in the memory, and a `table` has their addresses:
+   a hash table as programs in Rust have it. At `table` are the number of its
+   places minus one and the address of a mark for each, which is below 128 for one that is taken.
+   Before the marks, from the last to the first, are 8 bytes each: a key and the address. Then
+   `both` counts from that address, and `count` is how many are seen at most. */
 
 const FAR = 8;   // no number is larger than this
 
@@ -36,9 +45,15 @@ export function buttonsOf({actions, mirror = {}}, side, bit) {
 }
 
 /* A function that writes a field into `out` from `to` on, and how many numbers it needs. */
+let floats = new DataView(new ArrayBuffer(8));
 function reader(field) {
-  const {kind = "number", by = 1, minus = 0, signed = false, of} = field;
+  const {kind = "number", by = 1, minus = 0, signed = false, real = 0, of} = field;
   const value = (ram, places) => {
+    if (real) {
+      if (floats.buffer !== ram.buffer) floats = new DataView(ram.buffer);
+      const at = ram.byteOffset + places[0];
+      return real === 8 ? floats.getFloat64(at, true) : floats.getFloat32(at, true);
+    }
     let sum = 0;
     for (let i = places.length - 1; i >= 0; i--) sum = sum * 256 + ram[places[i]];
     const top = 256 ** places.length;
@@ -52,6 +67,10 @@ function reader(field) {
       const apart = value(ram, theirs) - value(ram, mine) - minus;
       out[to] = cut(apart / by);
       out[to + 1] = cut(8 * apart / by);
+    }];
+  if (kind === "same")
+    return [1, (ram, mine, theirs, out, to) => {
+      out[to] = value(ram, mine) === value(ram, theirs) ? 1 : 0;
     }];
   if (kind === "bits")
     return [8, (ram, [place], _, out, to) => {
@@ -102,14 +121,26 @@ function reader(field) {
   }
   throw new Error(`no such kind of field: ${kind}`);
 }
+const TWO = ["apart", "from", "same"];   // these look at two places
 const listed = places => [places].flat();
 const moved = (places, by) => listed(places).map(place => place + by);
+
+/* The addresses of the first `most` things in a hash table. */
+export function placesIn(ram, table, most = Infinity) {
+  const word = at => ram[at] + 256 * ram[at + 1] + 65536 * ram[at + 2] + 16777216 * ram[at + 3];
+  const mask = word(table), marks = word(table + 4), found = [];
+  if (!marks || mask >= 65536 || marks + mask >= ram.length) return found;
+  for (let i = 0; i <= mask && found.length < most; i++)
+    if (ram[marks + i] < 128) found.push(word(marks - 8 * (i + 1) + 4));
+  return found.filter(at => at < ram.length - 64);
+}
 
 /* What one player sees: `flat` numbers, and then those of the things of which there are many. */
 export class Sight {
   constructor({fields, actions, many = []}) {
     this.parts = [];
     this.things = [];
+    this.tables = [];
     let size = 0;
     const add = (field, turned, places, list = this.parts) => {
       const [length, read] = reader(field);
@@ -123,22 +154,24 @@ export class Sight {
       }
       const places = field.at.map(listed);
       add(field, false, places);
-      if (field.kind !== "apart" && !field.own) add(field, true, places);
+      if (!TWO.includes(field.kind) && !field.own) add(field, true, places);
     }
     // And what it did last, as it takes a moment until that shows.
     this.before = size;
     this.flat = size += actions.length;
-    this.groups = many.map(({count, step = 1, there, gone = 0, below, fields}) => {
-      const from = size, owned = Array.isArray(there);
+    this.groups = many.map(({count, step = 1, there, gone = 0, below, table, fields}) => {
+      const from = size, owned = Array.isArray(there), things = [];
+      if (table !== undefined) [step, there] = [0, table];
       for (const turned of owned ? [false, true] : [false])
         for (let i = 0; i < count; i++) {
           const thing = {to: size, gone, below, number: i, turned, parts: [],
             there: (owned ? there : [there, there]).map(place => place + i * step)};
           size += 2;   // whether it is there, and whether it is the player's own
           for (const field of fields) {
-            const at = field.at?.map(places => field.kind === "from" ? listed(places)
+            const against = field.kind === "from" || field.kind === "same";
+            const at = field.at?.map(places => against ? listed(places)
               : moved(places, i * step));
-            if (field.kind !== "from")
+            if (!against)
               add(field, turned, at ?? Array(2).fill(moved(field.both, i * step)), thing.parts);
             else for (const other of [false, true]) {
               const thing_ = field.of ? field.of.map(places => moved(places, i * step))
@@ -147,8 +180,18 @@ export class Sight {
               Object.assign(thing.parts.at(-1), {against: thing_, owner: turned});
             }
           }
-          this.things.push(thing);
+          things.push(thing);
         }
+      if (table === undefined) this.things.push(...things);
+      else {
+        for (const {parts} of things)
+          for (const part of parts) {
+            const places = part.against ?? part.places;
+            part.from = [...places[0]];
+            places.fill(part.now = [...places[0]]);   // changes with each thing
+          }
+        this.tables.push({table, things});
+      }
       const all = count * (owned ? 2 : 1);
       return {count: all, width: (size - from) / all};
     });
@@ -166,9 +209,7 @@ export class Sight {
       mirror(part);
     }
     out[this.before + last] = 1;
-    for (const {to, there, gone, below, number, turned, parts} of this.things) {
-      const owner = turned ? 1 - side : side;
-      if (below === undefined ? ram[there[owner]] === gone : number >= ram[below]) continue;
+    const tell = ({to, turned, parts}, owner) => {
       out[to] = 1;
       out[to + 1] = turned ? 0 : 1;
       for (const part of parts) {
@@ -176,7 +217,17 @@ export class Sight {
         part.read(ram, part.places[me], part.against?.[owner], out, part.to);
         mirror(part);
       }
+    };
+    for (const thing of this.things) {
+      const {there, gone, below, number, turned} = thing, owner = turned ? 1 - side : side;
+      if (below === undefined ? ram[there[owner]] !== gone : number < ram[below]) tell(thing, owner);
     }
+    for (const {table, things} of this.tables)
+      for (const [i, at] of placesIn(ram, table, things.length).entries()) {
+        for (const {now, from} of things[i].parts)
+          for (let k = 0; k < now.length; k++) now[k] = from[k] + at;
+        tell(things[i], side);
+      }
     return out;
   }
 }
@@ -243,7 +294,8 @@ export class Network {
 /* The one who plays. It decides after every `skip` frames, as in its training, and holds its
    buttons until then. In the menus it follows the first of the rules `menu` whose places in the
    memory have these values, and otherwise it waits for the others. A rule with a `side` is only for
-   the first player (0) or the second one (1). */
+   the first player (0) or the second one (1). It plays while the `plays` have their values, and
+   with `false` behind such a value it must be another one. */
 export class Partner {
   /* `side` is 0 for the first player and 1 for the second, `bit` the number of a button. */
   constructor({about, network, side, bit, random = Math.random}) {
@@ -255,8 +307,8 @@ export class Partner {
   /* The buttons for the next frame. */
   next(ram) {
     if (this.left-- > 0) return this.held;
-    const {about, side} = this, is = places => places.every(([place, value]) =>
-      ram[Array.isArray(place) ? place[side] : place] === value);
+    const {about, side} = this, is = places => places.every(([place, value, so = true]) =>
+      (ram[Array.isArray(place) ? place[side] : place] === value) === so);
     if (is(about.plays)) {
       this.left = about.skip - 1;
       this.last = this.#choose(this.network.run(this.sight.look(ram, side, this.last, this.view)));
