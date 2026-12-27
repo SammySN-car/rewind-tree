@@ -1455,6 +1455,26 @@
    }
   },
   {
+   "id": "over-crispd",
+   "title": "Over Crispd",
+   "system": "NES",
+   "kind": "puzzle",
+   "hint": "B picks up and puts down. Stand on a red button to cut, glue or turn. The colours at the top right are wanted.",
+   "players": 2,
+   "together": "coop",
+   "file": "over-crispd/game.nes",
+   "bytes": 16400,
+   "sha256": "43032383df6653f03d968872ba0912930190994b02bc94fe16b8d7590b12fc4d",
+   "cover": "over-crispd/cover.png",
+   "credit": {
+    "author": "Scott Lembcke and Karl Koehle",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://github.com/slembcke/over-crispd/tree/5ba991363d6c459dda35ef8e0e3f7572f8051238",
+    "line": "Two small robots cut, turn and glue DNA in a busy laboratory until six pairs are right.",
+    "licence_url": "over-crispd/LICENCE.txt"
+   }
+  },
+  {
    "id": "firebrawl",
    "title": "Firebrawl",
    "system": "MD",
@@ -1511,6 +1531,26 @@
     "source_url": "https://github.com/Xalcker/GENBand/tree/69dbdfb327e47d9b99b204395ed98376c19bae0b",
     "line": "Be a rock band, alone or as two: guitar, bass, keys or drums, and ten songs.",
     "licence_url": "genband/LICENCE.txt"
+   }
+  },
+  {
+   "id": "right-2-repair",
+   "title": "Right 2 Repair",
+   "system": "MD",
+   "kind": "action",
+   "hint": "Needs two players. A jumps, B throws the blade and C hits it back.",
+   "players": 2,
+   "together": "versus",
+   "file": "right-2-repair/game.bin",
+   "bytes": 262144,
+   "sha256": "b29ad0794f53f452009f1a306549f02c0483855f3076cbc55b00b1f36ff09819",
+   "cover": "right-2-repair/cover.png",
+   "credit": {
+    "author": "Clare Byrne, Shane O'Brien and Padraig O'Connor",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://github.com/theshaneobrien/Global_Game_Jam_2020_Sega_Mega_Drive/tree/e889d781dac9d7f811e1cd4f60b51f7ebdd81e4d",
+    "line": "Two robots made of scrap throw a saw blade at each other. The first to hit ten times wins.",
+    "licence_url": "right-2-repair/LICENCE.txt"
    }
   },
   {

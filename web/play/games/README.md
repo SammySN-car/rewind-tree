@@ -1,6 +1,6 @@
 # The free games
 
-These 173 games come with the page. They belong to their authors,
+These 175 games come with the page. They belong to their authors,
 who allow everybody to share them, and each folder has a `LICENCE.txt` with
 the terms and the source. Some may not be used commercially. This list is
 made by `list.py`.
@@ -95,6 +95,7 @@ made by `list.py`.
 | [Pick & Mix](https://github.com/retroverse-studios/pick-and-mix/tree/1f6d7866cc765fe6161047744681af48e3c9a6bb) (two people against each other) | Atari 2600 | Michael Borck | [MIT](pick-and-mix/LICENCE.txt) |
 | [Piton](https://github.com/retroverse-studios/deep-six/tree/4f018544ed2ee58f6e6295bf593c8dc89aeca7af) | Atari 2600 | Michael Borck | [MIT](piton/LICENCE.txt) |
 | [Pocket Outbreak](https://github.com/altmihai31/pocket-outbreak/tree/ca916d6d9f2a57cb7530c0e483cc3b8f2d4c42be) (horror) | Game Boy Advance | Mihai | [MIT](pocket-outbreak/LICENCE.txt) |
+| [Right 2 Repair](https://github.com/theshaneobrien/Global_Game_Jam_2020_Sega_Mega_Drive/tree/e889d781dac9d7f811e1cd4f60b51f7ebdd81e4d) (two people against each other) | Mega Drive | Clare Byrne, Shane O'Brien and Padraig O'Connor | [CC BY-NC-SA 4.0](right-2-repair/LICENCE.txt) |
 | [Seesaw Space Security Squad](https://github.com/jerellsworth/ssss/tree/1164787b46aee685487ec7d267bed2cf3f6dd508) (two people together, an AI has learned it) | Mega Drive | Safety Stoat Studios | [Apache 2.0, a sound CC BY 4.0](ssss/LICENCE.txt) |
 | [Sgt. Helmet: Training Day](https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac) | SG-1000 | The Mojon Twins | [LGPL 3](sgt-helmet-training-day/LICENCE.txt) |
 | [Shock Lobster](https://github.com/tbsp/shock-lobster/tree/600c8e332881277304c3b0b593d9eeb11d6a8b60) | Game Boy | Dave VanEe | [zlib licence, music CC BY 4.0](shock-lobster/LICENCE.txt) |
@@ -153,6 +154,7 @@ made by `list.py`.
 | [Libbet and the Magic Floor](https://github.com/pinobatch/libbet/tree/v0.08) | Game Boy | Damian Yerrick, after an idea by Martin Korth | [zlib](libbet/LICENCE.txt) |
 | [MicroCity](https://github.com/jhhoward/MicroCity/tree/ae265f1923e9ac9789df601bb438faa29b7ae339) | Arduboy | James Howard | [GPL 3](microcity/LICENCE.txt) |
 | [Mystic Balloon](https://github.com/T-arg/ID-34-Mystic-Balloon/tree/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96) | Arduboy | TEAM a.r.g. (Gaveno, CastPixel, JO3RI, Martian220) | [MIT](mystic-balloon/LICENCE.txt) |
+| [Over Crispd](https://github.com/slembcke/over-crispd/tree/5ba991363d6c459dda35ef8e0e3f7572f8051238) (two people together) | Nintendo Entertainment System | Scott Lembcke and Karl Koehle | [CC BY-NC-SA 4.0](over-crispd/LICENCE.txt) |
 | [Picrova](https://github.com/Guandor/Picrova/tree/7b3f35b584d30f1885bac6e25fe18109d9ad12db) | Game Boy Advance | Guandor | [MIT](picrova/LICENCE.txt) |
 | [Planet Sheep](https://github.com/amoibos/SheepASheep/tree/7b121982d0c9f52f355320d239f754cff88c208d) | SG-1000 | Daniel Ölschlegel | [MIT](planet-sheep/LICENCE.txt) |
 | [RHDE: Furniture Fight](https://github.com/pinobatch/rhde-nes/tree/71b18aeb54fefa16373cb3ad2996a2aff90181b5) (two people against each other) | Nintendo Entertainment System | Damian Yerrick | [GNU All-Permissive License](rhde/LICENCE.txt) |
