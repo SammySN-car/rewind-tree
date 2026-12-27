@@ -158,9 +158,12 @@ export async function open(what) {
     },
     seek: ({frame}) => { [seen.frame, seen.paused] = [frame, true]; show(); },
     moment: ({do: what}) => {
+      if (what === "save" && engine.fail.moment)
+        return tell({type: "note", text: engine.fail.moment});
       if (what === "save") seen.moments.push({n: seen.moments.length + 1, auto: false,
         frame: seen.frame, when: new Date().toISOString(), picture: canvas.toDataURL()});
       tell({type: "moments", list: seen.moments});
+      if (what === "save") tell({type: "note", text: "Moment kept."});
     },
   };
   const channel = {

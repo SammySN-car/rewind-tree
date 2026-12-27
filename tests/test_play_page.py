@@ -538,6 +538,22 @@ def test_a_save_that_could_not_be_written_is_not_overlooked(site):
     assert page.problems == []
 
 
+def test_a_moment_is_called_kept_when_the_engine_says_so(site):
+    page = open_free(site, "kites")
+    why = "This moment could not be kept: there is no room left."
+    page.js(f"""window.heard = [];
+      new MutationObserver(() => heard.push(document.querySelector("#note").textContent))
+        .observe(document.querySelector("#note"), {{childList: true}});
+      engine.fail.moment = {json.dumps(why)}; 0""")
+    push(page, "#keep")
+    page.wait("heard.length > 0")
+    assert page.js("heard") == [why]
+    page.js("delete engine.fail.moment; 0")
+    push(page, "#keep")
+    page.wait("heard.length > 1")
+    assert noted(page) == "Moment kept." and page.problems == []
+
+
 def test_the_alarm_about_a_save_goes_when_it_is_stored(site):
     page = open_free(site, "kites")
     alarm = "{type: 'note', text: 'No room.', stay: true, save: true}"

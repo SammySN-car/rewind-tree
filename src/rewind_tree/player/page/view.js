@@ -349,11 +349,8 @@ function speed(value) {
   sound.cut();
   showStatus();
 }
-const keepMoment = () => {
-  if (!live) return;
-  tell({type: "moment", do: "save"});
-  note("Moment kept.");
-};
+/* The engine says when it is kept. */
+const keepMoment = () => tell({type: "moment", do: "save"});
 
 /* The whole field turns while time runs backwards. */
 function showDirection() {

@@ -58,6 +58,9 @@ always finds its save.
 | Moments | At once. The 20 newest automatic ones are kept, and all of your own |
 | The game's file | Only if you ask for it |
 
+Who goes back more than ten seconds and closes the page there comes back to that place. The point they came from
+is a moment then, as when they play on from there. It is stored at once as it is and packed later, on the next visit if need be.
+
 A page that is reloaded or closed does not always have the time to say so. So the place is stored with the first
 byte that a game saves, and again up to ten times a second (DS: every 2 seconds) until the save is complete.
 

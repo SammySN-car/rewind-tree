@@ -611,8 +611,8 @@ class Player:
             self._finish_newest_save()
         if (self.newest - self.frame) / self.fps > AHEAD:
             picture, newest = self.newest_pixels, self.history.newest()
-            self._make_moment(newest, picture, auto=True)
-            self.say("The point you came from is kept as a moment.")
+            told = "The point you came from is kept as a moment."
+            self._make_moment(newest, picture, auto=True, told=told)
         self.history.cut(self.frame)
         del self.rows[self.frame - self.first_row :]
         self.thumbs = [one for one in self.thumbs if one <= self.frame]
@@ -871,7 +871,10 @@ class Player:
 
     # --- Moments
 
-    def _make_moment(self, state: Future | np.ndarray, pixels, auto: bool) -> None:
+    def _make_moment(
+        self, state: Future | np.ndarray, pixels, auto: bool, told: str = ""
+    ) -> None:
+        """`told` is said when it is safely written."""
         frame, when = self.newest if isinstance(state, Future) else self.frame, now()
 
         def write() -> None:
@@ -883,13 +886,15 @@ class Player:
             self.moments.add(part, png(pixels), about, AUTOMATIC)
             self.history.give_back(buffer)
             self._tell_moments()
+            if told:
+                self.say(told)
 
         self._later(write)
 
-    def _save_moment(self, auto: bool = False) -> None:
+    def _save_moment(self, auto: bool = False, told: str = "") -> None:
         buffer = self.history.buffer()
         self.machine.save_into(self.history.part(buffer))
-        self._make_moment(buffer, self.pixels, auto)
+        self._make_moment(buffer, self.pixels, auto, told)
 
     def _load_moment(self, number: int) -> None:
         # A moment that was made just now is still on its way to the disk.
@@ -959,12 +964,12 @@ class Player:
     def _restart(self) -> None:
         """The power button. It starts from the save file, as a cartridge would."""
         self._jump()
-        self._save_moment(auto=True)
-        if self._keep_unfinished():
-            self.say(
-                "The game had not finished saving, so it starts from the last save "
-                "that was finished. The place you left is kept as a moment."
-            )
+        told = (
+            "The game had not finished saving, so it starts from the last save "
+            "that was finished. The place you left is kept as a moment."
+        )
+        self._save_moment(auto=True, told=told if self.save_file.pending else "")
+        self._keep_unfinished()
         self._switch_on()
         self._landed_after_jump()
 
@@ -1085,7 +1090,7 @@ class Player:
             number = _whole(message.get("n"))
             what = message.get("do")
             if what == "save":
-                self._save_moment()
+                self._save_moment(told="Moment kept.")
             elif what == "load" and number is not None:
                 self._load_moment(number)
             elif what == "delete" and number is not None:

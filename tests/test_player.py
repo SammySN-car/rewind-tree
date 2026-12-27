@@ -1466,6 +1466,23 @@ def test_a_full_disk_is_told_and_tried_again(desk, monkeypatch):
     assert desk.player.save_file.path.read_bytes() == bytes(desk.toy.inside)
 
 
+def test_a_moment_is_only_called_kept_when_it_is(desk, monkeypatch):
+    def full(*_, **__):
+        raise OSError(28, "No space left on device")
+
+    desk.play(700)
+    with monkeypatch.context() as patch:
+        patch.setattr(desk.player.moments, "add", full)
+        desk.ask("moment", do="save")
+        desk.rewind_to(40)
+        desk.play(5)
+        desk.disk()
+    assert "No space left" in desk.said.notes() and "kept" not in desk.said.notes()
+    desk.ask("moment", do="save")
+    desk.disk()
+    assert "Moment kept." in desk.said.notes()
+
+
 def test_no_message_from_the_page_does_harm(desk):
     desk.play(20)
     odd = [None, True, -1, 1e400, float("nan"), "x", [], {}, [[]], [{"a": 1}], 10**30]
@@ -1710,6 +1727,7 @@ def test_the_first_save_of_a_game_can_be_left_half_way(
     desk.ask("restart")
     assert not desk.player.save_file.path.exists()
     assert set(desk.toy.inside) == {255}  # as a new cartridge, not a broken one
+    desk.disk()
     assert "had not finished saving" in desk.said.notes()
     listed = saves.list_saves(tmp_path / "new")
     assert [(one["n"], one["unfinished"]) for one in listed] == [(4, True)]

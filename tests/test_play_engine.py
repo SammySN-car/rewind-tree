@@ -1440,6 +1440,83 @@ def test_leaving_the_page_saves_what_was_just_done(page):
     assert result
 
 
+def test_the_newest_point_is_kept_when_the_page_is_closed_far_before_it(page):
+    """Somebody went back to look at something, and closes the page there. That point is
+    a moment then, only one, and also if there was no time to pack it."""
+    page.js(f"""
+      window.game = await start({{file: {file(GAME)}}});
+      await game.press("a");
+      game.send("speed", {{value: 4}});
+      await until(() => game.last.frame > 1400);
+      game.send("speed", {{value: 1}});
+      await game.press("a");
+      await game.pause();
+      window.newest = game.last.frame;
+      window.leave = async at => {{
+        game.send("seek", {{frame: newest - at}});
+        await until(() => game.last.frame === newest - at);
+        dispatchEvent(new Event("pagehide"));
+        dispatchEvent(new Event("pagehide"));
+      }};
+      await leave(400);        // less than ten seconds: then it is not worth a moment
+      await sleep(500);
+      window.none = game.moments.length;
+      return 1;
+    """)
+    result = page.js("""
+      await leave(1200);
+      const {id} = (await engine.games()).find(({own}) => own);
+      window.id = id;
+      await until(async () => (await store.readAll("moments")).some(({raw}) => !raw));
+      const [one, more] = await store.readAll("moments");
+      const {length} = await store.read("states", [id, one.n]);
+      game.send("pause", {on: false});       // it goes on from there after all
+      await until(() => game.notes.some(note => note.startsWith("The point you came")));
+      await game.frames(20);
+      return [none, one.frame === newest, one.auto, !more, length > 100,
+        game.moments.length, game.notes.at(-1)];
+    """)
+    kept = "The point you came from is kept as a moment."
+    assert result == [0, True, True, True, True, 1, kept]
+
+    # Now the worker that packs things does not answer, and the page is gone soon.
+    asleep = b"""
+      new BroadcastChannel("sleep").onmessage = () => {
+        DO.pack = () => new Promise(() => {});
+      };"""
+    swap("history.js", source("history.js") + asleep)
+    visit(page)
+    page.js(f"""
+      window.game = await start({{file: {file(GAME)}}});
+      game.send("speed", {{value: 4}});
+      await until(() => game.status.newest - game.status.oldest > 900);
+      await game.pause();
+      window.newest = game.last.frame;
+      game.send("seek", {{frame: 0}});
+      await until(() => game.last.frame === game.status.oldest);
+      new BroadcastChannel("sleep").postMessage(1);
+      await sleep(300);
+      dispatchEvent(new Event("pagehide"));
+      await sleep(60);
+      return 1;
+    """)
+    newest = page.js("newest")
+    Files.swapped.clear()
+    visit(page)
+    result = page.js(f"""
+      const before = (await store.readAll("moments")).map(({{raw}}) => !!raw);
+      window.game = await start({{file: {file(GAME)}}});
+      await until(async () => (await store.readAll("moments")).every(({{raw}}) => !raw));
+      const {{n, frame, picture}} = game.moments.at(-1);
+      game.send("moment", {{do: "load", n}});
+      await until(() => game.moments.length === 2 && game.last.frame > 10);
+      await game.frames(20);
+      await game.close();
+      return [before, frame, picture.slice(0, 10)];
+    """)
+    assert result == [[False, True], newest, "data:image"]
+
+
 def test_only_whole_saves_are_stored(page):
     """The memory of a cartridge while a game writes it bit by bit. The times are those
     of the game, which stands still during a pause."""
@@ -2158,6 +2235,38 @@ def test_a_save_that_cannot_be_stored_is_told_and_not_lost(page):
         "none": None,
         "times": ["string"] * 3,
     }
+
+
+def test_a_moment_that_cannot_be_stored_is_not_called_kept(page):
+    fill(page, False)
+    visit(page)
+    page.js(f"""
+      window.game = await start({{file: {file(GAME)}}});
+      game.send("moment", {{do: "save"}});
+      await until(() => game.notes.length);
+      game.send("speed", {{value: 4}});
+      await until(() => game.last.frame > 800);
+      game.send("speed", {{value: 1}});
+      return 1;
+    """)
+    fill(page, True)
+    result = page.js("""
+      game.send("moment", {do: "save"});
+      game.send("moment", {do: "save"});
+      await until(() => game.notes.length > 2);
+      game.send("seek", {frame: 60});
+      await until(() => game.last.frame === 60);
+      game.send("pause", {on: false});
+      await until(() => game.notes.some(note => note.startsWith("The point you came")));
+      const {notes, moments} = game;
+      await game.close();
+      return [notes.filter(note => !note.startsWith("Something")), moments.length];
+    """)
+    why = "could not be kept: there is no room left for this site on this device."
+    assert result == [
+        ["Moment kept.", *[f"This moment {why}"] * 2, f"The point you came from {why}"],
+        1,
+    ]
 
 
 def test_a_save_that_waits_is_kept_when_another_is_put_in(page):

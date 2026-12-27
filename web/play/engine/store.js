@@ -80,6 +80,7 @@ export const addMoment = (game, about, state) =>
   change(["moments", "states"], "readwrite", (moments, states) => {
     moments.put(about, [game, about.n]);
     states.put(state, [game, about.n]);
+    handOver(moments);
   });
 export const deleteMoment = (game, n) =>
   change(["moments", "states"], "readwrite", (moments, states) => {
