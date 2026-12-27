@@ -1381,6 +1381,10 @@
    "kind": "action",
    "players": 2,
    "together": "versus",
+   "partner": {
+    "as": "opponent",
+    "how": "Press Start. The AI joins on the right, in the brown cloak."
+   },
    "file": "firebrawl/game.bin",
    "bytes": 786432,
    "sha256": "08e09ba381b11e4f7ac966c439394e0d994c9f958050244a491146d01679d216",
@@ -2594,6 +2598,10 @@
    "hint": "Needs two players: both press X to say Yes.",
    "players": 2,
    "together": "versus",
+   "partner": {
+    "as": "opponent",
+    "how": "Press X to say Yes. The AI does the same and is the one on the right."
+   },
    "file": "w4f/game.wasm",
    "bytes": 37095,
    "sha256": "04086d6e2eb86e90f8b08fee7fd102b288a07e633836b2219b91b484148c130f",
