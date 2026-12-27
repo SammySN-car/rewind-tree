@@ -7,10 +7,12 @@ export const KINDS = {
 };
 export const about = game => ({kind: "more", ...game});
 
-/* The games of each kind that has any, in the order above, after those for two. */
+/* The games of each kind that has any, in the order above, after those with a trained AI and
+   those for two. */
 export function shelves(games) {
-  const two = games.filter(game => game.players > 1);
-  return [{kind: "together", title: "For two, with a friend or the AI", games: two},
+  return [{kind: "ai", title: "AI teammates and opponents",
+    games: games.filter(game => game.partner)},
+    {kind: "together", title: "For two", games: games.filter(game => game.players > 1)},
     ...Object.entries(KINDS).map(([kind, title]) =>
       ({kind, title, games: games.filter(game => about(game).kind === kind)}))]
     .filter(shelf => shelf.games.length);

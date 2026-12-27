@@ -189,8 +189,10 @@ def test_many_games_stand_on_shelves_and_can_be_found(site):
     page = show(site)
     assert hidden(page, "#finder")  # four games need no search
     page.js("localStorage.setItem('many', '1'); location.reload()")
-    page.wait("document.querySelectorAll('#free-list h3').length === 5")
+    page.wait("document.querySelectorAll('#free-list h3').length === 6")
     count = "document.querySelectorAll('%s').length"
+    assert text(page, "#kind-ai") == "AI teammates and opponents"
+    assert page.js(count % "#kind-ai + ul li") == 1
     assert page.js(count % "#kind-together + ul li") == 4
     assert "GB, AI teammate" in text(page, "#kind-together + ul li")
     assert "2 players" in text(page, "#kind-together + ul li:nth-child(2)")
@@ -216,7 +218,7 @@ def test_many_games_stand_on_shelves_and_can_be_found(site):
     assert look(words="", console="", two=True) == ("4 games", 4)
     assert look(words="racing 18") == ("1 game", 1)
     assert look(words="nothing like it")[0].startswith("No game fits")
-    assert look(words="", two=False)[1] == 4 + 14 + 8 + 1 + 3
+    assert look(words="", two=False)[1] == 1 + 4 + 14 + 8 + 1 + 3
     assert page.problems == []
 
 

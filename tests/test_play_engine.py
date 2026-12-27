@@ -11,6 +11,7 @@ import io
 import json
 import lzma
 import re
+import runpy
 import struct
 import threading
 import zipfile
@@ -247,6 +248,10 @@ def test_the_games_and_the_emulator_are_what_the_lists_say():
             assert part in words, game["id"]
     folders = {path.name for path in (PLAY / "games").iterdir() if path.is_dir()}
     assert folders == {game["id"] for game in GAMES}
+
+    # `python web/play/games/list.py` writes it.
+    names = runpy.run_path(str(PLAY / "games" / "list.py"))
+    assert (PLAY / "games" / "README.md").read_text("utf-8") == names["written"]()
 
     wasm = (PLAY / "cores" / "dingbat.wasm").read_bytes()
     record = (PLAY / "cores" / "README.md").read_text("utf-8")
