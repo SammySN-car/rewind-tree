@@ -12,6 +12,7 @@ import json
 import lzma
 import re
 import runpy
+import shutil
 import struct
 import subprocess
 import threading
@@ -2526,6 +2527,21 @@ def test_a_save_that_waits_is_kept_when_another_is_put_in(page):
       return [refused, kept, found];
     """)
     assert result == [1, 2, [9, 2, 1]]
+
+
+def test_whatever_somebody_does_no_save_is_lost():
+    """An invented game is played at random, without a browser: with saves, rewinding,
+    leaving, a page that is gone at once and a full disk. More of it, if you like:
+    `node tests/play_fuzz.mjs 1000 5000`."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("this needs Node")
+    version = subprocess.run([node, "-v"], capture_output=True, text=True).stdout
+    if int(version[1:].split(".")[0]) < 22:
+        pytest.skip("this needs Node 22")
+    command = [node, str(ROOT / "tests" / "play_fuzz.mjs"), "1", "25"]
+    done = subprocess.run(command, capture_output=True, text=True, timeout=110)
+    assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
 
 
 def test_a_browser_that_does_not_answer_is_told(page):
