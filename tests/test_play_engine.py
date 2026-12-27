@@ -605,6 +605,28 @@ def test_the_ai_joins_a_game_that_it_has_learned(page):
     assert result[3] == ["You play now, together with the AI."]
 
 
+def test_every_ai_has_three_levels_that_fit_its_game(page):
+    learned = [game["id"] for game in GAMES if "partner" in game]
+    assert {"super-tilt-bro", "thwaite"} <= set(learned)
+    result = page.js(
+        f"const learned = {json.dumps(learned)};"
+        """
+      const {partnerOf, Sight} = await import("/web/play/engine/partner.js");
+      const wrong = [], ram = Uint8Array.from({length: 65536}, (_, i) => i * 97);
+      for (const id of learned)
+        for (const level of [1, 2, 3]) {
+          const {about, network} = await partnerOf(id, level), sight = new Sight(about);
+          const view = sight.look(ram, 1, 0, new Float32Array(sight.size));
+          const worth = view && network.run(view);
+          if (worth?.length !== about.actions.length || !worth.every(Number.isFinite))
+            wrong.push([id, level]);
+        }
+      return wrong;
+    """
+    )
+    assert result == []
+
+
 def test_a_game_without_an_ai_says_so(page):
     result = page.js("""
       const game = await start("miniplanets");

@@ -574,6 +574,10 @@
    "warning": "It has flashing lights, which can cause seizures in people with photosensitive epilepsy.",
    "players": 2,
    "together": "coop",
+   "partner": {
+    "as": "teammate",
+    "how": "Choose 2 Players in the game's menu. The AI has the red cross-hair and guards the village with you."
+   },
    "file": "thwaite/game.nes",
    "bytes": 24592,
    "sha256": "a2df24d9c9f72e56c2fdc4c703becc47a5700ad0158da8208247635ebeb3779c",

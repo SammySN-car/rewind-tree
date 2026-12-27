@@ -2,7 +2,7 @@
 
      node training/match.mjs <game> <first.bin> <second.bin> [rounds] [seconds]
 
-   Instead of a file, "own:3" is the game's own AI of level 3 where it has one, "chance" presses
+   After a file, "@0.5" makes that one less sure of what it does, and "@2" surer. Instead of a file, "own:3" is the game's own AI of level 3 where it has one, "chance" presses
    anything, and "nobody" nothing. Teammates win nothing against each other: there it is told
    how a round went for both. `--json` says it for programs. */
 
@@ -13,9 +13,10 @@ import {Network, Sight, buttonsOf} from "../web/play/engine/partner.js";
 export function playerOf(name, about) {
   if (name === "nobody") return {run: () => null};
   if (name === "chance" || name.startsWith("own:")) return null;
-  const data = readFileSync(name);
-  return new Network(new Sight(about), about,
+  const [file, sure = 1] = name.split("@"), data = readFileSync(file);
+  const network = new Network(new Sight(about), about,
     data.buffer.slice(data.byteOffset, data.byteOffset + data.length));
+  return Object.assign(network, {sure: Number(sure)});
 }
 
 /* Plays one round and returns what `rules.about` says at its end. */
@@ -32,7 +33,7 @@ export function round({about, rules, machine, players, random, seconds = 120, ow
       else {
         const worth = network.run(sights[side].look(machine.ram, side, last[side], view));
         if (!worth) continue;
-        const most = Math.max(...worth), sure = about.sure ?? 1;
+        const most = Math.max(...worth), sure = network.sure;
         const chances = Array.from(worth, one => Math.exp(sure * (one - most)));
         let left = random() * chances.reduce((all, one) => all + one, 0);
         last[side] = Math.max(0, chances.findIndex(one => (left -= one) < 0));

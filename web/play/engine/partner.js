@@ -264,14 +264,15 @@ export class Partner {
     [this.last, this.held, this.left] = [0, 0, 3];
     // A button is let go before the next one, and nobody hurries through a menu.
     if (this.rest-- > 0) return 0;
-    const rule = about.menu.find(rule => is(rule.when));
+    const rule = about.menu.find(rule => (rule.side ?? side) === side && is(rule.when));
     if (!rule) return 0;
     this.rest = rule.rest ?? 5;
     return this.held = this.bits([rule.press[this.random() * rule.press.length | 0]]);
   }
-  /* By chance, but what is worth more comes more often. */
+  /* By chance, but what is worth more comes more often, all the more if it is `sure`. The list
+     `sure` of a game has a number for each level. */
   #choose(worth) {
-    const most = Math.max(...worth), sure = this.about.sure ?? 1;
+    const most = Math.max(...worth), sure = this.network.sure ?? 1;
     const chances = Array.from(worth, one => Math.exp(sure * (one - most)));
     let left = this.random() * chances.reduce((sum, one) => sum + one, 0);
     const which = chances.findIndex(chance => (left -= chance) < 0);
@@ -290,5 +291,6 @@ export async function partnerOf(id, level) {
   if (!(level >= 1 && level <= LEVELS)) throw new Error("there is no such level");
   const [about, data] = await Promise.all([get(`${id}.json`).then(one => one.json()),
     get(`${id}-${level}.bin`).then(one => one.arrayBuffer())]);
-  return {about, network: new Network(new Sight(about), about, data)};
+  const network = new Network(new Sight(about), about, data);
+  return {about, network: Object.assign(network, {sure: about.sure?.[level - 1] ?? 1})};
 }
