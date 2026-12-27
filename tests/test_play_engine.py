@@ -967,11 +967,11 @@ def test_the_ai_joins_a_game_that_it_has_learned(page):
       await game.frames(100);
       // It chooses its fighter by itself, and fights somebody who does nothing.
       const menu = async (...held) => { await both(held, []); await game.frames(20); };
-      for (let i = 0; i < 3; i++) await menu("start");
-      for (let i = 0; i < 12; i++) await menu("a");
-      await game.frames(300);
+      for (let i = 0; i < 40 && game.status.waits !== false; i++)
+        await menu(i < 3 ? "start" : "a");
+      // For four seconds, as it may wait behind its shield for two.
       const seen = new Set();
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 40 && seen.size <= 8; i++) {
         await game.frames(6);
         seen.add(game.last.sum);
       }

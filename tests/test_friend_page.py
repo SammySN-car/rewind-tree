@@ -514,5 +514,6 @@ def test_it_fits_on_every_screen(pair):
         for part in ("#both-back", "#pause", "#far-line", "#screens", "#leave"):
             one.wait(fits % part)
         # The picture keeps most of the room.
-        high = one.js("document.querySelector('#upper').getBoundingClientRect().height")
-        assert high > {"wide": 500, "tall": 200, "flat": 200}[name]
+        high = {"wide": 500, "tall": 200, "flat": 200}[name]
+        tall = "document.querySelector('#upper').getBoundingClientRect().height"
+        one.wait(f"{tall} > {high}")

@@ -1339,6 +1339,10 @@
    "kind": "action",
    "players": 2,
    "together": "coop",
+   "partner": {
+    "as": "teammate",
+    "how": "In the menu set Players to 2 with right, every time anew, then go down to Go and press Start. The AI is the blue one and pushes the cannon with you."
+   },
    "file": "ssss/game.bin",
    "bytes": 917504,
    "sha256": "188d8fc3b9095739f0432c8b853672b5f891359c7522b856f21629f001db43fe",
