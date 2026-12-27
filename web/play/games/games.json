@@ -1411,6 +1411,10 @@
     "source_url": "https://github.com/kapi21/miss-input-1-2-md/tree/44e0f6c1bd8c133e99c174352ade945b9b63a36b",
     "line": "Leap off walls and dodge spikes in tiny caves; the second part is also for two.",
     "licence_url": "miss-input/LICENCE.txt"
+   },
+   "partner": {
+    "as": "teammate",
+    "how": "Choose Multiplayer in the game's menu. The AI has the round head. A cave is done when you are both at the door."
    }
   },
   {

@@ -114,6 +114,7 @@ Many old games are best with two. In these the second controller can go to an AI
 |---|---|---|
 | Thwaite (NES) | your teammate | Both of you shoot down the missiles that fall on a village |
 | Kitty Game (WASM-4) | your teammate | Two cats look for lost kittens in a house that is another one each time |
+| Miss Input 2 (Mega Drive) | your teammate | Jump through 25 caves full of spikes, and meet at the door |
 | Seesaw Space Security Squad (Mega Drive) | your teammate | Push a cannon along a tilting beam and hold off the aliens |
 | disk-0 MADNESS (WASM-4) | your teammate | Swallow the discs of your own colour, and change it in time |
 | Super Uwol! (NES) | your teammate or opponent | Collect the coins of a haunted pyramid together, or be quicker than the other one |
@@ -130,7 +131,7 @@ Each of these players is a small neural network that learned one game by playing
 of moves, on one home computer. In Super Tilt Bro., Super Uwol! and disk-0 MADNESS it began with
 random buttons. In all the others a few simple written rules showed it the way at first, and then
 it went on alone. In Kitty Game it also has a good nose: it is told which way
-leads to the next kitten. A teammate also learned beside older versions of itself and beside
+leads to the next kitten, and in Miss Input 2 it knows the maps of the caves. A teammate also learned beside older versions of itself and beside
 somebody who does nothing, because it cannot know who you are. The networks run in your browser
 and need no server. [How they learned, and how to train your own](training/README.md).
 

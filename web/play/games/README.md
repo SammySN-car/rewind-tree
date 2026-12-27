@@ -93,7 +93,7 @@ made by `list.py`.
 | [Lawn Mower](https://shiru.untergrund.net/software.shtml) | Nintendo Entertainment System | Shiru | [Public domain](lawn-mower/LICENCE.txt) |
 | [Minekart Madness](https://github.com/mhughson/mbh-cart/tree/123d7742fbdce9120ad283737f172172670740f1) | Nintendo Entertainment System | Matt Hughson, Haller Zoltan and Tui | [MIT](minekart-madness/LICENCE.txt) |
 | [Miniplanets](https://github.com/sikthehedgehog/miniplanets/tree/0ac9c395289cc5d0837c96d45e61a27300e8eebc) | Mega Drive | Javier Degirolmo | [zlib licence](miniplanets/LICENCE.txt) |
-| [Miss Input 1 + 2](https://github.com/kapi21/miss-input-1-2-md/tree/44e0f6c1bd8c133e99c174352ade945b9b63a36b) (two people together) | Mega Drive | Chupi Games and Kapitostes | [GPL 3](miss-input/LICENCE.txt) |
+| [Miss Input 1 + 2](https://github.com/kapi21/miss-input-1-2-md/tree/44e0f6c1bd8c133e99c174352ade945b9b63a36b) (two people together, an AI has learned it) | Mega Drive | Chupi Games and Kapitostes | [GPL 3](miss-input/LICENCE.txt) |
 | [Moonwake](https://github.com/sdiaoune/moonwake/tree/0f45f5c53b5d054cc27ccb7c6f022188a952ed8c) | Game Boy | sdiaoune | [MIT, pictures and music CC BY 4.0](moonwake/LICENCE.txt) |
 | [Mordoboy](https://codeberg.org/lipucka/MORDOBOY-GBA) | Game Boy Advance | lipucka | [MIT, pictures and music CC BY 4.0](mordoboy/LICENCE.txt) |
 | [Ninja vs Knights](https://wasm4.org/play/ninja-vs-knights) | WASM-4 | Mr.Rafael | [CC BY-NC-SA 4.0](ninja-vs-knights/LICENCE.txt) |
