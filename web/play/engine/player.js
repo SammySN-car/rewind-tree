@@ -386,16 +386,22 @@ export class Player {
     this.goal = null;
     if (!on) {
       this.pilot = null;
-      this.saves.wentBack(this.core.battery());
+      const memory = this.core.battery();
+      this.saves.wentBack(memory);
       this.nextKeep = 0;
+      this.warned = !this.saves.holds(memory);
       return this.say("You play now, from here."
-        + (this.moments.has(this.beforeAI) ? " Where you were before is under Moments." : ""));
+        + (this.moments.has(this.beforeAI) ? " Where you were before is under Moments." : "")
+        + (this.warned ? " What the AI has saved in the game is not kept, until you save again." : ""));
     }
     this.mind ??= this.core.twin(seconds());
     if (!this.mind) return this.say("The AI cannot play this game.");
     await this.#leaveNewest();
     if (this.frame < this.newest) await this.#dropLater();
     await this.#saveNow();
+    // Of what the AI does nothing is stored, so it would never be finished.
+    if (this.saves.busy && !this.saves.endless)
+      return this.say("The game is saving just now. Let the AI play when it has finished.");
     this.beforeAI = null;
     this.#saveMoment(true, LEFT).then(n => { this.beforeAI = n; });
     this.paused = false;

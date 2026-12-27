@@ -1913,6 +1913,38 @@ def test_half_a_save_never_replaces_a_whole_one(page):
     ]
 
 
+def test_the_ai_waits_until_the_game_has_saved(page):
+    """Nothing is stored while it plays, so it would leave half a save behind."""
+    result = page.js(f"""{SAVER}
+      window.game = await start({{file}});
+      await half();
+      game.send("ai", {{on: true}});
+      await until(() => game.notes.length || game.status.ai);
+      const found = [game.notes.at(-1), !!game.status.ai];
+      await saved(1);
+      game.send("ai", {{on: true}});
+      await until(() => game.status.ai);
+      const {{sum}} = game.last;
+      let since = null;                    // it takes some of its mistakes back
+      await until(() => {{
+        const {{frame, back, sum: now}} = game.last;
+        if (back || now === sum) since = null;
+        else since ??= frame;
+        return since !== null && frame > since + 10;
+      }}, 40);
+      game.send("keys", {{held: ["b"]}});
+      await until(() => !game.status.ai);
+      await game.frames(5);
+      found.push(game.notes.at(-1), await kept());
+      await game.close();
+      return found;
+    """)
+    assert "The game is saving just now" in result[0] and not result[1]
+    assert "What the AI has saved in the game is not kept" in result[2]
+    assert "Where you were before is under Moments." in result[2]
+    assert result[3] == [1]
+
+
 def test_a_ds_game_that_writes_the_same_again_has_not_finished(page):
     """In the middle of its save the memory does not change for more than three seconds.
     Only the chip that holds it tells that the game still writes."""
