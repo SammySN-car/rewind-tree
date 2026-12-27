@@ -1636,6 +1636,10 @@
     "source_url": "https://github.com/Jan-Sikusi/mega-kharbal-deluxe/tree/730d14d7e7952f65ee23315151016ff0bb865c90",
     "line": "Football with flying cars: one team with a friend against the computer, or against each other.",
     "licence_url": "mega-kharbal-deluxe/LICENCE.txt"
+   },
+   "partner": {
+    "as": "teammate",
+    "how": "Press Start, choose 2V2 with right and press Start. Wait a moment until the AI has joined your team, then press Start again. The AI is car 2."
    }
   },
   {

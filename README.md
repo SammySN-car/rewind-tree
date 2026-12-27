@@ -118,6 +118,7 @@ Many old games are best with two. In these the second controller can go to an AI
 | Seesaw Space Security Squad (Mega Drive) | your teammate | Push a cannon along a tilting beam and hold off the aliens |
 | disk-0 MADNESS (WASM-4) | your teammate | Swallow the discs of your own colour, and change it in time |
 | Pickleball: 1985 Edition (NES) | your teammate | Doubles against two of the game's own players, who come in five strengths |
+| Mega KharBal Deluxe (Mega Drive) | your teammate | Football with flying cars, two against two |
 | Super Uwol! (NES) | your teammate or opponent | Collect the coins of a haunted pyramid together, or be quicker than the other one |
 | Air Hockey (NES) | your opponent | Slam the puck into the goal of the other one |
 | Super Tilt Bro. (NES) | your opponent | Knock each other off the platform. Even the medium one is not easy |
