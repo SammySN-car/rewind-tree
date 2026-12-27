@@ -2675,7 +2675,7 @@
    "hint": "A drives, B brakes. Reach the next gate before the time is up.",
    "file": "sunstreak/game.zip",
    "bytes": 17907136,
-   "sha256": "11e6d5486d93fd97426c1af23d498ae094c1dfd4a8606c3144cd112db8a6f0c8",
+   "sha256": "9e800e4fb60555c64a77a115883a1e1d61a86179c037f1e4b4670450e4e0acee",
    "cover": "sunstreak/cover.png",
    "credit": {
     "author": "sukoshi1507",
@@ -2695,7 +2695,7 @@
    "hint": "A opens and hides, hold B to run, but she hears it. Select is the light, Start the map and the options.",
    "file": "hollowmere/game.zip",
    "bytes": 10161184,
-   "sha256": "9e8ac6537540e4a31c445d290244eb03005a4ab8ca45caafaddd560fb4fec932",
+   "sha256": "744e90ba5c309dff037fdd4b68f284850568152163b63a3aaaffba6db7a9f547",
    "cover": "hollowmere/cover.png",
    "credit": {
     "author": "PowerBeef",
@@ -3426,7 +3426,7 @@
    "warning": "There is fighting with blood in this game. It is not for children.",
    "file": "rekkr/game.zip",
    "bytes": 14711402,
-   "sha256": "a438ed553571c8d5c096fa718a7820073690b9513a0f214f713ddefb2e5ad944",
+   "sha256": "fadf0b0ddb492c56e19ba5f56c8ac2e77413f287e8436cbcab31f2d41d7e9b0f",
    "cover": "rekkr/cover.png",
    "credit": {
     "author": "Revae, with TerminusEst13, Tom Jensen, lupinx-Kassman and others",
