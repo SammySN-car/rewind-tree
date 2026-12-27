@@ -28,6 +28,7 @@ function nothing(module) {
 }
 
 export class Core {
+  blind = false;   // whether nothing has to be drawn, see `cart.js`
   constructor(module, system) {
     Object.assign(this, {module, system});
     this.#make();
@@ -36,7 +37,7 @@ export class Core {
   }
 
   #make() {
-    const imports = {...nothing(this.module), cart: cartFor(() => this.wasm)};
+    const imports = {...nothing(this.module), cart: cartFor(() => this.wasm, () => this.blind)};
     this.wasm = new WebAssembly.Instance(this.module, imports).exports;
     this.wasm._initialize?.();
     if (this.plugged) this.plug(this.plugged);

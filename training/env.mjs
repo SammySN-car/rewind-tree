@@ -36,15 +36,17 @@ export async function gameOf(id) {
     const core = new Core(module, system);
     core.room(rom.length).set(rom);
     core.start(null, CLOCK);
-    return new Machine(core);
+    // A game that never looks at its own picture is faster without one.
+    return new Machine(core, !!rules.BLIND);
   };
   return {id, about, rules, make};
 }
 
 export class Machine {
-  constructor(core) { this.core = core; }
+  constructor(core, blind = false) { Object.assign(this, {core, blind}); }
   get ram() { return this.core.ram(); }
   run(first, second, draw = false) {
+    this.core.blind = this.blind && !draw;
     this.core.run({held: first | second << PLAYER, touch: -1, clock: CLOCK}, draw);
   }
   /* The names of the buttons for each player, for some frames, and then nothing for some. */

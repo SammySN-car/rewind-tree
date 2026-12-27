@@ -1,0 +1,31 @@
+diff --git a/core/sound/ym2612.c b/core/sound/ym2612.c
+index 4c881cf..fbbe701 100644
+--- a/core/sound/ym2612.c
++++ b/core/sound/ym2612.c
+@@ -2008,6 +2008,12 @@ void YM2612Update(int *buffer, int length)
+   int i;
+   int lt,rt;
+ 
++  /* Nobody listens: only the timers. */
++  for (i=0; i<length; i++)
++    INTERNAL_TIMER_A();
++  INTERNAL_TIMER_B(length);
++  return;
++
+   /* refresh PG increments and EG rates if required */
+   refresh_fc_eg_chan(&ym2612.CH[0]);
+   refresh_fc_eg_chan(&ym2612.CH[1]);
+diff --git a/libretro/libretro.c b/libretro/libretro.c
+index 91efcf2..c2b38a4 100644
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -3907,6 +3907,9 @@ void retro_run(void)
+       audio_hard_disable = false;
+    }
+ 
++   /* Nobody looks or listens. The sound chip keeps its timers, as games read them. */
++   do_skip = audio_hard_disable = 1;
++
+   /* Check whether current frame should
+   * be skipped */
+   if ((frameskip_type > 0) &&

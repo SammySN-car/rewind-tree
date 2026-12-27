@@ -99,8 +99,9 @@ export function prepared(bytes) {
   return all;
 }
 
-/* What `../cores/wasm4.wasm` asks of the page. `core` returns what that one exports. */
-export function cartFor(core) {
+/* What `../cores/wasm4.wasm` asks of the page. `core` returns what that one exports. While `blind`
+   returns true nothing is drawn, which is faster, but not for games that look at their picture. */
+export function cartFor(core, blind = () => false) {
   let game = {}, variables = [], memory, own, shown, copy, copyShown;
   /* The copy is somewhere else when the memory of the console has grown. */
   const look = () => {
@@ -118,6 +119,7 @@ export function cartFor(core) {
   };
   /* A function that draws, with what it reads besides the picture. */
   const draws = (name, reads) => (...values) => {
+    if (blind()) return;
     look();
     copyShown.set(shown);
     reads?.(...values);

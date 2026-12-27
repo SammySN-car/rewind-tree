@@ -1,0 +1,68 @@
+{
+ "skip": 4,
+ "layers": [256, 256],
+ "each": [64, 64],
+ "plays": [[27740, 0], [27775, 2], [27809, 0, false]],
+ "menu": [],
+ "fields": [
+  {"name": "x", "at": [[24, 25], [24, 25]], "through": [[27744, 6], [27748, 6]], "signed": true, "minus": 10240, "by": 10240},
+  {"name": "y", "at": [[20, 21], [20, 21]], "through": [[27744, 6], [27748, 6]], "signed": true, "minus": 10240, "by": 4096},
+  {"name": "speed across", "at": [[34, 35], [34, 35]], "through": [[27744, 6], [27748, 6]], "signed": true, "by": 128},
+  {"name": "speed down", "at": [[36, 37], [36, 37]], "through": [[27744, 6], [27748, 6]], "signed": true, "by": 512},
+  {"name": "jumps", "at": [[97], [97]], "through": [[27744, 6], [27748, 6]]},
+  {"name": "stands", "at": [[117], [117]], "through": [[27744, 6], [27748, 6]]},
+  {"name": "pushes hard", "at": [[122, 123], [122, 123]], "through": [[27744, 6], [27748, 6]], "by": 6},
+  {"name": "may push hard", "at": [[125], [125]], "through": [[27744, 6], [27748, 6]]},
+  {"name": "x apart", "kind": "apart", "at": [[24, 25], [24, 25]], "through": [[27744, 6], [27748, 6]], "signed": true, "by": 10240},
+  {"name": "y apart", "kind": "apart", "at": [[20, 21], [20, 21]], "through": [[27744, 6], [27748, 6]], "signed": true, "by": 4096},
+  {"name": "x to the cannon", "kind": "from", "at": [[24, 25], [24, 25]], "through": [[27744, 6], [27748, 6]], "both": [24, 25], "to": [27808], "signed": true, "by": 10240},
+  {"name": "y to the cannon", "kind": "from", "at": [[20, 21], [20, 21]], "through": [[27744, 6], [27748, 6]], "both": [20, 21], "to": [27808], "signed": true, "by": 4096},
+  {"name": "x of the cannon", "both": [24, 25], "through": [27808], "signed": true, "minus": 10240, "by": 10240},
+  {"name": "y of the cannon", "both": [20, 21], "through": [27808], "signed": true, "minus": 10240, "by": 4096},
+  {"name": "speed of the cannon", "both": [34, 35], "through": [27808], "signed": true, "by": 77},
+  {"name": "until it shoots", "both": 64, "through": [27808], "kind": "bits"},
+  {"name": "beam", "both": [27848, 27849], "minus": 512, "by": 256},
+  {"name": "aliens go across", "both": [27894, 27895], "signed": true, "by": 4},
+  {"name": "aliens go down", "both": [27896, 27897], "signed": true, "by": 4},
+  {"name": "aliens across", "both": [27890, 27891], "signed": true, "minus": -46, "by": 46},
+  {"name": "aliens down", "both": [27892, 27893], "signed": true, "by": 64},
+  {"name": "aliens left", "both": 27803, "by": 30},
+  {"name": "wave", "both": 27790, "by": 8},
+  {"name": "lives", "both": 27793, "by": 3},
+  {"name": "force of the aliens", "both": [27810, 27811], "by": 320}
+ ],
+ "many": [
+  {"name": "aliens that fly", "count": 30, "list": {"at": 1640, "step": 4, "places": 80}, "is": [[60, 3], [97, 10]], "fields": [
+   {"name": "x", "both": [24, 25], "signed": true, "minus": 10240, "by": 10240},
+   {"name": "y", "both": [20, 21], "signed": true, "minus": 7168, "by": 7168},
+   {"name": "x from the player", "kind": "from", "at": [[24, 25], [24, 25]], "through": [[27744, 6], [27748, 6]], "both": [24, 25], "signed": true, "by": 10240},
+   {"name": "y from the player", "kind": "from", "at": [[20, 21], [20, 21]], "through": [[27744, 6], [27748, 6]], "both": [20, 21], "signed": true, "by": 10240, "own": true},
+   {"name": "x from the cannon", "kind": "from", "at": [[24, 25], [24, 25]], "through": [27808], "both": [24, 25], "signed": true, "by": 10240, "own": true}
+  ]},
+  {"name": "aliens that land", "count": 16, "list": {"at": 1640, "step": 4, "places": 80}, "is": [[60, 3], [97, 10, false]], "fields": [
+   {"name": "x", "both": [24, 25], "signed": true, "minus": 10240, "by": 10240},
+   {"name": "y", "both": [20, 21], "signed": true, "minus": 7168, "by": 7168},
+   {"name": "x from the player", "kind": "from", "at": [[24, 25], [24, 25]], "through": [[27744, 6], [27748, 6]], "both": [24, 25], "signed": true, "by": 10240},
+   {"name": "y from the player", "kind": "from", "at": [[20, 21], [20, 21]], "through": [[27744, 6], [27748, 6]], "both": [20, 21], "signed": true, "by": 10240, "own": true},
+   {"name": "x from the cannon", "kind": "from", "at": [[24, 25], [24, 25]], "through": [27808], "both": [24, 25], "signed": true, "by": 10240, "own": true},
+   {"name": "speed across", "both": [34, 35], "signed": true, "by": 512},
+   {"name": "speed down", "both": [36, 37], "signed": true, "by": 512},
+   {"name": "what it does", "both": 97, "kind": "one", "of": 4}
+  ]},
+  {"name": "shots", "count": 6, "list": {"at": 1640, "step": 4, "places": 80}, "is": [[60, 5]], "fields": [
+   {"name": "x", "both": [24, 25], "signed": true, "minus": 10240, "by": 10240},
+   {"name": "y", "both": [20, 21], "signed": true, "minus": 7168, "by": 7168},
+   {"name": "x from the player", "kind": "from", "at": [[24, 25], [24, 25]], "through": [[27744, 6], [27748, 6]], "both": [24, 25], "signed": true, "by": 10240},
+   {"name": "y from the player", "kind": "from", "at": [[20, 21], [20, 21]], "through": [[27744, 6], [27748, 6]], "both": [20, 21], "signed": true, "by": 10240, "own": true},
+   {"name": "x from the cannon", "kind": "from", "at": [[24, 25], [24, 25]], "through": [27808], "both": [24, 25], "signed": true, "by": 10240, "own": true}
+  ]},
+  {"name": "horse", "count": 1, "list": {"at": 1640, "step": 4, "places": 80}, "is": [[60, 4]], "fields": [
+   {"name": "x", "both": [24, 25], "signed": true, "minus": 10240, "by": 10240},
+   {"name": "y", "both": [20, 21], "signed": true, "minus": 7168, "by": 7168},
+   {"name": "x from the player", "kind": "from", "at": [[24, 25], [24, 25]], "through": [[27744, 6], [27748, 6]], "both": [24, 25], "signed": true, "by": 10240},
+   {"name": "y from the player", "kind": "from", "at": [[20, 21], [20, 21]], "through": [[27744, 6], [27748, 6]], "both": [20, 21], "signed": true, "by": 10240, "own": true},
+   {"name": "x from the cannon", "kind": "from", "at": [[24, 25], [24, 25]], "through": [27808], "both": [24, 25], "signed": true, "by": 10240, "own": true}
+  ]}
+ ],
+ "actions": [[], ["left"], ["right"], ["a"], ["left", "a"], ["right", "a"], ["left", "b"], ["right", "b"]]
+}

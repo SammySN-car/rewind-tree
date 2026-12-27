@@ -1,0 +1,21 @@
+{
+ "skip": 4,
+ "layers": [256, 256],
+ "plays": [[25100, 5], [[24880, 24940], 2, false]],
+ "menu": [{"side": 1, "when": [[25100, 5], [24940, 2]], "press": ["a"], "rest": 8}],
+ "fields": [
+  {"name": "speed across", "at": [[24844], [24904]], "real": 4, "by": 2},
+  {"name": "speed down", "at": [[24848], [24908]], "real": 4, "by": 5},
+  {"name": "x apart", "at": [[24836], [24896]], "kind": "apart", "real": 4, "by": 200},
+  {"name": "y apart", "at": [[24840], [24900]], "kind": "apart", "real": 4, "by": 200},
+  {"name": "what it does", "at": [[24872], [24932]], "kind": "one", "of": 5},
+  {"name": "for how long", "at": [[24873], [24933]], "by": 100},
+  {"name": "looks to the right", "at": [[24879], [24939]]},
+  {"name": "flies", "at": [[24880], [24940]]},
+  {"name": "cards", "at": [[24832], [24892]], "by": 5},
+  {"name": "level", "both": 25556, "by": 20},
+  {"name": "time", "both": [25540, 25541], "by": 3600},
+  {"name": "house", "kind": "rooms", "at": [[24836], [24896]], "middle": [6, 5], "by": 80, "left": 7, "right": 7, "up": 8, "down": 6, "rooms": {"at": 25112, "count": 25120, "step": 28, "tile": 5}, "wanted": {"at": 25508, "count": 25516, "step": 48, "found": 41, "middle": [4, 3]}}
+ ],
+ "actions": [[], ["left"], ["right"], ["a"], ["left", "a"], ["right", "a"], ["b"]]
+}
