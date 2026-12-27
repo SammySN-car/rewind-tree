@@ -55,7 +55,7 @@ export function begin(machine, random) {
   return BUSY.includes(ram[STATE]) && ram[SHARE] < ENOUGH - 15 && !hangs(score(ram));
 }
 
-const LIFE = 0.25;
+const LIFE = 1;   // a whole field is worth 20
 export const score = ram => ({state: ram[STATE], lives: ram[LIVES], share: ram[SHARE],
   level: ram[LEVEL], inside: covered(ram) / ram[BALLS], cleared: ram[CLEARED] + 256 * ram[CLEARED + 1]});
 
@@ -65,10 +65,10 @@ export function judge(before, now) {
   now.tricked = now.share - before.share > 40 && now.inside > 0.5;
   const over = now.tricked || !BUSY.includes(now.state) || hangs(now);
   if (over) {
-    const worth = now.state === LEVEL_UP && !now.tricked ? 2 : now.tricked ? -3 - LIFE * now.lives : -1;
+    const worth = now.state === LEVEL_UP && !now.tricked ? 8 : now.tricked ? -12 - LIFE * now.lives : -4;
     return {reward: [worth, worth], over};
   }
-  const worth = 4 * Math.max(0, now.share - before.share) / 100
+  const worth = 0.2 * Math.max(0, now.share - before.share)
     - LIFE * Math.max(0, before.lives - now.lives);
   return {reward: [worth, worth], over};
 }

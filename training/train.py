@@ -176,6 +176,9 @@ def main() -> None:
     parser.add_argument("--rollout", type=int, default=64)
     parser.add_argument("--rate", type=float, default=3e-4)
     parser.add_argument("--gamma", type=float, default=0.995)
+    parser.add_argument(
+        "--back", type=float, default=0.95, help="how far gains reach back (lambda)"
+    )
     parser.add_argument("--entropy", type=float, default=0.01)
     parser.add_argument("--older", type=float, default=0.3, help="part of the rounds")
     parser.add_argument(
@@ -310,7 +313,7 @@ def main() -> None:
                 goes_on = (1 - over_[t]).unsqueeze(-1)
                 after = last if t == T - 1 else value_[t + 1]
                 surprise = reward_[t] + o.gamma * after * goes_on - value_[t]
-                gains[t] = gain = surprise + o.gamma * 0.95 * goes_on * gain
+                gains[t] = gain = surprise + o.gamma * o.back * goes_on * gain
             aims = gains + value_
         done += T * n * 2
         flat = mine_.reshape(-1).nonzero().squeeze(-1)
