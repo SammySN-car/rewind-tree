@@ -1,0 +1,44 @@
+Ninja vs Knights, by Mr.Rafael
+https://wasm4.org/play/ninja-vs-knights
+
+`game.wasm` is Endless runner with sword, bombs and shop money,
+unmodified.
+Its licence: CC BY-NC-SA 4.0
+
+Source: https://wasm4.org/play/ninja-vs-knights, commit
+a79314df03c7c859239f81a3958152c09c3aeaf9
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "This is an archive of games built for the WASM-4 console. They are licensed under Creative Commons BY-NC-SA."
+https://github.com/aduros/wasm4/blob/a79314df03c7c859239f81a3958152c09c3aeaf9/site/static/carts/README.md
+
+------------------------------------------------------------------------------
+
+# WASM-4 Carts
+
+This is an archive of games built for the [WASM-4](https://wasm4.org) console.
+
+They are licensed under [Creative Commons BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+------------------------------------------------------------------------------
+
+---
+author: Mr.Rafael <MrRafael-dev>
+date: 2022-08-20 04:00:00 GMT
+---
+
+# Ninja vs Knights
+
+A submission to the [WASM-4 Game Jam #2](https://itch.io/jam/wasm4-v2).
+
+Original page on [itch.io](https://mrrafael.itch.io/ninja-vs-knights).
+
+## Controls
+
+- **Left/Right:** Move the ninja.
+- **X/Spacebar:** Jump. Hold it to jump higher.
+- **Down:** Drop to the ground.
+- **Z:** Attack. The sword can attack knights, bombs and statues.

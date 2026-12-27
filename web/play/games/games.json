@@ -2435,6 +2435,368 @@
     "line": "Football with rocket cars: drive, jump and boost the ball into the goal.",
     "licence_url": "nitroxide/LICENCE.txt"
    }
+  },
+  {
+   "id": "kittygame",
+   "title": "Kitty Game",
+   "system": "W4",
+   "kind": "action",
+   "hint": "Any button starts. Player 2 presses any button to join as a second cat, also in the middle of a level.",
+   "players": 2,
+   "together": "coop",
+   "file": "kittygame/game.wasm",
+   "bytes": 62982,
+   "sha256": "51bcd53cbeea7571476cf70f50ac4ae82b0d7c0e1562a90f8049153f0d1ef026",
+   "cover": "kittygame/cover.png",
+   "credit": {
+    "author": "Cannon Tuttle (CanyonTurtle), BurntSugar",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/kittygame",
+    "line": "Two cats run and climb through a new house each time and find the lost kittens.",
+    "licence_url": "kittygame/LICENCE.txt"
+   }
+  },
+  {
+   "id": "glitch-dungeon",
+   "title": "Glitch Dungeon",
+   "system": "W4",
+   "kind": "puzzle",
+   "file": "glitch-dungeon/game.wasm",
+   "bytes": 62135,
+   "sha256": "313ff7ee3f0894d670df566c639f40916f95c5b06ea59e6efc17551ec03e9af4",
+   "cover": "glitch-dungeon/cover.png",
+   "credit": {
+    "author": "jakeonaut, Wormi",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/glitch-dungeon",
+    "line": "Escape a dungeon whose rules you change with spells: feather falling, gravity and more.",
+    "licence_url": "glitch-dungeon/LICENCE.txt"
+   }
+  },
+  {
+   "id": "disk-0-madness",
+   "title": "disk-0 MADNESS",
+   "system": "W4",
+   "kind": "action",
+   "hint": "X twice starts. Player 2 presses X during the game to join and brings three more hearts.",
+   "players": 2,
+   "together": "coop",
+   "file": "disk-0-madness/game.wasm",
+   "bytes": 54280,
+   "sha256": "4552c6048b60afd6fe8e5186b3a3632f15fa490ccf059985693cad7040f98338",
+   "cover": "disk-0-madness/cover.png",
+   "credit": {
+    "author": "Max Curzi",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/disk-0-madness",
+    "line": "Swallow the discs of your colour, dodge the others, change colour in time.",
+    "licence_url": "disk-0-madness/LICENCE.txt"
+   }
+  },
+  {
+   "id": "totally-not-sumo",
+   "title": "Totally Not Sumo",
+   "system": "W4",
+   "kind": "sport",
+   "hint": "Needs two players. The fight begins at once.",
+   "players": 2,
+   "together": "versus",
+   "file": "totally-not-sumo/game.wasm",
+   "bytes": 19320,
+   "sha256": "8482a346c2fe4794cd393d5936a38ed58d329bf60fa32b9c99870b260152c928",
+   "cover": "totally-not-sumo/cover.png",
+   "credit": {
+    "author": "Andre L. Alvares (Andre-LA)",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/totally-not-sumo",
+    "line": "Each player steers two wrestlers at once and pushes the other pair out of the ring.",
+    "licence_url": "totally-not-sumo/LICENCE.txt"
+   }
+  },
+  {
+   "id": "annoyingrobots",
+   "title": "Annoying Robots",
+   "system": "W4",
+   "kind": "board",
+   "hint": "Three computer opponents. For two, choose 2P LOCAL and take turns with the buttons of player 1.",
+   "file": "annoyingrobots/game.wasm",
+   "bytes": 18398,
+   "sha256": "5ddf10cb816a64527f9b15f1bd29d3ee04343d8a508f4e81a9afce67a1a3017c",
+   "cover": "annoyingrobots/cover.png",
+   "credit": {
+    "author": "Shimon Ulewicz",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/annoyingrobots",
+    "line": "A board game of robots that climb and jump over each other to reach the other side.",
+    "licence_url": "annoyingrobots/LICENCE.txt"
+   }
+  },
+  {
+   "id": "ninja-vs-knights",
+   "title": "Ninja vs Knights",
+   "system": "W4",
+   "kind": "action",
+   "file": "ninja-vs-knights/game.wasm",
+   "bytes": 59424,
+   "sha256": "e65e44e8310ab95377da6f302006c855d160db83edd0660a0b8e3451eb7bb882",
+   "cover": "ninja-vs-knights/cover.png",
+   "credit": {
+    "author": "Mr.Rafael",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/ninja-vs-knights",
+    "line": "Run through the night, jump over spikes and fight knights with your sword.",
+    "licence_url": "ninja-vs-knights/LICENCE.txt"
+   }
+  },
+  {
+   "id": "journey-to-entorus",
+   "title": "Journey to Entorus",
+   "system": "W4",
+   "kind": "action",
+   "hint": "Hold Z to skip the talk. Practice Mode under Options makes it easy.",
+   "file": "journey-to-entorus/game.wasm",
+   "bytes": 55973,
+   "sha256": "dc2a07716a3293814a529e5162fdea44df01f035075bc4ebbb5b7f9ead4bde12",
+   "cover": "journey-to-entorus/cover.png",
+   "credit": {
+    "author": "Marcus Ramse (JerwuQu)",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/journey-to-entorus",
+    "line": "Fly to Entorus through a hail of shots, with a short story and a practice mode.",
+    "licence_url": "journey-to-entorus/LICENCE.txt"
+   }
+  },
+  {
+   "id": "w4f",
+   "title": "Win 4 Fighter",
+   "system": "W4",
+   "kind": "sport",
+   "hint": "Needs two players: both press X to say Yes.",
+   "players": 2,
+   "together": "versus",
+   "file": "w4f/game.wasm",
+   "bytes": 37095,
+   "sha256": "04086d6e2eb86e90f8b08fee7fd102b288a07e633836b2219b91b484148c130f",
+   "cover": "w4f/cover.png",
+   "credit": {
+    "author": "Kris Dabrowski (ChuuniMage)",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/w4f",
+    "line": "A tiny fighting game about distance: punch, guard and throw, or push the other one off.",
+    "licence_url": "w4f/LICENCE.txt"
+   }
+  },
+  {
+   "id": "wired",
+   "title": "Wired",
+   "system": "W4",
+   "kind": "puzzle",
+   "hint": "Up and down with Z use what is above and below you.",
+   "file": "wired/game.wasm",
+   "bytes": 36176,
+   "sha256": "5bfd28014ca066c492cd34751b93c5bf3432290a3eb534f0b9eac010f32a3852",
+   "cover": "wired/cover.png",
+   "credit": {
+    "author": "Louis Pearson",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/wired",
+    "line": "Plug cables, pull levers and bring power to the doors on the way to the coins.",
+    "licence_url": "wired/LICENCE.txt"
+   }
+  },
+  {
+   "id": "catacombs-of-the-damned",
+   "title": "Catacombs of the Damned",
+   "system": "ARDU",
+   "kind": "action",
+   "hint": "Sound is off at first: change it in the menu.",
+   "file": "catacombs-of-the-damned/game.hex",
+   "bytes": 78460,
+   "sha256": "95486de41a522eff675e8d0c0fc93e4838016feab1d0c832ff783e9c90580290",
+   "cover": "catacombs-of-the-damned/cover.png",
+   "credit": {
+    "author": "James Howard",
+    "licence": "MIT",
+    "source_url": "https://github.com/jhhoward/Arduboy3D/raw/929db9f3429cc20a318934099d992f1219a081bd/Package/Arduboy3D.hex/tree/929db9f3429cc20a318934099d992f1219a081bd",
+    "line": "Throw fireballs in a 3D dungeon of ten floors that is new each time.",
+    "licence_url": "catacombs-of-the-damned/LICENCE.txt"
+   }
+  },
+  {
+   "id": "mystic-balloon",
+   "title": "Mystic Balloon",
+   "system": "ARDU",
+   "kind": "puzzle",
+   "hint": "In the menus B means yes and A means back.",
+   "file": "mystic-balloon/game.hex",
+   "bytes": 80572,
+   "sha256": "f5beaa8401bce20e98458f88926882c0abb46e82dd99b6fa1b476bdbb6efc6cf",
+   "cover": "mystic-balloon/cover.png",
+   "credit": {
+    "author": "TEAM a.r.g. (Gaveno, CastPixel, JO3RI, Martian220)",
+    "licence": "MIT",
+    "source_url": "https://github.com/T-arg/ID-34-Mystic-Balloon/raw/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96/MYBL_AB/build/arduino.avr.leonardo/MYBL_AB.ino.hex/tree/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96",
+    "line": "Walk, jump and float with balloons through 35 levels of a dream full of ghosts.",
+    "licence_url": "mystic-balloon/LICENCE.txt"
+   }
+  },
+  {
+   "id": "dark-and-under",
+   "title": "Dark & Under",
+   "system": "ARDU",
+   "kind": "story",
+   "file": "dark-and-under/game.hex",
+   "bytes": 77356,
+   "sha256": "10d03dc232f001f249d51532b557ea1a7c08d1ab1419e7302ac1bcfa57de9173",
+   "cover": "dark-and-under/cover.png",
+   "credit": {
+    "author": "Garage Collective",
+    "licence": "BSD 3-clause",
+    "source_url": "https://github.com/Garage-Collective/Dark-And-Under/releases/download/V2.0.3/Dark-And-Under.hex/tree/7dd8f6a03eb179cec12ebc9261ddcb7a88259ce5",
+    "line": "Explore dark halls step by step, fight monsters and find better weapons.",
+    "licence_url": "dark-and-under/LICENCE.txt"
+   }
+  },
+  {
+   "id": "virus-lqp-79",
+   "title": "VIRUS LQP-79",
+   "system": "ARDU",
+   "kind": "action",
+   "hint": "In the menus B means yes and A means back.",
+   "file": "virus-lqp-79/game.hex",
+   "bytes": 80641,
+   "sha256": "89236eed96eb1178a186e496754aa12dd0e3fd5e575444930bfe8a7e2b21267a",
+   "cover": "virus-lqp-79/cover.png",
+   "credit": {
+    "author": "TEAM a.r.g. (Fuopy, JO3RI, STG, CastPixel, Justin Cyr)",
+    "licence": "MIT",
+    "source_url": "https://github.com/T-arg/ID-40-VIRUS-LQP-79/raw/ed3f05c8696cf66c170132f2928ba4268495240d/VLQP_AB/build/arduino.avr.leonardo/VLQP_AB.ino.hex/tree/ed3f05c8696cf66c170132f2928ba4268495240d",
+    "line": "Save the survivors from the zombies, seen from above, level after level.",
+    "licence_url": "virus-lqp-79/LICENCE.txt"
+   }
+  },
+  {
+   "id": "ardugolf",
+   "title": "ArduGolf",
+   "system": "ARDU",
+   "kind": "sport",
+   "file": "ardugolf/game.hex",
+   "bytes": 77740,
+   "sha256": "490762efcb30f85473443d91c16d22174f4cfab66371ad68e27c83dd1a9fd879",
+   "cover": "ardugolf/cover.png",
+   "credit": {
+    "author": "Peter Brown (tiberiusbrown)",
+    "licence": "MPL 2.0",
+    "source_url": "https://github.com/tiberiusbrown/arduboy_minigolf/raw/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666/ardugolf.hex/tree/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666",
+    "line": "Minigolf in 3D over 18 holes, alone against the par.",
+    "licence_url": "ardugolf/LICENCE.txt"
+   }
+  },
+  {
+   "id": "ardurogue",
+   "title": "ArduRogue",
+   "system": "ARDU",
+   "kind": "story",
+   "hint": "Do not take the stairs up at the start: they lead out of the dungeon.",
+   "file": "ardurogue/game.hex",
+   "bytes": 77476,
+   "sha256": "fa466ddc6c7493b7304db189ed83b34b66fb848b7ee0fa0e39d0142d4a5dd618",
+   "cover": "ardurogue/cover.png",
+   "credit": {
+    "author": "Peter Brown (tiberiusbrown)",
+    "licence": "MPL 2.0",
+    "source_url": "https://github.com/tiberiusbrown/ardurogue/raw/35b13869e82ab9ea449835c2d9a0658cf147390f/ardurogue.hex/tree/35b13869e82ab9ea449835c2d9a0658cf147390f",
+    "line": "A classic dungeon in turns: monsters, potions, scrolls and rings, never the same twice.",
+    "licence_url": "ardurogue/LICENCE.txt"
+   }
+  },
+  {
+   "id": "under-the-tower",
+   "title": "Under the Tower",
+   "system": "ARDU",
+   "kind": "story",
+   "file": "under-the-tower/game.hex",
+   "bytes": 80220,
+   "sha256": "9802dc24ddc9314d50406b3380a7dbbbff96cc05c4af678b64294158414f78ec",
+   "cover": "under-the-tower/cover.png",
+   "credit": {
+    "author": "wuuff",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/wuuff/under-the-tower-arduboy/releases/download/v1.1/under_the_tower_arduboy.hex/tree/b510e66d5e58883d4f8fc3846fe72644cdc4594e",
+    "line": "A story in a dying city: leave the mud of the river and look for a better life.",
+    "licence_url": "under-the-tower/LICENCE.txt"
+   }
+  },
+  {
+   "id": "arduchess",
+   "title": "ArduChess",
+   "system": "ARDU",
+   "kind": "board",
+   "hint": "White and black can each be a person or the computer. Two people take turns with the same buttons.",
+   "file": "arduchess/game.hex",
+   "bytes": 77800,
+   "sha256": "3266db7fd41cd921d7c98ed33b3e2d53a77b1f2a1f74c5c945dfba123de0d0d1",
+   "cover": "arduchess/cover.png",
+   "credit": {
+    "author": "Peter Brown (tiberiusbrown)",
+    "licence": "MPL 2.0",
+    "source_url": "https://github.com/tiberiusbrown/arduchess/raw/067feba2b35e5ca836a3d3fdc0f0e767cdc2e3b4/arduchess/arduchess.hex/tree/067feba2b35e5ca836a3d3fdc0f0e767cdc2e3b4",
+    "line": "Chess against a computer that you can make as strong or as careless as you like.",
+    "licence_url": "arduchess/LICENCE.txt"
+   }
+  },
+  {
+   "id": "microcity",
+   "title": "MicroCity",
+   "system": "ARDU",
+   "kind": "puzzle",
+   "file": "microcity/game.hex",
+   "bytes": 66892,
+   "sha256": "2464ee3d7ac715b8ce430d32f1d6656b5e286cf9ef8d861ec2782423c5f7e384",
+   "cover": "microcity/cover.png",
+   "credit": {
+    "author": "James Howard",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/jhhoward/MicroCity/releases/download/v1.3/MicroCity.hex/tree/ae265f1923e9ac9789df601bb438faa29b7ae339",
+    "line": "Build a city: roads, power, houses and factories, and keep the budget in order.",
+    "licence_url": "microcity/LICENCE.txt"
+   }
+  },
+  {
+   "id": "sirene",
+   "title": "Sirène",
+   "system": "ARDU",
+   "kind": "action",
+   "hint": "In the menus B means yes and A means back.",
+   "file": "sirene/game.hex",
+   "bytes": 80654,
+   "sha256": "a1a23c6b7528f45ba77aba2375b95d96c841f07260cebb561b45a0350f540aa1",
+   "cover": "sirene/cover.png",
+   "credit": {
+    "author": "TEAM a.r.g. (Justin Cyr, JO3RI)",
+    "licence": "MIT",
+    "source_url": "https://github.com/T-arg/ID-42-Sirene/raw/d4c1d25a07a07ddf5d92d7951251004afdc4e993/SRN_AB/build/arduino.avr.leonardo/SRN_AB.ino.hex/tree/d4c1d25a07a07ddf5d92d7951251004afdc4e993",
+    "line": "A mermaid with a trident fights fish and octopuses under water, with big bosses at the end.",
+    "licence_url": "sirene/LICENCE.txt"
+   }
+  },
+  {
+   "id": "space-cab",
+   "title": "Space Cab",
+   "system": "ARDU",
+   "kind": "action",
+   "hint": "The title is already the first ride: pick up the waiting person and fly out through the gap in the roof.",
+   "file": "space-cab/game.hex",
+   "bytes": 79136,
+   "sha256": "a751fa23b3ad60b863ceba79ab174f4d14c58d8194f98393e3d5d9a5080f8b9b",
+   "cover": "space-cab/cover.png",
+   "credit": {
+    "author": "Press Play On Tape (Vampirics, Filmote)",
+    "licence": "BSD 3-clause",
+    "source_url": "https://github.com/Press-Play-On-Tape/SpaceCab/releases/download/V1.0.1/SpaceCab.hex/tree/928747e379fd91e95ba332b0200e9b1641e5b99c",
+    "line": "Fly a taxi in space: land softly, take the passengers to their gate, watch the fuel.",
+    "licence_url": "space-cab/LICENCE.txt"
+   }
   }
  ]
 }

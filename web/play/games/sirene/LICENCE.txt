@@ -1,0 +1,56 @@
+Sirène, by TEAM a.r.g. (Justin Cyr, JO3RI)
+https://github.com/T-arg/ID-42-Sirene/raw/d4c1d25a07a07ddf5d92d7951251004afdc4e993/SRN_AB/build/arduino.avr.leonardo/SRN_AB.ino.hex
+
+`game.hex` is Underwater shooter with bosses,
+unmodified.
+Its licence: MIT
+
+Source: https://github.com/T-arg/ID-42-Sirene/raw/d4c1d25a07a07ddf5d92d7951251004afdc4e993/SRN_AB/build/arduino.avr.leonardo/SRN_AB.ino.hex, commit
+d4c1d25a07a07ddf5d92d7951251004afdc4e993
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "The MIT License (MIT) Copyright (c) 2016 TEAM a.r.g."
+https://github.com/T-arg/ID-42-Sirene/blob/d4c1d25a07a07ddf5d92d7951251004afdc4e993/LICENSE
+
+------------------------------------------------------------------------------
+
+The MIT License (MIT)
+
+Copyright (c) 2016 TEAM a.r.g.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# Sirène
+![Image](https://raw.githubusercontent.com/T-arg/ID-42-Sirene/master/art/banner-ID-42.png)
+
+Sirène :
+
+**Download latest Arduboy version and source :**
+MADE by TEAM a.r.g. :
+
+2016 - JUSTIN CYR - JO3RI
+
+Thanks to MLXXXp for his help on switching from ARGlib to the Arduboy 2 library
+
+Game License: MIT : https://opensource.org/licenses/MIT

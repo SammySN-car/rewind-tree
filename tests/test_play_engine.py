@@ -229,7 +229,7 @@ def test_the_games_and_the_emulator_are_what_the_lists_say():
     assert {game["system"] for game in GAMES} == {
         *("GB", "GBA", "DS", "NES", "MD", "SMS", "NGP"),
         *("SNES", "LYNX", "A26", "SV"),
-        *("PSX", "A78", "SG", "GG", "PCE", "VB"),
+        *("PSX", "A78", "SG", "GG", "PCE", "VB", "W4", "ARDU"),
     }
     for game in GAMES:
         data = (PLAY / "games" / game["file"]).read_bytes()

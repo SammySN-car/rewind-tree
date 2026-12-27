@@ -1,0 +1,53 @@
+Wired, by Louis Pearson
+https://wasm4.org/play/wired
+
+`game.wasm` is Puzzle platformer about cables, levers and circuits,
+unmodified.
+Its licence: CC BY-NC-SA 4.0
+
+Source: https://wasm4.org/play/wired, commit
+a79314df03c7c859239f81a3958152c09c3aeaf9
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "This is an archive of games built for the WASM-4 console. They are licensed under Creative Commons BY-NC-SA."
+https://github.com/aduros/wasm4/blob/a79314df03c7c859239f81a3958152c09c3aeaf9/site/static/carts/README.md
+
+------------------------------------------------------------------------------
+
+# WASM-4 Carts
+
+This is an archive of games built for the [WASM-4](https://wasm4.org) console.
+
+They are licensed under [Creative Commons BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+------------------------------------------------------------------------------
+
+---
+author: Louis Pearson <desttinghim>
+date: 2022-08-22 22:42:00 MST
+---
+
+# Wired
+Collect coins by solving puzzles with wires and circuits. How many can you get?
+
+Controls:
+
+Left/Right - Move character
+
+Up/Down - Interact above/below
+
+Z - Interact (grab wires, flip switches)
+
+X - Jump
+
+## v0.2.0
+
+- Added a couple more puzzles to smooth out difficulty curve
+- Made it easier to manipulate levers and wires
+
+## Links
+[Wired on Itch.io](https://desttinghim.itch.io/wired)
+[Github Repository](https://github.com/desttinghim/wired)

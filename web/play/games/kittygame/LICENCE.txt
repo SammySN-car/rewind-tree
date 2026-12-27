@@ -1,0 +1,41 @@
+Kitty Game, by Cannon Tuttle (CanyonTurtle), BurntSugar
+https://wasm4.org/play/kittygame
+
+`game.wasm` is Platform game: find all the kitties in generated levels, with jump cards,
+unmodified.
+Its licence: CC BY-NC-SA 4.0
+
+Source: https://wasm4.org/play/kittygame, commit
+a79314df03c7c859239f81a3958152c09c3aeaf9
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "This is an archive of games built for the WASM-4 console. They are licensed under Creative Commons BY-NC-SA."
+https://github.com/aduros/wasm4/blob/a79314df03c7c859239f81a3958152c09c3aeaf9/site/static/carts/README.md
+
+------------------------------------------------------------------------------
+
+# WASM-4 Carts
+
+This is an archive of games built for the [WASM-4](https://wasm4.org) console.
+
+They are licensed under [Creative Commons BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+------------------------------------------------------------------------------
+
+---
+author: Cannon Tuttle <CanyonTurtle>
+date: 2024-1-11
+---
+
+# Kitty Game
+
+Find the kitties!! Move with arrow keys, jump / use cards with buttons. Supports 2-4 player netplay multiplayer. Enjoy!
+
+See source code here: <https://github.com/canyonturtle/kittygame>
+
+Play latest development release here: <https://canyonturtle.github.io/kittygame>
+
+Find and play older/experimental versions here: <https://github.com/CanyonTurtle/kittygame/releases>

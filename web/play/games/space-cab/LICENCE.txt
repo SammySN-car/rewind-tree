@@ -1,0 +1,75 @@
+Space Cab, by Press Play On Tape (Vampirics, Filmote)
+https://github.com/Press-Play-On-Tape/SpaceCab/releases/download/V1.0.1/SpaceCab.hex
+
+`game.hex` is Flying taxi: land softly, collect passengers, watch the fuel,
+unmodified.
+Its licence: BSD 3-clause
+
+Source: https://github.com/Press-Play-On-Tape/SpaceCab/releases/download/V1.0.1/SpaceCab.hex, commit
+928747e379fd91e95ba332b0200e9b1641e5b99c
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "BSD 3-Clause License Copyright (c) 2017, All rights reserved."
+https://github.com/Press-Play-On-Tape/SpaceCab/blob/928747e379fd91e95ba332b0200e9b1641e5b99c/LICENSE
+
+------------------------------------------------------------------------------
+
+BSD 3-Clause License
+
+Copyright (c) 2017,
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+
+# SpaceCab
+![Screenshot](/Assets/SpaceCabBanner.png)
+
+@Vampirics and @filmote are proud to announce Version 1.0 of Space Cab - a tribute to the classic Commodore 64 game [Space Taxi](https://en.wikipedia.org/wiki/Space_Taxi).
+
+Collect and deliver customers to their destination as quickly as possible to make the most money!  But be careful and make sure you do not run out of fuel, land without deploying your landing gear or squash a customer.
+
+
+| Button | Function |
+|---|---|
+|A Button | Thruster. |
+|B Button | Deploy landing gear.|
+|Left and Right&nbsp;&nbsp;| Steering.|
+
+</br>
+
+
+On the High Score screen, pressing and holding the up and down buttons simultaneously for a few seconds resets the high scores.
+
+As always, thanks to @pharap for his advice, help and problem solving skills.  There is a tribute level in the game with his skull in it!
+
+<img src="/distributable/Screenshot_01.png" data-canonical-src="/distributable/Screenshot_01.png" width="320" height="160" />&nbsp;&nbsp;<img src="/distributable/Screenshot_02.png" data-canonical-src="/distributable/Screenshot_02.png" width="320" height="160" />
+
+<img src="/distributable/Screenshot_03.png" data-canonical-src="/distributable/Screenshot_03.png" width="320" height="160" />&nbsp;&nbsp;<img src="/distributable/Screenshot_04.png" data-canonical-src="/distributable/Screenshot_04.png" width="320" height="160" />

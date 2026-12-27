@@ -1,0 +1,65 @@
+Catacombs of the Damned, by James Howard
+https://github.com/jhhoward/Arduboy3D/raw/929db9f3429cc20a318934099d992f1219a081bd/Package/Arduboy3D.hex
+
+`game.hex` is First-person 3D shooter through 10 generated floors,
+unmodified.
+Its licence: MIT
+
+Source: https://github.com/jhhoward/Arduboy3D/raw/929db9f3429cc20a318934099d992f1219a081bd/Package/Arduboy3D.hex, commit
+929db9f3429cc20a318934099d992f1219a081bd
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "MIT License Copyright (c) 2019 James Howard Permission is hereby granted, free of charge, to any person obtaining a copy"
+https://github.com/jhhoward/Arduboy3D/blob/929db9f3429cc20a318934099d992f1219a081bd/LICENSE
+
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2019 James Howard
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# Catacombs of the damned!
+
+![Demo](Images/demo.gif)
+
+Catacombs of the damned! is a first person shooter / dungeon crawler for the [Arduboy miniature game system](https://www.arduboy.com) where you navigate 10 floors of a randomly generated dungeon dispatching monsters with your magic fireballs whilst collecting as much loot as possible.
+
+It was partly inspired by the [Catacomb 3D series](https://www.gog.com/game/catacombs_pack) of games.
+
+Features:
+- Smooth 3D gameplay!
+- Sound effects!
+- Randomly generated levels!
+- Four different types of monsters!
+- Lot of loot to collect!
+
+## Build instructions
+To compile from source you will need the [Arduboy2 library](https://github.com/MLXXXp/Arduboy2) and the [ArduboyTones library](https://github.com/MLXXXp/ArduboyTones) as well as the Arduino IDE
+
+Open /Source/Arduboy3D/Arduboy3D.ino in the Arduino IDE and hit build
+
+## Community thread
+Read about the development history and post your comments on the [Arduboy forum thread](https://community.arduboy.com/t/another-fps-style-3d-demo/6565)

@@ -1,0 +1,87 @@
+disk-0 MADNESS, by Max Curzi
+https://wasm4.org/play/disk-0-madness
+
+`game.wasm` is Arcade survival: swallow discs of your own colour, dodge the others; music grows with difficulty,
+unmodified.
+Its licence: CC BY-NC-SA 4.0
+
+Source: https://wasm4.org/play/disk-0-madness, commit
+a79314df03c7c859239f81a3958152c09c3aeaf9
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "This is an archive of games built for the WASM-4 console. They are licensed under Creative Commons BY-NC-SA."
+https://github.com/aduros/wasm4/blob/a79314df03c7c859239f81a3958152c09c3aeaf9/site/static/carts/README.md
+
+pictures: "Code license MIT License Asset license Creative Commons Attribution_NonCommercial v4.0 International"
+https://maxcurzi.itch.io/disk-0-madness
+
+pictures: "assets/dev_images/photo-1634143407677-e19f75512b69.avif (the name of a photo from unsplash.com, whose licence allows changed use free of charge; the title is drawn after it)"
+https://github.com/maxcurzi/disk-0-madness
+
+------------------------------------------------------------------------------
+
+# WASM-4 Carts
+
+This is an archive of games built for the [WASM-4](https://wasm4.org) console.
+
+They are licensed under [Creative Commons BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+------------------------------------------------------------------------------
+
+---
+author: Max Curzi <maxcurzi>
+date: 2022-08-21
+---
+
+# disk-0 MADNESS
+
+A submission to the [WASM-4 Game Jam #2](https://itch.io/jam/wasm4-v2).
+
+Original page on [itch.io](https://maxcurzi.itch.io/disk-0-madness).
+
+## Objective
+__Avoid enemies that have a different color than yours and absorb the ones with the same color as yours.__
+
+Trigger bombs to switch the enemies' color to yours!
+
+Survive as long as possible.
+The game gets harder the longer you play, and the music adapts to the difficulty.
+You can gain a first extra life at 100.000 points, and more with more points :)
+
+## Controls
+### MOUSE:
+- __Left Button Hold__ Move the disk (you!). The disk will follow the mouse cursor.
+- __Right Button Click__ Switch your color.
+- __Middle mouse__: Change palette.
+
+### KEYBOARD:
+- __Arrows__: Move the disk (you!).
+- __X/Spacebar:__ Switch your color.
+- __Z:__ Change palette.
+
+## Multiplayer
+### Local
+Up to 4 players can play together locally or online.
+
+To play local multiplayer, you can connect multiple physical USB controllers. Xbox or PlayStation controllers are known to work best.
+
+
+| Player # |Directions| X button| Z button |
+|---:|:----:  |:----:  |:----:  |
+|1 |Arrows |. (period)| , (comma)|
+|2 |ESDF |A or Q |Tab or LShift|
+|3 |Numpad 8456 |Numpad * or .|Numpad - or Enter|
+
+### Online
+Hosting a netplay game is as easy as copy and pasting a link.
+
+While playing any cart, press Enter to open the WASM-4 menu.
+Select "Copy Netplay URL". An invite link (like https://wasm4.org/netplay/#ABCDEF) will be copied to your clipboard for you to send to a friend.
+When your friend clicks your link, they'll instantly join your game.
+
+Note that mouse input is disabled during netplay.
+
+Check the [official documentation](https://wasm4.org/docs/guides/multiplayer) if you'd like to know more.

@@ -1,0 +1,45 @@
+Totally Not Sumo, by Andre L. Alvares (Andre-LA)
+https://wasm4.org/play/totally-not-sumo
+
+`game.wasm` is Arena: push up to three opponents off the field,
+unmodified.
+Its licence: CC BY-NC-SA 4.0
+
+Source: https://wasm4.org/play/totally-not-sumo, commit
+a79314df03c7c859239f81a3958152c09c3aeaf9
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "This is an archive of games built for the WASM-4 console. They are licensed under Creative Commons BY-NC-SA."
+https://github.com/aduros/wasm4/blob/a79314df03c7c859239f81a3958152c09c3aeaf9/site/static/carts/README.md
+
+whole: "This project is licensed under Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)"
+https://github.com/Andre-LA/totally-not-sumo
+
+------------------------------------------------------------------------------
+
+# WASM-4 Carts
+
+This is an archive of games built for the [WASM-4](https://wasm4.org) console.
+
+They are licensed under [Creative Commons BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+
+------------------------------------------------------------------------------
+
+---
+author: André L. Alvares <Andre-LA>
+date: 2022-01-30 18:03:48 GMT
+---
+
+# Totally not sumo
+
+"Totally Not Sumo" is definitively not a sumo game, but it's a game where you need to push your opponents out, while dealing with an controller duality.
+
+This game can be played locally and online using the [netplay feature](https://wasm4.org/docs/guides/multiplayer#netplay).
+
+## Controls (local multiplayer)
+
+* Player 1: Arrows and M
+* Player 2: ESDF and Tab

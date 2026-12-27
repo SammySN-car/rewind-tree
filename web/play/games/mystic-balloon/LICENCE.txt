@@ -1,0 +1,57 @@
+Mystic Balloon, by TEAM a.r.g. (Gaveno, CastPixel, JO3RI, Martian220)
+https://github.com/T-arg/ID-34-Mystic-Balloon/raw/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96/MYBL_AB/build/arduino.avr.leonardo/MYBL_AB.ino.hex
+
+`game.hex` is Platform puzzle game with balloons, keys and walking monsters,
+unmodified.
+Its licence: MIT
+
+Source: https://github.com/T-arg/ID-34-Mystic-Balloon/raw/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96/MYBL_AB/build/arduino.avr.leonardo/MYBL_AB.ino.hex, commit
+2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96
+
+------------------------------------------------------------------------------
+
+What the authors say about it:
+
+whole: "The MIT License (MIT) Copyright (c) 2016 TEAM a.r.g."
+https://github.com/T-arg/ID-34-Mystic-Balloon/blob/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96/LICENSE
+
+------------------------------------------------------------------------------
+
+The MIT License (MIT)
+
+Copyright (c) 2016 TEAM a.r.g.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+# Mystic Balloon
+
+![Image](https://raw.githubusercontent.com/T-arg/ID-34-Mystic-Balloon/master/art/banner-ID-34.png)
+
+Mystic Balloon :
+
+**Download latest Arduboy version and source :**
+MADE by TEAM a.r.g. :
+
+2016 - GEVANO - CASTPIXEL - JO3RI - Martian220
+
+Thanks to MLXXXP for his help on switching from ARGlib to the Arduboy 2 library
+
+Game License: MIT : https://opensource.org/licenses/MIT
