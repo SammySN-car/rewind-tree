@@ -14,6 +14,7 @@ console, and no server is needed.
 | `games/miss-input-rules.mjs` | The rules of Miss Input 2 once more, and the maps of its caves that are worked out from them |
 | `games/mega-kharbal-deluxe-rules.mjs` | How the cars and the ball move in Mega KharBal Deluxe, so that its example player can try a shot first |
 | `match.mjs` | Lets two of them play, to see who is better |
+| `watch.mjs` | Lets two of them play as somebody who only watches sees it, and tells how long nothing went on |
 | `look.mjs` | Pictures and numbers of a few beginnings, to check a new game |
 | `fceumm.patch` | Leaves out the picture and the sound of the NES: training is 2.5 times as fast |
 | `genesis.patch` | The same for the Mega Drive, 1.3 times as fast. The sound chip keeps its timers |
@@ -78,6 +79,29 @@ Games for WASM-4 need no other emulator. With `BLIND` in the game's file they do
 train, which made Kitty Game eight times as fast. That is only for games that never look at their
 own picture: it was compared over 12,000 pictures in the same way. For them `ram` is a copy, so a
 round is prepared by changing a state (see `games/kittygame.mjs`).
+
+## Beyond the network
+
+The `.json` also says how the page gets to a round and what it does when one is over. A place in
+the memory with its value stands for each screen of the game:
+
+| Key | What it says |
+|---|---|
+| `plays` | A round for two is on, so the network decides |
+| `alone` | A game for one is on. The AI cannot join it, and the page says so |
+| `menu` | Which button leads on from a screen, for the first (0) or the second player (1) of two AIs, or for both |
+| `watch` | The buttons from switching on to the first round of two AIs, by frames |
+| `title` | The game is back at its title, where two AIs begin anew at once |
+| `long` | Seconds of one round after which two AIs begin anew, where neither may ever win |
+| `looser` | How sure the second of two AIs is at most, where two that are equally sure hardly ever finish |
+| `fetch` | A thing that lies still, such as a puck, which the AI fetches if its network only waits |
+
+When two AIs have no round for 15 seconds and press nothing, the machine is switched on again, so
+no game stands still for good. This is in `web/play/engine/company.js`. Check a new game with
+
+```
+node training/watch.mjs air-hockey 3 15 1,2,3
+```
 
 To add a game, write its `.json` and `.mjs` like those that are here, look at a few beginnings
 with `node training/look.mjs <game> <folder>`, and train. Only games whose authors allow it are

@@ -7,10 +7,10 @@ const LONGEST_END = 22 + 65535, LARGEST = 800 << 20;
 
 const viewOf = async part => new DataView(await part.arrayBuffer());
 
-/* A large free game comes in the archive that its author made, as it is much smaller: a disc, or
-   the levels, sounds and pictures for an engine. */
+/* A large free game comes in an archive, as it is much smaller: a disc, a large GBA game, or the
+   levels, sounds and pictures for an engine. */
 export const unpacked = async file =>
-  file.name.endsWith(".zip") ? unzip(file, name => /\.(bin|wad)$/i.test(name)) : file;
+  file.name.endsWith(".zip") ? unzip(file, name => /\.(bin|gba|wad)$/i.test(name)) : file;
 
 /* `wanted` tells by its name whether a file in there is of use. Returns null if none is. */
 export async function unzip(file, wanted) {

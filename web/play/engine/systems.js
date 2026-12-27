@@ -85,10 +85,10 @@ export const SYSTEMS = {
     endings: ["dat"], most: 8 * MB,
     is: head => lists(head, ["menu.pcx", "level.pcx", "mask.pcx", "levelmap.txt", "rabbit.gob"]),
     buttons: {b: "Jump", start: "Esc"}},
-  // A WAD of levels alone begins with PWAD and needs the game that it was made for.
+  // PWAD is mostly not a whole game: see `files.js`.
   DOOM: {name: "Doom engine", short: "PC", core: "prboom", number: 0, endings: ["wad"],
     most: 64 * MB,
-    is: head => text(head, 0, "IWAD"),
+    is: head => text(head, 0, "IWAD") || text(head, 0, "PWAD"),
     buttons: {b: "Shoot", a: "Use", y: "Run", x: "Gun", l: "Step left", r: "Step right",
       start: "Menu", select: "Map"}},
 };
