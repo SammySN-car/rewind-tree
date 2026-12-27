@@ -71,12 +71,12 @@ def invite(page: Page, url: str, game: str) -> str:
     """The first player's way to the link."""
     page("Page.navigate", url=f"{url}#play/{game}")
     page.wait(
-        "document.querySelector('#play').dataset.system || "
-        "document.querySelector('#before').open"
+        "document.querySelector('#play')?.dataset.system || "
+        "document.querySelector('#before')?.open"
     )
     if page.js("document.querySelector('#before').open"):
         push(page, "#before-play")  # a game with a warning
-        page.wait("document.querySelector('#play').dataset.system")
+        page.wait("document.querySelector('#play')?.dataset.system")
     asked = page.js("asked.length")
     if not page.js("document.querySelector('#seconds').open"):
         push(page, "#second")
@@ -106,7 +106,7 @@ def paste(page: Page, answer: str) -> None:
 def together(*pages: Page) -> None:
     for page in pages:
         see(page, "#far-line")
-        page.wait("document.querySelector('#message').hidden")
+        page.wait("document.querySelector('#message')?.hidden")
 
 
 def meet(one: Page, two: Page, url: str, game: str) -> None:
@@ -157,32 +157,32 @@ def test_the_two_of_them_pause_go_back_and_leave(pair):
     assert "only both of you can go back" in text(two, "#note")
 
     push(two, "#pause")
-    one.wait("/friend has paused/.test(document.querySelector('#paused').textContent)")
+    one.wait("/friend has paused/.test(document.querySelector('#paused')?.textContent)")
     assert shown(one, "#paused") and text(two, "#paused") == "Paused"
     push(two, "#pause")
-    one.wait("document.querySelector('#paused').hidden")
+    one.wait("document.querySelector('#paused')?.hidden")
     # A page that cannot be seen is a pause, and so is a dialog.
     hide = """
       Object.defineProperty(document, "hidden", {value: %s, configurable: true});
       document.dispatchEvent(new Event("visibilitychange"));"""
     two.js(hide % "true")
-    one.wait("!document.querySelector('#paused').hidden")
+    one.wait("!document.querySelector('#paused')?.hidden")
     two.js(hide % "false")
-    one.wait("document.querySelector('#paused').hidden")
+    one.wait("document.querySelector('#paused')?.hidden")
     push(one, "#show-settings")
-    two.wait("!document.querySelector('#paused').hidden")
+    two.wait("!document.querySelector('#paused')?.hidden")
     push(one, "#settings-done")
-    two.wait("document.querySelector('#paused').hidden")
+    two.wait("document.querySelector('#paused')?.hidden")
 
     same(one, two, 8)
     push(two, "#both-back")
     for page in (one, two):
-        page.wait("/seconds back/.test(document.querySelector('#note').textContent)")
+        page.wait("/seconds back/.test(document.querySelector('#note')?.textContent)")
     same(one, two, 8)
     push(one, "#restart")
     assert "for both of you" in text(one, "#restarting")
     push(one, "#restarting [value=restart]")
-    two.wait("/again for both/.test(document.querySelector('#note').textContent)")
+    two.wait("/again for both/.test(document.querySelector('#note')?.textContent)")
     same(one, two, 8)
 
     push(one, "#leave")
@@ -190,7 +190,7 @@ def test_the_two_of_them_pause_go_back_and_leave(pair):
     assert "Your friend has left the game." in text(two, "#message")
     see(one, "#front")
     push(two, "#again")  # alone, as if nothing had been
-    two.wait("!document.querySelector('#play').classList.contains('far')")
+    two.wait("!document.querySelector('#play')?.classList.contains('far')")
     see(two, "#rewind")
     # A later trouble is no matter of the two of them any more.
     two.js("""newest.dispatchEvent(new MessageEvent("message",
@@ -262,7 +262,9 @@ def test_an_answer_can_be_opened_as_a_link(pair):
     opened = one.js(f"!!(window.other = window.open({json.dumps(answer)}))")
     assert opened
     together(one, two)
-    one.wait("/has arrived/.test(other.document.querySelector('#far-end').textContent)")
+    one.wait(
+        "/has arrived/.test(other.document.querySelector('#far-end')?.textContent)"
+    )
     one.js("other.close()")
     # In a browser where nobody waits for it, it can at least be copied.
     two("Page.navigate", url="about:blank")
@@ -279,10 +281,10 @@ def test_an_answer_may_be_opened_in_the_tab_that_waits(pair):
     game = one.js("location.hash")
     answer = join(two, link)
     two("Page.navigate", url=answer)  # by mistake, where it was made
-    two.wait("/your own answer/.test(document.querySelector('#far-says').textContent)")
+    two.wait("/your own answer/.test(document.querySelector('#far-says')?.textContent)")
     assert shown(two, "#far-send") and "#" not in two.js("location.href")
     one("Page.navigate", url=answer.replace("#answer/", "#answer/AAAA"))
-    one.wait("/not a whole/.test(document.querySelector('#far-says').textContent)")
+    one.wait("/not a whole/.test(document.querySelector('#far-says')?.textContent)")
     assert shown(one, "#far-send") and one.js("location.hash") == game
     one("Page.navigate", url=answer)
     together(one, two)
@@ -299,7 +301,7 @@ def test_an_answer_opened_in_another_game_can_be_copied(pair):
     answer = join(two, invite(one, url, "kittygame"))
     two("Page.navigate", url="about:blank")
     two("Page.navigate", url=f"{url}#play/w4f")
-    two.wait("document.querySelector('#play').dataset.system")
+    two.wait("document.querySelector('#play')?.dataset.system")
     push(two, "#second")
     push(two, "#with-far")
     push(two, "#seconds [value=play]")
@@ -348,7 +350,7 @@ def test_a_game_alone_loads_nothing_of_all_this(pair):
     one, _, url = pair
     Files.asked.clear()
     one("Page.navigate", url=f"{url}#play/w4f")
-    one.wait("document.querySelector('#play').dataset.system")
+    one.wait("document.querySelector('#play')?.dataset.system")
     asked = {path.split("/")[-1] for path, _ in Files.asked}
     assert "worker.js" in asked
     assert not asked & {"friend.js", "meeting.js", "together.js", "wire.js"}
@@ -380,7 +382,7 @@ def test_wrong_texts_are_explained(pair):
         one.js("document.querySelector('#far-says').textContent = ''")
         one.js("document.querySelector('#far-answer').value = ''")
         paste(one, words)
-        one.wait("document.querySelector('#far-says').textContent")
+        one.wait("document.querySelector('#far-says')?.textContent")
         return text(one, "#far-says")
 
     assert "not a whole answer" in tried("ok, let's play")
@@ -389,7 +391,7 @@ def test_wrong_texts_are_explained(pair):
     assert "not a whole answer" in tried(answer[:-9])
     # A new invitation, and the answer to the old one.
     push(one, "#far-send [data-far=close]")
-    one.wait("!document.querySelector('#far').open")
+    one.wait("!document.querySelector('#far')?.open")
     invite(one, url, "kittygame")
     assert "another invitation" in tried(answer)
     for bad, words in (
@@ -434,7 +436,7 @@ def test_a_file_of_their_own_must_be_the_same(pair, tmp_path):
         page("Page.setInterceptFileChooserDialog", enabled=True)
     push(one, "#open")
     give(one, "#game-file", mine)
-    one.wait("!document.querySelector('#opening-play').disabled")
+    one.wait("!document.querySelector('#opening-play')?.disabled")
     push(one, "#opening-play")
     see(one, "#second")
     push(one, "#second")
@@ -496,7 +498,7 @@ def test_it_fits_on_every_screen(pair):
                 see(two, "#far-ask")
                 size(two, "flat")  # too low for all of it, so it begins at the top
                 two.js("document.querySelector('#far').close()")
-                two.wait("!document.querySelector('#far').open")
+                two.wait("!document.querySelector('#far')?.open")
                 two("Page.navigate", url=link)
                 see(two, "#far-ask")
                 assert two.js("document.querySelector('#far').scrollTop") == 0
