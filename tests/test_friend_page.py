@@ -227,6 +227,32 @@ def test_a_place_of_before_is_not_touched(pair):
     assert two.js(kept) == []
 
 
+ASLEEP = 17  # seconds; the first player is told after 15, and gives up after 300
+
+
+def test_the_first_player_waits_for_a_page_that_sleeps(pair):
+    """As a phone does with the page of somebody who is in the messenger."""
+    one, two, url = pair
+    two("Page.navigate", url=invite(one, url, "kittygame"))
+    see(two, "#far-ask")
+    for page in (one, two):  # neither gets through to the other
+        page.js("""{
+          const {addIceCandidate} = RTCPeerConnection.prototype;
+          window.asleep = true;
+          RTCPeerConnection.prototype.addIceCandidate = async function (where) {
+            if (!asleep) return addIceCandidate.call(this, where);
+          };
+        }""")
+    push(two, "#far-go")
+    see(two, "#far-send")
+    paste(one, two.js("document.querySelector('#far-code').value"))
+    time.sleep(ASLEEP)
+    assert "go back to it, without loading it again" in text(one, "#far-says")
+    for page in (one, two):
+        page.js("asleep = false")
+    together(one, two)
+
+
 def test_an_answer_can_be_opened_as_a_link(pair):
     one, two, url = pair
     link = invite(one, url, "w4f")
