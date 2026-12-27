@@ -228,6 +228,18 @@ def test_a_build_without_the_target_says_how_to_get_it(monkeypatch, tmp_path):
 
 
 class Quiet(SimpleHTTPRequestHandler):
+    """Keeps its connections. With a new one for each file, a busy machine of GitHub
+    lost one of the many thousand now and then."""
+
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True  # or every small answer waits for a moment
+
+    def end_headers(self) -> None:
+        sent = b"".join(getattr(self, "_headers_buffer", ())).lower()
+        if b"content-length:" not in sent:
+            self.send_header("Connection", "close")  # which says where the answer ends
+        super().end_headers()
+
     def log_message(self, *_: object) -> None:
         pass
 
