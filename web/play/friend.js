@@ -99,7 +99,8 @@ export function invite(game, play) {
   askFirst({title: "Play with a friend over the internet", about: `The game: ${game.title}`,
     own: "Your own place in it and your saves stay as they are."
       + (game.own ? " Your friend needs the same file of this game. It is never sent: the pages only "
-        + "compare whether both are the same. The invitation has the game's name in it." : ""),
+        + "compare whether both are the same. The invitation has the game's name and its "
+        + "checksum in it, which can tell what game it is." : ""),
     button: "Make an invitation", async go() {
       $("far-go").disabled = true;
       const now = meet(play, more), mine = turn;

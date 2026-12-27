@@ -31,6 +31,7 @@ const BEHIND = 3;                  // frames that are made up for after a wait
 const LATE = 400, WEAK = 2000;     // milliseconds until a wait is told, and silence is
 const SILENT = 25_000;             // milliseconds of silence that end the game
 const OFTEN = 700;                 // milliseconds between two times of going back
+const SHORT = 0.01;                // milliseconds: the shortest rest with a clock
 const ENOUGH = 30;                 // messages that are taken between two frames
 const WRONG = 20;                  // messages that are none, until that is enough
 const REPAIRS = 3, MINUTE = 60_000;
@@ -58,7 +59,8 @@ export class Together {
     Object.assign(this, {game, core, send, port, first, sum, over: false, begun: false, wake: null,
       quick: new MessageChannel(), unseen: 0, held: 0, tapped: 0, paused: false, resting: false,
       soundOn: true, met: false, turn: 0, copies: [], early: new Map(), wrong: 0, repairs: [],
-      delay: DELAY, calm: 4000, heardAt: performance.now(), wentAt: -Infinity, heard: 0, told: null, toldAt: 0});
+      delay: DELAY, calm: 4000, heardAt: performance.now(), wentAt: -Infinity, heard: 0,
+      told: null, toldAt: 0});
     port.onmessage = ({data}) => {
       this.heard++;
       if (this.over) return;
@@ -122,11 +124,14 @@ export class Together {
       await this.#listen();
     }
   }
-  /* A browser hands over one message at each rest. On a slow device more of them come than
-     there are frames, so all that wait are taken before the next one. */
+  /* A browser may hand over only one message at each rest, and none if the rest is too short.
+     On a slow device more of them come than there are frames. So all that wait are taken before
+     the next one, and at least one rest is a real one. */
   async #listen() {
-    for (let left = ENOUGH, before = -1; left && before !== this.heard && !this.over; left--) {
-      before = this.heard;
+    const count = () => this.heard - this.unseen;   // of the page, too
+    await this.#sleep(SHORT);
+    for (let left = ENOUGH, before = NaN; left && before !== count() && !this.over; left--) {
+      before = count();
       await this.#sleep(0);
     }
   }
@@ -150,8 +155,8 @@ export class Together {
   #from(frame) {
     const at = performance.now();
     Object.assign(this, {frame, mine: new Row(frame), theirs: new Row(frame), known: frame,
-      since: null, said: -1, deadline: at, nextWord: at, lead: 0, theirLead: 0, low: Infinity, lowBefore:
-      Infinity, nextLow: at + 1000, room: 0, nextDelay: at + 1500, calmSince: at});
+      since: null, said: -1, deadline: at, nextWord: at, lead: 0, theirLead: 0, low: Infinity,
+      lowBefore: Infinity, nextLow: at + 1000, room: 0, nextDelay: at + 1500, calmSince: at});
     this.early.clear();
   }
 
@@ -191,8 +196,8 @@ export class Together {
     this.since = null;
     const early = waited > this.step / 4 ? -Math.ceil(waited / this.step)
       : this.theirs.next - 1 - this.frame;
-    if (waited < LATE && Math.abs(ahead) < 1)
-      this.low = Math.min(this.low, Math.floor(early + ahead + 0.25));
+    if (Math.abs(ahead) > 1) this.low = this.lowBefore = Infinity;
+    else if (waited < LATE) this.low = Math.min(this.low, Math.floor(early + ahead + 0.25));
     if (at < this.nextLow) return;
     [this.lowBefore, this.low, this.nextLow] = [this.low, Infinity, at + 1000];
   }
