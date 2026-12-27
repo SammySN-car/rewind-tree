@@ -2,7 +2,7 @@
  "skip": 4,
  "layers": [256, 256],
  "each": [32, 32],
- "plays": [],
+ "plays": [[267, 1], [275, 1]],
  "menu": [],
  "mirror": {"up": "down", "down": "up"},
  "fields": [

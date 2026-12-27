@@ -174,7 +174,7 @@ made by `list.py`.
 
 | Game | Console | Author | Licence |
 |---|---|---|---|
-| [Air Hockey](https://github.com/BThacker/nes_air_hockey_public/tree/42a70d57a3e73a74aa127d424a8f7f91d03be573) (two people against each other) | Nintendo Entertainment System | Brandon Thacker and Grayson Solis | [MIT](air-hockey/LICENCE.txt) |
+| [Air Hockey](https://github.com/BThacker/nes_air_hockey_public/tree/42a70d57a3e73a74aa127d424a8f7f91d03be573) (two people against each other, an AI has learned it) | Nintendo Entertainment System | Brandon Thacker and Grayson Solis | [MIT](air-hockey/LICENCE.txt) |
 | [ArduGolf](https://github.com/tiberiusbrown/arduboy_minigolf/raw/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666/ardugolf.hex/tree/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666) | Arduboy | Peter Brown (tiberiusbrown) | [MPL 2.0](ardugolf/LICENCE.txt) |
 | [Crazy Shot](https://github.com/garethjw/crazy-shot/tree/2f8387b767a0f591f31b0719a1697943ea372f0c) | Game Boy | garethjw | [MIT](crazy-shot/LICENCE.txt) |
 | [Knuckle Meridian](https://github.com/haroldo-ok/knuckle-meridian-sms/tree/96f47eab7bb36ec0d88024359ea1353544710976) (two people against each other) | Master System | Haroldo de Oliveira Pinheiro | [MIT](knuckle-meridian/LICENCE.txt) |

@@ -981,6 +981,10 @@
    "kind": "sport",
    "players": 2,
    "together": "versus",
+   "partner": {
+    "as": "opponent",
+    "how": "Choose 2 Player in the game's menu. The AI defends the goal at the top."
+   },
    "file": "air-hockey/game.nes",
    "bytes": 40976,
    "sha256": "d8b4ae229f82c1dc3f76ea0ccc1ce9700a74c685a3fff441e8a690b2b9407c8e",
