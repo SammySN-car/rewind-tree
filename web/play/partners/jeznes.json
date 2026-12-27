@@ -10,7 +10,7 @@
   {"name": "x apart", "at": [[61], [68]], "kind": "apart", "by": 128},
   {"name": "y apart", "at": [[62], [69]], "kind": "apart", "by": 128},
   {"name": "turned", "at": [[65], [72]], "kind": "bits"},
-  {"name": "walls", "at": [[61, 62], [68, 69]], "kind": "free", "by": 16, "map": {"at": 768, "wide": 32, "wall": [3, 1]}},
+  {"name": "walls", "at": [[61, 62], [68, 69]], "kind": "free", "by": 16, "map": {"at": 736, "wide": 32, "wall": [3, 1]}},
   {"name": "buttons", "at": [[55], [56]], "kind": "bits"},
   {"name": "own wall", "at": [[180], [188]], "kind": "bits"},
   {"name": "its step", "at": [[179], [187]], "by": 8},
@@ -35,7 +35,7 @@
     {"name": "goes", "both": 77, "kind": "bits"},
     {"name": "x from the ship", "kind": "from", "at": [[61], [68]], "both": 75, "by": 128},
     {"name": "y from the ship", "kind": "from", "at": [[62], [69]], "both": 76, "by": 128},
-    {"name": "walls", "both": [75, 76], "kind": "free", "by": 16, "map": {"at": 768, "wide": 32, "wall": [3, 1]}}
+    {"name": "walls", "both": [75, 76], "kind": "free", "by": 16, "map": {"at": 736, "wide": 32, "wall": [3, 1]}}
    ]
   }
  ],

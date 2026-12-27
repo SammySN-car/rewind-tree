@@ -8,6 +8,13 @@ const PLAYERS = 0xc1, LEVEL = 0xbe, BALLS = 0xbf, LIVES = 0xc2, SHARE = 0xc3, CL
 const TILES = 560, ENOUGH = 76;
 // A wall that begins right beside another one can make this version hang, counting without end.
 const hangs = ({cleared}) => cleared > TILES + 60;
+/* A wall along the very edge makes this version close the whole field, with the balls inside.
+   That is no way to play with somebody, so it counts as a loss. */
+const BALL = 0x4b, FIELD = 0x2e0;   // the field begins with the second line of the picture
+const wall = (ram, x, y) => (ram[FIELD + 32 * (y >> 3) + (x >> 3)] & 3) === 1;
+// A ball is 8 dots wide. Beside a wall it may touch it, but it is never wholly inside.
+const covered = ram => ram[STATE] !== 5 && Array.from({length: ram[BALLS]}, (_, i) => BALL + 5 * i)
+  .some(at => [0, 7].every(x => [0, 7].every(y => wall(ram, ram[at] + x, ram[at + 1] + y))));
 export const HOW_LONG = 100;   // seconds
 
 let game = null;   // the state at the beginning of a game for two
@@ -43,22 +50,24 @@ export function begin(machine, random) {
   }
   const {ram} = machine;
   ram[LIVES] = 2 + (random() * 10 | 0);
-  return BUSY.includes(ram[STATE]) && ram[SHARE] < ENOUGH - 15 && !hangs(score(ram));
+  return BUSY.includes(ram[STATE]) && ram[SHARE] < ENOUGH - 15 && !hangs(score(ram)) && !covered(ram);
 }
 
 export const score = ram => ({state: ram[STATE], lives: ram[LIVES], share: ram[SHARE],
-  level: ram[LEVEL], cleared: ram[CLEARED] + 256 * ram[CLEARED + 1]});
+  level: ram[LEVEL], tricked: covered(ram), cleared: ram[CLEARED] + 256 * ram[CLEARED + 1]});
 
 /* Both win and lose together. */
 export function judge(before, now) {
-  const over = !BUSY.includes(now.state) || hangs(now);
+  const over = now.tricked || !BUSY.includes(now.state) || hangs(now);
   if (over) {
-    const worth = now.state === LEVEL_UP ? 1.5 : -2;
+    const worth = now.state === LEVEL_UP && !now.tricked ? 1.5 : -2;
     return {reward: [worth, worth], over};
   }
-  const worth = 4 * Math.max(0, now.cleared - before.cleared) / TILES
+  const worth = 4 * Math.max(0, now.share - before.share) / 100
     - 0.6 * Math.max(0, before.lives - now.lives);
   return {reward: [worth, worth], over};
 }
-export const about = ({state, lives, share, level}) =>
-  [state === LEVEL_UP ? 1 : 0, state === LEVEL_UP ? 1 : 0, share, lives];
+export const about = ({state, lives, share, tricked}) => {
+  const done = state === LEVEL_UP && !tricked ? 1 : 0;
+  return [done, done, tricked ? 0 : share, lives];
+};
