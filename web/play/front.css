@@ -21,7 +21,9 @@
 .pitch { align-self: center; padding: 16px 32px 20px var(--side); }
 .pitch h1 { font-size: clamp(34px, 3.75vw, 68px); font-stretch: 108%; line-height: 1.02;
   outline: none; }
-.lead { margin: 14px 0 20px; font-size: clamp(16px, 1.3vw, 20px); max-width: 44ch;
+.lead { margin: 14px 0 12px; font-size: clamp(16px, 1.3vw, 20px); max-width: 44ch;
+  text-wrap: pretty; }
+.offer { margin-bottom: 20px; font-size: clamp(16px, 1.3vw, 20px); max-width: 44ch;
   text-wrap: pretty; }
 .invite { max-width: 60ch; text-wrap: pretty; }
 .pitch .invite { margin-top: 18px; }
@@ -169,7 +171,8 @@ dialog h3 + p { color: var(--soft); margin: 4px 0 10px; }
 @media (max-width: 520px) {
   #front { --side: 16px; }
   .pitch h1 { font-size: 32px; }
-  .lead { margin: 12px 0 18px; }
+  .lead { margin: 12px 0; }
+  .offer { margin-bottom: 18px; }
   .pitch .button { width: 100%; }
   .demo-screen { width: 240px; }
   .demo-screen .badge { font-size: 12px; padding: 4px 8px 4px 6px; top: 6px; left: 6px; }
