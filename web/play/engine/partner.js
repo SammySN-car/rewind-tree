@@ -35,6 +35,7 @@
              have changed places, as in the memory of the Mega Drive
    Fields with `both: address` are the same for everybody. What is `own` is not told about the other.
    With `from` it is the distance to one thing that is always there, at `both`, or where `to` leads.
+   With two ways in `to` each player has another such thing, such as the shot of the other one.
 
    Of some things there are `many`, such as missiles: `count` of them, `step` addresses apart. One
    is there if the byte at `there` is not `gone`, or if the byte at `below` says that there are
@@ -55,7 +56,10 @@
    16 bits here, from low to high, and 0 stands for nothing.
 
    A field `through` such addresses counts from where they lead: [100, 6] is the address that is 6
-   behind the address that is at 100. There is one way for both, or one for each player. */
+   behind the address that is at 100. There is one way for both, or one for each player.
+
+   A place in `plays` and `menu` is an address, or [mine, theirs], or {"through": [100, 6], "at": 3}
+   for what is 3 behind where such a way leads. If it leads nowhere, that does not fit. */
 
 import {PLAYER} from "./core.js";
 import {waysIn} from "./rooms.js";
@@ -229,7 +233,9 @@ const moved = (places, by) => listed(places).map(place => place + by);
 
 /* Whether all these places in the memory, from `from` on, have their values: see `Partner`. */
 const fits = (ram, places, side = 0, from = 0) => places.every(([place, value, so = true]) => {
-  const here = ram[from + (Array.isArray(place) ? place[side] : place)];
+  const way = place.through ? follow(ram, place.through) : from;
+  if (place.through && !way) return false;
+  const here = ram[way + (place.through ? place.at : Array.isArray(place) ? place[side] : place)];
   return so === "<" ? here < value : (here === value) === so;
 });
 
@@ -279,7 +285,7 @@ export class Sight {
         const {both, to = [], ...rest} = field, places = field.at.map(listed);
         for (const turned of field.own ? [false] : [false, true]) {
           add(rest, turned, places);
-          Object.assign(this.parts.at(-1), {thing: listed(both), way: to});
+          Object.assign(this.parts.at(-1), {thing: listed(both), leads: Array.isArray(to[0]) ? to : [to, to]});
         }
         continue;
       }
@@ -347,7 +353,7 @@ export class Sight {
       return from && places[who].map(place => from + place);
     };
     for (const part of this.parts) {
-      const {read, turned, to, thing, way} = part, me = turned ? 1 - side : side;
+      const {read, turned, to, thing} = part, me = turned ? 1 - side : side, way = part.leads?.[me];
       const mine = led(part, me);
       let theirs = part.places[1 - me];
       if (thing) {

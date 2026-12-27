@@ -1069,6 +1069,36 @@ def test_every_ai_has_three_levels_that_fit_its_game(page):
     assert result == []
 
 
+def test_an_ai_follows_addresses_to_where_a_round_is(page):
+    """Some games put everything somewhere else in each round. Then the menu, what shows
+    that a round is on, and the shot of the other player are where addresses lead."""
+    result = page.js("""
+      const {Partner, Sight} = await import("/web/play/engine/partner.js");
+      const ram = new Uint8Array(65536);
+      const put = (at, value) => ram.set([value & 255, value >> 8], at);
+      const about = {skip: 4, actions: [[], ["a"]],
+        plays: [[{through: [100], at: 8}, 0], [{through: [100, 2], at: 4}, 1]],
+        menu: [{when: [[{through: [100], at: 8}, 5]], press: ["start"]}],
+        fields: [{kind: "from", at: [[0], [0]], through: [[100, 2], [100, 4]],
+          both: [0], to: [[100, 4, 6], [100, 2, 6]], by: 100, own: true}]};
+      const partner = () => new Partner({about, network: {run: () => [0, 0]}, side: 0,
+        bit: name => name.length});
+      const one = partner(), sight = new Sight(about);
+      const seen = side => [...sight.look(ram, side, 0, new Float32Array(sight.size))]
+        .slice(0, 2).map(value => Math.round(100 * value) / 100);
+      const nowhere = [one.plays(ram), one.next(ram)];
+      // The game is at 200 and its players are at 300 and 400. Only the second has a
+      // shot, at 500.
+      put(100, 200); put(202, 300); put(204, 400); put(406, 500);
+      ram[300] = 50; ram[400] = 90; ram[500] = 80; ram[304] = 1;
+      const on = one.plays(ram), views = [seen(0), seen(1)];
+      ram[208] = 5;
+      const later = partner();
+      return [nowhere, on, views, later.plays(ram), later.next(ram)];
+    """)
+    assert result == [[False, 0], True, [[0.3, 2.4], [0, 0]], False, 32]
+
+
 def test_a_game_without_an_ai_says_so(page):
     result = page.js("""
       const game = await start("rhde");

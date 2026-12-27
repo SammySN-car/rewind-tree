@@ -1,0 +1,24 @@
+{
+ "skip": 4,
+ "layers": [256, 256],
+ "plays": [[32492, 90], [32496, 96], [20120, 3]],
+ "menu": [
+  {"side": 1, "when": [[32492, 90, "<"], [32488, 1], [32489, 0]], "press": ["a"], "rest": 10},
+  {"side": 0, "when": [[32492, 90, "<"], [32488, 0]], "press": ["a"], "rest": 20}
+ ],
+ "mirror": {"left": "right", "right": "left"},
+ "fields": [
+  {"name": "is the second player", "at": [[31168], [31232]]},
+  {"name": "x", "at": [[31172], [31236]], "minus": 73, "by": 44, "mirror": true},
+  {"name": "x apart", "kind": "apart", "at": [[31172], [31236]], "by": 44, "mirror": true},
+  {"name": "stance", "kind": "one", "at": [[31180], [31244]], "of": 4},
+  {"name": "what it does", "kind": "one", "at": [[31184], [31248]], "of": 14},
+  {"name": "move", "kind": "one", "at": [[31196], [31260]], "of": 10},
+  {"name": "goes on for", "at": [[31190], [31254]], "by": 30},
+  {"name": "stands up or crouches for", "at": [[32464], [32465]], "by": 5},
+  {"name": "health", "at": [[20115], [20116]], "by": 8},
+  {"name": "time", "both": 20128, "real": 8, "by": 15},
+  {"name": "somebody was hit", "both": 32524}
+ ],
+ "actions": [[], ["left"], ["right"], ["down"], ["a"], ["down", "a"], ["b"], ["right", "b"], ["down", "b"], ["a", "b"]]
+}
