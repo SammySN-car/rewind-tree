@@ -128,14 +128,16 @@ export const PLAY = `  <canvas class="wake" id="wake" aria-hidden="true"></canva
         ><span>Let the AI play</span></button>
       <button class="button" id="keep"><svg class="i" aria-hidden="true"><use
         href="#i-pin"/></svg><span>Keep this moment</span></button>
+      <button class="button back" id="both-back"><svg class="i" aria-hidden="true"><use
+        href="#i-back"/></svg><span>Both go back a few seconds</span></button>
+      <p id="far-line"></p>
     </div>
   </footer>
 `;
 
 export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-title">
   <h2 id="restarting-title">Restart this game?</h2>
-  <p>It starts again as if you had switched it off and on. What you saved inside the game
-    stays, and this point is kept as a moment.</p>
+  <p id="restarting-words"></p>
   <form method="dialog" class="row"><button class="button" value="">Keep playing</button>
     <button class="button now" value="restart">Restart</button></form>
 </dialog>
@@ -148,6 +150,8 @@ export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-titl
         <span id="ai-how"></span></span></label>
       <label><input type="radio" name="who" value="friend"><span><b>A friend beside you</b>
         <span id="friend-how"></span></span></label>
+      <label id="with-far" hidden><input type="radio" name="who" value="far"><span><b>A friend over the
+        internet</b> You send a link, and each of you plays on a device of your own.</span></label>
       <label><input type="radio" name="who" value="nobody"><span><b>Nobody</b>
         You play alone.</span></label>
       <label id="with-both"><input type="radio" name="who" value="both"><span><b>Just watch</b>

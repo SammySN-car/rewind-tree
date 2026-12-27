@@ -229,6 +229,15 @@ progress::-moz-progress-bar { background: var(--now); }
 .speeds .button:first-child { border-radius: 10px 0 0 10px; margin: 0; }
 .speeds .button:last-child { border-radius: 0 10px 10px 0; }
 
+/* A game over the internet: time goes back only for both, and by a button of its own. */
+#both-back, #far-line { display: none; }
+.far :is(.rewind, .time, .speeds, #keep, #ai, #second, #show-moments) { display: none !important; }
+.far .deck { grid-template: "row" / minmax(0, 1fr); }
+.far .deck .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 8px 14px; }
+.far #both-back { display: inline-flex; }
+.far #far-line { display: block; color: var(--soft); font-variant-numeric: tabular-nums; }
+
 /* ---- buttons for thumbs ---- */
 
 .pads button { touch-action: none; }

@@ -155,9 +155,11 @@ function letGo() {
 }
 
 /* Starts a game: one from the list by its id, or one from files. Everything that happens
-   comes through `onmessage`, also if it cannot be opened. */
-export function open(what) {
+   comes through `onmessage`, also if it cannot be opened. With `online` it is played together
+   with somebody far away: {port, first, close}, see `together.js` and `../meeting.js`. */
+export function open(what, online = null) {
   const channel = new Channel();
+  channel.online = online;
   channel.begin(what).catch(error => channel.fail(error.message));
   return channel;
 }
@@ -201,8 +203,13 @@ class Channel {
     await Promise.all(closing);   // the same game may only just have been left
     if (this.#over) return;
     this.content = id;
+    const game = {id, system, title, about, slug, partner}, {online} = this;
+    if (online) {   // it begins anew and leaves nothing behind
+      const {port, first} = online;
+      return this.#worker.postMessage({do: "play", game, online: {port, first}}, [port]);
+    }
     running.set(id, this);
-    this.#worker.postMessage({do: "play", game: {id, system, title, about, slug, partner}, limits: limits(system),
+    this.#worker.postMessage({do: "play", game, limits: limits(system),
       unsaved: unsaved.get(id)});
   }
   async #fetch({file, sha256}) {
@@ -269,6 +276,7 @@ class Channel {
   }
   #stop() {
     this.#over = true;
+    this.online?.close();
     this.#leave();
     clearInterval(this.timer);
     this.alive?.end();
@@ -303,6 +311,7 @@ class Channel {
     this.#worker.postMessage({do: "close"});
     await ended;
     clearTimeout(timer);
+    if (this.online) return null;
     if (unsaved.has(this.content))
       return "Your last save in the game could not be stored. Export it as a file before you leave.";
     return late ? "The game did not answer when it was closed. The last seconds may be lost." : null;

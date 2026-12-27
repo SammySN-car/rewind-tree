@@ -8,12 +8,14 @@ import {Helper} from "./helper.js";
 import {BadPatch} from "./patches.js";
 import {Player} from "./player.js";
 import {alone, whenWanted} from "./store.js";
+import {Sha256} from "./sums.js";
 import {SYSTEMS} from "./systems.js";
+import {Together} from "./together.js";
 
 const HOW_OFTEN = 100;   // milliseconds between two messages about progress
 
 const send = (message, moved) => postMessage(message, moved);
-let core = null, player = null, helper = null, told = -Infinity, words = "";
+let core = null, emulator = null, player = null, helper = null, told = -Infinity, words = "";
 
 function progress(message) {
   const at = performance.now();
@@ -40,7 +42,8 @@ async function compiled(name) {
       progress({text: "Loading the emulator", part: size ? Math.min(1, got / size) : null});
     },
   }).catch(error => { throw new Error(`the emulator could not be loaded, ${error.message}`); });
-  return WebAssembly.compile(await new Blob(parts).arrayBuffer());
+  emulator = new Blob(parts);
+  return WebAssembly.compile(await emulator.arrayBuffer());
 }
 
 async function prepare({file, patch}) {
@@ -61,7 +64,19 @@ function leave() {
   player.wake?.();
 }
 
-async function play({game, limits, unsaved}) {
+/* With somebody far away. Nothing is stored, so another tab may have the same game. */
+async function playTogether(game, {port, first}) {
+  const sum = new Sha256();
+  sum.add(new Uint8Array(await emulator.arrayBuffer()));
+  const bytes = Uint8Array.from(sum.hex().match(/../g), pair => parseInt(pair, 16));
+  player = new Together({game, core, send, port, first, sum: bytes});
+  await player.run();
+  send({type: "end"});
+  close();
+}
+
+async function play({game, limits, unsaved, online}) {
+  if (online) return playTogether(game, online);
   helper = new Helper();
   const ask = (...question) => helper.ask(...question);
   let closing = null;
@@ -105,7 +120,8 @@ onmessage = ({data}) => {
       send({type: "end"});
       return close();
     }
-    leave();
+    if (player instanceof Together) player.leave();
+    else leave();
   } else if (data.do === "seen") {
     if (player) player.unseen--;
   } else if (data.do === "ping") send({type: "pong"});

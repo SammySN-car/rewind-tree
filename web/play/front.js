@@ -3,6 +3,7 @@
 
 import * as engine from "./engine/client.js";
 import {playFree} from "./download.js";
+import {answered, invite, joined} from "./friend.js";
 import {forgetSettings} from "./settings.js";
 import {about, search, shelves} from "./shop.js";
 import {closeGame, note, openGame} from "./view.js";
@@ -542,17 +543,46 @@ function told(id, channel) {
 }
 $("trouble-close").addEventListener("click", () => { $("trouble").hidden = true; });
 
+/* A game over the internet has other words, and begins only once: whoever goes on after it plays
+   alone. */
+const FAR = {error: ["You no longer play together", "", "Play it alone"]};
+let together = null;       // {id, online} of the one that comes next
+function playTogether(id, online) {
+  together = {id, online};
+  if (chosenGame() === id) route();
+  else location.hash = `#play/${encodeURIComponent(id)}`;
+}
+/* What the address says besides a game. It is used once, and does not stay there. */
+function called() {
+  const [, kind, code] = location.hash.match(/^#(join|answer)\/(.*)$/) ?? [];
+  if (!kind) return;
+  history.replaceState(null, "", location.pathname);
+  if (kind === "answer") return answered(code);
+  joined(code, id => {
+    const game = games.find(game => game.id === id);
+    return game && {...game, ready: !game.own || !missing(game), words: warnings(game)};
+  }, ({id, files: chosen}, online) => {
+    if (chosen) files.set(id, chosen);
+    playTogether(id, online);
+  });
+}
+
 let scrolled = 0;
 function chosenGame() {
   const name = location.hash.match(/^#play\/(.+)$/)?.[1] ?? "";
   try { return decodeURIComponent(name); } catch { return ""; }
 }
 async function route() {
-  const id = chosenGame();
+  const id = chosenGame(), far = together?.id === id ? together.online : null;
+  if (together && !far) together.online.close();
+  together = null;
   if (!id) {
     const was = closeGame();
     $("front").hidden = false;
     document.title = "Play and rewind";
+    if (!games.length) await load();
+    $("far").close();
+    called();
     if (!was) return;
     scrollTo(0, scrolled);
     $("heading").focus({preventScroll: true});
@@ -564,7 +594,7 @@ async function route() {
   if (!games.length) await load();
   if (id !== chosenGame()) return;   // somebody went on in the meantime
   const game = games.find(game => game.id === id);
-  const words = chosen ? [] : warnings(game);
+  const words = chosen || far ? [] : warnings(game);
   if (words.length || (!chosen && (!game || game.needs_file))) {
     history.replaceState(null, "", location.pathname);
     route();
@@ -575,11 +605,17 @@ async function route() {
   scrolled = scrollY;
   for (const dialog of document.querySelectorAll("#front ~ dialog[open]")) dialog.close();
   $("front").hidden = true;
+  let online = far;
   const connect = () => {
-    const channel = chosen || game.own ? engine.open(chosen ?? id) : playFree(game);
+    const once = online;
+    online = null;
+    const channel = chosen || game.own ? engine.open(chosen ?? id, once) : playFree(game, once);
     return channel instanceof Promise ? channel.then(it => told(id, it)) : told(id, channel);
   };
-  openGame({connect, messages: MESSAGES,
+  const {title} = game ?? {}, own = !game || game.own;
+  openGame({connect, messages: far ? {...MESSAGES, ...FAR} : MESSAGES,
+    far: "RTCPeerConnection" in window ? () => invite({id, title: title ?? document.title, own},
+      online => playTogether(id, online)) : null,
     saves: () => engine.saves(id),
     exportSave: () => exportSave(games.find(game => game.id === id) ?? {id, title: document.title}),
     async ready() {

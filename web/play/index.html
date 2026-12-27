@@ -27,7 +27,10 @@
 <link rel="modulepreload" href="sound.js">
 <link rel="modulepreload" href="tape.js">
 <link rel="modulepreload" href="wake.js">
+<link rel="modulepreload" href="friend.js">
+<link rel="modulepreload" href="meeting.js">
 <link rel="modulepreload" href="engine/client.js">
+<link rel="modulepreload" href="engine/wire.js">
 <link rel="modulepreload" href="engine/store.js">
 <link rel="modulepreload" href="engine/saves.js">
 <link rel="modulepreload" href="engine/systems.js">
@@ -188,6 +191,46 @@
     it was kept. This cannot be undone.</p>
   <button class="button" id="forget">Delete all of this</button>
 </dialog>
+
+<dialog id="far" aria-labelledby="far-title">
+  <h2 id="far-title"></h2>
+  <div id="far-ask">
+    <p id="far-game"></p>
+    <p>Each of you plays on a device of your own, and only the buttons that you press go from one
+      to the other. The game begins anew for both. Nobody can hold back time alone, but a button
+      takes both of you back a few seconds. <span id="far-own"></span></p>
+    <h3>What is shared</h3>
+    <p>Your two browsers connect directly. So your friend can find out your <b>internet address</b>,
+      and you theirs. It tells the provider and roughly the region. To learn your own address, your
+      browser asks a public server of the company Cloudflare, which sees it, too. No other server
+      takes part, and nothing is recorded here. <b>Play only with people you trust.</b></p>
+    <p class="warn" id="far-ask-says" role="alert" hidden></p>
+    <div class="row"><button class="button" data-far="close">Not now</button>
+      <button class="button now" id="far-go"></button></div>
+  </div>
+  <div id="far-send">
+    <h3 id="far-send-title"></h3>
+    <p id="far-send-words"></p>
+    <input class="field-of" id="far-code" readonly aria-labelledby="far-send-title">
+    <div class="row"><button class="button now" id="far-copy">Copy the link</button>
+      <button class="button" id="far-share" hidden>Send it…</button></div>
+    <div id="far-back">
+      <h3 id="far-back-title">2. Paste the answer</h3>
+      <p>Your friend opens the link and gets an answer for you. Paste here what they send back,
+        or just open it in this browser.</p>
+      <input class="field-of" id="far-answer" aria-labelledby="far-back-title" autocomplete="off"
+        placeholder="The answer of your friend">
+    </div>
+    <p id="far-says" role="status"></p>
+    <div class="row"><button class="button" data-far="close">Cancel</button></div>
+  </div>
+  <div id="far-end">
+    <p id="far-end-words"></p>
+    <div class="row"><button class="button" data-far="close">Close</button>
+      <button class="button now" id="far-again">Begin again</button></div>
+  </div>
+</dialog>
+<input type="file" id="far-file" tabindex="-1" aria-hidden="true" multiple hidden>
 
 <template id="invite">
   <p class="invite">Have another game, for any of 21 consoles, or the .wad file of a Doom game? Open
