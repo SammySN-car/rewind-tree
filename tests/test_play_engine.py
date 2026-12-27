@@ -2434,6 +2434,39 @@ def test_a_save_goes_out_and_comes_in(page):
     assert result["gone"] == [None, False] + [0] * 6
 
 
+def test_a_save_of_a_mega_drive_game_comes_in_with_any_length(page):
+    """Other emulators write the whole memory, and this one leaves out its end."""
+    result = page.js(f"""{TWO}
+      let game = await start({{file: rom}});
+      await game.frames(60);
+      await game.press("b");
+      await has(0, 0);
+      await game.close();
+      const refused = [], found = [];
+      for (const size of [0, 65537])
+        await engine.importSave(id, new Blob([new Uint8Array(size)]))
+          .catch(({{message}}) => refused.push(message));
+      const own = await savedBy(id);
+      for (const size of [100, 702, 8192, 32768, 45000, 65536]) {{
+        const data = new Uint8Array(size).fill(255);
+        data.set(own.subarray(0, size));
+        data.fill(7, 90, 0x101);
+        await engine.importSave(id, new Blob([data]));
+        game = await start({{file: rom}});
+        await game.frames(20);
+        await game.press("b");
+        await has(...size < 702 ? [0, 0] : [1, 1]);
+        await game.close();
+        const {{data: kept}} = await store.read("saves", id);
+        found.push([kept.length, kept[95], ...pair(kept)]);
+      }}
+      return [refused.length, own.length, found];
+    """)
+    assert result[:2] == [2, 702]
+    # In the first file these two bytes are missing, so they count from 255.
+    assert result[2] == [[702, 7, 0, 0], *[[702, 7, 1, 1]] * 5]
+
+
 def test_what_is_damaged_in_the_browser_is_told(page):
     """Without the place a game starts from its save. If it cannot start, it says so."""
     result = page.js(f"""
