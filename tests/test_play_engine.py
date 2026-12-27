@@ -230,9 +230,9 @@ def sha(data: bytes) -> str:
 def test_git_leaves_out_no_game_of_the_list():
     files = [f"web/play/games/{game['file']}" for game in GAMES]
     asked = ["git", "check-ignore", "--no-index", "--stdin"]
-    done = subprocess.run(
-        asked, input="\n".join(files), cwd=ROOT, capture_output=True, text=True
-    )
+    # As bytes: with text Windows would end each name with a \r, which fits no rule.
+    names = "\n".join(files).encode()
+    done = subprocess.run(asked, input=names, cwd=ROOT, capture_output=True)
     assert done.returncode in (0, 1), done.stderr
     assert not done.stdout, done.stdout
 
