@@ -113,6 +113,7 @@ export const PLAY = `  <canvas class="wake" id="wake" aria-hidden="true"></canva
     <div class="time">
       <canvas id="tape" tabindex="0" role="slider" aria-label="Go back in time"
         aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+      <p id="my-keys-now" role="status" hidden></p>
       <div class="whole"><span id="reach">0:00</span>
         <div class="bar" id="bar"><i id="bar-done"></i><i id="bar-at"></i></div>
         <span id="ago">now</span></div>
@@ -144,6 +145,7 @@ export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-titl
 
 <dialog id="seconds" aria-labelledby="seconds-title">
   <h2 id="seconds-title">Who is the second player?</h2>
+  <p id="my-keys"></p>
   <form method="dialog">
     <div class="who">
       <label id="with-ai"><input type="radio" name="who" value="ai"><span><b>The AI</b>
@@ -215,8 +217,7 @@ export const DIALOGS = `<dialog id="restarting" aria-labelledby="restarting-titl
   <p class="pad-help" id="own-keys"></p>
   <div id="friend-keys" hidden><h3>Keys of the second player</h3>
     <div class="keys" id="friend-list"></div></div>
-  <p class="pad-help">A gamepad works as soon as you press one of its buttons. Its left trigger
-    rewinds, its right trigger plays fast.</p>
+  <p class="pad-help" id="pad-help"></p>
   <div class="row"><button class="button" id="first-keys">Use the first keys again</button>
     <button class="button" id="restart-too">Restart this game…</button></div>
 </dialog>`;

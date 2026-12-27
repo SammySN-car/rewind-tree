@@ -20,15 +20,18 @@ const FIRST = {
   sound: true, volume: 70, layout: "auto", size: "best", buttons: "auto", vibrate: "off",
   shape: "console", look: "clean",
 };
-export const settings = {...FIRST, keys: {...FIRST_KEYS}, own: {}, friend: {}, seconds: {}};
+export const settings = {...FIRST, keys: {...FIRST_KEYS}, own: {}, friend: {}, seconds: {},
+  seen: []};   // the consoles whose keys were shown
 try {
   const kept = JSON.parse(localStorage.getItem(PLACE)) ?? {};
   Object.assign(settings, kept, {keys: {...FIRST_KEYS, ...kept.keys},
-    own: {...kept.own}, friend: {...kept.friend}, seconds: {...kept.seconds}});
+    own: {...kept.own}, friend: {...kept.friend}, seconds: {...kept.seconds},
+    seen: [...kept.seen ?? []]});
 } catch { /* a private window, or somebody else's text: the first settings do */ }
 
 export function forgetSettings() {
-  Object.assign(settings, FIRST, {keys: {...FIRST_KEYS}, own: {}, friend: {}, seconds: {}});
+  Object.assign(settings, FIRST, {keys: {...FIRST_KEYS}, own: {}, friend: {}, seconds: {},
+    seen: []});
   try { localStorage.removeItem(PLACE); } catch { /* nothing was kept */ }
 }
 /* The keys for one console. Its buttons can have their own; the rest is the same for all. */

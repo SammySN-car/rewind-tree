@@ -888,7 +888,8 @@ def test_going_on_and_the_hint_about_sound_are_both_told(chrome, fake):
     show(chrome, fake, "harbour")
     chrome.wait("/hear the game/.test(document.querySelector('#note').textContent)")
     assert text(chrome, "#note") == (
-        "You go on where you stopped. Click anywhere to hear the game."
+        "You go on where you stopped. You can rewind as far as this point. "
+        "Click anywhere to hear the game."
     )
     time.sleep(1)
     assert not hidden(chrome, "#note") and chrome.problems == []
