@@ -70,7 +70,7 @@ export class House {
   }
   wall(column, line) {
     const x = column - this.x, y = line - this.y;
-    return x < 0 || y < 0 || x >= this.wide || y >= this.high ? 1 : this.walls[y * this.wide + x];
+    return x < 0 || y < 0 || x >= this.wide || y >= this.high ? 1 : this.walls[y * this.wide + x] ?? 1;
   }
   /* The room around this place, or else the nearest. */
   room(x, y) {
@@ -112,6 +112,17 @@ const houses = new Map();
 export function houseIn(ram, {at, count, step, tile}) {
   const from = word(ram, at), many = word(ram, count);
   if (!(many > 0 && many < 400 && from > 0 && from + many * step < ram.length)) return null;
+  // While a house is being built, or if it is something else, the sizes make no sense.
+  const LARGE = 2000, ends = [LARGE, LARGE, -LARGE, -LARGE];
+  for (let i = 0; i < many; i++) {
+    const [x, y, wide, high] = [12, 16, 20, 24].map(more => word(ram, from + i * step + more));
+    if (!(Math.abs(x) < LARGE && Math.abs(y) < LARGE && wide > 0 && high > 0 && wide < 256 && high < 256)) return null;
+    ends[0] = Math.min(ends[0], x);
+    ends[1] = Math.min(ends[1], y);
+    ends[2] = Math.max(ends[2], x + wide);
+    ends[3] = Math.max(ends[3], y + high);
+  }
+  if ((ends[2] - ends[0]) * (ends[3] - ends[1]) > 500000) return null;
   let [one, two] = [many, 7];
   for (let i = 0; i < many; i++)
     for (let k = 12; k < 28; k += 4) {

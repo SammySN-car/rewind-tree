@@ -1003,6 +1003,10 @@ def test_every_ai_has_three_levels_that_fit_its_game(page):
       for (const id of learned)
         for (const level of [1, 2, 3]) {
           const {about, network} = await partnerOf(id, level), sight = new Sight(about);
+          // Full bits everywhere: as numbers with a point they are not a number.
+          const odd = new Float32Array(sight.size);
+          sight.look(new Uint8Array(65536).fill(255), 1, 0, odd);
+          if (!odd.every(Number.isFinite)) wrong.push([id, level, "view"]);
           const view = sight.look(ram, 1, 0, new Float32Array(sight.size));
           const worth = view && network.run(view);
           if (worth?.length !== about.actions.length || !worth.every(Number.isFinite))

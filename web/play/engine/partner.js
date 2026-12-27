@@ -74,7 +74,8 @@ function reader(field) {
     const top = 256 ** places.length;
     return signed && sum >= top / 2 ? sum - top : sum;
   };
-  const cut = number => number > FAR ? FAR : number < -FAR ? -FAR : number;
+  // What is not a number counts as 0, or the network could decide nothing at all.
+  const cut = number => number > FAR ? FAR : number < -FAR ? -FAR : number || 0;
   if (kind === "number")
     return [1, (ram, mine, _, out, to) => { out[to] = cut((value(ram, mine) - minus) / by); }];
   if (kind === "apart" || kind === "from")
