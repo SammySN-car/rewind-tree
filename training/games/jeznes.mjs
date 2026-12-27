@@ -84,7 +84,9 @@ const SHIPS = [61, 68], TURNED = [65, 72], LINES = [180, 188], AHEAD = 440, STEP
 const flown = Array.from({length: 20}, () => new Uint8Array(2 * AHEAD));
 const seen = new Uint8Array(WIDE * HIGH), queue = new Uint16Array(WIDE * HIGH);
 export function teach(ram, side) {
-  const free = (column, row) => (ram[FIELD + WIDE * row + column] & 3) !== 1;
+  // Outside is a wall: the fault of the game can take away all of them.
+  const free = (column, row) => column >= 0 && column < WIDE && row >= 0 && row < HIGH
+    && (ram[FIELD + WIDE * row + column] & 3) !== 1;
   const balls = Math.min(20, ram[BALLS]);
   for (let ball = 0; ball < balls; ball++) {
     const at = BALL + 5 * ball, way = flown[ball];
