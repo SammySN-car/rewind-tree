@@ -20,6 +20,9 @@
              where in the player's picture the middle is, and `tile` how many dots a tile has.
              With `large` the places are those of numbers of 16 bits, `signed`
      same    whether it is the same number as that of the other
+     rooms   for a game with a house of `rooms` (see rooms.js): the way to one of the things that are
+             `wanted`, so that the other player can go for another one, how far the walls are, and
+             as in `around` the tiles around the player, who is at `at`
    Fields with `both: address` are the same for everybody. What is `own` is not told about the other.
    With `from` it is the distance to one thing that is always there, at `both`, or where `to` leads.
 
@@ -43,6 +46,8 @@
 
    A field `through` such addresses counts from where they lead: [100, 6] is the address that is 6
    behind the address that is at 100. There is one way for both, or one for each player. */
+
+import {waysIn} from "./rooms.js";
 
 const FAR = 8;   // no number is larger than this
 
@@ -121,6 +126,29 @@ function reader(field) {
       out[last + 1] = py / tile - line;
     }];
   }
+  if (kind === "rooms") {
+    const {rooms, wanted, middle, left, right, up, down} = field, {tile} = rooms, across = left + right + 1;
+    const rays = [[-1, 0], [1, 0], [0, -1], [0, 1]], LONG = 32, first = 8 + rays.length;
+    return [first + across * (up + down + 1), (ram, [mine], [theirs], out, to) => {
+      const all = waysIn(ram, rooms, wanted, [mine, theirs], middle);
+      if (!all) return;
+      const {house, people: [[x, y]], ways: [way]} = all;
+      if (way) {
+        const [dx, dy] = [way.x - x, way.y - y];
+        out.set([1, cut(dx / by), cut(8 * dx / by), cut(dy / by), cut(8 * dy / by),
+          cut(way.far / (4 * by)), way.near ? 1 : 0, all.left / 8], to);
+      }
+      const column = Math.floor(x / tile), line = Math.floor(y / tile);
+      for (const [i, [h, v]] of rays.entries()) {
+        let far = 0;
+        while (far < LONG && !house.wall(column + h * (far + 1), line + v * (far + 1))) far++;
+        out[to + 8 + i] = far / 16;
+      }
+      for (let row = -up; row <= down; row++)
+        for (let one = -left; one <= right; one++)
+          out[to + first + (row + up) * across + one + left] = house.wall(column + one, line + row);
+    }];
+  }
   if (kind === "one") {
     const many = [of].flat(), size = many.reduce((all, one) => all * one, 1);
     return [size, (ram, places, _, out, to) => {
@@ -132,7 +160,7 @@ function reader(field) {
   }
   throw new Error(`no such kind of field: ${kind}`);
 }
-const TWO = ["apart", "from", "same"];   // these look at two places
+const TWO = ["apart", "from", "same", "rooms"];   // these look at two places
 const listed = places => [places].flat();
 const moved = (places, by) => listed(places).map(place => place + by);
 

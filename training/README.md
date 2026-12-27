@@ -24,7 +24,8 @@ while it learned.
 
 Not the picture, but what the game itself remembers: where the players, the ball or the rockets
 are, how fast they move, and which walls are near. It knows nothing that a good player could not
-see on the screen or has not seen a moment before. It decides 15 times a second and holds its
+see on the screen or has not seen a moment before, with one exception: in Kitty Game it has a good
+nose, and is told the way to the next kitten through the rooms of the house. It decides 15 times a second and holds its
 buttons in between. It picks what seems best by chance, so it does not play the same way twice.
 
 ## How it learns
@@ -65,6 +66,11 @@ CORES=runs/partner/cores python training/train.py air-hockey
 
 It must not change the games. It was compared with the ordinary one over 12,000 pictures with
 random buttons in each of six games: the memory of the console was the same after every one.
+
+Games for WASM-4 need no other emulator. With `BLIND` in the game's file they do not draw while they
+train, which made Kitty Game eight times as fast. That is only for games that never look at their
+own picture: it was compared over 12,000 pictures in the same way. For them `ram` is a copy, so a
+round is prepared by changing a state (see `games/kittygame.mjs`).
 
 To add a game, write its `.json` and `.mjs` like those that are here, look at a few beginnings
 with `node training/look.mjs <game> <folder>`, and train. Only games whose authors allow it are
