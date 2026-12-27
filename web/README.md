@@ -31,21 +31,22 @@ copy, because each has to work alone; a test compares them.
 
 ## The player for other games
 
-`play/` runs games for 21 consoles and two PC engines in the browser, with the same rewind: free games that come
-with it, or a file that the visitor opens. The file is read on the visitor's device and is not
-sent anywhere. Open <http://localhost:8000/web/play/> with the server from above.
+`play/` runs games for 21 consoles and two PC engines in the browser, with the same rewind: free
+games that come with it, or a file that the visitor opens. The file is read on the visitor's
+device and is not sent anywhere. Open <http://localhost:8000/web/play/> with the server from above.
 
 | File | What it does |
 |---|---|
 | `play/index.html`, `front.js`, `front.css` | The first view, opening files, and what the browser keeps |
 | `play/demo.js` | The puzzle in the first view, playing by itself |
-| `play/shop.js` | The kinds of the free games, with their short texts and warnings |
+| `play/shop.js` | The shelves of the free games, and the search |
 | `play/download.js` | Loads a free game, with progress and a way to stop it |
 | `play/view.js`, `stage.js`, `player.css` | The player: what it is made of and what it does |
 | `play/link.js` | The connection to an engine, whatever carries it |
 | `play/console.js` | How each console looks: its case, buttons and screen |
 | `play/screen.js`, `tape.js`, `input.js`, `sound.js`, `settings.js` | Its parts |
 | `play/engine/client.js` | The engine, which runs beside the page |
+| `play/partners/` | The AI players for the second controller; [how they learned](../training/README.md) |
 
 Everything from `view.js` to `settings.js`, with `speaker.js` and `wake.js`, is the same as in
 the player on your own computer, which connects it to a program instead; a test compares the
@@ -55,7 +56,7 @@ never be shown, but it does not work without a network either.
 Nothing of the emulator is loaded before somebody starts a game. A rule in `index.html` (a
 Content-Security-Policy) lets the page load files only from its own site, and run no scripts
 that are written into the page. A new free game needs an entry in `play/games/games.json` and
-one in `play/shop.js`; a test fails if the second is missing.
+a folder; `play/games/list.py` then writes the list of all games.
 
 ## The look
 

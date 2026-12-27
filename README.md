@@ -1,8 +1,9 @@
 # Rewind Tree
 
-Play games for 21 old consoles and two old PC engines in your browser, and take back any mistake: hold one button
-and time runs backwards. Or let an AI play them. It grew out of an [AI that rewinds its own
-mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
+Play 162 free games for 21 old consoles and the PC in your browser, and take back any mistake:
+hold one button and time runs backwards. In some games [an AI that taught
+itself](#an-ai-teammate) plays with you, as your teammate or against you. It all grew out of an
+[AI that rewinds its own mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
 
 **[Play now](https://sammysn-car.github.io/rewind-tree/web/play/)**: free games, one click, no
 account.
@@ -18,14 +19,15 @@ Deluxe](https://tangramgames.itch.io/tobu-tobu-girl-deluxe) by Tangram Games, [C
 
 ## Play in your browser
 
-There are 47 free games to start with. Their authors allow everybody to share them:
+There are **162 free games** to start with, and their authors allow everybody to share them:
+[all of them, with author and licence](web/play/games/README.md). A few to begin with:
 
-| Kind | Games |
+| If you like | Try |
 |---|---|
-| Stories and adventures | Infinity, The Stacks (PlayStation), Blind Jump, Labirinth, Dorotea (flashing lights), Scorching Light (horror), Dawn Will Come (horror), Europa Rescue!, Feline, Annalog, Duckslayer Adventures |
-| Action | Super Tilt Bro., Astro Wing: Starfighter, Cheril Perils Classic, Jet Paco, Sgt. Helmet: Training Day, Suta-Suta Counterattack, Suta-Suta Invasion, VUEngine Platformer Demo, Dusky Dungeon, Attack on Voxelburg, The Hat Chooses the Wizard, Shock Lobster, Noonlight Paradox, Delve (DS), Tobu Tobu Girl Deluxe, The Purple Night, Miniplanets, Thwaite (flashing lights), Stargunner, GothicVania Cemetery, Bot Manager, Tree Jumper, Turtle Bay |
-| Puzzles and planning | Galactic Quest, µCity Advance, Airaki!, Waternet, Knight Owls, µCity, Libbet and the Magic Floor, RHDE: Furniture Fight, Concentration Room, Circuit Dominion, 2048 |
-| Music | BeatBeast (flashing lights), Rhythm Land |
+| Stories and adventures | Annalog, Anguna: Warriors of Virtue, Infinity, Blind Jump, Dark & Under, The Stacks |
+| Action | Freedoom, GothicVania Cemetery, Tobu Tobu Girl Deluxe, Miniplanets, Delve |
+| Playing with somebody | NitroXide (football with rocket cars), Jump 'n Bump, Super Tilt Bro., Thwaite, Kitty Game |
+| Puzzles and planning | Waternet, µCity Advance, Glitch Dungeon, Libbet and the Magic Floor |
 
 **Play any other game too.** Have your own game for one of the consoles below, such as a Pokémon
 game? Click **Open your own game**, choose your file (or a `.zip` with it) and play it with rewind, sound and saves. Got a
@@ -44,8 +46,8 @@ supplied here.
 | Others | PC Engine, Neo Geo Pocket, WonderSwan, Supervision, Arduboy, WASM-4 |
 | PC | Games for the engine of Doom (`.wad`, whole ones only), Jump 'n Bump (`.dat`) |
 
-They run in [18 emulators and engines by other people](web/play/cores/README.md), each with its own licence.
-Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
+They run in [18 emulators and engines by other people](web/play/cores/README.md), each with its
+own licence. Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
 
 **What it can do**
 
@@ -53,6 +55,9 @@ Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
   it has not seen, tries out what comes next where you cannot see it, and rewinds when it is
   stuck. It explores better than chance in most games we tried, but it does not understand them
   ([how it works](web/play/engine/README.md#the-ai)). Press any button to take over.
+- **Play with a trained AI**, beside you or against you, each easy, medium or hard. See [an AI
+  teammate](#an-ai-teammate).
+- **Play with a friend** at the same computer, both on one keyboard or with a gamepad.
 - **Rewind** by holding **R** or the button on the screen, or drag the strip of pictures to
   any earlier moment.
 - **Keep a moment** before something difficult, and go back to it on another day.
@@ -84,6 +89,22 @@ tracks of its own.
 
 To play your own games from a folder on your computer instead, see [the player for your
 computer](#play-your-own-games-on-your-computer).
+
+## An AI teammate
+
+Many old games are best with two. In these the second controller can go to an AI:
+
+@TABLE
+
+Choose **With the AI** when the game starts, and how good it should be. You can also watch two of
+them play, and take over at any moment. If a round goes wrong, rewind it: the AI goes back in time
+with you.
+
+Nobody told these players how to play. Each is a small neural network that began with random
+buttons and learned one game by playing it for millions of moves, on one home computer. A
+teammate learned with many different partners, also poor ones, because it cannot know who you
+are. The networks run in your browser and need no server. [How they learned, and how to train
+your own](training/README.md).
 
 ## An AI that rewinds its mistakes
 
@@ -491,7 +512,8 @@ src/rewind_tree/   game wrapper, search rules, study runner, tree viewer, step
   player/          the player for games on your own computer
 core/              the Game Boy emulator, in Rust
 web/               the page: play, rewind and watch the AI
-  play/            the player for other games: emulator, free games, page
+  play/            the player for other games: emulators, free games, AI players, page
+training/          how the AI teammates and opponents learned
 tests/             checks against the game's own rules
 roms/              the bundled game, its licence and credits
 docs/              report, research notes and study results
@@ -532,7 +554,8 @@ The browser page uses the typeface [Anybody](https://github.com/Etcetera-Type-Co
 under the [Open Font License](web/anybody-licence.txt).
 
 The player in `web/play/` contains the emulator
-[dingbat](https://github.com/mattrbeck/dingbat) by Matthew Beck (MIT); its notices are in
+[dingbat](https://github.com/mattrbeck/dingbat) by Matthew Beck (MIT) and [17
+more](web/play/cores/README.md) under their own licences; all notices are in
 [`LICENCES.txt`](web/play/engine/LICENCES.txt). The free games there belong to their authors
 and keep their own licences, some of them for non-commercial use only. Each folder in
 `web/play/games/` has a `LICENCE.txt` with the author, the terms and the source. The

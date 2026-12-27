@@ -97,12 +97,14 @@ async function main(id, count, seed, most) {
   };
   for (let tries = 0; starts.length < 6 && tries < 40; tries++) more();
   if (!starts.length) throw new Error("no round has begun");
-  const all = Array.from({length: +count}, () => ({state: null}));
+  // An emulator whose states are large has a machine for each round instead of a state.
+  const all = Array.from({length: +count}, () => ({state: null, own: rules.APART && make()}));
   const fresh = one => {
     // New beginnings now and then, but not always, as they take time.
     if (starts.length < 200 && random() < 0.25) more();
-    core.load(starts[random() * starts.length | 0]);
-    Object.assign(one, {last: [0, 0], steps: 0, before: rules.score(machine.ram)});
+    const {own = machine} = one;
+    own.core.load(starts[random() * starts.length | 0]);
+    Object.assign(one, {last: [0, 0], steps: 0, before: rules.score(own.ram)});
   };
   const size = sight.size, n = all.length;
   const seen = new Float32Array(2 * n * size), rewards = new Float32Array(2 * n),
@@ -110,11 +112,12 @@ async function main(id, count, seed, most) {
   const view = new Float32Array(size);
   const out = [seen, rewards, ends, taught].map(part => Buffer.from(part.buffer));
   const look = (one, i) => {
+    const {own = machine} = one;
     for (let side = 0; side < 2; side++) {
-      seen.set(sight.look(machine.ram, side, one.last[side], view), (2 * i + side) * size);
-      if (rules.teach) taught[2 * i + side] = held[side].indexOf(bitsOf(rules.teach(machine.ram, side)));
+      seen.set(sight.look(own.ram, side, one.last[side], view), (2 * i + side) * size);
+      if (rules.teach) taught[2 * i + side] = held[side].indexOf(bitsOf(rules.teach(own.ram, side)));
     }
-    one.state = core.state(one.state?.buffer);
+    if (!one.own) one.state = core.state(one.state?.buffer);
   };
   for (const [i, one] of all.entries()) {
     fresh(one);
@@ -128,10 +131,11 @@ async function main(id, count, seed, most) {
   while (readAll(actions)) {
     for (const [i, one] of all.entries()) {
       const [first, second] = [actions[2 * i], actions[2 * i + 1]];
-      core.load(one.state);
-      for (let frame = 0; frame < skip; frame++) machine.run(held[0][first], held[1][second]);
+      const {own = machine} = one;
+      if (!one.own) core.load(one.state);
+      for (let frame = 0; frame < skip; frame++) own.run(held[0][first], held[1][second]);
       one.last = [first, second];
-      const now = rules.score(machine.ram);
+      const now = rules.score(own.ram);
       const {reward, over} = rules.judge(one.before, now);
       rewards.set(reward, 2 * i);
       one.before = now;

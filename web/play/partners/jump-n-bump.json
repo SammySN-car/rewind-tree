@@ -1,0 +1,23 @@
+{
+ "skip": 4,
+ "layers": [256, 256],
+ "plays": [[726, 2], [[12, 100], 1]],
+ "menu": [
+  {"side": 1, "when": [[726, 1], [131, 0], [130, 215, "<"]], "press": [["right"], ["right", "b"]], "rest": 0},
+  {"side": 0, "when": [[726, 1]], "press": [["right"], ["right", "b"]], "rest": 0}
+ ],
+ "fields": [
+  {"name": "x", "at": [[40, 41, 42, 43], [128, 129, 130, 131]], "signed": true, "minus": 11534336, "by": 11534336},
+  {"name": "y", "at": [[44, 45, 46, 47], [132, 133, 134, 135]], "signed": true, "minus": 8388608, "by": 8388608},
+  {"name": "x apart", "at": [[40, 41, 42, 43], [128, 129, 130, 131]], "kind": "apart", "signed": true, "by": 8388608},
+  {"name": "y apart", "at": [[44, 45, 46, 47], [132, 133, 134, 135]], "kind": "apart", "signed": true, "by": 8388608},
+  {"name": "speed across", "at": [[48, 49, 50, 51], [136, 137, 138, 139]], "signed": true, "by": 65536},
+  {"name": "speed down", "at": [[52, 53, 54, 55], [140, 141, 142, 143]], "signed": true, "by": 262144},
+  {"name": "is out", "at": [[16], [104]]},
+  {"name": "jump is let go", "at": [[60], [148]]},
+  {"name": "jump may be short", "at": [[64], [152]]},
+  {"name": "in water", "at": [[68], [156]]},
+  {"name": "the level", "kind": "around", "own": true, "large": true, "at": [[42, 46], [130, 134]], "left": 7, "right": 7, "up": 6, "down": 5, "middle": [8, 8], "tile": 16, "map": {"at": 352, "wide": 22, "high": 17}, "marks": [[255, 1], [255, 2], [255, 3], [255, 4]]}
+ ],
+ "actions": [[], ["left"], ["right"], ["b"], ["left", "b"], ["right", "b"]]
+}

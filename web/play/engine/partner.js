@@ -17,7 +17,8 @@
      around  the tiles around a player: `left`, `right`, `up` and `down` so many from the one in
              the middle. For each there is a number for each of the `marks`, [bits, their value].
              Here `map` also says how `high` it is, and it goes on at the other side. `middle` is
-             where in the player's picture the middle is, and `tile` how many dots a tile has
+             where in the player's picture the middle is, and `tile` how many dots a tile has.
+             With `large` the places are those of numbers of 16 bits, `signed`
      same    whether it is the same number as that of the other
    Fields with `both: address` are the same for everybody. What is `own` is not told about the other.
 
@@ -90,10 +91,11 @@ function reader(field) {
     }];
   }
   if (kind === "around") {
-    const {left, right, up, down, marks, middle: [mx, my], tile} = field;
+    const {left, right, up, down, marks, middle: [mx, my], tile, large} = field;
+    const dots = (ram, at) => large ? ram[at] | ram[at + 1] << 24 >> 16 : ram[at];
     const {at: start, wide, high} = field.map, across = left + right + 1;
     return [across * (up + down + 1) * marks.length + 2, (ram, [x, y], _, out, to) => {
-      const [px, py] = [ram[x] + mx, ram[y] + my];
+      const [px, py] = [dots(ram, x) + mx, dots(ram, y) + my];
       const column = Math.floor(px / tile), line = Math.floor(py / tile);
       for (let row = -up; row <= down; row++) {
         if (line + row < 0 || line + row >= high) continue;
@@ -106,8 +108,8 @@ function reader(field) {
       }
       // And where in the middle one.
       const last = to + across * (up + down + 1) * marks.length;
-      out[last] = px % tile / tile;
-      out[last + 1] = py % tile / tile;
+      out[last] = px / tile - column;
+      out[last + 1] = py / tile - line;
     }];
   }
   if (kind === "one") {
@@ -295,7 +297,8 @@ export class Network {
    buttons until then. In the menus it follows the first of the rules `menu` whose places in the
    memory have these values, and otherwise it waits for the others. A rule with a `side` is only for
    the first player (0) or the second one (1). It plays while the `plays` have their values, and
-   with `false` behind such a value it must be another one. */
+   with `false` behind such a value it must be another one, and with "<" a smaller one. Where
+   several buttons belong together, `press` has a list of them. */
 export class Partner {
   /* `side` is 0 for the first player and 1 for the second, `bit` the number of a button. */
   constructor({about, network, side, bit, random = Math.random}) {
@@ -307,8 +310,10 @@ export class Partner {
   /* The buttons for the next frame. */
   next(ram) {
     if (this.left-- > 0) return this.held;
-    const {about, side} = this, is = places => places.every(([place, value, so = true]) =>
-      (ram[Array.isArray(place) ? place[side] : place] === value) === so);
+    const {about, side} = this, is = places => places.every(([place, value, so = true]) => {
+      const here = ram[Array.isArray(place) ? place[side] : place];
+      return so === "<" ? here < value : (here === value) === so;
+    });
     if (is(about.plays)) {
       this.left = about.skip - 1;
       this.last = this.#choose(this.network.run(this.sight.look(ram, side, this.last, this.view)));
@@ -320,7 +325,7 @@ export class Partner {
     const rule = about.menu.find(rule => (rule.side ?? side) === side && is(rule.when));
     if (!rule) return 0;
     this.rest = rule.rest ?? 5;
-    return this.held = this.bits([rule.press[this.random() * rule.press.length | 0]]);
+    return this.held = this.bits([rule.press[this.random() * rule.press.length | 0]].flat());
   }
   /* By chance, but what is worth more comes more often, all the more if it is `sure`. The list
      `sure` of a game has a number for each level. */

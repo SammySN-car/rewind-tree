@@ -1,7 +1,7 @@
 # The engine of the player for other games
 
-It runs games for 21 consoles, for the engine of Doom and Jump 'n Bump in the browser, and can take back any moment of them. The page
-only uses `client.js`. There is no build step for the files here, and nothing is sent anywhere.
+It runs games for 21 consoles, for the engine of Doom and Jump 'n Bump in the browser, and can
+take back any moment of them. The page only uses `client.js`. There is no build step for the files here, and nothing is sent anywhere.
 
 | File | What it does |
 |---|---|
