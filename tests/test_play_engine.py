@@ -12,6 +12,7 @@ import json
 import lzma
 import re
 import runpy
+import shutil
 import struct
 import subprocess
 import threading
@@ -265,6 +266,14 @@ def test_the_games_and_the_emulator_are_what_the_lists_say():
             assert part in words, game["id"]
     folders = {path.name for path in (PLAY / "games").iterdir() if path.is_dir()}
     assert folders == {game["id"] for game in GAMES}
+    # Those that a newer file has replaced, or that are gone, are never in the list.
+    whole = json.loads((PLAY / "games" / "games.json").read_text("utf-8"))
+    past = [
+        *whole["removed"],
+        *(old for game in GAMES for old in game.get("before", [])),
+    ]
+    assert all(re.fullmatch(r"[0-9a-f]{64}", one) for one in past)
+    assert not {game["sha256"] for game in GAMES} & set(past)
 
     # `python web/play/games/list.py` writes it.
     names = runpy.run_path(str(PLAY / "games" / "list.py"))
@@ -629,7 +638,8 @@ def test_the_state_of_a_playstation_has_its_memory_card(page):
 
 
 def test_a_neo_geo_pocket_goes_back_past_a_save(page):
-    """It saves into its cartridge, so that its state becomes longer."""
+    """It saves into its cartridge, so that its state becomes longer. That is also the
+    save, for the next time and as a file."""
     result = page.js("""
       const {Core} = await import("/web/play/engine/core.js"), clock = 1.7e9;
       const get = async name => (await fetch(`/web/play/${name}`)).arrayBuffer();
@@ -654,9 +664,52 @@ def test_a_neo_geo_pocket_goes_back_past_a_save(page):
         core.load(state);
         done.push(same(core.state(), state));
       }
-      return done;
+      for (let n = 0; n < 120; n++) run(0);
+      core.load(after);
+      for (let n = 0; n < 120; n++) run(0);
+      const save = core.battery(), left = core.state().slice();
+      core.start(null, clock);
+      const none = core.battery().length;
+      core.start(save, clock);
+      done.push(same(core.battery(), save));
+
+      const {id} = (await engine.games()).find(({id}) => id === "stargunner");
+      let game = await start(id);
+      await game.frames(60);
+      await game.close();
+      const refused = [], [{id: sha}] = await store.readAll("games");
+      const cut = [save.subarray(1), save.subarray(0, 40)];
+      for (const wrong of [new Uint8Array(8192), ...cut])
+        await engine.importSave(id, new Blob([wrong]))
+          .catch(({message}) => refused.push(message));
+      const place = await store.read("places", sha);
+      await engine.importSave(id, new Blob([save]));
+      game = await start(id);
+      game.send("restart");
+      await until(() => game.moments.length === 2);
+      await game.frames(60);
+      await game.close();
+      const place2 = await store.read("places", sha);
+      core.load(place2.data);
+      done.push(same(core.battery(), save), same(await savedBy(id), save));
+
+      // From before there is only the place, and no save.
+      await store.forget(sha, ["saves"]);
+      await store.write("places", sha, {...place, save: 0, busy: false, data: left});
+      game = await start(id);
+      await until(async () => await store.read("saves", sha));
+      done.push(same(await savedBy(id), save));
+      await game.close();
+      return [done, none, new Set(refused).size, refused[0], [...save.subarray(0, 20)]];
     """)
-    assert result == [True] * 4
+    assert result[:3] == [[True] * 8, 0, 1]
+    assert "no save of a Neo Geo Pocket game" in result[3]
+    # The game's own mark, after the head of an .ngf file. Its file ends long before the
+    # place on the chip where it writes that.
+    assert (
+        bytes(result[4][:2]) == b"\x53\0"
+        and bytes(result[4][16:20]).hex() == "cafe2026"
+    )
 
 
 SMALL = """
@@ -865,6 +918,27 @@ def test_a_game_can_be_inside_a_zip_file(page):
         === sum(new Uint8Array(await {file(A26)}.arrayBuffer())), none];
     """)
     assert result == ["own.a26", True, None]
+
+
+def test_a_zip_file_with_a_wrong_bit_is_damaged(page):
+    """Some errors change the game and not its length. The archive has a checksum."""
+    zips = []
+    for method in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w", method) as folder:
+            folder.writestr("own.a26", A26)
+        whole = packed.getvalue()
+        spoiled = bytearray(whole)
+        spoiled[30 + len("own.a26") + 5] ^= 1
+        zips += [file(whole, "own.zip"), file(bytes(spoiled), "own.zip")]
+    result = page.js(f"""
+      const {{unzip}} = await import("/web/play/engine/zip.js"), found = [];
+      for (const zip of [{", ".join(zips)}])
+        found.push(await unzip(zip, () => true)
+          .then(({{size}}) => size, ({{message}}) => message));
+      return found;
+    """)
+    assert result == [len(A26), "this .zip file is damaged"] * 2
 
 
 # --- The AI ---------------------------------------------------------------------------
@@ -1470,6 +1544,84 @@ def test_leaving_the_page_saves_what_was_just_done(page):
     assert result
 
 
+def test_the_newest_point_is_kept_when_the_page_is_closed_far_before_it(page):
+    """Somebody went back to look at something, and closes the page there. That point is
+    a moment then, only one, and also if there was no time to pack it."""
+    page.js(f"""
+      window.game = await start({{file: {file(GAME)}}});
+      await game.press("a");
+      game.send("speed", {{value: 4}});
+      await until(() => game.last.frame > 1400);
+      game.send("speed", {{value: 1}});
+      await game.press("a");
+      await game.pause();
+      window.newest = game.last.frame;
+      window.leave = async at => {{
+        game.send("seek", {{frame: newest - at}});
+        await until(() => game.last.frame === newest - at);
+        dispatchEvent(new Event("pagehide"));
+        dispatchEvent(new Event("pagehide"));
+      }};
+      await leave(400);        // less than ten seconds: then it is not worth a moment
+      await sleep(500);
+      window.none = game.moments.length;
+      return 1;
+    """)
+    result = page.js("""
+      await leave(1200);
+      const {id} = (await engine.games()).find(({own}) => own);
+      window.id = id;
+      await until(async () => (await store.readAll("moments")).some(({raw}) => !raw));
+      const [one, more] = await store.readAll("moments");
+      const {length} = await store.read("states", [id, one.n]);
+      game.send("pause", {on: false});       // it goes on from there after all
+      await until(() => game.notes.some(note => note.startsWith("The point you came")));
+      await game.frames(20);
+      return [none, one.frame === newest, one.auto, !more, length > 100,
+        game.moments.length, game.notes.at(-1)];
+    """)
+    kept = "The point you came from is kept as a moment."
+    assert result == [0, True, True, True, True, 1, kept]
+
+    # Now the worker that packs things does not answer, and the page is gone soon.
+    asleep = b"""
+      new BroadcastChannel("sleep").onmessage = () => {
+        DO.pack = () => new Promise(() => {});
+      };"""
+    swap("history.js", source("history.js") + asleep)
+    visit(page)
+    page.js(f"""
+      window.game = await start({{file: {file(GAME)}}});
+      game.send("speed", {{value: 4}});
+      await until(() => game.status.newest - game.status.oldest > 900);
+      await game.pause();
+      window.newest = game.last.frame;
+      game.send("seek", {{frame: 0}});
+      await until(() => game.last.frame === game.status.oldest);
+      new BroadcastChannel("sleep").postMessage(1);
+      await sleep(300);
+      dispatchEvent(new Event("pagehide"));
+      await sleep(60);
+      return 1;
+    """)
+    newest = page.js("newest")
+    Files.swapped.clear()
+    visit(page)
+    result = page.js(f"""
+      const before = (await store.readAll("moments")).map(({{raw}}) => !!raw);
+      window.game = await start({{file: {file(GAME)}}});
+      const moments = () => store.readAll("moments");
+      await until(async () => (await moments()).every(({{raw}}) => !raw));
+      const {{n, frame, picture}} = game.moments.at(-1);
+      game.send("moment", {{do: "load", n}});
+      await until(() => game.moments.length === 2 && game.last.frame > 10);
+      await game.frames(20);
+      await game.close();
+      return [before, frame, picture.slice(0, 10)];
+    """)
+    assert result == [[False, True], newest, "data:image"]
+
+
 def test_only_whole_saves_are_stored(page):
     """The memory of a cartridge while a game writes it bit by bit. The times are those
     of the game, which stands still during a pause."""
@@ -1517,6 +1669,146 @@ def test_only_whole_saves_are_stored(page):
     assert result["kept"][6] == [5, 4, 3, 2]
     assert result["whole"] and result["clock"] and not result["older"]
     assert result["busy"] and result["save"] == 1
+
+
+def mega_drive() -> bytes:
+    """Whenever B is pressed, this game saves two bytes, the second 0.6 seconds after
+    the first. Its emulator hands out 702 bytes, as nothing was ever written behind."""
+    code = """13fc 0040 00a1 0009  4a39 0020 0001  0c39 0042 0020 0001  6708
+      13fc 0042 0020 0001
+      13fc 0040 00a1 0003 4e71 4e71  1039 00a1 0003 0200 0010 b200 67e6 1200 4a00 66e0
+      5239 0020 0101  243c 0003 e800 5382 66fc  5239 0020 02bd  60c8"""
+    rom = bytearray(0x20000)
+    rom[:0x100] = struct.pack(">2I", 0xFFFE00, 0x200) + struct.pack(">I", 0x200) * 62
+    rom[0x100:0x120] = b"SEGA MEGA DRIVE (C)TEST 2026.JAN"
+    rom[0x120:0x180] = b"TWO BYTES".ljust(48) * 2
+    rom[0x180:0x18E], rom[0x190:0x1A0] = b"GM 00000000-00", b"J".ljust(16)
+    rom[0x1A0:0x1B0] = struct.pack(">4I", 0, 0x1FFFF, 0xFF0000, 0xFFFFFF)
+    rom[0x1B0:0x1BC] = b"RA\xf8\x20" + struct.pack(">2I", 0x200001, 0x203FFF)
+    rom[0x1F0:0x1F3] = b"JUE"
+    program = bytes.fromhex(code)
+    rom[0x200 : 0x200 + len(program)] = program
+    return bytes(rom)
+
+
+TWO = f"""
+  window.rom = {file(mega_drive(), "two.md")};
+  window.id = "{sha(mega_drive())}";
+  window.pair = data => [data[0x101], data[0x2bd]];
+  window.pairs = async () => {{
+    const save = await store.read("saves", id);
+    return save ? [save, ...save.older].map(({{data}}) => pair(data)) : [];
+  }};
+  window.has = async (...wanted) => until(async () =>
+    JSON.stringify((await pairs())[0]) === JSON.stringify(wanted));
+"""
+
+
+def test_each_byte_of_a_save_counts(page):
+    """The memory of a Mega Drive game has any length, and all of it is the save."""
+    result = page.js(f"""{TWO}
+      const game = await start({{file: rom}});
+      await game.frames(60);
+      for (const count of [0, 1, 2]) {{    // what was never written has the value 255
+        await game.press("b");
+        await has(count, count);
+      }}
+      await game.close();
+      const {{sameButClock: clock, sameToTheEnd: all, sameInBoth: both}} = parts.saves;
+      const one = Uint8Array.of(1, 2), longer = Uint8Array.of(1, 2, 255, 255);
+      const other = Uint8Array.of(1, 2, 255, 3), long = new Uint8Array(530);
+      const later = long.slice().fill(9, 512);
+      return [await pairs(), [all(one, longer), all(longer, one), all(one, other),
+        all(long, later), clock(long, later), both(one, other), both(other, longer)]];
+    """)
+    assert result[0] == [[2, 2], [1, 1], [0, 0]]
+    assert result[1] == [True, True, False, False, True, True, False]
+
+
+def test_the_cartridge_of_a_mega_drive_goes_back_with_the_game(page):
+    """Its emulator leaves that memory out of its states. So a save was made twice when
+    it was played again, and one that was interrupted lost its beginning."""
+    result = page.js(f"""{TWO}
+      const memory = value => new Uint8Array(702).fill(value), later = 1.7e9;
+      const module = await WebAssembly.compileStreaming(
+        fetch("/web/play/cores/genesis.wasm"));
+      const core = new parts.core.Core(module, "MD");
+      core.room(rom.size).set(new Uint8Array(await rom.arrayBuffer()));
+      core.start(memory(5), later);
+      const five = core.state().slice();
+      core.start(null, later);
+      const none = core.state().slice(), last = () => core.battery()[600];
+      const seen = [last()];
+      core.load(five);
+      seen.push(last());
+      core.load(none);
+      seen.push(last());
+      core.load(five.subarray(0, -710));    // one from before, without that memory
+      seen.push(last());
+
+      let game = await start({{file: rom}});
+      await game.frames(60);
+      for (const count of [0, 1]) {{
+        await game.press("b");
+        await has(count, count);
+      }}
+      const {{frame}} = game.last;
+      await game.press("b");
+      await has(2, 2);
+      game.send("seek", {{frame}});
+      await until(() => game.last.frame === frame);
+      game.send("pause", {{on: false}});
+      await game.press("b");
+      await game.frames(150);
+      seen.push(await pairs());
+      await game.press("b");
+      await game.close();                 // between the two bytes
+      seen.push(await pairs());
+      game = await start({{file: rom}});
+      await has(3, 3);
+      await game.close();
+      return [...seen, await pairs()];
+    """)
+    before = [[2, 2], [1, 1], [0, 0]]
+    assert result == [255, 5, 255, 255, before, before, [[3, 3], *before]]
+
+
+def test_what_was_stored_of_a_mega_drive_game_before_still_opens(page):
+    """The save lacks its end, and the places do not have the cartridge's memory."""
+    result = page.js(f"""{TWO}
+      let game = await start({{file: rom}});
+      await game.frames(60);
+      for (const count of [0, 1, 2]) {{
+        await game.press("b");
+        await has(count, count);
+      }}
+      game.send("moment", {{do: "save"}});
+      await until(() => game.moments.length);
+      await game.close();
+      const save = await store.read("saves", id);
+      const place = await store.read("places", id);
+      const state = await store.read("states", [id, 1]);
+      save.data[0x2bd] = 1;
+      await store.write("saves", id, save);
+      const old = place.data.slice(0, -710);
+      await store.write("places", id, {{...place, data: old}});
+      const packed = new Blob([old]).stream()
+        .pipeThrough(new CompressionStream("gzip"));
+      await store.write("states", [id, 1],
+        new Uint8Array(await new Response(packed).arrayBuffer()));
+      game = await start({{file: rom}});
+      const {{resumed}} = game.ready;
+      await game.frames(150);
+      const before = await pairs();
+      game.send("moment", {{do: "load", n: 1}});
+      await game.frames(30);
+      await game.press("b");
+      await has(3, 2);
+      await game.close();
+      return [place.raw, state.length > 0, resumed, before, await pairs(), game.notes];
+    """)
+    before = [[2, 1], [1, 1], [0, 0]]
+    assert result == [True, True, True, before, [[3, 2], *before], []]
 
 
 def test_a_save_is_whole_when_the_chip_rests_too(page):
@@ -1725,6 +2017,38 @@ def test_half_a_save_never_replaces_a_whole_one(page):
     ]
 
 
+def test_the_ai_waits_until_the_game_has_saved(page):
+    """Nothing is stored while it plays, so it would leave half a save behind."""
+    result = page.js(f"""{SAVER}
+      window.game = await start({{file}});
+      await half();
+      game.send("ai", {{on: true}});
+      await until(() => game.notes.length || game.status.ai);
+      const found = [game.notes.at(-1), !!game.status.ai];
+      await saved(1);
+      game.send("ai", {{on: true}});
+      await until(() => game.status.ai);
+      const {{sum}} = game.last;
+      let since = null;                    // it takes some of its mistakes back
+      await until(() => {{
+        const {{frame, back, sum: now}} = game.last;
+        if (back || now === sum) since = null;
+        else since ??= frame;
+        return since !== null && frame > since + 10;
+      }}, 40);
+      game.send("keys", {{held: ["b"]}});
+      await until(() => !game.status.ai);
+      await game.frames(5);
+      found.push(game.notes.at(-1), await kept());
+      await game.close();
+      return found;
+    """)
+    assert "The game is saving just now" in result[0] and not result[1]
+    assert "What the AI has saved in the game is not kept" in result[2]
+    assert "Where you were before is under Moments." in result[2]
+    assert result[3] == [1]
+
+
 def test_a_ds_game_that_writes_the_same_again_has_not_finished(page):
     """In the middle of its save the memory does not change for more than three seconds.
     Only the chip that holds it tells that the game still writes."""
@@ -1917,6 +2241,47 @@ def test_an_older_save_can_be_put_back(page):
     assert result["times"] == [True] * 3 and not result["unfinished"]
 
 
+def test_the_save_that_was_chosen_is_put_back_also_if_there_is_a_newer_one(page):
+    """The list on the page is from before the game has saved again."""
+    result = page.js(f"""
+      const file = {file(GAME)}, id = "{sha(GAME)}";
+      const game = await start({{file}});
+      const all = async () => {{
+        const save = await store.read("saves", id);
+        return save ? [save, ...save.older].map(({{data}}) => data[0]) : [];
+      }};
+      const saves = async () => {{
+        const before = (await all())[0] ?? 0;
+        await game.press("a");
+        await until(async () => (await all())[0] === before + 1);
+      }};
+      await saves();
+      await saves();
+      await saves();
+      const list = await engine.saves(id), found = [];
+      await saves();
+      const {{length}} = game.moments;
+      game.send("restore", {{n: 1, when: list[1].when}});
+      await until(() => game.moments.length > length);
+      await game.frames(20);
+      found.push(await all());
+      const old = await engine.exportSave(id, 1, list[0].when);
+      found.push(new Uint8Array(await old.arrayBuffer())[0]);
+      const {{frame}} = game.last;
+      game.send("restore", {{n: 1, when: "2020-01-01T00:00:00.000Z"}});
+      await until(() => game.notes.length);
+      const gone = await engine.exportSave(id, 1, "2020").catch(() => "gone");
+      found.push(await all(), game.notes, gone);
+      await game.close();
+      await engine.restoreSave(id, 3, list[2].when);
+      return [...found, await all()];
+    """)
+    words = (
+        "This save is no longer in the list. Open Moments again to see the newest ones."
+    )
+    assert result == [[2, 4, 3, 1], 3, [2, 4, 3, 1], [words], "gone", [1, 2, 4, 3]]
+
+
 STORED = """
   window.id = "%s";
   window.stored = async () => (await store.read("saves", id))?.data[0];
@@ -2051,6 +2416,116 @@ def test_a_save_that_cannot_be_stored_is_told_and_not_lost(page):
     }
 
 
+def test_a_moment_that_cannot_be_stored_is_not_called_kept(page):
+    fill(page, False)
+    visit(page)
+    page.js(f"""
+      window.game = await start({{file: {file(GAME)}}});
+      game.send("moment", {{do: "save"}});
+      await until(() => game.notes.length);
+      game.send("speed", {{value: 4}});
+      await until(() => game.last.frame > 800);
+      game.send("speed", {{value: 1}});
+      return 1;
+    """)
+    fill(page, True)
+    result = page.js("""
+      game.send("moment", {do: "save"});
+      game.send("moment", {do: "save"});
+      await until(() => game.notes.length > 2);
+      game.send("seek", {frame: 60});
+      await until(() => game.last.frame === 60);
+      game.send("pause", {on: false});
+      await until(() => game.notes.some(note => note.startsWith("The point you came")));
+      const {notes, moments} = game;
+      await game.close();
+      return [notes.filter(note => !note.startsWith("Something")), moments.length];
+    """)
+    why = "could not be kept: there is no room left for this site on this device."
+    assert result == [
+        ["Moment kept.", *[f"This moment {why}"] * 2, f"The point you came from {why}"],
+        1,
+    ]
+
+
+def test_a_lost_connection_to_the_database_is_made_again(page):
+    """Chrome can cut it without a word, and then each use of it fails."""
+    result = page.js("""
+      const {transaction} = IDBDatabase.prototype, cut = new WeakSet();
+      let last = null, times = 0;
+      IDBDatabase.prototype.transaction = function (...how) {
+        if (cut.has(this)) {
+          times++;
+          throw new DOMException("The connection is closing.", "InvalidStateError");
+        }
+        return transaction.apply(last = this, how);
+      };
+      await store.write("saves", "x", 1);
+      cut.add(last);
+      await Promise.all([2, 3].map(value => store.write("saves", "x" + value, value)));
+      const found = [await store.readAll("saves"), times];
+      IDBDatabase.prototype.transaction = function () {   // and this helps nothing
+        times++;
+        throw new DOMException("The connection is closing.", "InvalidStateError");
+      };
+      times = 0;
+      const no = await store.read("saves", "x").then(() => "", ({message}) => message);
+      IDBDatabase.prototype.transaction = transaction;
+      return [...found, no, times, await store.read("saves", "x")];
+    """)
+    assert result == [[1, 2, 3], 2, "The connection is closing.", 2, 1]
+
+
+def test_a_database_with_other_stores_can_be_opened(page):
+    """A later version adds one. Those that are there must stay."""
+    page.js("""await store.write("saves", "x", 7); return 1""")
+    code = source("store.js")
+    assert b"VERSION = 1;" in code and b'"states"];' in code
+    code = code.replace(b"VERSION = 1;", b"VERSION = 2;")
+    swap("store.js", code.replace(b'"states"];', b'"states", "new"];'))
+    visit(page)
+    result = page.js("""
+      await store.write("new", "y", 8);
+      return [await store.read("saves", "x"), await store.read("new", "y")];
+    """)
+    assert result == [7, 8]
+
+
+def test_a_save_and_its_place_are_stored_together_or_the_save_alone(page):
+    """A place of a save that is not there would make an older memory a new save."""
+    result = page.js("""
+      const memory = value => new Uint8Array(512).fill(value), found = [];
+      const {put} = IDBObjectStore.prototype;
+      let refused = [];
+      IDBObjectStore.prototype.put = function (...what) {
+        if (refused.includes(this.name)) {
+          this.transaction.abort();
+          throw new DOMException("", "QuotaExceededError");
+        }
+        return put.apply(this, what);
+      };
+      const one = await parts.saves.SaveMemory.open("x", 500);
+      one.wentBack(memory(0));
+      for (const [value, ...stores] of [[1], [2, "saves"], [3, "places"], [4]]) {
+        refused = stores;
+        await one.look(memory(value), 1000 * value);
+        const worked = await one.look(memory(value), 1000 * value + 1,
+          {place: {frame: value}, sure: true}).then(() => true, () => false);
+        const {data, number} = await store.read("saves", "x");
+        const {frame, save} = await store.read("places", "x");
+        found.push([worked, data[0], number, frame, save, !!one.due]);
+      }
+      IDBObjectStore.prototype.put = put;
+      return found;
+    """)
+    assert result == [
+        [True, 1, 1, 1, 1, False],
+        [False, 1, 1, 1, 1, True],
+        [False, 3, 3, 1, 1, False],  # and the one before was stored at last
+        [True, 4, 4, 4, 4, False],
+    ]
+
+
 def test_a_save_that_waits_is_kept_when_another_is_put_in(page):
     """The game was left when nothing could be stored. Now there is room again."""
     fill(page, False)
@@ -2082,6 +2557,21 @@ def test_a_save_that_waits_is_kept_when_another_is_put_in(page):
       return [refused, kept, found];
     """)
     assert result == [1, 2, [9, 2, 1]]
+
+
+def test_whatever_somebody_does_no_save_is_lost():
+    """An invented game is played at random, without a browser: with saves, rewinding,
+    leaving, a page that is gone at once and a full disk. More of it, if you like:
+    `node tests/play_fuzz.mjs 1000 5000`."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("this needs Node")
+    version = subprocess.run([node, "-v"], capture_output=True, text=True).stdout
+    if int(version[1:].split(".")[0]) < 22:
+        pytest.skip("this needs Node 22")
+    command = [node, str(ROOT / "tests" / "play_fuzz.mjs"), "1", "25"]
+    done = subprocess.run(command, capture_output=True, text=True, timeout=110)
+    assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
 
 
 def test_a_browser_that_does_not_answer_is_told(page):
@@ -2173,6 +2663,104 @@ def test_a_save_goes_out_and_comes_in(page):
     assert result["gone"] == [None, False] + [0] * 6
 
 
+def test_a_save_of_a_mega_drive_game_comes_in_with_any_length(page):
+    """Other emulators write the whole memory, and this one leaves out its end."""
+    result = page.js(f"""{TWO}
+      let game = await start({{file: rom}});
+      await game.frames(60);
+      await game.press("b");
+      await has(0, 0);
+      await game.close();
+      const refused = [], found = [];
+      for (const size of [0, 65537])
+        await engine.importSave(id, new Blob([new Uint8Array(size)]))
+          .catch(({{message}}) => refused.push(message));
+      const own = await savedBy(id);
+      for (const size of [100, 702, 8192, 32768, 45000, 65536]) {{
+        const data = new Uint8Array(size).fill(255);
+        data.set(own.subarray(0, size));
+        data.fill(7, 90, 0x101);
+        await engine.importSave(id, new Blob([data]));
+        game = await start({{file: rom}});
+        await game.frames(20);
+        await game.press("b");
+        await has(...size < 702 ? [0, 0] : [1, 1]);
+        await game.close();
+        const {{data: kept}} = await store.read("saves", id);
+        found.push([kept.length, kept[95], ...pair(kept)]);
+      }}
+      return [refused.length, own.length, found];
+    """)
+    assert result[:2] == [2, 702]
+    # In the first file these two bytes are missing, so they count from 255.
+    assert result[2] == [[702, 7, 0, 0], *[[702, 7, 1, 1]] * 5]
+
+
+def test_a_free_game_with_a_newer_file_keeps_what_was_saved(page):
+    """And one that is gone from the list lets its saves be exported."""
+    page.js("""
+      const save = (number, ...all) => {
+        const [first, ...older] = all.map(value => ({complete: true, when: `${value}`,
+          data: new Uint8Array(8192).fill(value)}));
+        return {number, ...first, older};
+      };
+      for (const [id, number, ...values] of [["old", 7, 4, 3], ["older", 2, 2, 1],
+        ["gone", 1, 9], ["own", 1, 8]]) {
+        await store.write("saves", id, save(number, ...values));
+        const about = {id, title: id, system: "GB", seconds_played: 60};
+        await store.write("games", id, about);
+      }
+      await store.write("moments", ["old", 1], {n: 1, auto: true});
+      return 1;
+    """)
+    games = json.loads((PLAY / "games" / "games.json").read_text("utf-8"))
+    game = next(game for game in games["games"] if game["id"] == "shock-lobster")
+    game["before"], games["removed"] = ["old", "older", "never"], ["gone"]
+    Files.swapped["/web/play/games/games.json"] = [json.dumps(games).encode()]
+    visit(page)
+    result = page.js("""
+      const list = await engine.games(), id = "shock-lobster", found = [];
+      const {seconds_played, before} = list.find(one => one.id === id);
+      for (const {n} of await engine.saves(id)) {
+        const save = await engine.exportSave(id, n);
+        found.push(new Uint8Array(await save.arrayBuffer())[0]);
+      }
+      const own = list.filter(({own}) => own)
+        .map(({id, playable, problem}) => [id, playable, problem]);
+      const [gone] = await savedBy("gone"), game = await start(id);
+      await game.frames(10);
+      await game.close();
+      const moments = (await store.readAll("moments")).length;
+      await engine.forget(id);
+      return {seconds_played, hidden: before === undefined, found, own, gone, moments,
+        notes: game.notes, left: (await store.readAll("moments")).length};
+    """)
+    assert result["seconds_played"] == 120 and result["hidden"]
+    assert result["found"] == [4, 3, 2, 1] and result["notes"] == []
+    words = "no longer offered here, but you can export your save"
+    assert sorted(result["own"]) == [["gone", False, words], ["own", True, None]]
+    assert (result["gone"], result["moments"], result["left"]) == (9, 1, 0)
+
+
+def test_a_game_without_a_memory_takes_no_save(page):
+    """It would never look at it, and the place where it was left would be given up."""
+    plain = bytearray(GAME)
+    plain[0x147:0x14A] = bytes(3)
+    plain[0x14D] = -sum(byte + 1 for byte in plain[0x134:0x14D]) & 255
+    result = page.js(f"""
+      const file = {file(bytes(plain))}, game = await start({{file}});
+      await game.frames(90);
+      await game.close();
+      const [{{id}}] = (await engine.games()).filter(({{own}}) => own);
+      const why = await engine.importSave(id, new Blob([new Uint8Array(8192)]))
+        .then(() => "", ({{message}}) => message);
+      const again = await start({{file}});
+      await again.close();
+      return [why, again.ready.resumed, (await store.readAll("saves")).length];
+    """)
+    assert result == ["this game keeps no save of its own", True, 0]
+
+
 def test_what_is_damaged_in_the_browser_is_told(page):
     """Without the place a game starts from its save. If it cannot start, it says so."""
     result = page.js(f"""
@@ -2185,16 +2773,23 @@ def test_what_is_damaged_in_the_browser_is_told(page):
       const second = await start({{file}});
       await second.press("a");
       await second.close();
-      const [count] = await savedBy(id);
+      const [count] = await savedBy(id), [moment] = await store.readAll("moments");
+      const packed = new Blob([await store.read("states", [id, moment.n])]).stream();
+      const whole = new Response(packed.pipeThrough(new DecompressionStream("gzip")));
+      const kept = alike(place.data, new Uint8Array(await whole.arrayBuffer()));
       const data = new BigUint64Array(1024);   // numbers of a kind that no save has
       await store.write("saves", id, {{number: 9, data, older: []}});
       const third = new Running({{file}});
       await until(() => third.error);
-      return {{resumed: second.ready.resumed, notes: second.notes, count,
+      return {{resumed: second.ready.resumed, notes: second.notes, count, kept,
+        frame: moment.frame === place.frame, auto: moment.auto,
         error: third.error.text}};
     """)
     assert not result["resumed"] and result["count"] == 2
     assert "place where you stopped cannot be opened" in result["notes"][0]
+    # It would be overwritten, and somebody may still want it.
+    assert result["notes"][0].endswith("That place is kept as a moment.")
+    assert result["kept"] and result["frame"] and result["auto"]
     assert "had to stop" in result["error"]
 
 
@@ -2278,8 +2873,53 @@ def inspect(page: Page, data: str, patch: str = "null") -> dict:
     return page.js(f"return await engine.inspect({data}, {patch})")
 
 
+def free(name: str) -> bytes:
+    (game,) = (game for game in GAMES if game["id"] == name)
+    return (PLAY / "games" / game["file"]).read_bytes()
+
+
+def test_a_name_that_says_nothing_gives_way_to_a_sure_mark(page):
+    """A .sfc file has no mark. One with that name and the mark of another console is of
+    that one, but the checksum of a Game Boy game alone fits many files by chance."""
+    for data, system in (
+        (free("thwaite"), "NES"),
+        (free("libbet"), "GB"),
+        (GAME, "SNES"),  # without the picture that each Game Boy looks for
+        (bytes(32768), "SNES"),
+    ):
+        found = inspect(page, file(data, "own.sfc"))
+        assert found["ok"] and found["system"] == system, found
+
+
+def test_a_picture_with_nothing_on_it_is_not_what_a_game_is_remembered_by(page):
+    result = page.js(f"""
+      const file = {file(GAME)}, id = "{sha(GAME)}", covers = [];   // all of one colour
+      const play = async () => {{
+        const game = await start({{file}});
+        await game.frames(150);
+        await game.close();
+        covers.push((await store.read("games", id)).cover);
+      }};
+      await play();
+      await store.update("games", id, about => ({{...about, cover: "data:,before"}}));
+      await play();
+      const other = await start("thwaite");
+      await other.frames(200);
+      await other.close();
+      const game = (await engine.games()).find(({{id}}) => id === "thwaite");
+      return [...covers, game.cover.slice(0, 5)];
+    """)
+    assert result == [None, "data:,before", "data:"]
+
+
 def test_files_that_are_no_whole_game(page):
     delve = (PLAY / "games" / "delve" / "game.bin").read_bytes()
+    thwaite, tilt = (
+        free("thwaite"),
+        free("super-tilt-bro"),
+    )  # with the two kinds of header
+    trained = bytearray(thwaite)
+    trained[6] |= 4  # it says that there are 512 bytes more
     turned = bytearray(GAME)
     turned[0x140] ^= 1
     for data, name, words in (
@@ -2291,12 +2931,19 @@ def test_files_that_are_no_whole_game(page):
         (bytes(turned), "turned.gb", "no Game Boy game"),
         (delve[:0x300], "short.nds", "its end is missing"),
         (delve[:0x100], "shorter.nds", "no Nintendo DS game"),
+        (thwaite[:-1], "short.nes", "its end is missing"),
+        (tilt[: len(tilt) // 2], "short.nes", "its end is missing"),
+        (bytes(trained), "trained.nes", "its end is missing"),
+        (doom_wad(b"IWAD")[:-1], "short.wad", "its end is missing"),
+        (b"IWAD", "shorter.wad", "its end is missing"),
         (doom_wad(b"PWAD"), "levels.wad", "only adds to a game"),
         (bytes(5000), "zeros.wad", "no Doom engine game"),
         (bytes(5000), "other.dat", "no Jump 'n Bump game"),
     ):
         found = inspect(page, file(data, name))
         assert not found["ok"] and words in found["problem"], (name, found)
+    for data in (thwaite, thwaite + b"more", tilt):
+        assert inspect(page, file(data, "whole.nes"))["ok"]
     for data, name in (
         (bytes(5000), "disc.iso"),
         (b"PS-X EXE".ljust(4096, b"\0"), "game.bin"),

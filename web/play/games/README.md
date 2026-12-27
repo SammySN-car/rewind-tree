@@ -73,7 +73,7 @@ made by `list.py`.
 | [Dragon Blaster](https://github.com/haroldo-ok/dragon-blaster/tree/d40b8c97d753783993ec86715a3c0f076bec64e9) | Master System | Haroldo de Oliveira Pinheiro | [MIT, some pictures CC BY-SA or CC BY](dragon-blaster/LICENCE.txt) |
 | [Dusky Dungeon](https://github.com/inverted-hat/duskyDungeon/tree/bcc4d9db67d4bc53f7cedf0af296d246d35b47d7) | Game Boy | invertedHat | [MIT, pictures CC BY 4.0](dusky-dungeon/LICENCE.txt) |
 | [Dustline](https://github.com/abhuva/dustline/tree/48e0fa7514e67f3f0590fc31f5e0a9dc6bf20490) | Game Boy Advance | Marc Bielert | [CC BY-SA 4.0](dustline/LICENCE.txt) |
-| [Firebrawl](https://github.com/jerellsworth/FIREBRAWL/tree/fb97490ad59ca4b7b3f3327468038c3e62c6e525) (two people against each other) | Mega Drive | Safety Stoat Studios | [Apache 2.0, figure and sounds CC BY](firebrawl/LICENCE.txt) |
+| [Firebrawl](https://github.com/jerellsworth/FIREBRAWL/tree/fb97490ad59ca4b7b3f3327468038c3e62c6e525) (two people against each other, an AI has learned it) | Mega Drive | Safety Stoat Studios | [Apache 2.0, figure and sounds CC BY](firebrawl/LICENCE.txt) |
 | [Freedoom: Phase 1](https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae) (violence) | Doom engine | Contributors to the Freedoom project | [BSD 3-clause](freedoom-phase-1/LICENCE.txt) |
 | [Freedoom: Phase 2](https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae) (violence) | Doom engine | Contributors to the Freedoom project | [BSD 3-clause](freedoom-phase-2/LICENCE.txt) |
 | [GothicVania Cemetery](https://github.com/donth77/snes-homebrew/tree/f94da8b5b79b019a9250fdae4b1667737d30412d) | Super Nintendo | Tom Donohue | [MIT, pictures CC0](gothicvania-cemetery/LICENCE.txt) |
@@ -194,7 +194,7 @@ made by `list.py`.
 | [Puck Orbit](https://github.com/haroldo-ok/puck-orbit-sms/tree/8cd246960b11ec46ad0de2ccd6e7e612a67bbe9e) | Master System | Haroldo de Oliveira Pinheiro | [MIT](puck-orbit/LICENCE.txt) |
 | [Punch-A-Rooney](https://github.com/seaners42/Punch-A-Rooney/tree/1804ff4b57e6943b74cbd9e264843906668a58ae) | Nintendo DS | seaners42 | [Apache 2.0, pictures and music CC BY-NC-SA 4.0](punch-a-rooney/LICENCE.txt) |
 | [Totally Not Sumo](https://wasm4.org/play/totally-not-sumo) (two people against each other) | WASM-4 | Andre L. Alvares (Andre-LA) | [CC BY-NC-SA 4.0](totally-not-sumo/LICENCE.txt) |
-| [Win 4 Fighter](https://wasm4.org/play/w4f) (two people against each other) | WASM-4 | Kris Dabrowski (ChuuniMage) | [CC BY-NC-SA 4.0](w4f/LICENCE.txt) |
+| [Win 4 Fighter](https://wasm4.org/play/w4f) (two people against each other, an AI has learned it) | WASM-4 | Kris Dabrowski (ChuuniMage) | [CC BY-NC-SA 4.0](w4f/LICENCE.txt) |
 
 ## Board and card games
 

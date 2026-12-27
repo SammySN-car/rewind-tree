@@ -3,6 +3,7 @@
 
 import {inspect, open} from "./engine/client.js";
 import {load} from "./engine/load.js";
+import {reason} from "./engine/words.js";
 import {unpacked} from "./engine/zip.js";
 
 const GAMES = new URL("games/", import.meta.url);
@@ -36,7 +37,8 @@ export function playFree(game, online = null) {
     if (stop.signal.aborted) inner.close();
   })().catch(error => {
     online?.close();
-    tell({type: "error", text: error.message});
+    console.warn(error);
+    tell({type: "error", text: `${reason(error, "This game could not be opened. Try it again")}.`});
   });
   return channel;
 }
@@ -44,10 +46,16 @@ export function playFree(game, online = null) {
 async function download({file, bytes}, signal, tell) {
   const progress = part => tell({type: "progress", text: "Loading the game", part});
   progress(0);
+  const get = cache => load(new URL(file, GAMES), {signal, cache,
+    progress: got => progress(Math.min(1, got / bytes))});
   try {
-    // Asks whether the file has changed, but does not load it twice.
-    const parts = await load(new URL(file, GAMES), {signal, cache: "no-cache",
-      progress: got => progress(Math.min(1, got / bytes))});
+    // Asks whether the file has changed, but does not load it twice. Without a connection the one
+    // that this browser still has will do: its checksum tells whether it is the right one.
+    const parts = await get("no-cache").catch(error => {
+      if (signal.aborted) throw error;
+      console.info(`Is it still here? ${error.message}`);
+      return get("force-cache");
+    });
     return await unpacked(new File(parts, file.split("/").at(-1)));
   } catch (error) {
     console.warn(error);

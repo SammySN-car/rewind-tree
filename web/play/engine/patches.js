@@ -303,7 +303,7 @@ class Section {
       return new Reader(this.stream.read(packed.subarray(read.at), size));
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      throw damaged(`a part of it cannot be unpacked (${error.message})`);
+      throw damaged("a part of it cannot be unpacked");
     }
   }
 }

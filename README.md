@@ -118,6 +118,8 @@ Many old games are best with two. In these the second controller can go to an AI
 | Super Uwol! (NES) | your teammate or opponent | Collect the coins of a haunted pyramid together, or be quicker than the other one |
 | Air Hockey (NES) | your opponent | Slam the puck into the goal of the other one |
 | Super Tilt Bro. (NES) | your opponent | Knock each other off the platform. Even the medium one is not easy |
+| Firebrawl (Mega Drive) | your opponent | A quick duel with fireballs that both of you jump over |
+| Win 4 Fighter (WASM-4) | your opponent | Punch, guard and throw at the right distance |
 
 Choose **With the AI** when the game starts, and how good it should be. You can also watch two of
 them play, and take over at any moment. If a round goes wrong, rewind it: the AI goes back in time
@@ -125,8 +127,8 @@ with you.
 
 Each of these players is a small neural network that learned one game by playing it for millions
 of moves, on one home computer. In Super Tilt Bro., Super Uwol! and disk-0 MADNESS it began with
-random buttons. In Thwaite, Air Hockey, Kitty Game and Seesaw Space Security Squad a few simple
-written rules showed it the way at first, and then it went on alone. In Kitty Game it also has a good nose: it is told which way
+random buttons. In all the others a few simple written rules showed it the way at first, and then
+it went on alone. In Kitty Game it also has a good nose: it is told which way
 leads to the next kitten. A teammate also learned beside older versions of itself and beside
 somebody who does nothing, because it cannot know who you are. The networks run in your browser
 and need no server. [How they learned, and how to train your own](training/README.md).

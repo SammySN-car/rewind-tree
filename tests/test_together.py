@@ -361,7 +361,10 @@ def test_only_the_same_game_is_played_together(chrome):
     assert result[1:3] == result[4:] == [None, None]
 
 
-ALIKE = ["core.js", "cart.js", "files.js", "systems.js", "together.js", "wire.js"]
+ALIKE = [
+    *("core.js", "flash.js", "cart.js", "files.js"),
+    *("systems.js", "together.js", "wire.js"),
+]
 
 
 def test_the_version_is_that_of_the_files():

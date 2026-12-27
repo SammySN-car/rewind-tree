@@ -6,7 +6,7 @@ import {dress} from "./console.js";
 import {Input, keyName} from "./input.js";
 import {Link} from "./link.js";
 import {Screen} from "./screen.js";
-import {changeFriendKey, changeKey, firstKeys, friendKeysOf, keep, keysOf, settings}
+import {changeFriendKey, changeKey, FIRST_KEYS, firstKeys, friendKeysOf, keep, keysOf, settings}
   from "./settings.js";
 import {Sound} from "./sound.js";
 import {DIALOGS, ICONS, PLAY} from "./stage.js";
@@ -31,7 +31,8 @@ const coarse = matchMedia("(pointer: coarse)");
 let link = null;          // the connection of the game that is open
 let live = false;         // it answers
 let fps = 60, system = "GBA", buttons = {};
-let state = {paused: false, speed: 1, frame: 0, oldest: 0, newest: 0};
+const BEGINNING = {paused: false, speed: 1, frame: 0, oldest: 0, newest: 0};
+let state = {...BEGINNING};
 let back = 0;             // since when time runs backwards, or 0
 let pausedFor = new Set();  // reasons of the page to pause: a dialog, a hidden tab
 let toldUndone = false;
@@ -64,21 +65,23 @@ let words = () => [], save = null, listSaves = null, meetFriend = null;
    as a file, and returns what to say about it. `saves` returns the game's own saves, the
    newest first, as {n, when, unfinished}, or a promise of them. `far` invites a friend over the
    internet, on a page that can do that. */
-export function openGame({connect, again = false, messages = {}, ready: started, exportSave,
+export function openGame({connect, again = false, messages = {}, ready: whenReady, exportSave,
   saves, far: invitation = null}) {
   link?.leave();
+  started = false;
   words = name => messages[name] ?? MESSAGES[name];
   $("play").hidden = false;
   delete $("play").dataset.system;   // until the game is there, its screen stays empty
   document.title = "Starting…";
   write($("title"), "");
   forget();
+  [state, told] = [{...BEGINNING}, null];   // the game before may have been left in a pause
   $("message").hidden = $("alarm").hidden = true;
   [save, listSaves, meetFriend] = [exportSave, saves, invitation];
   showFar(0);
   link = new Link(connect, again, {picture: data => screen.take(data),
     sound: data => sound.take(data), state: showState,
-    ready(message) { ready(message); started?.(message); }, status, thumb, moments,
+    ready(message) { ready(message); whenReady?.(message); }, status, thumb, moments,
     note: hear, progress});
   $("screens").focus({preventScroll: true});
 }
@@ -104,6 +107,7 @@ function forget() {
   pausedFor.clear();
   showDirection();
   $("note").hidden = true;
+  teachKeys(false);
   $("moments").hidden = true;
   $("show-moments").ariaExpanded = "false";
   stayAwake();
@@ -111,8 +115,9 @@ function forget() {
 
 /* ---- what the server says ---- */
 
+let started = false;     // the game that is open has run, so an error has stopped it
 function ready(message) {
-  live = true;
+  live = started = true;
   ({fps, system} = message);
   buttons = message.buttons ?? BUTTONS[system];
   showFar(message.online ?? 0);
@@ -120,6 +125,7 @@ function ready(message) {
   $("ai").hidden = !message.ai;
   input.system = system;
   showButtons();
+  teachKeys(!coarse.matches && !settings.seen.includes(system));
   const {width, height, title} = message;
   screen.open(width, height, system, message.plain);
   tape.open(fps, width, height, system === "DS");
@@ -131,7 +137,7 @@ function ready(message) {
   sound.cut();
   tell({type: "sound", on: settings.sound});
   if (document.hidden) pauseFor("hidden", true);
-  if (message.resumed) note("You go on where you stopped.");
+  if (message.resumed) note("You go on where you stopped. You can rewind as far as this point.");
   $("alarm").hidden ||= !$("alarm-restore").hidden;   // an offer of the time before
   offered = message.unfinished;
   sameNews = !!offered;
@@ -210,11 +216,13 @@ const MESSAGES = {
   closed: ["The game is open somewhere else", "", "Play here"],
   ended: ["The game was closed", "", "Open it again"],
   error: ["The game had to stop", "", "Try again"],
+  unstarted: ["The game could not start", "", "Try again"],
 };
 function showState(name, text = "", offer = false) {
   // The same message comes when another window took the game, and when it was just closed.
   if (name === "closed" && /player was closed/i.test(text)) [name, text] = ["gone", ""];
   else if (name === "closed" && text && !/another|elsewhere/i.test(text)) name = "ended";
+  if (name === "error" && !started) name = "unstarted";
   clearTimeout(startTimer);
   startTimer = 0;
   if (name !== "live" && live) {
@@ -349,11 +357,8 @@ function speed(value) {
   sound.cut();
   showStatus();
 }
-const keepMoment = () => {
-  if (!live) return;
-  tell({type: "moment", do: "save"});
-  note("Moment kept.");
-};
+/* The engine says when it is kept. */
+const keepMoment = () => tell({type: "moment", do: "save"});
 
 /* The whole field turns while time runs backwards. */
 function showDirection() {
@@ -500,7 +505,7 @@ async function showSaves() {
     back.setAttribute("aria-label", `Go back to the save of ${name.textContent}`);
     back.addEventListener("click", () => {
       if (!sure(back, "Really?")) return;
-      tell({type: "restore", n});
+      tell({type: "restore", n, when});   // the numbers change when the game saves meanwhile
       sound.cut();
       showMoments(false);
     });
@@ -650,6 +655,10 @@ function askSecond() {
     : "With a gamepad, or on the same keyboard:";
   write($("friend-how"), `${where} ${["up", "left", "down", "right"].map(name).join(" ")} to move, `
     + `${main.map(([one, text]) => `${name(one)} = ${text}`).join(", ")}.`);
+  $("my-keys").hidden = coarse.matches;
+  const [[move], ...mine] = myKeys();
+  write($("my-keys"), `Your own keys are ${move.replace("Arrows", "the arrows")} to move, ${
+    mine.map(([key, text]) => key === text ? key : `${key} = ${text}`).join(", ")}.`);
   for (const one of $("seconds").querySelectorAll("[name=who]")) one.checked = one.value === who;
   $("level").value = level;
   showLevel();
@@ -726,7 +735,8 @@ const BUTTONS = {GB: PLAIN, GBA: {...PLAIN, l: "L", r: "R"},
   DS: {...PLAIN, x: "X", y: "Y", l: "L", r: "R"}};
 /* The keys that mean something in this game, by the names that its console has for them. */
 const keyNames = () => KEY_NAMES.map(([name, text]) =>
-  /^([abxylr]|[lr]2|start|select)$/.test(name) ? [name, buttons[name]] : [name, text])
+  /^([abxylr]|[lr]2|start|select)$/.test(name) ? [name, buttons[name]]
+    : [name, Object.values(buttons).includes(text) ? `${text} (this page)` : text])
   .filter(([, text]) => text);
 function showButtons() {
   for (const button of $("pads").querySelectorAll("[data-hold]")) {
@@ -740,9 +750,53 @@ function showButtons() {
   write($("own-keys"), `The keys for the console's buttons are only for ${
     $("play").dataset.made} games. The others are the same everywhere.`);
 }
+
+/* How to play, by the names that the console has: [key, what it does]. */
+function myKeys() {
+  const keys = keysOf(system), name = one => keyName(keys[one]);
+  const ways = ["up", "left", "down", "right"], main = Object.fromEntries(keyNames());
+  const move = ways.every(one => keys[one] === FIRST_KEYS[one]) ? "Arrows" : ways.map(name).join(" ");
+  return [[move, "move"], ...["a", "b", "start", "select", "x", "y", "l", "r", "l2", "r2"]
+    .filter(one => main[one]).map(one => [name(one), main[one]])];
+}
+/* Whoever plays on a console for the first time sees that for a while, over the strip of what has
+   been, where there is nothing yet. A time in which a dialog is open does not count. */
+const LONG_ENOUGH = 14_000;   // milliseconds
+let teaching = 0, taught = 0;
+function teachKeys(on) {
+  teaching = on ? LONG_ENOUGH : 0;
+  $("my-keys-now").hidden = !on;
+  if (!on) return;
+  $("my-keys-now").replaceChildren(...myKeys().flatMap(([key, text]) => {
+    const one = document.createElement("span"), cap = document.createElement("kbd");
+    cap.textContent = key;
+    one.append(cap, key === text ? "" : text === "move" ? " move" : ` = ${text}`);
+    return [one, " "];
+  }));
+}
+function teach(now) {
+  const time = Math.min(100, now - taught);
+  taught = now;
+  if (!teaching || !live || !playing()) return;
+  if ((teaching -= time) > 0) return;
+  teachKeys(false);
+  if (!settings.seen.includes(system)) keep({seen: [...settings.seen, system]});
+}
+/* Where the buttons are on a gamepad, which has other letters on them, or none. */
+function padHelp() {
+  const places = [["b", "lower"], ["a", "right"], ["y", "left"], ["x", "upper"]]
+    .filter(([name]) => buttons[name]).map(([name, place]) => `the ${place} one is ${buttons[name]}`);
+  const last = places.pop();
+  return "A gamepad works as soon as you press one of its buttons. "
+    + (last ? `Of the four at its right, ${places.length ? `${places.join(", ")} and ` : ""}${last}. ` : "")
+    + (system === "PSX" ? "Press its left stick to rewind, and its right stick to play fast."
+      : "Its left trigger rewinds, its right trigger plays fast.");
+}
 let choosing = null;   // the name of a button, with a "2" before it for the second player
 function showKeys() {
   write($("rewind-key"), keyName(keysOf(system).rewind));
+  write($("pad-help"), padHelp());
+  if (teaching) teachKeys(true);
   $("friend-keys").hidden = !input.together;
   showKeyList($("key-list"), keyNames(), keysOf(system));
   const theirs = Object.entries(friendKeysOf(system)).map(([name, code]) => [`2${name}`, code]);
@@ -791,7 +845,10 @@ $("settings").addEventListener("keydown", event => {
   if (event.key === "Escape") {
     choosing = null;
     showKeys();
-  } else if (!/^(Meta|OS|Tab|F\d)/.test(event.code) && event.code) choose(event.code);
+  } else if (/^(Meta|OS|Tab|F\d|Control|Alt)/.test(event.code))
+    // With them the browser closes the page, or goes to another one.
+    write($("key-help"), `${keyName(event.code)} belongs to the browser. Press another key.`);
+  else if (event.code) choose(event.code);
 }, true);
 $("show-settings").addEventListener("click", () => {
   choosing = null;
@@ -862,7 +919,8 @@ addEventListener("blur", () => screen.letGo());
 function tick(now) {
   requestAnimationFrame(tick);
   if (!link) return;
-  input.pads();
+  if (playing()) input.pads();
+  teach(now);
   if (screen.draw()) {
     tape.at(screen.frame);
     if (asked === screen.frame) {

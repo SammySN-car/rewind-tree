@@ -205,7 +205,12 @@ progress::-moz-progress-bar { background: var(--now); }
   font-size: 16px; touch-action: none !important; }
 .rewind .i { width: 1.4em; height: 1.4em; }
 .rewind kbd { border-color: currentColor; font-size: 13px; }
-.time { grid-area: time; min-width: 0; }
+.time { grid-area: time; min-width: 0; position: relative; }
+/* The keys, for somebody who is new to this console. Two lines have room, the most needed first. */
+#my-keys-now { position: absolute; top: 0; left: 0; max-width: 71%; bottom: 23px;
+  padding: 0 14px; border: 0 solid var(--raised); border-block-width: 9px; display: flex; flex-wrap: wrap; align-content: safe center; gap: 0 14px; overflow: hidden;
+  border-radius: 10px; background: var(--raised); font: 600 14px/26px var(--display);
+  white-space: nowrap; pointer-events: none; }
 #tape { display: block; width: 100%; height: 70px; cursor: grab; touch-action: none;
   border-radius: 10px; }
 #tape:active { cursor: grabbing; }
@@ -352,7 +357,10 @@ dialog > .row { margin-top: 22px; justify-content: flex-end; }
 .level select { font-size: 15px; }
 dialog form > .row { margin-top: 22px; justify-content: flex-end; }
 /* However long the choice is, its buttons stay in sight. */
-#seconds { padding-bottom: 0; }
+#seconds { width: min(660px, 100% - 24px); padding-bottom: 0; }
+#my-keys { color: var(--soft); }
+#seconds .who { margin-block: 10px; }
+#seconds .who label { padding-block: 5px; }
 #seconds form > .row { position: sticky; bottom: 0; margin-top: 10px;
   padding-block: 12px 24px; background: var(--ground); }
 #key-help, .pad-help { color: var(--soft); margin: 2px 0 10px; }
@@ -373,6 +381,7 @@ dialog form > .row { margin-top: 22px; justify-content: flex-end; }
 }
 @media (min-width: 1700px) and (min-height: 900px) {
   #tape { height: 92px; }
+  #my-keys-now { border-block-width: 20px; }
   .deck { padding: 10px 32px 20px; gap: 10px 26px; }
   .rewind { min-height: 88px; font-size: 18px; padding-inline: 26px; }
   .top { padding: 12px 24px 8px 20px; }
@@ -387,6 +396,7 @@ dialog form > .row { margin-top: 22px; justify-content: flex-end; }
   .deck .row { display: flex; flex-wrap: nowrap; gap: 6px; }
   #keep span { position: absolute; clip-path: inset(50%); }
   #tape { height: 54px; }
+  #my-keys-now { border-block-width: 1px; }
 }
 @media (max-width: 520px) {
   #pause { min-width: 46px; padding: 0; }
@@ -478,6 +488,7 @@ dialog form > .row { margin-top: 22px; justify-content: flex-end; }
   #ai b { display: inline; }
   #pause { min-width: 46px; padding: 0; }
   #tape { height: 44px; }
+  #my-keys-now { bottom: 0; }
   .rewind { min-height: 44px; padding-inline: 14px; font-size: 14px; }
   .rewind kbd, .whole { display: none; }
   /* 88px are for the lines above and below. Of the rest, small buttons and gaps take two

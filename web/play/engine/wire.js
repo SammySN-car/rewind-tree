@@ -6,7 +6,7 @@
 
 /* Two pages play together only if this is the same: a checksum of all files here that both need to be
    alike. tests/test_together.py counts it, and says what to write here after a change. */
-export const VERSION = 0xDD541067;
+export const VERSION = 0x7ACCC9F4;
 export const MOST = 64;      // frames of buttons in one message
 export const LARGEST = 17 + 2 * MOST;   // bytes that any message has at most
 
