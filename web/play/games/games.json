@@ -1773,6 +1773,46 @@
    }
   },
   {
+   "id": "pick-and-mix",
+   "title": "Pick & Mix",
+   "system": "A26",
+   "kind": "action",
+   "hint": "Each player presses the button to join within five seconds, or the computer takes the place.",
+   "players": 2,
+   "together": "versus",
+   "file": "pick-and-mix/game.a26",
+   "bytes": 16384,
+   "sha256": "394a900c110e4cb3a1761d3433544af7a3403d334837d48db8dcd69a4597241e",
+   "cover": "pick-and-mix/cover.png",
+   "credit": {
+    "author": "Michael Borck",
+    "licence": "MIT",
+    "source_url": "https://github.com/retroverse-studios/pick-and-mix/tree/1f6d7866cc765fe6161047744681af48e3c9a6bb",
+    "line": "Twelve quick party games for two: hot potato, duels, ducks, and a podium after each.",
+    "licence_url": "pick-and-mix/LICENCE.txt"
+   }
+  },
+  {
+   "id": "sleigh-wars",
+   "title": "Sleigh Wars",
+   "system": "A26",
+   "kind": "action",
+   "hint": "Select steps through the games: first each for one player, then for two. The button begins.",
+   "players": 2,
+   "together": "versus",
+   "file": "sleigh-wars/game.a26",
+   "bytes": 4096,
+   "sha256": "70b71a4dfbc170dce7fe9653d5c14f25cb3db20c8c4310881a919c671ca9c9aa",
+   "cover": "sleigh-wars/cover.png",
+   "credit": {
+    "author": "Robert Gremillion",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://github.com/rgremill/sleighwars/tree/04c208c485509ab7ae7f90b7beae99fabf3047d3",
+    "line": "Santa and an elf ram each other with sleighs: 19 games on ice, with trees, a ball or presents.",
+    "licence_url": "sleigh-wars/LICENCE.txt"
+   }
+  },
+  {
    "id": "ridge-pce",
    "title": "Ridge",
    "system": "PCE",

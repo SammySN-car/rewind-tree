@@ -1,6 +1,6 @@
 # The free games
 
-These 170 games come with the page. They belong to their authors,
+These 172 games come with the page. They belong to their authors,
 who allow everybody to share them, and each folder has a `LICENCE.txt` with
 the terms and the source. Some may not be used commercially. This list is
 made by `list.py`.
@@ -92,12 +92,14 @@ made by `list.py`.
 | [Mordoboy](https://codeberg.org/lipucka/MORDOBOY-GBA) | Game Boy Advance | lipucka | [MIT, pictures and music CC BY 4.0](mordoboy/LICENCE.txt) |
 | [Ninja vs Knights](https://wasm4.org/play/ninja-vs-knights) | WASM-4 | Mr.Rafael | [CC BY-NC-SA 4.0](ninja-vs-knights/LICENCE.txt) |
 | [Noonlight Paradox](https://github.com/zegalur/noonlight-paradox-gba/tree/8627a0548e4653b029635cce7619b20ac902a142) | Game Boy Advance | Pavlo Savchuk (zegalur) | [MIT for the program, CC BY for pictures and music](noonlight-paradox/LICENCE.txt) |
+| [Pick & Mix](https://github.com/retroverse-studios/pick-and-mix/tree/1f6d7866cc765fe6161047744681af48e3c9a6bb) (two people against each other) | Atari 2600 | Michael Borck | [MIT](pick-and-mix/LICENCE.txt) |
 | [Piton](https://github.com/retroverse-studios/deep-six/tree/4f018544ed2ee58f6e6295bf593c8dc89aeca7af) | Atari 2600 | Michael Borck | [MIT](piton/LICENCE.txt) |
 | [Pocket Outbreak](https://github.com/altmihai31/pocket-outbreak/tree/ca916d6d9f2a57cb7530c0e483cc3b8f2d4c42be) (horror) | Game Boy Advance | Mihai | [MIT](pocket-outbreak/LICENCE.txt) |
 | [Seesaw Space Security Squad](https://github.com/jerellsworth/ssss/tree/1164787b46aee685487ec7d267bed2cf3f6dd508) (two people together, an AI has learned it) | Mega Drive | Safety Stoat Studios | [Apache 2.0, a sound CC BY 4.0](ssss/LICENCE.txt) |
 | [Sgt. Helmet: Training Day](https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac) | SG-1000 | The Mojon Twins | [LGPL 3](sgt-helmet-training-day/LICENCE.txt) |
 | [Shock Lobster](https://github.com/tbsp/shock-lobster/tree/600c8e332881277304c3b0b593d9eeb11d6a8b60) | Game Boy | Dave VanEe | [zlib licence, music CC BY 4.0](shock-lobster/LICENCE.txt) |
 | [Sirène](https://github.com/T-arg/ID-42-Sirene/tree/d4c1d25a07a07ddf5d92d7951251004afdc4e993) | Arduboy | TEAM a.r.g. (Justin Cyr, JO3RI) | [MIT](sirene/LICENCE.txt) |
+| [Sleigh Wars](https://github.com/rgremill/sleighwars/tree/04c208c485509ab7ae7f90b7beae99fabf3047d3) (two people against each other) | Atari 2600 | Robert Gremillion | [CC BY-NC-SA 4.0](sleigh-wars/LICENCE.txt) |
 | [Solar Guard](https://github.com/Deft-Spade/Solar-Guard/tree/7418bdbeccbc62366e1abd57526402990973d9a8) | Game Boy Advance | Deft Spade | [GPL 3, some pictures CC BY or CC BY-SA](solar-guard/LICENCE.txt) |
 | [Soundings](https://github.com/retroverse-studios/deep-six/tree/4f018544ed2ee58f6e6295bf593c8dc89aeca7af) | Atari 2600 | Michael Borck | [MIT](soundings/LICENCE.txt) |
 | [Space Cab](https://github.com/Press-Play-On-Tape/SpaceCab/tree/928747e379fd91e95ba332b0200e9b1641e5b99c) | Arduboy | Press Play On Tape (Vampirics, Filmote) | [BSD 3-clause](space-cab/LICENCE.txt) |
