@@ -80,7 +80,7 @@ made by `list.py`.
 | [Journey to Entorus](https://wasm4.org/play/journey-to-entorus) | WASM-4 | Marcus Ramse (JerwuQu) | [CC BY-NC-SA 4.0](journey-to-entorus/LICENCE.txt) |
 | [Journey to the Centre of the Alien](https://www.mojontwins.com/juegos_mojonos/journey-centre-alien-nes) | Nintendo Entertainment System | The Mojon Twins | [CC BY-NC-SA 3.0](journey-centre-alien/LICENCE.txt) |
 | [Jump 'n Bump](https://github.com/libretro/jumpnbump-libretro/tree/2cc840155ce4bf42b2e9e0ef3854b32d534e607e) (cartoon splatter, two people against each other) | Jump 'n Bump | Brainchild Design | [GPL 2 or later](jump-n-bump/LICENCE.txt) |
-| [Kitty Game](https://wasm4.org/play/kittygame) (two people together) | WASM-4 | Cannon Tuttle (CanyonTurtle), BurntSugar | [CC BY-NC-SA 4.0](kittygame/LICENCE.txt) |
+| [Kitty Game](https://wasm4.org/play/kittygame) (two people together, an AI has learned it) | WASM-4 | Cannon Tuttle (CanyonTurtle), BurntSugar | [CC BY-NC-SA 4.0](kittygame/LICENCE.txt) |
 | [Lander Advance](https://edefelice.itch.io/lander-advance) | Game Boy Advance | Ernesto and Pierluca De Felice, Raffaele Colamarino and Raffaele Aucelli | [MIT, pictures and sound CC BY 4.0](lander-advance/LICENCE.txt) |
 | [Lawn Mower](https://shiru.untergrund.net/software.shtml) | Nintendo Entertainment System | Shiru | [Public domain](lawn-mower/LICENCE.txt) |
 | [Minekart Madness](https://github.com/mhughson/mbh-cart/tree/123d7742fbdce9120ad283737f172172670740f1) | Nintendo Entertainment System | Matt Hughson, Haller Zoltan and Tui | [MIT](minekart-madness/LICENCE.txt) |

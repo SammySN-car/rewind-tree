@@ -2,7 +2,11 @@
  "skip": 4,
  "layers": [256, 256],
  "plays": [[25100, 5], [[24880, 24940], 2, false]],
- "menu": [{"side": 1, "when": [[25100, 5], [24940, 2]], "press": ["a"], "rest": 8}],
+ "menu": [
+  {"side": 1, "when": [[25100, 5], [24940, 2]], "press": ["a"], "rest": 8},
+  {"side": 0, "when": [[25100, 5, false]], "press": ["a"], "rest": 20},
+  {"side": 0, "when": [[25100, 5], [24880, 2]], "press": ["a"], "rest": 20}
+ ],
  "fields": [
   {"name": "speed across", "at": [[24844], [24904]], "real": 4, "by": 2},
   {"name": "speed down", "at": [[24848], [24908]], "real": 4, "by": 5},

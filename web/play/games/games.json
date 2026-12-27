@@ -2452,6 +2452,10 @@
    "hint": "Any button starts. Player 2 presses any button to join as a second cat, also in the middle of a level.",
    "players": 2,
    "together": "coop",
+   "partner": {
+    "as": "teammate",
+    "how": "Press any button to start. The AI joins as the second cat and has a good nose for kittens."
+   },
    "file": "kittygame/game.wasm",
    "bytes": 62982,
    "sha256": "51bcd53cbeea7571476cf70f50ac4ae82b0d7c0e1562a90f8049153f0d1ef026",

@@ -321,6 +321,11 @@ export class Player {
     this.script = this.partners.length > 1 && fresh ? watch : null;
     if (fresh) this.begun = Math.max(this.born, this.frame - watch[0][0]);
   }
+  /* Or the file has rules for the first of two AIs, which hold at any time. */
+  #findsItsWay() {
+    return !!this.script || this.partners.length > 1
+      && this.partners[0].about.menu.some(({side}) => side === 0);
+  }
   #scripted() {
     const now = this.frame - this.begun;
     if (!this.script || now > this.script.at(-1)[0] + HOLD) this.script = null;
@@ -331,7 +336,7 @@ export class Player {
     if (!this.partners.length) return held;
     // Just after switching on the memory is empty, which can look like anything.
     if (this.born !== null && this.frame - this.born < EMPTY) {
-      this.waits = this.script ? "soon" : true;
+      this.waits = this.#findsItsWay() ? "soon" : true;
       return held;
     }
     const ram = this.core.ram(), two = this.partners.at(-1);
@@ -341,7 +346,7 @@ export class Player {
       first = one.next(ram) | this.#scripted() | (one.plays(ram) ? 0 : held);
     }
     const both = first | two.next(ram, first);
-    this.waits = this.script ? "soon" : !two.plays(ram);
+    this.waits = !two.plays(ram) && (this.#findsItsWay() ? "soon" : true);
     return both;
   }
   /* Somebody takes the first controller from the AI that has played with itself. In a menu they

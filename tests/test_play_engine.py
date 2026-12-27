@@ -1003,6 +1003,7 @@ def test_two_ais_find_the_way_to_a_round_by_themselves(page, name):
         """
       game.send("second", {who: "both", level: 3});
       await until(() => game.status.second === "both 3");
+      const {waits} = game.status;   // the page says that nobody has to press anything
       await until(() => game.status.waits === false, 40);
       const frame = game.last.frame;
       await game.frames(60);
@@ -1014,10 +1015,11 @@ def test_two_ais_find_the_way_to_a_round_by_themselves(page, name):
         return game.status.second === "ai 3";
       });
       await game.close();
-      return [second, frame > 60, game.notes];
+      return [waits, second, frame >= 30, game.notes];
     """
     )
     assert result == [
+        "soon",
         "both 3",
         True,
         ["You play now. The AI goes on as the second player."],
