@@ -7,9 +7,10 @@ import {load, renew} from "./load.js";
 import {Helper} from "./helper.js";
 import {BadPatch} from "./patches.js";
 import {Player} from "./player.js";
-import {alone, whenWanted} from "./store.js";
+import {alone, keepsNothing, whenWanted} from "./store.js";
 import {Sha256} from "./sums.js";
 import {SYSTEMS} from "./systems.js";
+import {reason} from "./words.js";
 
 const HOW_OFTEN = 100;   // milliseconds between two messages about progress
 
@@ -30,7 +31,9 @@ function problemOf(error) {
     return "This device has not enough memory for this game. Close other tabs and try again.";
   if (error.name === "NotReadableError" || error.name === "NotFoundError")
     return "The file could not be read. It may have been moved or changed. Choose it again.";
-  return `This game could not be opened: ${error.message}.`;
+  const why = reason(error);
+  return why ? `This game could not be opened: ${why}.`
+    : "This game could not be opened. Its file may be damaged.";
 }
 
 async function loaded(name) {
@@ -40,7 +43,10 @@ async function loaded(name) {
       const size = headers.get("Content-Encoding") ? 0 : Number(headers.get("Content-Length"));
       progress({text: "Loading the emulator", part: size ? Math.min(1, got / size) : null});
     },
-  }).catch(error => { throw new Error(`the emulator could not be loaded, ${error.message}`); });
+  }).catch(error => { 
+    console.warn(error);
+    throw new Error(`the emulator could not be loaded, ${reason(error, "it did not arrive")}`);
+  });
   return new Blob(parts).arrayBuffer();
 }
 
@@ -95,6 +101,8 @@ async function play({game, limits, unsaved, online}) {
     });
     try {
       await player.begin();
+      const lost = await keepsNothing();
+      if (lost) player.say(lost);
       await player.run();
       await player.finish();
     } finally {
@@ -116,8 +124,11 @@ onmessage = ({data}) => {
       const data = player?.saves?.due ?? null;
       if (data) send({type: "unsaved", data});
       const why = error instanceof CoreError || error instanceof WebAssembly.RuntimeError
-        ? `The emulator could not go on with this game (${error.message}).`
-        : `The game had to stop: ${error.message}.`;
+        ? player?.ran ? "The emulator could not go on with this game."
+          : "The emulator cannot open this game. Its file may be damaged, or of a kind that does not "
+            + "work here."
+        : reason(error) ? `The game had to stop: ${reason(error)}.`
+          : "The game had to stop, as something went wrong here. Try it again.";
       send({type: "error", text: why, save: !!data});
       send({type: "end"});
       close();

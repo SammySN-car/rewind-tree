@@ -16,6 +16,7 @@ import {Pilot} from "./pilot.js";
 import {same, SaveMemory} from "./saves.js";
 import {addMoment, deleteMoment, momentsOf, read, update, write} from "./store.js";
 import {SYSTEMS} from "./systems.js";
+import {reason} from "./words.js";
 
 const PICTURE = 1, SOUND = 2;
 const AHEAD = 10;            // seconds that must be left behind before a moment is made of them
@@ -51,6 +52,7 @@ const whole = value => Number.isFinite(value) ? Math.trunc(value) : null;
 const bitsOf = names => Array.isArray(names)
   ? BUTTONS.reduce((sum, name, bit) => sum | names.includes(name) << bit, 0) : 0;
 const seconds = () => Math.floor(Date.now() / 1000);
+const isPlain = pixels => pixels.every(dot => dot === pixels[0]);
 const turnedRound = sound => {   // left and right stay
   const pairs = new Int32Array(sound.buffer, 0, sound.length >> 1).slice().reverse();
   return new Int16Array(pairs.buffer);
@@ -127,8 +129,9 @@ export class Player {
     try {
       this.core.load(place.raw ? place.data : await this.helper("unpack", {data: place.data}));
     } catch (error) {
-      this.say(`The place where you stopped cannot be opened (${error.message}). The game `
-        + "starts from its save.");
+      console.warn(error);
+      this.say("The place where you stopped cannot be opened: it is damaged, or it belongs to "
+        + "another version of the emulator. The game starts from its save.");
       return null;
     }
     this.frame = place.frame;
@@ -146,7 +149,7 @@ export class Player {
   /* There may be hardly any time left, so the place is not packed. */
   async #saveNow() {
     if (this.pilot) return;   // the visitor's own place is stored already
-    const {frame, pixels, saves, time} = this, {width, height} = this.core;
+    const {frame, pixels, saves, time} = this;
     if (this.savedAt === frame && !saves.due) return;
     const memory = this.core.battery(), state = this.#state(), data = state.slice();
     this.free.push(state.buffer);
@@ -161,7 +164,7 @@ export class Player {
     const sure = !large && saves.mayBeBusy(memory) && this.#hasSaved();
     if (await look({place, sure})) this.savedAt = frame;
     if (large && saves.busy && this.#hasSaved()) await look({place, sure: true});
-    const cover = this.helper("picture", {pixels, width, height});
+    const cover = this.#cover(pixels);
     this.#tryTo(async () => this.#writeAbout(await cover));
   }
   /* Whether the game has finished writing: then nothing changes if it runs on a little. The
@@ -299,7 +302,8 @@ export class Player {
         if (!this.game.partner) throw new Error("it has not learned this game");
         found = await partnerOf(this.game.slug, whole(level));
       } catch (error) {
-        return this.say(`The AI could not be loaded: ${error.message}.`);
+        console.warn(error);
+        return this.say(`The AI could not be loaded: ${reason(error, "it did not arrive")}.`);
       }
     if (turn !== this.invited) return;   // somebody has chosen again in the meantime
     this.held &= FIRST;
@@ -435,7 +439,7 @@ export class Player {
     do {
       core.run({held: 0, touch: -1, clock});
       picture = core.picture();
-    } while (first && picture.every(dot => dot === picture[0]) && !core.off()
+    } while (first && isPlain(picture) && !core.off()
       && performance.now() - begun < LONG);
     core.load(state);
     this.free.push(state.buffer);
@@ -616,7 +620,7 @@ export class Player {
         return true;
       } catch (error) {
         console.warn(error);
-        failed(error.message);
+        failed(reason(error, "the browser could not do it"));
         return false;
       } finally {
         clearTimeout(timer);
@@ -629,7 +633,8 @@ export class Player {
       console.warn(error);
       if (performance.now() - this.complainedAt < 20_000) return;
       this.complainedAt = performance.now();
-      this.say(`Something could not be saved: ${error.message}. It is tried again.`);
+      this.say(`Something could not be saved: ${reason(error, "the browser could not do it")}. It `
+        + "is tried again.");
     });
     return this.last;
   }
@@ -660,7 +665,7 @@ export class Player {
     // It belongs to what was saved up to now, and not to what is saved while it is packed.
     const save = this.saving.then(() => ({save: this.saves.number, busy: this.saves.busy}));
     const packed = this.helper("pack", {data: state}, [state.buffer]);
-    const {width, height} = this.core, cover = this.helper("picture", {pixels, width, height});
+    const cover = this.#cover(pixels);
     await this.#tryTo(async () => {
       const place = {frame, ...await save, when: new Date().toISOString(), data: await packed};
       if (turn === this.keeps) await write("places", this.game.id, place);
@@ -685,6 +690,12 @@ export class Player {
         this.hurried = null;
       })
       .then(() => { this.hurrying = false; });
+  }
+  /* The picture that the game is remembered by. One with nothing on it does not take the place of
+     another. */
+  #cover(pixels) {
+    const {width, height} = this.core;
+    return isPlain(pixels) ? null : this.helper("picture", {pixels, width, height});
   }
   #writeAbout(cover) {
     const {id, about} = this.game, played = this.played / this.fps;
@@ -722,7 +733,9 @@ export class Player {
       await this.#jump();
       this.core.load(state);
     } catch (error) {
-      return this.say(`This moment cannot be opened: ${error.message}`);
+      console.warn(error);
+      return this.say("This moment cannot be opened: it is damaged, or it belongs to another version "
+        + "of the emulator.");
     }
     await this.#landed();
   }
