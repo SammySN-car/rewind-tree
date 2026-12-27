@@ -5,8 +5,9 @@
    and y, or one for all. `pad` says where these stand: "slope" is two of them with the right
    one higher, "row" two side by side, "cross" four, "six" two rows of three, "one" a single
    large one. `line` is how wide a television showed one line of the picture, where one is as
-   high as a dot; without it a dot is square. `screen` is "tv" or "lcd", and `tint` are the
-   darkest and lightest colour of a screen that had no others. */
+   high as a dot; without it a dot is square. `screen` is "tv" or "lcd", and without it
+   nothing is drawn over the picture. `tint` are the darkest and lightest colour of a screen that
+   had no others. `whole` is for pictures of so few dots that one larger than another is seen. */
 
 const TV = {screen: "tv", line: 2048 / 7}, ATARI = {screen: "tv", line: 1920 / 7};
 const LCD = {screen: "lcd"};
@@ -51,6 +52,10 @@ export const LOOKS = {
     pad: "slope"},
   SV: {...LCD, name: "Watara Supervision", case: "#8f9297", trim: "#3a62a8",
     faces: "#3a62a8", pad: "row", tint: ["#23382c", "#b9c06a"]},
+  W4: {name: "WASM-4", case: "#306850", trim: "#e0f8cf", faces: "#86c06c", pad: "row",
+    whole: true},
+  ARDU: {name: "Arduboy", case: "#1c1d20", trim: "#e8e9ec", faces: "#c9ccd2", pad: "slope",
+    whole: true},
 };
 
 const parts = colour => [1, 3, 5].map(at => parseInt(colour.slice(at, at + 2), 16));
@@ -111,6 +116,7 @@ export function overlay(system, plain) {
     return canvas;
   };
   return (c, small) => {
+    if (!screen) return;
     const {width, height} = c.canvas;
     if (tint && plain) {   // from grey to between the two colours
       const [dark, bright] = tint.map(parts);

@@ -71,7 +71,17 @@
 #front .credit a { font-weight: 400; text-decoration-color: var(--faint); }
 #front .shelf li > .link { margin-top: 6px; font-size: 14px; min-height: 28px; }
 .picture.tv img { object-fit: fill; }
-#front .shelf li div .picture { filter: grayscale(1); }
+/* A square one, and one twice as wide as high. */
+.last .even { aspect-ratio: 1; } .last .flat { width: 512px; aspect-ratio: 2; }
+@media (min-width: 521px) {
+  #front .shelf .even { height: 160px; } #front .shelf .flat { width: 256px; height: 128px; }
+  #front .shelf li:has(.gb.even) { padding-top: var(--more, 0px); }
+  #front .shelf li:has(.gba.flat) { padding-top: calc(var(--more, 0px) + 32px); flex-basis: 256px; }
+  #front .shelf:has(.ds) { --more: 32px; }
+}
+@media (max-width: 520px) {
+  #front .shelf .even { height: 128px; } #front .shelf .flat { height: 64px; }
+}
 /* On large screens the pictures grow, half as large again and then twice as large. */
 @media (min-width: 1860px) {
   #front { --by: 1.5; }
@@ -84,6 +94,10 @@
   #front .shelf:not(:has(.ds)) li:has(.gb) { padding-top: calc(16px * var(--by)); }
   #front .shelf:has(.ds) li:has(.gb) { padding-top: calc(48px * var(--by)); }
   #front .shelf:has(.ds) li:has(.gba) { padding-top: calc(32px * var(--by)); }
+  #front .shelf .even { height: calc(160px * var(--by)); }
+  #front .shelf .flat { width: calc(256px * var(--by)); height: calc(128px * var(--by)); }
+  #front .shelf li:has(.gba.flat) { padding-top: calc((var(--more, 0px) + 32px) * var(--by)); }
+  #front .shelf li:has(.gb.even) { padding-top: calc(var(--more, 0px) * var(--by)); }
   #front .shelf b { font-size: 20px; }
   #front .shelf li p { font-size: 16px; }
   #front .shelf li .credit, #front .shelf li > .link { font-size: 14px; }

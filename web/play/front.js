@@ -42,7 +42,7 @@ const howLong = seconds => {
 
 /* Small screens have the shape of one of these; the others were made for a television. */
 const SHAPES = {GB: "gb", GBA: "gba", DS: "ds", GG: "gb", NGP: "gb", SV: "gb",
-  LYNX: "gba", WS: "gba", VB: "gba", PM: "gba"};
+  LYNX: "gba", WS: "gba", VB: "gba", PM: "gba", W4: "gb even", ARDU: "gba flat"};
 /* The last picture or the game's own one, or its first letter. */
 function picture(game) {
   const frame = make("span", {className: `picture ${SHAPES[game.system] ?? "ds tv"}`,
