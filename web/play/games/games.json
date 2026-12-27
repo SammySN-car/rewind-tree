@@ -2629,7 +2629,7 @@
    "credit": {
     "author": "James Howard",
     "licence": "MIT",
-    "source_url": "https://github.com/jhhoward/Arduboy3D/raw/929db9f3429cc20a318934099d992f1219a081bd/Package/Arduboy3D.hex/tree/929db9f3429cc20a318934099d992f1219a081bd",
+    "source_url": "https://github.com/jhhoward/Arduboy3D/tree/929db9f3429cc20a318934099d992f1219a081bd",
     "line": "Throw fireballs in a 3D dungeon of ten floors that is new each time.",
     "licence_url": "catacombs-of-the-damned/LICENCE.txt"
    }
@@ -2647,7 +2647,7 @@
    "credit": {
     "author": "TEAM a.r.g. (Gaveno, CastPixel, JO3RI, Martian220)",
     "licence": "MIT",
-    "source_url": "https://github.com/T-arg/ID-34-Mystic-Balloon/raw/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96/MYBL_AB/build/arduino.avr.leonardo/MYBL_AB.ino.hex/tree/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96",
+    "source_url": "https://github.com/T-arg/ID-34-Mystic-Balloon/tree/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96",
     "line": "Walk, jump and float with balloons through 35 levels of a dream full of ghosts.",
     "licence_url": "mystic-balloon/LICENCE.txt"
    }
@@ -2664,7 +2664,7 @@
    "credit": {
     "author": "Garage Collective",
     "licence": "BSD 3-clause",
-    "source_url": "https://github.com/Garage-Collective/Dark-And-Under/releases/download/V2.0.3/Dark-And-Under.hex/tree/7dd8f6a03eb179cec12ebc9261ddcb7a88259ce5",
+    "source_url": "https://github.com/Garage-Collective/Dark-And-Under/tree/7dd8f6a03eb179cec12ebc9261ddcb7a88259ce5",
     "line": "Explore dark halls step by step, fight monsters and find better weapons.",
     "licence_url": "dark-and-under/LICENCE.txt"
    }
@@ -2682,7 +2682,7 @@
    "credit": {
     "author": "TEAM a.r.g. (Fuopy, JO3RI, STG, CastPixel, Justin Cyr)",
     "licence": "MIT",
-    "source_url": "https://github.com/T-arg/ID-40-VIRUS-LQP-79/raw/ed3f05c8696cf66c170132f2928ba4268495240d/VLQP_AB/build/arduino.avr.leonardo/VLQP_AB.ino.hex/tree/ed3f05c8696cf66c170132f2928ba4268495240d",
+    "source_url": "https://github.com/T-arg/ID-40-VIRUS-LQP-79/tree/ed3f05c8696cf66c170132f2928ba4268495240d",
     "line": "Save the survivors from the zombies, seen from above, level after level.",
     "licence_url": "virus-lqp-79/LICENCE.txt"
    }
@@ -2699,7 +2699,7 @@
    "credit": {
     "author": "Peter Brown (tiberiusbrown)",
     "licence": "MPL 2.0",
-    "source_url": "https://github.com/tiberiusbrown/arduboy_minigolf/raw/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666/ardugolf.hex/tree/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666",
+    "source_url": "https://github.com/tiberiusbrown/arduboy_minigolf/tree/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666",
     "line": "Minigolf in 3D over 18 holes, alone against the par.",
     "licence_url": "ardugolf/LICENCE.txt"
    }
@@ -2717,7 +2717,7 @@
    "credit": {
     "author": "Peter Brown (tiberiusbrown)",
     "licence": "MPL 2.0",
-    "source_url": "https://github.com/tiberiusbrown/ardurogue/raw/35b13869e82ab9ea449835c2d9a0658cf147390f/ardurogue.hex/tree/35b13869e82ab9ea449835c2d9a0658cf147390f",
+    "source_url": "https://github.com/tiberiusbrown/ardurogue/tree/35b13869e82ab9ea449835c2d9a0658cf147390f",
     "line": "A classic dungeon in turns: monsters, potions, scrolls and rings, never the same twice.",
     "licence_url": "ardurogue/LICENCE.txt"
    }
@@ -2734,7 +2734,7 @@
    "credit": {
     "author": "wuuff",
     "licence": "GPL 3",
-    "source_url": "https://github.com/wuuff/under-the-tower-arduboy/releases/download/v1.1/under_the_tower_arduboy.hex/tree/b510e66d5e58883d4f8fc3846fe72644cdc4594e",
+    "source_url": "https://github.com/wuuff/under-the-tower-arduboy/tree/b510e66d5e58883d4f8fc3846fe72644cdc4594e",
     "line": "A story in a dying city: leave the mud of the river and look for a better life.",
     "licence_url": "under-the-tower/LICENCE.txt"
    }
@@ -2752,7 +2752,7 @@
    "credit": {
     "author": "Peter Brown (tiberiusbrown)",
     "licence": "MPL 2.0",
-    "source_url": "https://github.com/tiberiusbrown/arduchess/raw/067feba2b35e5ca836a3d3fdc0f0e767cdc2e3b4/arduchess/arduchess.hex/tree/067feba2b35e5ca836a3d3fdc0f0e767cdc2e3b4",
+    "source_url": "https://github.com/tiberiusbrown/arduchess/tree/067feba2b35e5ca836a3d3fdc0f0e767cdc2e3b4",
     "line": "Chess against a computer that you can make as strong or as careless as you like.",
     "licence_url": "arduchess/LICENCE.txt"
    }
@@ -2769,7 +2769,7 @@
    "credit": {
     "author": "James Howard",
     "licence": "GPL 3",
-    "source_url": "https://github.com/jhhoward/MicroCity/releases/download/v1.3/MicroCity.hex/tree/ae265f1923e9ac9789df601bb438faa29b7ae339",
+    "source_url": "https://github.com/jhhoward/MicroCity/tree/ae265f1923e9ac9789df601bb438faa29b7ae339",
     "line": "Build a city: roads, power, houses and factories, and keep the budget in order.",
     "licence_url": "microcity/LICENCE.txt"
    }
@@ -2787,7 +2787,7 @@
    "credit": {
     "author": "TEAM a.r.g. (Justin Cyr, JO3RI)",
     "licence": "MIT",
-    "source_url": "https://github.com/T-arg/ID-42-Sirene/raw/d4c1d25a07a07ddf5d92d7951251004afdc4e993/SRN_AB/build/arduino.avr.leonardo/SRN_AB.ino.hex/tree/d4c1d25a07a07ddf5d92d7951251004afdc4e993",
+    "source_url": "https://github.com/T-arg/ID-42-Sirene/tree/d4c1d25a07a07ddf5d92d7951251004afdc4e993",
     "line": "A mermaid with a trident fights fish and octopuses under water, with big bosses at the end.",
     "licence_url": "sirene/LICENCE.txt"
    }
@@ -2805,7 +2805,7 @@
    "credit": {
     "author": "Press Play On Tape (Vampirics, Filmote)",
     "licence": "BSD 3-clause",
-    "source_url": "https://github.com/Press-Play-On-Tape/SpaceCab/releases/download/V1.0.1/SpaceCab.hex/tree/928747e379fd91e95ba332b0200e9b1641e5b99c",
+    "source_url": "https://github.com/Press-Play-On-Tape/SpaceCab/tree/928747e379fd91e95ba332b0200e9b1641e5b99c",
     "line": "Fly a taxi in space: land softly, take the passengers to their gate, watch the fuel.",
     "licence_url": "space-cab/LICENCE.txt"
    }

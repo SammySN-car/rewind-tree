@@ -837,6 +837,53 @@ def test_a_console_can_have_its_own_keys(site):
     ]
 
 
+def with_a_partner(site, width: int = 1366, height: int = 650) -> Page:
+    """A game for two that an AI has learned, as seen on the first visit."""
+    page = show(site, width, height)
+    page.js("localStorage.setItem('many', '1'); 0")
+    page("Page.navigate", url="about:blank")
+    page("Page.navigate", url=site[1] + "#play/many-6")
+    # The game waits for the answer.
+    page.wait("document.querySelector('#seconds')?.open")
+    return page
+
+
+def test_enter_in_the_question_for_the_second_player_means_play(site):
+    page = with_a_partner(site)
+    page.press_enter()
+    page.wait("!document.querySelector('#seconds').open")
+    page.wait("engine.log.some(message => message.type === 'second')")
+    assert [(one["who"], one["level"]) for one in said(page, "second")] == [("ai", 2)]
+    # What to choose in the menu stays there until the round begins, and then goes.
+    page.wait("!document.querySelector('#note').hidden")
+    time.sleep(4)  # a usual note is gone by now
+    assert page.js("document.querySelector('#note').hidden") is False
+    assert noted(page) == "Choose 2 Players in the menu."
+    page.js("engine.active.seen.waits = false; 0")
+    page.wait("document.querySelector('#note').hidden")
+
+
+def test_only_who_plays_with_the_ai_is_told_about_its_menu(site):
+    page = with_a_partner(site)
+    page.js("document.querySelector('#seconds [value=friend]').click(); 0")
+    words = page.js("document.querySelector('#friend-how').textContent")
+    assert "Start" in words and "Select" in words
+    push(page, "#seconds [value=play]")
+    page.wait("engine.log.some(message => message.type === 'second')")
+    time.sleep(0.5)
+    assert "Choose 2 Players" not in noted(page)
+    # Cancel asks nothing of the engine, and Escape neither.
+    push(page, "#second")
+    push(page, "#seconds-cancel")
+    page.wait("!document.querySelector('#seconds').open")
+    assert len(said(page, "second")) == 1
+
+
+def test_a_game_for_one_offers_no_second_player(site):
+    page = open_free(site, "kites")
+    assert page.js("document.querySelector('#second').hidden") is True
+
+
 def test_a_playstation_has_two_more_shoulder_buttons(site, made):
     page = show(site)
     pick(page, made("mine.exe"))

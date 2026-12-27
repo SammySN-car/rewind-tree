@@ -11,12 +11,12 @@ made by `list.py`.
 |---|---|---|---|
 | [Anguna: Warriors of Virtue](https://www.bitethechili.com/anguna) | Game Boy Advance | Nathan Tolbert, art by Chris Hildenbrand | [Free to share, with its readme](anguna/LICENCE.txt) |
 | [Annalog](https://github.com/mdsteele/annalog/tree/dbfe2d391f48080c643ec822d39be2f059729a8e) | Nintendo Entertainment System | Matthew Steele | [GPL 3 or later](annalog/LICENCE.txt) |
-| [ArduRogue](https://github.com/tiberiusbrown/ardurogue/raw/35b13869e82ab9ea449835c2d9a0658cf147390f/ardurogue.hex/tree/35b13869e82ab9ea449835c2d9a0658cf147390f) | Arduboy | Peter Brown (tiberiusbrown) | [MPL 2.0](ardurogue/LICENCE.txt) |
+| [ArduRogue](https://github.com/tiberiusbrown/ardurogue/tree/35b13869e82ab9ea449835c2d9a0658cf147390f) | Arduboy | Peter Brown (tiberiusbrown) | [MPL 2.0](ardurogue/LICENCE.txt) |
 | [Ashgrave House](https://github.com/haroldo-ok/ashgrave-house-sms/tree/06eacba4965c1752f584c257758848557623b861) (horror) | Master System | Haroldo de Oliveira Pinheiro | [MIT](ashgrave-house/LICENCE.txt) |
 | [Blind Jump](https://github.com/evanbowman/blind-jump-portable/tree/5d17b22a0e4ce7a8288265b026ad6182900ea2f6) | Game Boy Advance | Evan Bowman | [GPL for the Game Boy Advance version, code MIT, not for sale](blind-jump/LICENCE.txt) |
 | [Ciao Nonna](https://crescendo.itch.io/ciao-nonna) | Game Boy | Crescendo | [LGPL 3, pictures and music CC BY 4.0](ciao-nonna/LICENCE.txt) |
 | [Crucible.exe](https://github.com/Ravonus/crucible.exe/tree/222c661515bc1009447d82d912876a3ad626cfde) | Game Boy | Ravonus | [MIT, pictures and story CC0](crucible-exe/LICENCE.txt) |
-| [Dark & Under](https://github.com/Garage-Collective/Dark-And-Under/releases/download/V2.0.3/Dark-And-Under.hex/tree/7dd8f6a03eb179cec12ebc9261ddcb7a88259ce5) | Arduboy | Garage Collective | [BSD 3-clause](dark-and-under/LICENCE.txt) |
+| [Dark & Under](https://github.com/Garage-Collective/Dark-And-Under/tree/7dd8f6a03eb179cec12ebc9261ddcb7a88259ce5) | Arduboy | Garage Collective | [BSD 3-clause](dark-and-under/LICENCE.txt) |
 | [Dawn Will Come](https://github.com/eishiya/DawnWillCome/tree/6c05ff018f8ba3486b98d350999937c7aa3935ce) (horror) | Game Boy | eishiya, H0lyhandgrenade and C_DOS_KEZ | [MIT for the program, CC BY 4.0 for pictures and music](dawn-will-come/LICENCE.txt) |
 | [Dorotea](https://github.com/gbdev/database/tree/d345ef2a03a97ede6977c7130e7055e065afa87d) (flashing lights) | Game Boy | Pasquale "Pasqui industry" Pignataro | [CC BY-NC-ND 4.0](dorotea/LICENCE.txt) |
 | [Duckslayer Adventures](https://github.com/haroldo-ok/duckslayer-adventures/tree/7ddffba689b7f2a1d6dfadc619f70bd6e490297a) | Master System | haroldo-ok | [Apache License 2.0](duckslayer-adventures/LICENCE.txt) |
@@ -42,7 +42,7 @@ made by `list.py`.
 | [SMS Dungeon: The Lost Crown](https://github.com/haroldo-ok/dungeon-crawler-sms/tree/3a6e1ad79c006c9a1e8866c423efb797d450d4fe) | Master System | Haroldo de Oliveira Pinheiro | [MIT](sms-dungeon/LICENCE.txt) |
 | [The Stacks](https://github.com/rixnobis/the-stacks/tree/534b9272bc39ebd0e73874438f5e2b480af3affd) | PlayStation | Rix | [MIT](the-stacks/LICENCE.txt) |
 | [Tuxemon](https://github.com/junkatana/tuxemon-md-port/tree/4cbb9a4b67e1b768414dbd8f6ac6e3c2c6b51819) | Mega Drive | The Tuxemon project, for this console by Junkatana | [GPL 3, pictures CC BY-SA or CC BY-NC-SA, music CC BY](tuxemon/LICENCE.txt) |
-| [Under the Tower](https://github.com/wuuff/under-the-tower-arduboy/releases/download/v1.1/under_the_tower_arduboy.hex/tree/b510e66d5e58883d4f8fc3846fe72644cdc4594e) | Arduboy | wuuff | [GPL 3](under-the-tower/LICENCE.txt) |
+| [Under the Tower](https://github.com/wuuff/under-the-tower-arduboy/tree/b510e66d5e58883d4f8fc3846fe72644cdc4594e) | Arduboy | wuuff | [GPL 3](under-the-tower/LICENCE.txt) |
 
 ## Action
 
@@ -59,7 +59,7 @@ made by `list.py`.
 | [Bot Manager](https://github.com/waterys419/bot-manager/tree/c87980804d0ebc8dc301f0b396b1fdb9731a5319) | Super Nintendo | waterys419 | [MIT licence](bot-manager/LICENCE.txt) |
 | [Butano Fighter](https://gvaliente.itch.io/butano-fighter) | Game Boy Advance | GValiente | [zlib, pictures and music CC BY-NC-SA 4.0](butano-fighter/LICENCE.txt) |
 | [Carazu](https://github.com/mholtkamp/carazu/tree/70ff274ef0de949424ebc1935d3d8bcac4685140) | Game Boy | Martin Holtkamp | [GPL 3](carazu/LICENCE.txt) |
-| [Catacombs of the Damned](https://github.com/jhhoward/Arduboy3D/raw/929db9f3429cc20a318934099d992f1219a081bd/Package/Arduboy3D.hex/tree/929db9f3429cc20a318934099d992f1219a081bd) | Arduboy | James Howard | [MIT](catacombs-of-the-damned/LICENCE.txt) |
+| [Catacombs of the Damned](https://github.com/jhhoward/Arduboy3D/tree/929db9f3429cc20a318934099d992f1219a081bd) | Arduboy | James Howard | [MIT](catacombs-of-the-damned/LICENCE.txt) |
 | [Cheril Perils Classic](https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac) | SG-1000 | The Mojon Twins | [LGPL 3](cheril-perils-classic/LICENCE.txt) |
 | [Cinder Kite](https://github.com/haroldo-ok/cinder-kite-sms/tree/84889f62af75aefbb4a354560824fccb3c02e26a) | Master System | Haroldo de Oliveira Pinheiro | [MIT](cinder-kite/LICENCE.txt) |
 | [Coco Battle Royale II](https://github.com/psywave-games/coco-battle-royale-2/tree/468e078a3eb063940def0c29143bcd3c748e5672) (two people against each other) | Nintendo Entertainment System | Rodrigo Dornelles | [GPL 3](coco/LICENCE.txt) |
@@ -95,10 +95,10 @@ made by `list.py`.
 | [Seesaw Space Security Squad](https://github.com/jerellsworth/ssss/tree/1164787b46aee685487ec7d267bed2cf3f6dd508) (two people together) | Mega Drive | Safety Stoat Studios | [Apache 2.0, a sound CC BY 4.0](ssss/LICENCE.txt) |
 | [Sgt. Helmet: Training Day](https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac) | SG-1000 | The Mojon Twins | [LGPL 3](sgt-helmet-training-day/LICENCE.txt) |
 | [Shock Lobster](https://github.com/tbsp/shock-lobster/tree/600c8e332881277304c3b0b593d9eeb11d6a8b60) | Game Boy | Dave VanEe | [zlib licence, music CC BY 4.0](shock-lobster/LICENCE.txt) |
-| [Sirène](https://github.com/T-arg/ID-42-Sirene/raw/d4c1d25a07a07ddf5d92d7951251004afdc4e993/SRN_AB/build/arduino.avr.leonardo/SRN_AB.ino.hex/tree/d4c1d25a07a07ddf5d92d7951251004afdc4e993) | Arduboy | TEAM a.r.g. (Justin Cyr, JO3RI) | [MIT](sirene/LICENCE.txt) |
+| [Sirène](https://github.com/T-arg/ID-42-Sirene/tree/d4c1d25a07a07ddf5d92d7951251004afdc4e993) | Arduboy | TEAM a.r.g. (Justin Cyr, JO3RI) | [MIT](sirene/LICENCE.txt) |
 | [Solar Guard](https://github.com/Deft-Spade/Solar-Guard/tree/7418bdbeccbc62366e1abd57526402990973d9a8) | Game Boy Advance | Deft Spade | [GPL 3, some pictures CC BY or CC BY-SA](solar-guard/LICENCE.txt) |
 | [Soundings](https://github.com/retroverse-studios/deep-six/tree/4f018544ed2ee58f6e6295bf593c8dc89aeca7af) | Atari 2600 | Michael Borck | [MIT](soundings/LICENCE.txt) |
-| [Space Cab](https://github.com/Press-Play-On-Tape/SpaceCab/releases/download/V1.0.1/SpaceCab.hex/tree/928747e379fd91e95ba332b0200e9b1641e5b99c) | Arduboy | Press Play On Tape (Vampirics, Filmote) | [BSD 3-clause](space-cab/LICENCE.txt) |
+| [Space Cab](https://github.com/Press-Play-On-Tape/SpaceCab/tree/928747e379fd91e95ba332b0200e9b1641e5b99c) | Arduboy | Press Play On Tape (Vampirics, Filmote) | [BSD 3-clause](space-cab/LICENCE.txt) |
 | [Space Labyrinth!](https://generic-brand.itch.io/space-labyrinth) | Game Boy Advance | Generic Brand Systems | [CC BY-NC-ND 4.0](space-labyrinth/LICENCE.txt) |
 | [Stargunner](https://github.com/Tixul/Stargunner/tree/67324771976a8d4a510788fcb041112c1d7ef7b8) | Neo Geo Pocket | Tixul | [MIT licence](stargunner/LICENCE.txt) |
 | [Steel Fortress](https://github.com/InfinityFactory/nfps/tree/54d12e32e2f94ab6664eb2ed1a17f17c15104883) (violence) | Nintendo Entertainment System | Infinity Factory | [GPL 3, pictures and music CC BY-NC-ND 4.0](steel-fortress/LICENCE.txt) |
@@ -114,7 +114,7 @@ made by `list.py`.
 | [Tree Jumper](https://github.com/OldAtAtari/TreeJumper/tree/a5134a5e0a3bbf8ccf9e6ab7b12390bbfa1cb299) | Atari Lynx | OldAtAtari | [GPL 3 or later](tree-jumper/LICENCE.txt) |
 | [Turtle Bay](https://github.com/unlink2/turtlebay/tree/422b97c336f7079ec0d5897cc3cd7090351c98c7) | Atari 2600 | Lukas Myers | [GPL 3 or later](turtle-bay/LICENCE.txt) |
 | [Virtualcraft](https://github.com/supermochi64/virtualcraft/tree/326f56ae16686c15710b10cff7afcd256aa94816) | Virtual Boy | supermochi64 | [MIT, block sounds CC BY-SA or CC BY](virtualcraft/LICENCE.txt) |
-| [VIRUS LQP-79](https://github.com/T-arg/ID-40-VIRUS-LQP-79/raw/ed3f05c8696cf66c170132f2928ba4268495240d/VLQP_AB/build/arduino.avr.leonardo/VLQP_AB.ino.hex/tree/ed3f05c8696cf66c170132f2928ba4268495240d) | Arduboy | TEAM a.r.g. (Fuopy, JO3RI, STG, CastPixel, Justin Cyr) | [MIT](virus-lqp-79/LICENCE.txt) |
+| [VIRUS LQP-79](https://github.com/T-arg/ID-40-VIRUS-LQP-79/tree/ed3f05c8696cf66c170132f2928ba4268495240d) | Arduboy | TEAM a.r.g. (Fuopy, JO3RI, STG, CastPixel, Justin Cyr) | [MIT](virus-lqp-79/LICENCE.txt) |
 | [Void Lancer](https://github.com/Riyoway/void-lancer-nes/tree/f936b33073cb40915e3195a653710d6f3ec767b5) | Nintendo Entertainment System | Riyoway | [MIT](void-lancer/LICENCE.txt) |
 | [VUEngine Platformer Demo](https://github.com/VUEngine/VUEngine-Platformer-Demo/tree/7eaef36351a91c0e10f8df6f33f32f4c2e7791c4) | Virtual Boy | Jorge Eremiev and Christian Radke | [MIT](vuengine-platformer-demo/LICENCE.txt) |
 | [Waimanu: Daring Slides](http://disjointedstudio.blogspot.com/p/games.html) | Nintendo DS | Disjointed Studio | [CC BY-NC-ND 3.0](waimanu-daring-slides/LICENCE.txt) |
@@ -145,8 +145,8 @@ made by `list.py`.
 | [Knight Owls](https://github.com/blaise-rascal/KnightOwls/tree/04d105cdea3a493afe0a607eb0f354b0dcf4f710) | Game Boy Advance | Tom Horwath (Blaise Rascal) | [May be given away free of charge and unmodified](knight-owls/LICENCE.txt) |
 | [Lan Master](https://shiru.untergrund.net/software.shtml) | Nintendo Entertainment System | Shiru | [Public domain](lan-master/LICENCE.txt) |
 | [Libbet and the Magic Floor](https://github.com/pinobatch/libbet/tree/v0.08) | Game Boy | Damian Yerrick, after an idea by Martin Korth | [zlib](libbet/LICENCE.txt) |
-| [MicroCity](https://github.com/jhhoward/MicroCity/releases/download/v1.3/MicroCity.hex/tree/ae265f1923e9ac9789df601bb438faa29b7ae339) | Arduboy | James Howard | [GPL 3](microcity/LICENCE.txt) |
-| [Mystic Balloon](https://github.com/T-arg/ID-34-Mystic-Balloon/raw/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96/MYBL_AB/build/arduino.avr.leonardo/MYBL_AB.ino.hex/tree/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96) | Arduboy | TEAM a.r.g. (Gaveno, CastPixel, JO3RI, Martian220) | [MIT](mystic-balloon/LICENCE.txt) |
+| [MicroCity](https://github.com/jhhoward/MicroCity/tree/ae265f1923e9ac9789df601bb438faa29b7ae339) | Arduboy | James Howard | [GPL 3](microcity/LICENCE.txt) |
+| [Mystic Balloon](https://github.com/T-arg/ID-34-Mystic-Balloon/tree/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96) | Arduboy | TEAM a.r.g. (Gaveno, CastPixel, JO3RI, Martian220) | [MIT](mystic-balloon/LICENCE.txt) |
 | [Picrova](https://github.com/Guandor/Picrova/tree/7b3f35b584d30f1885bac6e25fe18109d9ad12db) | Game Boy Advance | Guandor | [MIT](picrova/LICENCE.txt) |
 | [Planet Sheep](https://github.com/amoibos/SheepASheep/tree/7b121982d0c9f52f355320d239f754cff88c208d) | SG-1000 | Daniel Ölschlegel | [MIT](planet-sheep/LICENCE.txt) |
 | [RHDE: Furniture Fight](https://github.com/pinobatch/rhde-nes/tree/71b18aeb54fefa16373cb3ad2996a2aff90181b5) (two people against each other) | Nintendo Entertainment System | Damian Yerrick | [GNU All-Permissive License](rhde/LICENCE.txt) |
@@ -175,7 +175,7 @@ made by `list.py`.
 | Game | Console | Author | Licence |
 |---|---|---|---|
 | [Air Hockey](https://github.com/BThacker/nes_air_hockey_public/tree/42a70d57a3e73a74aa127d424a8f7f91d03be573) (two people against each other, an AI has learned it) | Nintendo Entertainment System | Brandon Thacker and Grayson Solis | [MIT](air-hockey/LICENCE.txt) |
-| [ArduGolf](https://github.com/tiberiusbrown/arduboy_minigolf/raw/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666/ardugolf.hex/tree/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666) | Arduboy | Peter Brown (tiberiusbrown) | [MPL 2.0](ardugolf/LICENCE.txt) |
+| [ArduGolf](https://github.com/tiberiusbrown/arduboy_minigolf/tree/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666) | Arduboy | Peter Brown (tiberiusbrown) | [MPL 2.0](ardugolf/LICENCE.txt) |
 | [Crazy Shot](https://github.com/garethjw/crazy-shot/tree/2f8387b767a0f591f31b0719a1697943ea372f0c) | Game Boy | garethjw | [MIT](crazy-shot/LICENCE.txt) |
 | [Knuckle Meridian](https://github.com/haroldo-ok/knuckle-meridian-sms/tree/96f47eab7bb36ec0d88024359ea1353544710976) (two people against each other) | Master System | Haroldo de Oliveira Pinheiro | [MIT](knuckle-meridian/LICENCE.txt) |
 | [NitroXide](https://github.com/EBonura/nitroxide/tree/cb51cd716cf28636d96c5b9aa7c17916c2b7f376) (two people against each other) | PlayStation | Bonnie Studios | [GPL 2 or later, music and cars CC BY 4.0](nitroxide/LICENCE.txt) |
@@ -189,7 +189,7 @@ made by `list.py`.
 | Game | Console | Author | Licence |
 |---|---|---|---|
 | [Annoying Robots](https://wasm4.org/play/annoyingrobots) | WASM-4 | Shimon Ulewicz | [CC BY-NC-SA 4.0](annoyingrobots/LICENCE.txt) |
-| [ArduChess](https://github.com/tiberiusbrown/arduchess/raw/067feba2b35e5ca836a3d3fdc0f0e767cdc2e3b4/arduchess/arduchess.hex/tree/067feba2b35e5ca836a3d3fdc0f0e767cdc2e3b4) | Arduboy | Peter Brown (tiberiusbrown) | [MPL 2.0](arduchess/LICENCE.txt) |
+| [ArduChess](https://github.com/tiberiusbrown/arduchess/tree/067feba2b35e5ca836a3d3fdc0f0e767cdc2e3b4) | Arduboy | Peter Brown (tiberiusbrown) | [MPL 2.0](arduchess/LICENCE.txt) |
 | [Game Boy Chess](https://github.com/ncw/gbchess/tree/3a486e15969c8b41443a1c77be14a7c3bc5f4a85) | Game Boy | Nick Craig-Wood | [MIT](gbchess/LICENCE.txt) |
 | [KłełeAtoms](https://github.com/Nightwolf-47/KleleAtoms-MD/tree/53f2344636c65b66ae0033e5345fa5502ebb0a21) (two people against each other) | Mega Drive | Nightwolf-47 and GreffMASTER | [MIT](kleleatoms/LICENCE.txt) |
 | [War of the Mice and Frogs](https://github.com/ivanivorontsov-sudo/batrachomyomachia-md/tree/6f04b791458bfcde78494fc1f3dcff58347c354b) (two people against each other) | Mega Drive | Ivan Vorontsov | [MIT](mice-and-frogs/LICENCE.txt) |

@@ -4,6 +4,7 @@
  "each": [64, 64],
  "plays": [[11, 252], [1172, 0]],
  "menu": [],
+ "watch": [[200, "start"], [380, "start"], [440, "down"], [480, "start"], [690, "start"]],
  "fields": [
   {"name": "with or against", "both": 1170, "kind": "one", "of": 4},
   {"name": "x", "at": [[77], [96]], "minus": 128, "by": 128},

@@ -43,6 +43,8 @@ const HOW = {
 };
 
 const FIRST = (1 << PLAYER) - 1;   // the bits of the first player
+const EMPTY = 30;            // frames in which a machine that was switched on fills its memory
+const HOLD = 5;              // frames that a button is held to get through a menu
 const WHO = ["nobody", "friend", "ai", "both"];
 
 const whole = value => Number.isFinite(value) ? Math.trunc(value) : null;
@@ -67,7 +69,7 @@ export class Player {
       toldAt: 0, unseen: 0, warned: false, complainedAt: -Infinity, deadline: 0, looking: false,
       saving: Promise.resolve(), last: Promise.resolve(), handedOut: unsaved, alarmed: false,
       lost: false, nextHistory: 0, lostAt: -Infinity, pilot: null, mind: null, goal: null,
-      second: "nobody", partners: [], invited: 0});
+      second: "nobody", partners: [], invited: 0, waits: null, script: null, born: null, begun: 0});
     this.back = new Rewind(this);
     // Nobody hears a tick of 1 ms, and a timer often comes later than asked.
     this.quick = new MessageChannel();
@@ -85,6 +87,7 @@ export class Player {
     for (const {n, ...moment} of await momentsOf(this.game.id)) this.moments.set(n, moment);
     const resumed = await this.#resume();
     this.firstRow = this.newest = this.lastState = this.oldest = this.frame;
+    if (!resumed) this.born = this.frame;
     this.pixels = this.newestPixels = this.#peek();
     const memory = this.core.battery();
     if (resumed?.busy) this.saves.goesOn(memory, this.time);
@@ -98,7 +101,7 @@ export class Player {
       plain: system === "SV" || system === "GB" && !(this.core.rom?.[0x143] & 0x80),
       ai: !!this.core.rom, resumed: !!resumed,
       // Whether there is a second controller, and somebody who has learned this game.
-      players: SYSTEMS[system].players ?? 1, partner: this.game.partner ?? null,
+      players: Math.min(SYSTEMS[system].players ?? 1, this.game.players ?? 2), partner: this.game.partner ?? null,
       id: this.game.slug ?? this.game.id});
     this.#show(this.pixels);
     this.#tellMoments();
@@ -304,21 +307,51 @@ export class Player {
     this.partners = sides.map(side => new Partner({...found, side,
       bit: name => BUTTONS.indexOf(name) + side * PLAYER}));
     this.second = found ? `${who} ${whole(level)}` : who;
+    this.waits = null;
+    this.#prepareScript();
     this.core.plug(who === "nobody" ? 1 : 2);
     this.mind?.plug(this.core.plugged);
   }
+  /* An AI does not know the menus. So for two of them the file of the game says which buttons lead
+     to the first round after switching on: [frame, button]. They may be loaded a little late. Who
+     comes much later, or has pressed a button, goes through the menus as always. */
+  #prepareScript() {
+    const [first] = this.partners, watch = first?.about.watch, since = this.frame - this.born;
+    const fresh = this.born !== null && watch && since < watch[0][0] + 5 * this.fps;
+    this.script = this.partners.length > 1 && fresh ? watch : null;
+    if (fresh) this.begun = Math.max(this.born, this.frame - watch[0][0]);
+  }
+  #scripted() {
+    const now = this.frame - this.begun;
+    if (!this.script || now > this.script.at(-1)[0] + HOLD) this.script = null;
+    const step = this.script?.find(([at]) => now >= at && now < at + HOLD);
+    return step ? 1 << BUTTONS.indexOf(step[1]) : 0;
+  }
   #together(held) {
     if (!this.partners.length) return held;
-    const ram = this.core.ram();
-    return this.partners.reduce((sum, partner) => sum | partner.next(ram),
-      this.partners.length > 1 ? 0 : held);
+    // Just after switching on the memory is empty, which can look like anything.
+    if (this.born !== null && this.frame - this.born < EMPTY) {
+      this.waits = this.script ? "soon" : true;
+      return held;
+    }
+    const ram = this.core.ram(), two = this.partners.at(-1);
+    let first = held;
+    if (this.partners.length > 1) {
+      const [one] = this.partners;
+      first = one.next(ram) | this.#scripted() | (one.plays(ram) ? 0 : held);
+    }
+    const both = first | two.next(ram, first);
+    this.waits = this.script ? "soon" : !two.plays(ram);
+    return both;
   }
-  /* Somebody takes the first controller from the AI that has played with itself. */
+  /* Somebody takes the first controller from the AI that has played with itself. In a menu they
+     only help it. */
   #takeOver() {
-    if (this.partners.length < 2) return;
+    this.script = null;
+    if (this.partners.length < 2 || !this.partners[0].plays(this.core.ram())) return;
     this.partners.shift();
     this.second = this.second.replace("both", "ai");
-    this.say("You play now, together with the AI.");
+    this.say("You play now. The AI goes on as the second player.");
   }
 
   /* ---- the AI ---- */
@@ -344,7 +377,9 @@ export class Player {
     this.paused = false;
     this.pilot = new Pilot({names: Object.keys(this.core.buttons), bits: BUTTONS, fps: this.fps,
       seed: Date.now() | 0});
-    this.say("The AI plays. It has never seen this game. Press any button to take over.");
+    this.say(this.game.partner ? "This AI looks for its own way. The one that has learned this game is "
+      + "under Second player. Press any button to take over."
+      : "The AI plays. It has never seen this game. Press any button to take over.");
   }
   #ask(clock) {
     const {pilot, mind} = this;
@@ -720,6 +755,8 @@ export class Player {
     if (chosen && !await this.#save(() => this.saves.restore(chosen))) return;
     this.core.start(this.saves.data, seconds());
     await this.#landed(true);
+    this.born = this.frame;
+    this.#prepareScript();
   }
 
   /* ---- telling the page ---- */
@@ -734,12 +771,12 @@ export class Player {
   #status() {
     const {paused, rewinding, speed, soundOn: sound, oldest, newest} = this;
     const frame = rewinding ? this.back.shown : this.frame;
-    const ai = !!this.pilot, {second} = this;
-    const message = {paused, rewinding, speed, sound, ai, second, frame, oldest, newest};
+    const ai = !!this.pilot, {second, waits} = this;
+    const message = {paused, rewinding, speed, sound, ai, second, waits, frame, oldest, newest};
     const at = performance.now(), {told} = this;
     if (told && Object.keys(message).every(key => message[key] === told[key]))
       return void (told.waiting = false);
-    const what = ["paused", "rewinding", "speed", "sound", "ai", "second"];
+    const what = ["paused", "rewinding", "speed", "sound", "ai", "second", "waits"];
     if (told && at - this.toldAt < 200 && what.every(key => message[key] === told[key]))
       return void (told.waiting = true);   // soon: the page does not need all of them
     [this.told, this.toldAt] = [message, at];
@@ -763,6 +800,7 @@ export class Player {
       const friend = this.second === "friend" ? bitsOf(message.friend) : 0;
       this.held = bitsOf(message.held) | friend << PLAYER;
       if (!this.held) return;
+      if (!this.partners.length) this.born = null;   // the way through the menus is another one now
       this.#takeOver();
       await this.#letItPlay(false);
     } else if (type === "touch") {

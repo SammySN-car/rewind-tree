@@ -47,6 +47,7 @@
    A field `through` such addresses counts from where they lead: [100, 6] is the address that is 6
    behind the address that is at 100. There is one way for both, or one for each player. */
 
+import {PLAYER} from "./core.js";
 import {waysIn} from "./rooms.js";
 
 const FAR = 8;   // no number is larger than this
@@ -391,15 +392,23 @@ export class Partner {
   /* `side` is 0 for the first player and 1 for the second, `bit` the number of a button. */
   constructor({about, network, side, bit, random = Math.random}) {
     const bits = names => names.reduce((sum, name) => sum | 1 << bit(name), 0);
-    Object.assign(this, {about, network, side, bits, random, sight: new Sight(about),
-      buttons: buttonsOf(about, side, bit), last: 0, held: 0, left: 0, rest: 0});
+    const others = names => names.reduce((sum, name) =>
+      sum | 1 << bit(name) + (side ? -PLAYER : PLAYER), 0);
+    Object.assign(this, {about, network, side, bits, others, random, sight: new Sight(about),
+      buttons: buttonsOf(about, side, bit), last: 0, held: 0, left: 0, rest: 0,
+      heard: 0});   // what the other one has pressed since the last round
     this.view = new Float32Array(this.sight.size);
   }
-  /* The buttons for the next frame. */
-  next(ram) {
+  /* Whether a round is on, so that the network decides and not the rules for the menu. */
+  plays(ram) { return fits(ram, this.about.plays, this.side); }
+  /* The buttons for the next frame. `other` is what the other player holds: with `waits` a rule
+     for the menu applies only after they have pressed one of those buttons themselves. */
+  next(ram, other = 0) {
+    this.heard |= other;
     if (this.left-- > 0) return this.held;
     const {about, side} = this, is = places => fits(ram, places, side);
-    if (is(about.plays)) {
+    if (this.plays(ram)) {
+      this.heard = 0;
       this.left = about.skip - 1;
       this.last = this.#choose(this.network.run(this.sight.look(ram, side, this.last, this.view)));
       return this.held = this.buttons[this.last];
@@ -407,7 +416,8 @@ export class Partner {
     [this.last, this.held, this.left] = [0, 0, 3];
     // A button is let go before the next one, and nobody hurries through a menu.
     if (this.rest-- > 0) return 0;
-    const rule = about.menu.find(rule => (rule.side ?? side) === side && is(rule.when));
+    const rule = about.menu.find(rule => (rule.side ?? side) === side && is(rule.when)
+      && (!rule.waits || this.heard & this.others(rule.waits)));
     if (!rule) return 0;
     this.rest = rule.rest ?? 5;
     return this.held = this.bits([rule.press[this.random() * rule.press.length | 0]].flat());

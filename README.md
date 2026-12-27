@@ -1,7 +1,7 @@
 # Rewind Tree
 
-Play 162 free games for 21 old consoles and the PC in your browser, and take back any mistake:
-hold one button and time runs backwards. In some games [an AI that learned by
+Play 162 free games in your browser, for 19 consoles from the Atari 2600 to the DS and for the PC,
+and take back any mistake: hold one button and time runs backwards. In some games [an AI that learned by
 playing](#an-ai-teammate) joins you, as your teammate or against you. It all grew out of an
 [AI that rewinds its own mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
 
