@@ -265,6 +265,14 @@ def test_the_games_and_the_emulator_are_what_the_lists_say():
             assert part in words, game["id"]
     folders = {path.name for path in (PLAY / "games").iterdir() if path.is_dir()}
     assert folders == {game["id"] for game in GAMES}
+    # Those that a newer file has replaced, or that are gone, are never in the list.
+    whole = json.loads((PLAY / "games" / "games.json").read_text("utf-8"))
+    past = [
+        *whole["removed"],
+        *(old for game in GAMES for old in game.get("before", [])),
+    ]
+    assert all(re.fullmatch(r"[0-9a-f]{64}", one) for one in past)
+    assert not {game["sha256"] for game in GAMES} & set(past)
 
     # `python web/play/games/list.py` writes it.
     names = runpy.run_path(str(PLAY / "games" / "list.py"))
@@ -2640,6 +2648,52 @@ def test_a_save_of_a_mega_drive_game_comes_in_with_any_length(page):
     assert result[:2] == [2, 702]
     # In the first file these two bytes are missing, so they count from 255.
     assert result[2] == [[702, 7, 0, 0], *[[702, 7, 1, 1]] * 5]
+
+
+def test_a_free_game_with_a_newer_file_keeps_what_was_saved(page):
+    """And one that is gone from the list lets its saves be exported."""
+    page.js("""
+      const save = (number, ...all) => {
+        const [first, ...older] = all.map(value => ({complete: true, when: `${value}`,
+          data: new Uint8Array(8192).fill(value)}));
+        return {number, ...first, older};
+      };
+      for (const [id, number, ...values] of [["old", 7, 4, 3], ["older", 2, 2, 1],
+        ["gone", 1, 9], ["own", 1, 8]]) {
+        await store.write("saves", id, save(number, ...values));
+        const about = {id, title: id, system: "GB", seconds_played: 60};
+        await store.write("games", id, about);
+      }
+      await store.write("moments", ["old", 1], {n: 1, auto: true});
+      return 1;
+    """)
+    games = json.loads((PLAY / "games" / "games.json").read_text("utf-8"))
+    game = next(game for game in games["games"] if game["id"] == "shock-lobster")
+    game["before"], games["removed"] = ["old", "older", "never"], ["gone"]
+    Files.swapped["/web/play/games/games.json"] = [json.dumps(games).encode()]
+    visit(page)
+    result = page.js("""
+      const list = await engine.games(), id = "shock-lobster", found = [];
+      const {seconds_played, before} = list.find(one => one.id === id);
+      for (const {n} of await engine.saves(id)) {
+        const save = await engine.exportSave(id, n);
+        found.push(new Uint8Array(await save.arrayBuffer())[0]);
+      }
+      const own = list.filter(({own}) => own)
+        .map(({id, playable, problem}) => [id, playable, problem]);
+      const [gone] = await savedBy("gone"), game = await start(id);
+      await game.frames(10);
+      await game.close();
+      const moments = (await store.readAll("moments")).length;
+      await engine.forget(id);
+      return {seconds_played, hidden: before === undefined, found, own, gone, moments,
+        notes: game.notes, left: (await store.readAll("moments")).length};
+    """)
+    assert result["seconds_played"] == 120 and result["hidden"]
+    assert result["found"] == [4, 3, 2, 1] and result["notes"] == []
+    words = "no longer offered here, but you can export your save"
+    assert sorted(result["own"]) == [["gone", False, words], ["own", True, None]]
+    assert (result["gone"], result["moments"], result["left"]) == (9, 1, 0)
 
 
 def test_a_game_without_a_memory_takes_no_save(page):

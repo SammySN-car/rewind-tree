@@ -90,6 +90,25 @@ export const update = (store, key, act) => change([store], "readwrite", one => {
   asked.onsuccess = () => one.put(act(asked.result), key);
 });
 
+/* What is known of a game and what it has saved, under the name of its newer file. `join` makes one
+   save of two. */
+export const carryOver = (from, to, join) =>
+  change(["games", "saves"], "readwrite", (games, saves) => {
+    const played = (now, old) => ({...old, ...now, id: to,
+      seconds_played: (now?.seconds_played ?? 0) + (old.seconds_played ?? 0)});
+    for (const [store, act] of [[games, played], [saves, join]]) {
+      const before = store.get(from);
+      before.onsuccess = () => {
+        if (!before.result) return;
+        const now = store.get(to);
+        now.onsuccess = () => {
+          store.put(act(now.result, before.result), to);
+          store.delete(from);
+        };
+      };
+    }
+  });
+
 /* Moments and their states. */
 const allOf = game => IDBKeyRange.bound([game], [game, []]);
 export const momentsOf = game => readAll("moments", allOf(game));

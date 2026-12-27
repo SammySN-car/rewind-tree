@@ -60,7 +60,9 @@ Content-Security-Policy) lets the page load files only from its own site, and ru
 that are written into the page. That rule does not cover connections between two browsers. The page
 makes one only after somebody has agreed to play over the internet, and asks one server for it, which is
 named in `play/meeting.js`. A new free game needs an entry in `play/games/games.json` and
-a folder; `play/games/list.py` then writes the list of all games.
+a folder; `play/games/list.py` then writes the list of all games. If a game gets a newer file, the SHA-256 of the
+old one goes into its `before`, a list with the newest first, and the browser carries over what somebody has saved in it. That of a game
+which leaves the page goes into `removed` at the end, so that its players can still export their saves.
 
 ## The look
 

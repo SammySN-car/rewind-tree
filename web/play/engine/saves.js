@@ -58,6 +58,12 @@ export function restored(stored, due, chosen) {
   return {...nextSave(others, chosen.data), when: chosen.when};
 }
 
+/* The save of a game and that of its older file, which is only among the older versions. */
+export const joined = (now, old) => now
+  ? {...now, older: [...now.older, old, ...old.older].filter(({complete}) => complete)
+    .map(({data, when}) => ({data, when, complete: true})).slice(0, OLDER)}
+  : old;
+
 export class SaveMemory {
   static async open(game, quiet, due, alike) {
     return new SaveMemory(game, await read("saves", game), quiet, due, alike);

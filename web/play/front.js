@@ -75,7 +75,7 @@ function item(game) {
   const large = !game.own && game.bytes >= LARGE && size(game.bytes);
   const facts = [game.system === "DS" ? "DS (beta)" : nameOf(game.system),
     game.partner ? `AI ${PARTNERS[game.partner.as]}` : game.players > 1 && "2 players", large,
-    about(game).short, played, missing(game) && "choose the file again to go on",
+    about(game).short, played, game.playable && missing(game) && "choose the file again to go on",
     !game.playable && (game.problem ?? "cannot be played here")].filter(Boolean).join(", ");
   const item = make("li", {}, make(game.playable ? "a" : "div",
     game.playable ? {href: address(game)} : {}, picture(game),

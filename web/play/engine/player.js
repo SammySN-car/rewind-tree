@@ -114,7 +114,7 @@ export class Player {
     this.#show(this.pixels);
     this.#tellMoments();
     this.#thumb();
-    this.#writeAbout();
+    this.#writeAbout().catch(error => console.warn(error));   // it comes again with the place
     for (const [n, {raw}] of this.moments) if (raw) this.#packMoment(n);
   }
   /* Returns the place where the game was left, if it goes on there. */

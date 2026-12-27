@@ -467,6 +467,25 @@ def test_saves_can_be_exported_imported_and_deleted(site, made):
     assert page.problems == []
 
 
+def test_a_game_that_is_gone_can_still_export_its_save(site):
+    page = show(site)
+    words = "no longer offered here, but you can export your save"
+    gone = {"title": "Old Friend", "system": "GB", "own": True}
+    all = json.dumps({"gone": gone | {"playable": False, "problem": words}})
+    page.js(f"localStorage.setItem('fake', {json.dumps(all)}); 0")
+    page("Page.navigate", url="about:blank")
+    page("Page.navigate", url=site[1])
+    page.wait("document.querySelectorAll('#mine li').length === 1")
+    said = text(page, "#mine .facts")
+    assert words in said and "choose the file" not in said
+    assert page.js("document.querySelector('#mine a[href]')") is None
+    page("Browser.setDownloadBehavior", behavior="deny")
+    page.js("document.querySelector('#mine .link').click()")
+    push(page, "#export")
+    until(lambda: calls(page, "export") == [["export", "gone", 0]])
+    assert page.problems == []
+
+
 def test_everything_can_be_deleted_at_once(site):
     page = open_free(site, "lantern")
     push(page, "#sound")

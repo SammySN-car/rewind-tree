@@ -3,9 +3,9 @@
 
 import {isFlash} from "./flash.js";
 import {load} from "./load.js";
-import {alone, forget as forgetIn, read, readAll, update, write} from "./store.js";
+import {alone, carryOver, forget as forgetIn, read, readAll, write} from "./store.js";
 import {unpacked} from "./zip.js";
-import {findIn, nextSave, restored, versions} from "./saves.js";
+import {findIn, joined, nextSave, restored, versions} from "./saves.js";
 import {SYSTEMS} from "./systems.js";
 
 const GAMES = new URL("../games/", import.meta.url);
@@ -20,18 +20,27 @@ let prepared = null;                  // a worker that has read a file and waits
 
 /* ---- the list ---- */
 
-let free = null;
-/* The free games. Their files are only loaded when somebody plays them. */
-function freeGames() {
-  free ??= (async () => {
+let theList = null;
+function wholeList() {
+  theList ??= (async () => {
     const answer = await fetch(new URL("games.json", GAMES));
     if (!answer.ok) throw new Error(`the list of games is missing (${answer.status})`);
-    return (await answer.json()).games;
+    return await answer.json();
   })().catch(error => {
-    free = null;
+    theList = null;
     throw error;
   });
-  return free;
+  return theList;
+}
+/* The free games. Their files are only loaded when somebody plays them. */
+const freeGames = async () => (await wholeList()).games;
+/* A game of the list has got a newer file, and `before` has the SHA-256 of the older ones. What it
+   has saved goes over to the new one. The places and moments cannot, as they belong to the very
+   program that made them. */
+async function takeOver({sha256, before = []}) {
+  for (const old of before)
+    if (!visit.has(old) && await read("games", old))
+      await alone(old, () => alone(sha256, () => carryOver(old, sha256, joined)));
 }
 /* A free game has a short name of its own in addresses; what is kept goes by its content. */
 async function contentOf(id) {
@@ -40,10 +49,11 @@ async function contentOf(id) {
 }
 
 export async function games() {
-  const list = await freeGames();
+  const {games: list, removed = []} = await wholeList();
   await Promise.all(closing);
   const known = new Map(), kept = new Set();
   try {
+    for (const game of list) if (game.before) await takeOver(game);
     for (const game of await readAll("games")) known.set(game.id, game);
     for (const {id} of await readAll("files")) kept.add(id);
   } catch (error) {
@@ -52,16 +62,19 @@ export async function games() {
   const played = game => ({playable: true, problem: null, last_played: game?.last_played ?? null,
     seconds_played: Math.round(game?.seconds_played ?? 0)});
   const at = path => new URL(path, GAMES).href;
-  const entries = list.map(({sha256, file, cover, credit, ...game}) => {
+  const entries = list.map(({sha256, before, file, cover, credit, ...game}) => {
     const about = known.get(sha256);
     known.delete(sha256);
     return {...game, file, own: false, needs_file: false, icon: null, patch: null, base: null,
       ...played(about), cover: about?.cover ?? at(cover),
       credit: {...credit, licence_url: at(credit.licence_url)}};
   });
-  for (const {id, cover, ...game} of known.values())
+  for (const {id, cover, ...game} of known.values()) {
+    const needsFile = !kept.has(id) && !visit.has(id);
     entries.push({...game, id, cover, own: true, kept: kept.has(id), ...played(game),
-      needs_file: !kept.has(id) && !visit.has(id)});
+      needs_file: needsFile, ...needsFile && removed.includes(id) && {playable: false,
+        problem: "no longer offered here, but you can export your save"}});
+  }
   return entries;
 }
 
@@ -190,6 +203,7 @@ class Channel {
     this.#tell({type: "progress", text: "Getting the game", part: null});
     const known = typeof what === "string" ? (await freeGames().catch(() => []))
       .find(({id}) => id === what) : null;
+    if (known?.before) await takeOver(known).catch(error => console.warn(error));
     const {file, patch = null} = known ? {file: await this.#fetch(known)}
       : typeof what === "string" ? await fileOf(what) : what;
     if (this.#over) return;
@@ -361,6 +375,9 @@ export async function forget(id) {
   await Promise.all(closing);
   await alone(game, () => forgetIn(game));
   unsaved.delete(game);
+  // The places and moments of its older files, see `takeOver`.
+  const {before = []} = (await freeGames().catch(() => [])).find(({sha256}) => sha256 === game) ?? {};
+  for (const old of before) await alone(old, () => forgetIn(old));
 }
 
 /* All that is kept of what a game has saved: [{n, when, unfinished}]. The first is what the
