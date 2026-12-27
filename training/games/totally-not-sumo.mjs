@@ -11,7 +11,7 @@
 const GAME = 21140, PAUSE = GAME + 15, FRAMES = GAME + 8, POINTS = GAME + 12, PEOPLE = GAME + 20, EACH = 36;
 const REACH = 6, X = 18, Y = 20, LOOK = 22, ROW = 24, SINCE = 28, DOES = 32, TURNED = 33, STRIKES = 2;
 const [LEFT, RIGHT, TOP, BOTTOM] = [5, 139, -3, 131];   // who is further than this is out
-const HURRY = 0.0007, MIDDLE = 0.0004, WIN = 0.6, OUT = 0.4;
+const HURRY = 0.0007, MIDDLE = 0.0004, WAITS = 0.001, WIN = 0.6, OUT = 0.4;
 export const HOW_LONG = 60;   // seconds
 export const BLIND = true;    // it never looks at its own picture
 
@@ -148,7 +148,8 @@ export function judge(before, now) {
   const lost = side => Math.max(0, before.left[side] - now.left[side]);
   const worth = OUT * (lost(1) - lost(0)) + WIN * (won[0] - won[1])
     + (now.over ? 0 : HURRY * (now.left[0] - now.left[1]) + MIDDLE * (now.far[1] - now.far[0]));
-  return {reward: [worth, -worth], over: now.over};
+  // Time costs both of them something, so that nobody only waits.
+  return {reward: [worth - WAITS, -worth - WAITS], over: now.over};
 }
 export const about = ({over, left}) => [over && left[0] > 0 ? 1 : 0, over && left[1] > 0 ? 1 : 0, ...left];
 

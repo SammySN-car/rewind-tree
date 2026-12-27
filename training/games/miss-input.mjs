@@ -60,6 +60,7 @@ function far(way, one) {
   return way.least[tileOf(one) + (one.bits & TURNED ? WIDE * HIGH : 0)] + 2;
 }
 
+const HARD = [8, 9, 13, 15, 15, 15, 17, 18, 18, 18, 19, 20, 22, 24, 24, 24];   // these need more practice
 let game = null;   // the state at the beginning of a game for two
 const starts = [];
 export function begin(machine, random) {
@@ -75,7 +76,8 @@ export function begin(machine, random) {
     if (byte(machine.ram, STATE) !== PLAYS || byte(machine.ram, BOTH) !== 1) return null;
     game = core.state().slice();
   }
-  const level = random() * caves.length | 0, cave = caves[level];
+  const level = random() < 0.45 ? HARD[random() * HARD.length | 0] : random() * caves.length | 0;
+  const cave = caves[level];
   if (!starts[level]) {
     core.load(game);
     const {ram} = machine;

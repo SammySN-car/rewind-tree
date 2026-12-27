@@ -16,7 +16,9 @@ function database() {
   opened ??= new Promise((done, failed) => {
     const asked = indexedDB.open(NAME, VERSION);
     asked.onupgradeneeded = () => {
-      for (const store of STORES) asked.result.createObjectStore(store);
+      // There may be some already, from an earlier version.
+      for (const store of STORES)
+        if (!asked.result.objectStoreNames.contains(store)) asked.result.createObjectStore(store);
     };
     asked.onsuccess = () => {
       const base = asked.result;
@@ -29,17 +31,68 @@ function database() {
     };
     asked.onerror = () => failed(asked.error);
   }).catch(error => {
+    if (isDenied(error)) return passing = new Passing();
     opened = null;
     throw explained(error);
   });
   return opened;
 }
+/* The words are for the visitor. What the browser says is the cause, for the console. */
 function explained(error) {
-  if (error?.name === "QuotaExceededError")
-    return new Error("there is no room left for this site on this device");
-  if (error?.name === "InvalidStateError" || error?.name === "SecurityError")
-    return new Error("this browser keeps nothing for this page, as in a private window");
-  return error ?? new Error("the browser did not finish it");
+  const text = error?.name === "QuotaExceededError"
+    ? "there is no room left for this site on this device"
+    : isDenied(error) ? "this browser keeps nothing for this page, as in a private window"
+      : "the browser could not do it";
+  return new Error(text, {cause: error});
+}
+
+/* ---- where nothing may be kept ---- */
+
+/* Somebody has blocked the data of this site. Chrome has no name of its own for that. */
+const isDenied = error => ["InvalidStateError", "SecurityError"].includes(error?.name)
+  || error?.name === "UnknownError" && /denied/i.test(error.message);
+
+/* Then this takes the place of the database, for as long as this page or worker lives. A running
+   game finds its places and moments there. But a save or a file is refused, so that nobody
+   believes it is safe, and the player gets the save as a file. */
+let passing = null;
+class Passing {
+  #stores = new Map(STORES.map(name => [name, new Map()]));
+  transaction(names, mode) {
+    const change = {error: null, commit() {}, objectStore: name => this.#store(name, change)};
+    setTimeout(() => change.error ? change.onabort() : change.oncomplete());
+    return change;
+  }
+  #store(name, change) {
+    const all = this.#stores.get(name), text = key => JSON.stringify(key);
+    const answer = result => {
+      const asked = Object.create(IDBRequest.prototype, {result: {value: result},
+        onsuccess: {value: null, writable: true}});
+      queueMicrotask(() => asked.onsuccess?.());
+      return asked;
+    };
+    return {
+      transaction: change,
+      get: key => answer(all.get(text(key))?.value),
+      getAll: range => answer([...all.values()].filter(({key}) => !range || range.includes(key))
+        .map(({value}) => value)),
+      put(value, key) {
+        if (["saves", "files"].includes(name)) change.error = new DOMException("", "SecurityError");
+        else all.set(text(key), {key, value});
+      },
+      delete(wanted) {
+        for (const [at, {key}] of all)
+          if (wanted instanceof IDBKeyRange ? wanted.includes(key) : at === text(wanted))
+            all.delete(at);
+      },
+    };
+  }
+}
+/* What somebody should know then, or an empty text. */
+export async function keepsNothing() {
+  await database().catch(() => {});
+  return passing ? "You can play, but this browser stores nothing for this page: what you save is "
+    + "gone when you close it." : "";
 }
 
 /* A page that is being closed does not wait. What was handed over like this is still written. */
@@ -48,10 +101,18 @@ const handOver = one => one.transaction.commit?.();
 /* All or nothing of what `act` does with the stores. Returns what it returns, or the
    result of the request that it returns, when everything is safely written. */
 async function change(names, mode, act, options) {
-  const base = await database();
+  const asked = database(), begin = base => base.transaction(names, mode, options);
+  let change;
+  try {
+    change = begin(await asked);
+  } catch (error) {
+    // The browser has cut the connection, and not every one says so. A new one may work.
+    if (error.name !== "InvalidStateError") throw error;
+    if (opened === asked) opened = null;
+    change = begin(await database());
+  }
   return new Promise((done, failed) => {
     let result;
-    const change = base.transaction(names, mode, options);
     change.oncomplete = () => done(result instanceof IDBRequest ? result.result : result);
     change.onabort = () => failed(explained(change.error));
     result = act(...names.map(name => change.objectStore(name)));
@@ -67,11 +128,37 @@ export const write = (store, key, value, strict = false) =>
     handOver(one);
   },
     {durability: strict ? "strict" : "relaxed"});
+/* Several at once, all or none: `values` has one for each of the stores. */
+export const writeAll = (stores, key, values) =>
+  change(stores, "readwrite", (...open) => {
+    open.forEach((one, index) => one.put(values[index], key));
+    handOver(open[0]);
+  },
+    {durability: "strict"});
 /* Change what is there: `act` gets the old value, or undefined, and returns the new one. */
 export const update = (store, key, act) => change([store], "readwrite", one => {
   const asked = one.get(key);
   asked.onsuccess = () => one.put(act(asked.result), key);
 });
+
+/* What is known of a game and what it has saved, under the name of its newer file. `join` makes one
+   save of two. */
+export const carryOver = (from, to, join) =>
+  change(["games", "saves"], "readwrite", (games, saves) => {
+    const played = (now, old) => ({...old, ...now, id: to,
+      seconds_played: (now?.seconds_played ?? 0) + (old.seconds_played ?? 0)});
+    for (const [store, act] of [[games, played], [saves, join]]) {
+      const before = store.get(from);
+      before.onsuccess = () => {
+        if (!before.result) return;
+        const now = store.get(to);
+        now.onsuccess = () => {
+          store.put(act(now.result, before.result), to);
+          store.delete(from);
+        };
+      };
+    }
+  });
 
 /* Moments and their states. */
 const allOf = game => IDBKeyRange.bound([game], [game, []]);
@@ -80,6 +167,7 @@ export const addMoment = (game, about, state) =>
   change(["moments", "states"], "readwrite", (moments, states) => {
     moments.put(about, [game, about.n]);
     states.put(state, [game, about.n]);
+    handOver(moments);
   });
 export const deleteMoment = (game, n) =>
   change(["moments", "states"], "readwrite", (moments, states) => {
@@ -102,6 +190,7 @@ const calls = () => new BroadcastChannel(NAME);
 /* Does `work` while no other page has the game. One that has it is asked to save and let
    go. If it does not answer, it is gone or hangs, and the game is taken from it. */
 export async function alone(game, work) {
+  if (await keepsNothing()) return work();   // nor are there locks, and no other page can harm
   const voice = calls(), late = new AbortController();
   const timer = setTimeout(() => late.abort(), 5000);
   const name = lockOf(game), begin = () => {
@@ -127,6 +216,7 @@ export async function alone(game, work) {
 }
 /* Calls `act` when another page wants this game. Returns what ends that. */
 export function whenWanted(game, act) {
+  if (passing) return () => {};
   const voice = calls();
   voice.onmessage = ({data}) => { if (data === game) act(); };
   return () => voice.close();
