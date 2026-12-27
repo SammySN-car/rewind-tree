@@ -252,7 +252,7 @@ def test_the_games_and_the_emulator_are_what_the_lists_say():
                 whole = [
                     name
                     for name in archive.namelist()
-                    if name.endswith((".bin", ".wad"))
+                    if name.endswith((".bin", ".gba", ".wad"))
                 ]
                 (disc,) = whole
                 data = archive.read(disc)
@@ -449,8 +449,10 @@ def doom_level() -> list[tuple[str, bytes]]:
     ]
 
 
-def doom_wad(kind: bytes = b"IWAD") -> bytes:
-    """The least that Doom's engine plays: nine levels of two rooms, flat pictures."""
+def doom_wad(kind: bytes = b"IWAD", more: tuple[str, ...] = ()) -> bytes:
+    """The least that Doom's engine plays: nine levels of two rooms, flat pictures.
+
+    And empty parts with the names `more`."""
     walls = [b"NONE", b"WALL", b"SKY1", b"SKY2", b"SKY3", b"SKY4"]
     offsets = [4 + 4 * len(walls) + 32 * n for n in range(len(walls))]
     textures = struct.pack(f"<{1 + len(walls)}i", len(walls), *offsets)
@@ -477,6 +479,7 @@ def doom_wad(kind: bytes = b"IWAD") -> bytes:
     ]
     for n, name in enumerate("TITLEPIC CREDIT HELP1 HELP2 WIMAP0 INTERPIC".split()):
         lumps.append((name, doom_patch(20 + 9 * n, 320, 200)))
+    lumps += [(name, b"") for name in more]
     body, table = b"", b""
     for name, data in lumps:
         table += struct.pack("<ii8s", 12 + len(body), len(data), name.encode())
@@ -1063,7 +1066,8 @@ def test_the_ai_joins_a_game_that_it_has_learned(page):
     """
     )
     assert result[:3] == ["opponent", True, None]
-    assert result[3] == ["You play now. The AI goes on as the second player."]
+    who = "You play now. The AI goes on as the second player."
+    assert result[3] == [f"{who} Where you were before is under Moments."]
 
 
 LEARNED = [game["id"] for game in GAMES if "partner" in game]
@@ -3174,6 +3178,9 @@ def test_files_that_are_no_whole_game(page):
     ):
         found = inspect(page, file(data, name))
         assert found["ok"] and found["system"] == "PSX", (name, found)
+    # Levels alone are no game, but this one has all that a game needs.
+    whole = file(doom_wad(b"PWAD", ("S_START", "DSPISTOL")), "own.wad")
+    assert inspect(page, whole)["system"] == "DOOM"
     for system in ("DOOM", "JNB"):  # by what is in it, whatever its name is
         found = inspect(page, file(CARTRIDGES[system][1], "own.bin"))
         assert found["ok"] and found["system"] == system, found

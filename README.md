@@ -1,6 +1,6 @@
 # Rewind Tree
 
-Play 162 free games in your browser, for 19 consoles from the Atari 2600 to the DS and for the PC,
+Play 190 free games in your browser, for 19 consoles from the Atari 2600 to the DS and for the PC,
 and take back any mistake: hold one button and time runs backwards. In some games [an AI that learned by
 playing](#an-ai-teammate) joins you, as your teammate or against you. It all grew out of an
 [AI that rewinds its own mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
@@ -19,15 +19,16 @@ Deluxe](https://tangramgames.itch.io/tobu-tobu-girl-deluxe) by Tangram Games, [C
 
 ## Play in your browser
 
-There are **162 free games** to start with, and their authors allow everybody to share them:
+There are **190 free games** to start with, and their authors allow everybody to share them:
 [all of them, with author and licence](web/play/games/README.md). A few to begin with:
 
 | If you like | Try |
 |---|---|
-| Stories and adventures | Annalog, Anguna: Warriors of Virtue, Infinity, Blind Jump, Dark & Under, The Stacks |
-| Action | Freedoom, GothicVania Cemetery, Tobu Tobu Girl Deluxe, Miniplanets, Delve |
-| Playing with somebody | NitroXide (football with rocket cars), Jump 'n Bump, Super Tilt Bro., Thwaite, Kitty Game |
-| Puzzles and planning | Waternet, µCity Advance, Glitch Dungeon, Libbet and the Magic Floor |
+| Stories and adventures | Echoes of Glimmer, Annalog, Open World, Anguna: Warriors of Virtue, Infinity, Hollowmere (horror), Dark & Under |
+| Action | REKKR, Freedoom, Knuckle Lantern, GothicVania Cemetery, Tobu Tobu Girl Deluxe, Blind Jump, Delve |
+| Racing and sport | Sunstreak, SuperForge GT, Pocket Putt |
+| Playing with somebody | NitroXide (football with rocket cars), Mega KharBal Deluxe, Gridrider, GENBand, Jump 'n Bump, Super Tilt Bro., Thwaite, Kitty Game |
+| Puzzles and planning | Deeper, Highwater, Waternet, µCity Advance, Glitch Dungeon, Libbet and the Magic Floor |
 
 **Play any other game too.** Have your own game for one of the consoles below, such as a Pokémon
 game? Click **Open your own game**, choose your file (or a `.zip` with it) and play it with rewind, sound and saves. Got a

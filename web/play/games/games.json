@@ -1283,6 +1283,84 @@
    }
   },
   {
+   "id": "unarmed",
+   "title": "Unarmed",
+   "system": "SNES",
+   "kind": "action",
+   "hint": "Needs two players. L parries, R jumps, and X, Y, A and B shoot up, left, right and down.",
+   "players": 2,
+   "together": "versus",
+   "file": "unarmed/game.sfc",
+   "bytes": 262144,
+   "sha256": "3d15cc62fffa280767702cb65aa339a2d96a981ccefada887f64295284b51629",
+   "cover": "unarmed/cover.png",
+   "credit": {
+    "author": "Ties Stuij",
+    "licence": "GPL 3, pictures at the beginning CC BY-SA, some sounds CC BY and CC0",
+    "source_url": "https://github.com/stuij/unarmed/tree/664d40d77637f406ae267fbede2fbab597f298e4",
+    "line": "Aliens without arms shoot it out with cannons on their heads: jump, aim and parry.",
+    "licence_url": "unarmed/LICENCE.txt"
+   }
+  },
+  {
+   "id": "bombadventure",
+   "title": "Bombadventure",
+   "system": "SNES",
+   "kind": "action",
+   "hint": "Each player presses Start to join. A, B, X or Y puts down a bomb.",
+   "players": 2,
+   "together": "versus",
+   "file": "bombadventure/game.sfc",
+   "bytes": 262144,
+   "sha256": "580f8cd6408c377277b35e379566bd114022b783c0b4f2c102789dcf1f7c49ee",
+   "cover": "bombadventure/cover.png",
+   "credit": {
+    "author": "WorkAdventure",
+    "licence": "MIT",
+    "source_url": "https://github.com/workadventure-maps/bombadventure/tree/a762f5856ed4e9ccd51b3425a03dcc9d281f9338",
+    "line": "Blow up the desks of an office and be the last one standing before the walls close in.",
+    "licence_url": "bombadventure/LICENCE.txt"
+   }
+  },
+  {
+   "id": "couch-kart",
+   "title": "Couch Kart",
+   "system": "SNES",
+   "kind": "racing",
+   "hint": "Both choose an animal at the same time. B or A drives, X uses an item, L or R hops and drifts.",
+   "players": 2,
+   "together": "versus",
+   "file": "couch-kart/game.sfc",
+   "bytes": 524288,
+   "sha256": "9314844c8d618695e090a7af4381d4c6c5ea41a90aee33faadd0fcd6fc7f07ee",
+   "cover": "couch-kart/cover.png",
+   "credit": {
+    "author": "Daniel Cohen",
+    "licence": "MIT",
+    "source_url": "https://github.com/DanielErCohen/fun-stuff/tree/2bff91831dd8a1d3c942eb949a5e27e8cdd46674",
+    "line": "Animals in karts on a split screen, with items and drifting. It has no sound yet.",
+    "licence_url": "couch-kart/LICENCE.txt"
+   }
+  },
+  {
+   "id": "superforge-gt",
+   "title": "SuperForge GT",
+   "system": "SNES",
+   "kind": "racing",
+   "hint": "Buy a car at the DEALER first. B drives, Y brakes, A is the handbrake, L and R change gears.",
+   "file": "superforge-gt/game.sfc",
+   "bytes": 6291456,
+   "sha256": "7ae51709418bf7b54d372fcfc452b5fbc71b334d91a34aecf048f5ebcf9e9d77",
+   "cover": "superforge-gt/cover.png",
+   "credit": {
+    "author": "jreinach-alt",
+    "licence": "zlib",
+    "source_url": "https://github.com/jreinach-alt/sf-gt/tree/848d2ce9c2bc8e8ba94837db86c2145e532ab186",
+    "line": "Buy a tiny car, win prize money, tune it and race to the Grand Final on twelve circuits.",
+    "licence_url": "superforge-gt/LICENCE.txt"
+   }
+  },
+  {
    "id": "alex-vs-bus",
    "title": "Alex vs Bus: The Race",
    "system": "MD",
@@ -1378,6 +1456,138 @@
    }
   },
   {
+   "id": "pickleball",
+   "title": "Pickleball: 1985 Edition",
+   "system": "NES",
+   "kind": "sport",
+   "hint": "For two choose 2 PLAYERS DOUBLES (you are partners) or SINGLES with left and right. A serves and hits hard, B hits softly.",
+   "players": 2,
+   "together": "both",
+   "file": "pickleball/game.nes",
+   "bytes": 294928,
+   "sha256": "01b464bf5b8de17de03379657aa5bd1dcb3c69ab5ce980bd33374dfbccf8a674",
+   "cover": "pickleball/cover.png",
+   "credit": {
+    "author": "mercurious",
+    "licence": "MIT, sounds CC0, voice Apache 2.0",
+    "source_url": "https://github.com/mercurious/nes-pickleball/tree/6c1fd3656a3de95f1c9a6b126a94aa6d5f9337a7",
+    "line": "Tennis with wooden bats: doubles with a friend against the computer, and an umpire who speaks.",
+    "licence_url": "pickleball/LICENCE.txt"
+   }
+  },
+  {
+   "id": "over-crispd",
+   "title": "Over Crispd",
+   "system": "NES",
+   "kind": "puzzle",
+   "hint": "B picks up and puts down. Stand on a red button to cut, glue or turn. The colours at the top right are wanted.",
+   "players": 2,
+   "together": "coop",
+   "file": "over-crispd/game.nes",
+   "bytes": 16400,
+   "sha256": "43032383df6653f03d968872ba0912930190994b02bc94fe16b8d7590b12fc4d",
+   "cover": "over-crispd/cover.png",
+   "credit": {
+    "author": "Scott Lembcke and Karl Koehle",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://github.com/slembcke/over-crispd/tree/5ba991363d6c459dda35ef8e0e3f7572f8051238",
+    "line": "Two small robots cut, turn and glue DNA in a busy laboratory until six pairs are right.",
+    "licence_url": "over-crispd/LICENCE.txt"
+   }
+  },
+  {
+   "id": "tansy-runs-wild",
+   "title": "Tansy Runs Wild",
+   "system": "NES",
+   "kind": "action",
+   "hint": "B shoots seeds and A jumps. Climb the leaves that grow. Down and B in the air grows a spring.",
+   "file": "tansy-runs-wild/game.nes",
+   "bytes": 669850,
+   "sha256": "cf5b40dd86f1c712b348695452dec1ca8406c38ab16e037f3ed8da8ced3a2e24",
+   "cover": "tansy-runs-wild/cover.png",
+   "credit": {
+    "author": "lywedo",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/lywedo/pocketcart-games/tree/79871e202213e7e838f9a783b2c7e0bfdee6bc5d",
+    "line": "Your missed shots take root: climb the leaves you grow and wake the hills again.",
+    "licence_url": "tansy-runs-wild/LICENCE.txt"
+   }
+  },
+  {
+   "id": "knuckle-lantern",
+   "title": "Knuckle Lantern",
+   "system": "NES",
+   "kind": "action",
+   "hint": "B punches, A kicks, both together jump. Press a direction twice to run, hold B and let go for a slam.",
+   "file": "knuckle-lantern/game.nes",
+   "bytes": 457793,
+   "sha256": "fb43dd7425529b7c1387bb7612c370b82457d60c74fde8d32d824f10e3529197",
+   "cover": "knuckle-lantern/cover.png",
+   "credit": {
+    "author": "lywedo",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/lywedo/pocketcart-games/tree/79871e202213e7e838f9a783b2c7e0bfdee6bc5d",
+    "line": "Bao the bun cook chases a stolen lantern through the night market, fists first.",
+    "licence_url": "knuckle-lantern/LICENCE.txt"
+   }
+  },
+  {
+   "id": "emberpot",
+   "title": "Emberpot",
+   "system": "NES",
+   "kind": "action",
+   "hint": "B fires, A takes and sets clay or carries a jar. Select on the title takes the password.",
+   "file": "emberpot/game.nes",
+   "bytes": 477990,
+   "sha256": "e6bfeee9efd83d53afc33f11737da265f3f9720168fb8e8620a2a12cd6be703a",
+   "cover": "emberpot/cover.png",
+   "credit": {
+    "author": "lywedo",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/lywedo/pocketcart-games/tree/79871e202213e7e838f9a783b2c7e0bfdee6bc5d",
+    "line": "The potter sleeps. Guard three moon jars with a little fire-pot until the morning.",
+    "licence_url": "emberpot/LICENCE.txt"
+   }
+  },
+  {
+   "id": "sleep-mode",
+   "title": "Sleep Mode",
+   "system": "NES",
+   "kind": "action",
+   "short": "horror",
+   "warning": "This is a horror game. It is not for children. When it catches you, there is a loud scream. It has flashing lights, which can cause seizures in people with photosensitive epilepsy.",
+   "hint": "Find the door that says EXIT. The pause with Start is a part of the game. Select skips a room.",
+   "file": "sleep-mode/game.nes",
+   "bytes": 524304,
+   "sha256": "5da238277bbdef28adf5e8e2023a567572743e6f45c94ea254161f3a8a05354d",
+   "cover": "sleep-mode/cover.png",
+   "credit": {
+    "author": "Machine Did What",
+    "licence": "MIT",
+    "source_url": "https://github.com/machinedidwhat/sleep-mode/tree/e17e0b92f2e77eb9bc0585263e4e99d8e56fbc03",
+    "line": "An old console has a nightmare. You are in it. Find the door that says EXIT.",
+    "licence_url": "sleep-mode/LICENCE.txt"
+   }
+  },
+  {
+   "id": "bunny-blast",
+   "title": "Bunny Blast",
+   "system": "NES",
+   "kind": "action",
+   "hint": "Up and down walk, left and right turn, with B you step aside. A sends love.",
+   "file": "bunny-blast/game.nes",
+   "bytes": 2097168,
+   "sha256": "697c3f203ae9f23d89dcf1fa0f71ea6d9cc017055637487cfb5db487c306c8c8",
+   "cover": "bunny-blast/cover.png",
+   "credit": {
+    "author": "cmyksoda",
+    "licence": "GPL 3 or later",
+    "source_url": "https://github.com/cmyksoda/bunny-blast/tree/3d21bec2ba979dd70f59a0f38e21095c16ebd466",
+    "line": "Eight grumpy imps are loose in a pink cafe. Love them until they smile.",
+    "licence_url": "bunny-blast/LICENCE.txt"
+   }
+  },
+  {
    "id": "firebrawl",
    "title": "Firebrawl",
    "system": "MD",
@@ -1398,6 +1608,66 @@
     "source_url": "https://github.com/jerellsworth/FIREBRAWL/tree/fb97490ad59ca4b7b3f3327468038c3e62c6e525",
     "line": "A quick duel with fireballs in a painted field: three hits decide the round.",
     "licence_url": "firebrawl/LICENCE.txt"
+   }
+  },
+  {
+   "id": "mega-kharbal-deluxe",
+   "title": "Mega KharBal Deluxe",
+   "system": "MD",
+   "kind": "sport",
+   "hint": "For two choose 2V2 and set P2 CONTROL to HUMAN. You are one team if P1 TEAM and P2 TEAM are the same.",
+   "players": 2,
+   "together": "both",
+   "file": "mega-kharbal-deluxe/game.bin",
+   "bytes": 2097152,
+   "sha256": "007ddb38d4fc4ac8d7d11d2d1e05f346601cc1379b9568860a7831841cc3afc1",
+   "cover": "mega-kharbal-deluxe/cover.png",
+   "credit": {
+    "author": "Jan Sikusi",
+    "licence": "MIT, pictures and music CC BY 4.0",
+    "source_url": "https://github.com/Jan-Sikusi/mega-kharbal-deluxe/tree/730d14d7e7952f65ee23315151016ff0bb865c90",
+    "line": "Football with flying cars: one team with a friend against the computer, or against each other.",
+    "licence_url": "mega-kharbal-deluxe/LICENCE.txt"
+   }
+  },
+  {
+   "id": "genband",
+   "title": "GENBand",
+   "system": "MD",
+   "kind": "music",
+   "hint": "The menus are in Spanish. On JUGADORES press Right twice for two players on one team. With SIN FALLO nobody can lose.",
+   "players": 2,
+   "together": "both",
+   "file": "genband/game.bin",
+   "bytes": 524288,
+   "sha256": "c5d33cff82f2cea4b14120f18dad8add6afac7e76e3f1139e71c87bf4768e6b4",
+   "cover": "genband/cover.png",
+   "credit": {
+    "author": "Xalcker",
+    "licence": "GPL 2 or later",
+    "source_url": "https://github.com/Xalcker/GENBand/tree/69dbdfb327e47d9b99b204395ed98376c19bae0b",
+    "line": "Be a rock band, alone or as two: guitar, bass, keys or drums, and ten songs.",
+    "licence_url": "genband/LICENCE.txt"
+   }
+  },
+  {
+   "id": "right-2-repair",
+   "title": "Right 2 Repair",
+   "system": "MD",
+   "kind": "action",
+   "hint": "Needs two players. A jumps, B throws the blade and C hits it back.",
+   "players": 2,
+   "together": "versus",
+   "file": "right-2-repair/game.bin",
+   "bytes": 262144,
+   "sha256": "b29ad0794f53f452009f1a306549f02c0483855f3076cbc55b00b1f36ff09819",
+   "cover": "right-2-repair/cover.png",
+   "credit": {
+    "author": "Clare Byrne, Shane O'Brien and Padraig O'Connor",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://github.com/theshaneobrien/Global_Game_Jam_2020_Sega_Mega_Drive/tree/e889d781dac9d7f811e1cd4f60b51f7ebdd81e4d",
+    "line": "Two robots made of scrap throw a saw blade at each other. The first to hit ten times wins.",
+    "licence_url": "right-2-repair/LICENCE.txt"
    }
   },
   {
@@ -1658,6 +1928,46 @@
     "source_url": "https://github.com/retroverse-studios/deep-six/tree/4f018544ed2ee58f6e6295bf593c8dc89aeca7af",
     "line": "Dive down a dark trench that you only see while your sonar rings. Mind the jellyfish.",
     "licence_url": "soundings/LICENCE.txt"
+   }
+  },
+  {
+   "id": "pick-and-mix",
+   "title": "Pick & Mix",
+   "system": "A26",
+   "kind": "action",
+   "hint": "Each player presses the button to join within five seconds, or the computer takes the place.",
+   "players": 2,
+   "together": "versus",
+   "file": "pick-and-mix/game.a26",
+   "bytes": 16384,
+   "sha256": "394a900c110e4cb3a1761d3433544af7a3403d334837d48db8dcd69a4597241e",
+   "cover": "pick-and-mix/cover.png",
+   "credit": {
+    "author": "Michael Borck",
+    "licence": "MIT",
+    "source_url": "https://github.com/retroverse-studios/pick-and-mix/tree/1f6d7866cc765fe6161047744681af48e3c9a6bb",
+    "line": "Twelve quick party games for two: hot potato, duels, ducks, and a podium after each.",
+    "licence_url": "pick-and-mix/LICENCE.txt"
+   }
+  },
+  {
+   "id": "sleigh-wars",
+   "title": "Sleigh Wars",
+   "system": "A26",
+   "kind": "action",
+   "hint": "Select steps through the games: first each for one player, then for two. The button begins.",
+   "players": 2,
+   "together": "versus",
+   "file": "sleigh-wars/game.a26",
+   "bytes": 4096,
+   "sha256": "70b71a4dfbc170dce7fe9653d5c14f25cb3db20c8c4310881a919c671ca9c9aa",
+   "cover": "sleigh-wars/cover.png",
+   "credit": {
+    "author": "Robert Gremillion",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://github.com/rgremill/sleighwars/tree/04c208c485509ab7ae7f90b7beae99fabf3047d3",
+    "line": "Santa and an elf ram each other with sleighs: 19 games on ice, with trees, a ball or presents.",
+    "licence_url": "sleigh-wars/LICENCE.txt"
    }
   },
   {
@@ -2006,6 +2316,60 @@
    }
   },
   {
+   "id": "open-world",
+   "title": "Open World",
+   "system": "GB",
+   "kind": "story",
+   "hint": "A uses what you carry, B runs, Start shows the map. Sit down at a fire to rest and to save.",
+   "file": "open-world/game.gb",
+   "bytes": 131072,
+   "sha256": "9778bb256b7f7c51ff56abb859ef281bdeaaac81f1fa0de51052e376ff8a1596",
+   "cover": "open-world/cover.png",
+   "credit": {
+    "author": "Brad Flaugher",
+    "licence": "MIT",
+    "source_url": "https://github.com/bradflaugher/open-world/tree/4c10e8297dcefc5e1f610c55793f827bb3b4bfb8",
+    "line": "Wander a wordless land without end, and light three beacons on the far horizon.",
+    "licence_url": "open-world/LICENCE.txt"
+   }
+  },
+  {
+   "id": "pocket-putt",
+   "title": "Pocket Putt",
+   "system": "GB",
+   "kind": "sport",
+   "hint": "Left and right aim. Hold A for power and let go. Up looks ahead, down shows the first bank.",
+   "file": "pocket-putt/game.gbc",
+   "bytes": 2097152,
+   "sha256": "7c408f1a5e832f127c68f79bf079b80ebbc1f493902aeb1d6937335628bcaffe",
+   "cover": "pocket-putt/cover.png",
+   "credit": {
+    "author": "Brad Wilde, based on Crazy Shot by Gareth Wham",
+    "licence": "MIT",
+    "source_url": "https://github.com/bradwilde/pocket-putt/tree/1c2e360aebcc12cd62d2b4d22948ac0724e7cb2c",
+    "line": "Bank your ball round 54 holes of mini golf, past windmills, trains and a lighthouse.",
+    "licence_url": "pocket-putt/LICENCE.txt"
+   }
+  },
+  {
+   "id": "highwater",
+   "title": "Highwater: 5 Isles",
+   "system": "GB",
+   "kind": "puzzle",
+   "hint": "Hold B and press left or right to turn the island. Hold A to follow the path, Select shows the map.",
+   "file": "highwater/game.gbc",
+   "bytes": 4194304,
+   "sha256": "16dd17d08c737085dc20513922b92472f8be83d64a24aa6749edfa7583846fe1",
+   "cover": "highwater/cover.png",
+   "credit": {
+    "author": "Jay Margalus",
+    "licence": "MIT",
+    "source_url": "https://github.com/poplicola/turntable/tree/fe0c1efc921540c6dc8257cb5aace5a2bb32c9bf",
+    "line": "Turn whole islands until far bridges meet, find the keys and sail on before the tide.",
+    "licence_url": "highwater/LICENCE.txt"
+   }
+  },
+  {
    "id": "inheritors",
    "title": "Inheritors of the Oubliette",
    "system": "GBA",
@@ -2285,6 +2649,99 @@
    }
   },
   {
+   "id": "echoes-of-glimmer",
+   "title": "Echoes of Glimmer",
+   "system": "GBA",
+   "kind": "story",
+   "also": "RPG",
+   "hint": "It starts in French: choose ENGLISH on the first menu. A talks and confirms, Start opens the bag and saves.",
+   "file": "echoes-of-glimmer/game.gba",
+   "bytes": 7614604,
+   "sha256": "8bcdfb6ee8d5f95accf2fe48ec192955de345b2ca11330aa048138db7b98e21c",
+   "cover": "echoes-of-glimmer/cover.png",
+   "credit": {
+    "author": "Valentin Thuillier",
+    "licence": "CC BY-NC 4.0, program MIT",
+    "source_url": "https://github.com/vthuillier/echos-de-lueur/tree/2bc09204ee5fcdf694550b5117dc9b27a7883f4b",
+    "line": "Relight the lighthouses with creatures born from words, by talking or by battle.",
+    "licence_url": "echoes-of-glimmer/LICENCE.txt"
+   }
+  },
+  {
+   "id": "sunstreak",
+   "title": "Sunstreak",
+   "system": "GBA",
+   "kind": "racing",
+   "hint": "A drives, B brakes. Reach the next gate before the time is up.",
+   "file": "sunstreak/game.zip",
+   "bytes": 17907136,
+   "sha256": "9e800e4fb60555c64a77a115883a1e1d61a86179c037f1e4b4670450e4e0acee",
+   "cover": "sunstreak/cover.png",
+   "credit": {
+    "author": "sukoshi1507",
+    "licence": "MIT",
+    "source_url": "https://github.com/sukoshi1507/sunstreak/tree/d9d087c5a8c9b5d956f8b247e996857ffb59dbd4",
+    "line": "Eight sunny, stormy and starry worlds on one long road - and never enough time.",
+    "licence_url": "sunstreak/LICENCE.txt"
+   }
+  },
+  {
+   "id": "hollowmere",
+   "title": "Hollowmere",
+   "system": "GBA",
+   "kind": "story",
+   "short": "horror",
+   "warning": "This is a horror game. It is not for children. It has flashing lights, which can cause seizures in people with photosensitive epilepsy. There are sudden loud sounds, too.",
+   "hint": "A opens and hides, hold B to run, but she hears it. Select is the light, Start the map and the options.",
+   "file": "hollowmere/game.zip",
+   "bytes": 10161184,
+   "sha256": "744e90ba5c309dff037fdd4b68f284850568152163b63a3aaaffba6db7a9f547",
+   "cover": "hollowmere/cover.png",
+   "credit": {
+    "author": "PowerBeef",
+    "licence": "MIT, letters of the title GUST Font License",
+    "source_url": "https://github.com/PowerBeef/hollowmere/tree/3f374c531137d556fed8383cbee5734c8b80539d",
+    "line": "Search a dark sanatorium for your lost brother, and hide from the Night Sister.",
+    "licence_url": "hollowmere/LICENCE.txt"
+   }
+  },
+  {
+   "id": "deeper",
+   "title": "Deeper",
+   "system": "GBA",
+   "kind": "puzzle",
+   "hint": "Choose the language first. Every kind of room is another puzzle, and Select shows its rules. A acts, B marks.",
+   "file": "deeper/game.gba",
+   "bytes": 12385916,
+   "sha256": "9359a5769867ba6e7db91223415cca989a14153cbe1c0e86f96a4badbaea0c62",
+   "cover": "deeper/cover.png",
+   "credit": {
+    "author": "Khopa",
+    "licence": "MIT",
+    "source_url": "https://github.com/Khopa/deeper-gba/tree/f2cfbb1b5496ee10b65ba8899ed0c316a4d6a2d7",
+    "line": "Dig a dwarf down to the core of the earth, one clever little puzzle room at a time.",
+    "licence_url": "deeper/LICENCE.txt"
+   }
+  },
+  {
+   "id": "starlift",
+   "title": "StarLift Advance",
+   "system": "GBA",
+   "kind": "action",
+   "hint": "Choose EASY to begin with. A is the engine, left and right tilt, L lowers the landing gear, B shoots.",
+   "file": "starlift/game.gba",
+   "bytes": 221184,
+   "sha256": "5499e347fac79b601fc8219f25e38df0243b3f258d1a3786f0a3393bad8e7f66",
+   "cover": "starlift/cover.png",
+   "credit": {
+    "author": "Jadflat",
+    "licence": "MIT, base Apache 2.0",
+    "source_url": "https://github.com/jadflat/StarLiftAdvance/tree/59ceda94b7453d14f396f0bfa4a40ed9ee3430b7",
+    "line": "Land softly, load the lost colonists and fly them home before the saucers come.",
+    "licence_url": "starlift/LICENCE.txt"
+   }
+  },
+  {
    "id": "hushwell",
    "title": "Hushwell",
    "system": "DS",
@@ -2406,6 +2863,26 @@
     "source_url": "http://disjointedstudio.blogspot.com/p/games.html",
     "line": "Shoot the blocks, flush out the jelly aliens and shake them off the floor in 40 levels.",
     "licence_url": "weka-invaders/LICENCE.txt"
+   }
+  },
+  {
+   "id": "gridrider",
+   "title": "Gridrider",
+   "system": "SMS",
+   "kind": "action",
+   "hint": "Right twice chooses 2P VERSUS. The arena is slanted: up drives up to the left, right drives up to the right.",
+   "players": 2,
+   "together": "versus",
+   "file": "gridrider/game.sms",
+   "bytes": 524288,
+   "sha256": "7c2eb7e7b27dde122128cd9930df6bdbc13edd049be5b9c64a48807a50e733ee",
+   "cover": "gridrider/cover.png",
+   "credit": {
+    "author": "RetroCodeCats",
+    "licence": "MIT",
+    "source_url": "https://github.com/DanielMerchan/sms-gridrider/tree/cd36b93617ee259c25140af9f0c1ffad7aad5004",
+    "line": "Cats on light cycles: leave a trail, shut your rival in and be the last one riding.",
+    "licence_url": "gridrider/LICENCE.txt"
    }
   },
   {
@@ -2641,6 +3118,46 @@
     "source_url": "https://wasm4.org/play/wired",
     "line": "Plug cables, pull levers and bring power to the doors on the way to the coins.",
     "licence_url": "wired/LICENCE.txt"
+   }
+  },
+  {
+   "id": "racer",
+   "title": "Racer",
+   "system": "W4",
+   "kind": "racing",
+   "hint": "Press Z, then choose TWO-PLAYERS. Z drives and X brakes.",
+   "players": 2,
+   "together": "versus",
+   "file": "racer/game.wasm",
+   "bytes": 39123,
+   "sha256": "730b26cb2b2faf6b8793174c2541293b1f8b3d26a45cd69877cb0943a35d9c46",
+   "cover": "racer/cover.png",
+   "credit": {
+    "author": "Claudio Mattera",
+    "licence": "CC BY-NC-SA 4.0",
+    "source_url": "https://wasm4.org/play/racer",
+    "line": "A car race through the desert on a split screen, against a friend or the clock.",
+    "licence_url": "racer/LICENCE.txt"
+   }
+  },
+  {
+   "id": "zoop-zoop",
+   "title": "Zoop Zoop: Bee Adventures 7",
+   "system": "W4",
+   "kind": "action",
+   "hint": "Player 2 presses any button to join as a second bee, also in the middle of a game.",
+   "players": 2,
+   "together": "coop",
+   "file": "zoop-zoop/game.wasm",
+   "bytes": 21130,
+   "sha256": "7bde3bc85d7c973446869a96e1263cd344b158de29090bdacfcbad20e9ded43e",
+   "cover": "zoop-zoop/cover.png",
+   "credit": {
+    "author": "Garrett Hale and June",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/Gertkeno/ZoopZoopAdventuresSeven/tree/08ddcfca5905f360b24f20df54605af8523001fe",
+    "line": "Bees gather pollen and keep away from a grumpy duck. A flower wakes a bee that fell.",
+    "licence_url": "zoop-zoop/LICENCE.txt"
    }
   },
   {
@@ -2898,6 +3415,25 @@
     "source_url": "https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae",
     "line": "One long journey of 32 maps through the same world, with more monsters and more weapons.",
     "licence_url": "freedoom-phase-2/LICENCE.txt"
+   }
+  },
+  {
+   "id": "rekkr",
+   "title": "REKKR",
+   "system": "DOOM",
+   "kind": "action",
+   "short": "violence",
+   "warning": "There is fighting with blood in this game. It is not for children.",
+   "file": "rekkr/game.zip",
+   "bytes": 14711402,
+   "sha256": "fadf0b0ddb492c56e19ba5f56c8ac2e77413f287e8436cbcab31f2d41d7e9b0f",
+   "cover": "rekkr/cover.png",
+   "credit": {
+    "author": "Revae, with TerminusEst13, Tom Jensen, lupinx-Kassman and others",
+    "licence": "CC BY-NC 4.0",
+    "source_url": "https://youfailit.net/pub/idgames/levels/doom/megawads/rekkr.txt",
+    "line": "Fight as a Viking through four episodes of misty forests, ruins and monsters.",
+    "licence_url": "rekkr/LICENCE.txt"
    }
   }
  ],
