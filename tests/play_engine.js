@@ -110,8 +110,8 @@ export async function forget(id) {
   delete all[id];
   write(all);
 }
-export async function exportSave(id, n) {
-  call("export", id, n ?? null);
+export async function exportSave(id, n, when) {
+  call("export", id, n ?? null, ...when ? [when] : []);
   return new Blob(["save"]);
 }
 export async function importSave(id, file) { call("import", id, await file.text()); }

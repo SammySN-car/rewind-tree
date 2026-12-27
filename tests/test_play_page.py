@@ -436,7 +436,8 @@ def test_saves_can_be_exported_imported_and_deleted(site, made):
     push(page, "#older summary")
     assert page.js("document.querySelectorAll('#older li').length") == 2
     push(page, "#older li button")
-    until(lambda: calls(page, "export") == [["export", "own-one", 1]])
+    until(lambda: [call[2] for call in calls(page, "export")] == [1])
+    assert calls(page, "export")[0][3].startswith("2025-01-08T")  # by its time, too
     assert "unfinished" in text(page, "#older li")
     page.wait(
         "/not finished/.test(document.querySelector('#managing-says').textContent)"
@@ -542,8 +543,9 @@ def test_a_moment_is_called_kept_when_the_engine_says_so(site):
     page = open_free(site, "kites")
     why = "This moment could not be kept: there is no room left."
     page.js(f"""window.heard = [];
-      new MutationObserver(() => heard.push(document.querySelector("#note").textContent))
-        .observe(document.querySelector("#note"), {{childList: true}});
+      const line = document.querySelector("#note");
+      new MutationObserver(() => heard.push(line.textContent))
+        .observe(line, {{childList: true}});
       engine.fail.moment = {json.dumps(why)}; 0""")
     push(page, "#keep")
     page.wait("heard.length > 0")

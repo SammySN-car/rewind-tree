@@ -808,7 +808,9 @@ def test_an_older_save_comes_back_after_a_question(chrome, fake):
     assert not fake.said("restore")
     assert text(chrome, "#save-list li:last-child button") == "Really?"
     push(chrome, "#save-list li:last-child button")
-    until(lambda: fake.said("restore") == [{"type": "restore", "n": 2}])
+    # With the time, as the engine may have given others new numbers since then.
+    chosen = {"type": "restore", "n": 2, "when": "2026-12-22T12:00:00Z"}
+    until(lambda: fake.said("restore") == [chosen])
     assert hidden(chrome, "#moments") and chrome.problems == []
 
 
@@ -878,7 +880,7 @@ def test_older_saves_go_by_their_numbers(chrome, fake):
     assert chrome.js("document.querySelectorAll('#save-list li').length") == 9
     for _ in range(2):
         chrome.js("document.querySelector('#save-list li:last-child button').click()")
-    until(lambda: fake.said("restore") == [{"type": "restore", "n": 9}])
+    until(lambda: [one["n"] for one in fake.said("restore")] == [9])
 
 
 def test_going_on_and_the_hint_about_sound_are_both_told(chrome, fake):

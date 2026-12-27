@@ -806,9 +806,8 @@ export class Player {
     this.#thumb();
   }
   /* The power button. It starts from the last complete save, also if that could not be
-     stored. `restore` is the number of one in the list that it starts from instead. */
-  async #restart(restore = null) {
-    const chosen = this.saves.all[restore];
+     stored. `chosen` is one from the list that it starts from instead. */
+  async #restart(chosen = null) {
     await this.#jump();
     this.#saveMoment(true, LEFT);
     if (chosen && !await this.#save(() => this.saves.restore(chosen))) return;
@@ -898,9 +897,11 @@ export class Player {
     } else if (type === "restart") {
       await this.#stopRewinding();
       await this.#restart();
-    } else if (type === "restore" && this.saves.all[whole(message.n)]) {
+    } else if (type === "restore") {
+      const chosen = this.saves.find(whole(message.n), message.when);
       await this.#stopRewinding();
-      await this.#restart(whole(message.n));
+      if (chosen) await this.#restart(chosen);
+      else this.say("This save is no longer in the list. Open Moments again to see the newest ones.");
     } else if (type === "hide") {
       // Nothing is waited for that needs the worker of the history, unless the place needs it.
       if (this.rewinding) this.#keepNewest(this.back.shown, true);

@@ -39,6 +39,7 @@ from .saves import (
     Lock,
     Moments,
     SaveFile,
+    list_saves,
     now,
     read_json,
     read_state,
@@ -973,8 +974,19 @@ class Player:
         self._switch_on()
         self._landed_after_jump()
 
-    def _restore(self, number: int) -> None:
-        """An older save becomes the save file, and the game starts from it."""
+    def _restore(self, number: int, listed: object = None) -> None:
+        """An older save becomes the save file, and the game starts from it. `listed` is
+        its time in the list on the page: a new save gives others new numbers."""
+        if isinstance(listed, str) and number != UNFINISHED:
+            now = {one["n"]: one["when"] for one in list_saves(self.folder)}
+            if now.get(number) != listed:
+                same = [n for n, when in now.items() if when == listed]
+                if not same:
+                    return self.say(
+                        "This save is no longer in the list. Open Moments again to see "
+                        "the newest ones."
+                    )
+                number = same[0]
         path = save_path(self.folder, number)
         try:
             data, when = path.read_bytes(), path.stat().st_mtime
@@ -1100,7 +1112,7 @@ class Player:
             self._restart()
         elif kind == "restore" and _whole(message.get("n")) in (0, UNFINISHED, *SLOTS):
             self._stop_rewinding()
-            self._restore(_whole(message["n"]))
+            self._restore(_whole(message["n"]), message.get("when"))
 
     def _pointer(self, x: object, y: object) -> tuple[int, int] | None:
         x, y = _whole(x), _whole(y)

@@ -497,7 +497,7 @@ async function showSaves() {
     back.setAttribute("aria-label", `Go back to the save of ${name.textContent}`);
     back.addEventListener("click", () => {
       if (!sure(back, "Really?")) return;
-      tell({type: "restore", n});
+      tell({type: "restore", n, when});   // the numbers change when the game saves meanwhile
       sound.cut();
       showMoments(false);
     });

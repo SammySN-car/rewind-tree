@@ -128,6 +128,9 @@ export class SaveMemory {
 
   /* Everything that can be restored, the newest first. */
   get all() { return versions(this.stored, this.due); }
+  /* One of them by its number and, as another page or the game may have added one since the list
+     was shown, by its time. */
+  find(n, when) { return findIn(this.all, n, when); }
   async restore(chosen) {
     if (chosen.data !== this.data)
       await this.#write(restored(this.stored, this.due, chosen), null);
@@ -135,5 +138,6 @@ export class SaveMemory {
 }
 
 /* The list that the page shows: what could not be stored yet, the save, and the older ones. */
+export const findIn = (all, n, when) => when ? all.find(one => one.when === when) : all[n];
 export const versions = (stored, due) => [...due ? [{data: due, when: null, complete: true}] : [],
   ...stored?.data ? [stored] : [], ...stored?.older ?? []];

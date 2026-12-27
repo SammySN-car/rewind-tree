@@ -4,7 +4,7 @@
 import {load} from "./load.js";
 import {alone, forget as forgetIn, read, readAll, update, write} from "./store.js";
 import {unpacked} from "./zip.js";
-import {nextSave, restored, versions} from "./saves.js";
+import {findIn, nextSave, restored, versions} from "./saves.js";
 
 const GAMES = new URL("../games/", import.meta.url);
 const QUIET = 3000, ANSWERS = 5;      // milliseconds between two questions, and how many may
@@ -382,21 +382,23 @@ async function newerThanPlace(game, save) {
   return {...save, number: Math.max(save.number, (place?.save ?? 0) + 1)};
 }
 /* The game goes on from one of that list, and the present save becomes an older one. A game
-   that runs here is started again, as with the message `restore`. */
-export async function restoreSave(id, n) {
-  const game = await contentOf(id), chosen = (await savesOf(id))[n];
+   that runs here is started again, as with the message `restore`. `when` is the time of that save
+   in the list, as the numbers change with each new one. */
+export async function restoreSave(id, n, when) {
+  const game = await contentOf(id), all = await savesOf(id), chosen = findIn(all, n, when);
   if (!chosen) throw new Error("this save is no longer there");
-  if (n === 0) return;
+  if (chosen === all[0]) return;
   const channel = running.get(game);
-  if (channel) return channel.send({type: "restore", n});
+  if (channel) return channel.send({type: "restore", n, when: chosen.when});
   await alone(game, async () => write("saves", game, await newerThanPlace(game,
     restored(await read("saves", game), unsaved.get(game), chosen)), true));
   unsaved.delete(game);
 }
-/* The save as other emulators have it in a file, or null if there is none. `n` is one from
-   the list of `saves`. */
-export async function exportSave(id, n = 0) {
-  const data = (await savesOf(id))[n]?.data;
+/* The save as other emulators have it in a file, or null if there is none. `n` and `when` are
+   from the list of `saves`. */
+export async function exportSave(id, n = 0, when = undefined) {
+  const data = findIn(await savesOf(id), n, when)?.data;
+  if (!data && when) throw new Error("it is no longer in the list");
   return data ? new Blob([data], {type: "application/octet-stream"}) : null;
 }
 

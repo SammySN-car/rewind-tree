@@ -1506,7 +1506,8 @@ def test_the_newest_point_is_kept_when_the_page_is_closed_far_before_it(page):
     result = page.js(f"""
       const before = (await store.readAll("moments")).map(({{raw}}) => !!raw);
       window.game = await start({{file: {file(GAME)}}});
-      await until(async () => (await store.readAll("moments")).every(({{raw}}) => !raw));
+      const moments = () => store.readAll("moments");
+      await until(async () => (await moments()).every(({{raw}}) => !raw));
       const {{n, frame, picture}} = game.moments.at(-1);
       game.send("moment", {{do: "load", n}});
       await until(() => game.moments.length === 2 && game.last.frame > 10);
@@ -1680,7 +1681,8 @@ def test_what_was_stored_of_a_mega_drive_game_before_still_opens(page):
       game.send("moment", {{do: "save"}});
       await until(() => game.moments.length);
       await game.close();
-      const save = await store.read("saves", id), place = await store.read("places", id);
+      const save = await store.read("saves", id);
+      const place = await store.read("places", id);
       const state = await store.read("states", [id, 1]);
       save.data[0x2bd] = 1;
       await store.write("saves", id, save);
@@ -2101,6 +2103,47 @@ def test_an_older_save_can_be_put_back(page):
     assert three == again != two == result["last"]
     assert "no longer there" in result["no"]
     assert result["times"] == [True] * 3 and not result["unfinished"]
+
+
+def test_the_save_that_was_chosen_is_put_back_also_if_there_is_a_newer_one(page):
+    """The list on the page is from before the game has saved again."""
+    result = page.js(f"""
+      const file = {file(GAME)}, id = "{sha(GAME)}";
+      const game = await start({{file}});
+      const all = async () => {{
+        const save = await store.read("saves", id);
+        return save ? [save, ...save.older].map(({{data}}) => data[0]) : [];
+      }};
+      const saves = async () => {{
+        const before = (await all())[0] ?? 0;
+        await game.press("a");
+        await until(async () => (await all())[0] === before + 1);
+      }};
+      await saves();
+      await saves();
+      await saves();
+      const list = await engine.saves(id), found = [];
+      await saves();
+      const {{length}} = game.moments;
+      game.send("restore", {{n: 1, when: list[1].when}});
+      await until(() => game.moments.length > length);
+      await game.frames(20);
+      found.push(await all());
+      const old = await engine.exportSave(id, 1, list[0].when);
+      found.push(new Uint8Array(await old.arrayBuffer())[0]);
+      const {{frame}} = game.last;
+      game.send("restore", {{n: 1, when: "2020-01-01T00:00:00.000Z"}});
+      await until(() => game.notes.length);
+      const gone = await engine.exportSave(id, 1, "2020").catch(() => "gone");
+      found.push(await all(), game.notes, gone);
+      await game.close();
+      await engine.restoreSave(id, 3, list[2].when);
+      return [...found, await all()];
+    """)
+    words = (
+        "This save is no longer in the list. Open Moments again to see the newest ones."
+    )
+    assert result == [[2, 4, 3, 1], 3, [2, 4, 3, 1], [words], "gone", [1, 2, 4, 3]]
 
 
 STORED = """

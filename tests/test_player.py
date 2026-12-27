@@ -39,6 +39,7 @@ from rewind_tree.player.saves import (
     Lock,
     Moments,
     SaveFile,
+    list_saves,
     read_state,
     write_state,
     write_whole,
@@ -1926,6 +1927,16 @@ def test_an_older_save_is_put_back(slow):
     for number in (3, 9, -1, None, "1", True):
         slow.ask("restore", n=number)
     assert slow.player.frame in (frame, frame + 1) and slow.save() == slow.good
+
+    # A page goes by the time of the save, as its list may be an old one.
+    for number in (1, 2):
+        os.utime(file.older(number), (1e9 - number, 1e9 - number))
+    listed = list_saves(slow.player.folder)
+    assert [one["n"] for one in listed] == [0, 1, 2]
+    slow.ask("restore", n=1, when=listed[2]["when"])
+    assert slow.save() == newer
+    slow.ask("restore", n=1, when="2020-01-01T00:00:00+00:00")
+    assert slow.save() == newer and "no longer in the list" in slow.said.notes()
 
 
 def test_rewinding_a_slow_game_never_runs_out_of_pictures(tmp_path, monkeypatch):
