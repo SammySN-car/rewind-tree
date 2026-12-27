@@ -136,7 +136,7 @@ function reader(field) {
       if (way) {
         const [dx, dy] = [way.x - x, way.y - y];
         out.set([1, cut(dx / by), cut(8 * dx / by), cut(dy / by), cut(8 * dy / by),
-          cut(way.far / (4 * by)), way.near ? 1 : 0, all.left / 8], to);
+          cut(way.far / (8 * by)), way.near ? 1 : 0, all.left / 8], to);
       }
       const column = Math.floor(x / tile), line = Math.floor(y / tile);
       for (const [i, [h, v]] of rays.entries()) {
