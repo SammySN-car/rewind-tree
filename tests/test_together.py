@@ -63,10 +63,9 @@ class Files(Quiet):
 
     def do_GET(self) -> None:
         path = self.path.split("?")[0]
-        self.asked.append((path, "no-cache" in self.headers.get("Cache-Control", "")))
-        if path == "/break":
-            Files.broken = True
-        if self.broken:
+        anew = "no-cache" in self.headers.get("Cache-Control", "")
+        self.asked.append((path, anew))
+        if self.broken and anew:
             return self.send_error(503)
         words = "<!doctype html>" if path == "/empty" else changed(path)
         if words is None:
@@ -393,21 +392,9 @@ def test_after_an_update_both_get_the_newest_files(chrome):
     anew = {path.split("/")[-1] for path, new in Files.asked if new}
     assert {*ALIKE, "worker.js", "client.js", "wasm4.wasm"} <= anew
     assert "game.wasm" not in anew
-    try:  # "/break" is asked for as soon as both have all that they need
-        said = chrome.js(
-            look.replace(
-                "const change =",
-                """const wait = new XMLHttpRequest();
-          const change =""",
-            ).replace(
-                "return [data];",
-                """if (!wait.status) {
-            wait.open("GET", "/break", false);
-            wait.send();
-          }
-          return [data];""",
-            )
-        )
+    Files.broken = True  # what is asked for once more does not come
+    try:
+        said = chrome.js(look)
     finally:
         Files.broken = False
     assert all("in ten minutes" in one for one in said)
