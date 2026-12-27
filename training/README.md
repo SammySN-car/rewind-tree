@@ -41,7 +41,8 @@ buttons in between. It picks what seems best by chance, so it does not play the 
   what a beginner would never reach.
 
 The three levels are the same network at different ages: the easy one was taken early, the hard
-one at the end.
+one at the end. Where even the early one was too good, `sure` in the `.json` makes a level less
+sure of its choices.
 
 ## Doing it yourself
 
@@ -53,7 +54,7 @@ node training/match.mjs air-hockey runs/partner/air-hockey/0040.bin runs/partner
 ```
 
 Everything goes to `runs/partner/<game>/`. The second line plays 100 rounds between two ages.
-`nobody` and `chance` are players too.
+`nobody` and `chance` are players too, and `0010.bin@0.5` is one that is less sure.
 
 For the faster NES emulator, build it with the patch and say where it is:
 
