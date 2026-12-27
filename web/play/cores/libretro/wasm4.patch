@@ -1,0 +1,254 @@
+diff --git a/runtimes/native/Makefile.libretro b/runtimes/native/Makefile.libretro
+new file mode 100644
+index 0000000..a01875e
+--- /dev/null
++++ b/runtimes/native/Makefile.libretro
+@@ -0,0 +1,9 @@
++# The libretro core for a web page: `make -f Makefile.libretro CC=emcc AR=emar`.
++TARGET = wasm4_libretro.a
++OBJECTS = $(patsubst %.c,%.o,$(sort $(wildcard src/*.c))) src/backend/main_libretro.o \
++	src/backend/wasm_page.o
++
++$(TARGET): $(OBJECTS)
++	$(AR) rcs $@ $^
++%.o: %.c
++	$(CC) -std=gnu99 -Ivendor/libretro/include -c $< -o $@
+diff --git a/runtimes/native/src/apu.c b/runtimes/native/src/apu.c
+index 28ea5f1..4280d9a 100644
+--- a/runtimes/native/src/apu.c
++++ b/runtimes/native/src/apu.c
+@@ -2,6 +2,7 @@
+ 
+ #include <stdlib.h>
+ #include <math.h>
++#include <string.h>
+ 
+ #define SAMPLE_RATE 44100
+ #define MAX_VOLUME 0x1333 // ~15% of INT16_MAX
+@@ -131,7 +132,28 @@ static float midiFreq (uint8_t note, uint8_t bend) {
+     return powf(2.0f, ((float)note - 69.0f + (float)bend / 256.0f) / 12.0f) * 440.0f;
+ }
+ 
++int w4_apuSerializeSize () {
++    return sizeof(channels) + sizeof(time) + sizeof(ticks);
++}
++
++void w4_apuSerialize (void* dest) {
++    uint8_t* out = dest;
++    memcpy(out, channels, sizeof(channels));
++    memcpy(out + sizeof(channels), &time, sizeof(time));
++    memcpy(out + sizeof(channels) + sizeof(time), &ticks, sizeof(ticks));
++}
++
++void w4_apuUnserialize (const void* src) {
++    const uint8_t* in = src;
++    memcpy(channels, in, sizeof(channels));
++    memcpy(&time, in + sizeof(channels), sizeof(time));
++    memcpy(&ticks, in + sizeof(channels) + sizeof(time), sizeof(ticks));
++}
++
+ void w4_apuInit () {
++    memset(channels, 0, sizeof(channels));
++    time = 0;
++    ticks = 0;
+     channels[3].noise.seed = 0x0001;
+ }
+ 
+diff --git a/runtimes/native/src/apu.h b/runtimes/native/src/apu.h
+index 80371ac..3e53599 100644
+--- a/runtimes/native/src/apu.h
++++ b/runtimes/native/src/apu.h
+@@ -5,6 +5,11 @@
+ 
+ void w4_apuInit ();
+ 
++/** The sound that is playing, as a part of a saved state. */
++int w4_apuSerializeSize ();
++void w4_apuSerialize (void* dest);
++void w4_apuUnserialize (const void* src);
++
+ void w4_apuTick ();
+ 
+ void w4_apuTone (int frequency, int duration, int volume, int flags);
+diff --git a/runtimes/native/src/backend/main_libretro.c b/runtimes/native/src/backend/main_libretro.c
+index 54ccbaa..3767498 100644
+--- a/runtimes/native/src/backend/main_libretro.c
++++ b/runtimes/native/src/backend/main_libretro.c
+@@ -316,6 +316,7 @@ bool retro_load_game (const struct retro_game_info* game) {
+     };
+     environ_cb(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, descs);
+ 
++    memset(&disk, 0, sizeof(disk));
+     memory = w4_wasmInit();
+     w4_runtimeInit(memory, &disk);
+     w4_wasmLoadModule(wasmData, wasmLength);
+diff --git a/runtimes/native/src/backend/wasm_page.c b/runtimes/native/src/backend/wasm_page.c
+new file mode 100644
+index 0000000..05dabf6
+--- /dev/null
++++ b/runtimes/native/src/backend/wasm_page.c
+@@ -0,0 +1,99 @@
++// A cart is WebAssembly, and so is this program when it runs in a browser. Then the browser
++// runs the cart itself, which is many times faster than an interpreter in here. The cart has
++// a memory of its own. Here is a copy of it, at the same places.
++
++#include <stdint.h>
++
++#include "../runtime.h"
++#include "../wasm.h"
++
++#define FROM_PAGE(name) __attribute__((import_module("cart"), import_name(name)))
++#define TO_CART(name) __attribute__((export_name("cart_" name)))
++
++// These are in `web/play/engine/cart.js`.
++FROM_PAGE("load") int cart_load (const uint8_t* bytes, int length);   // returns its globals
++FROM_PAGE("start") void cart_start (void);
++FROM_PAGE("update") void cart_update (void);
++FROM_PAGE("save") void cart_save (uint8_t* globals);
++FROM_PAGE("restore") void cart_restore (const uint8_t* globals);
++
++static int globals;
++static _Alignas(16) uint8_t memory[1 << 16];
++
++uint8_t* w4_wasmInit () {
++    globals = 0;
++    return memory;
++}
++
++TO_CART("memory") uint8_t* cart_memory (void) {
++    return memory;
++}
++
++void w4_wasmDestroy () {
++}
++
++void w4_wasmLoadModule (const uint8_t* wasmBuffer, int byteLength) {
++    globals = cart_load(wasmBuffer, byteLength);
++}
++
++void w4_wasmCallStart () {
++    cart_start();
++}
++
++void w4_wasmCallUpdate () {
++    cart_update();
++}
++
++int w4_wasmSerializeSize () {
++    return globals * 8;
++}
++
++void w4_wasmSerialize (void* dest) {
++    cart_save(dest);
++}
++
++void w4_wasmUnserialize (const void* src) {
++    cart_restore(src);
++}
++
++// What a cart can call, with places in its memory. The page has copied what is there.
++
++TO_CART("blit") void cart_blit (uint32_t sprite, int x, int y, int width, int height, int flags) {
++    w4_runtimeBlit(memory + sprite, x, y, width, height, flags);
++}
++TO_CART("blitSub") void cart_blitSub (uint32_t sprite, int x, int y, int width, int height, int srcX, int srcY, int stride, int flags) {
++    w4_runtimeBlitSub(memory + sprite, x, y, width, height, srcX, srcY, stride, flags);
++}
++TO_CART("line") void cart_line (int x1, int y1, int x2, int y2) {
++    w4_runtimeLine(x1, y1, x2, y2);
++}
++TO_CART("hline") void cart_hline (int x, int y, int len) {
++    w4_runtimeHLine(x, y, len);
++}
++TO_CART("vline") void cart_vline (int x, int y, int len) {
++    w4_runtimeVLine(x, y, len);
++}
++TO_CART("oval") void cart_oval (int x, int y, int width, int height) {
++    w4_runtimeOval(x, y, width, height);
++}
++TO_CART("rect") void cart_rect (int x, int y, int width, int height) {
++    w4_runtimeRect(x, y, width, height);
++}
++TO_CART("text") void cart_text (uint32_t str, int x, int y) {
++    w4_runtimeText(memory + str, x, y);
++}
++TO_CART("textUtf8") void cart_textUtf8 (uint32_t str, int byteLength, int x, int y) {
++    w4_runtimeTextUtf8(memory + str, byteLength, x, y);
++}
++TO_CART("textUtf16") void cart_textUtf16 (uint32_t str, int byteLength, int x, int y) {
++    w4_runtimeTextUtf16((const uint16_t*)(memory + str), byteLength, x, y);
++}
++TO_CART("tone") void cart_tone (int frequency, int duration, int volume, int flags) {
++    w4_runtimeTone(frequency, duration, volume, flags);
++}
++TO_CART("diskr") int cart_diskr (uint32_t dest, int size) {
++    return w4_runtimeDiskr(memory + dest, size);
++}
++TO_CART("diskw") int cart_diskw (uint32_t src, int size) {
++    return w4_runtimeDiskw(memory + src, size);
++}
+diff --git a/runtimes/native/src/runtime.c b/runtimes/native/src/runtime.c
+index 04e0aec..40af365 100644
+--- a/runtimes/native/src/runtime.c
++++ b/runtimes/native/src/runtime.c
+@@ -57,7 +57,7 @@ static void out_of_bounds_access(void)
+ static uint32_t mul_u32_with_overflow_check(uint32_t a, uint32_t b)
+ {
+     uint32_t c = a * b;
+-    if (c / a != b) {
++    if (a != 0 && c / a != b) {
+         panic("integer overflow");
+     }
+     return c;
+@@ -126,6 +126,10 @@ void w4_runtimeBlit (const uint8_t* sprite, int x, int y, int width, int height,
+ void w4_runtimeBlitSub (const uint8_t* sprite, int x, int y, int width, int height, int srcX, int srcY, int stride, int flags) {
+     // printf("blitSub: %p, %d, %d, %d, %d, %d, %d, %d, %d\n", sprite, x, y, width, height, srcX, srcY, stride, flags);
+ 
++    // Nothing to draw, as in the web runtime.
++    if (width <= 0 || height <= 0) {
++        return;
++    }
+     bool bpp2 = (flags & 1);
+     bool flipX = (flags & 2);
+     bool flipY = (flags & 4);
+@@ -290,7 +294,7 @@ void w4_runtimeUpdate () {
+ }
+ 
+ int w4_runtimeSerializeSize () {
+-    return sizeof(SerializedState);
++    return sizeof(SerializedState) + w4_apuSerializeSize() + w4_wasmSerializeSize();
+ }
+ 
+ void w4_runtimeSerialize (void* dest) {
+@@ -298,6 +302,9 @@ void w4_runtimeSerialize (void* dest) {
+     memcpy(&state->memory, memory, 1 << 16);
+     memcpy(&state->disk, disk, sizeof(w4_Disk));
+     state->firstFrame = firstFrame;
++    uint8_t* more = (uint8_t*)(state + 1);
++    w4_apuSerialize(more);
++    w4_wasmSerialize(more + w4_apuSerializeSize());
+ }
+ 
+ void w4_runtimeUnserialize (const void* src) {
+@@ -305,4 +312,7 @@ void w4_runtimeUnserialize (const void* src) {
+     memcpy(memory, &state->memory, 1 << 16);
+     memcpy(disk, &state->disk, sizeof(w4_Disk));
+     firstFrame = state->firstFrame;
++    const uint8_t* more = (const uint8_t*)(state + 1);
++    w4_apuUnserialize(more);
++    w4_wasmUnserialize(more + w4_apuSerializeSize());
+ }
+diff --git a/runtimes/native/src/wasm.h b/runtimes/native/src/wasm.h
+index 21713ce..c9c3a7e 100644
+--- a/runtimes/native/src/wasm.h
++++ b/runtimes/native/src/wasm.h
+@@ -8,4 +8,9 @@ void w4_wasmDestroy ();
+ void w4_wasmLoadModule (const uint8_t* wasmBuffer, int byteLength);
+ 
+ void w4_wasmCallStart ();
++
++/** The variables that a cart keeps outside of its memory, as a part of a saved state. */
++int w4_wasmSerializeSize ();
++void w4_wasmSerialize (void* dest);
++void w4_wasmUnserialize (const void* src);
+ void w4_wasmCallUpdate ();

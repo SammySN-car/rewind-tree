@@ -22,6 +22,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LIST = HERE / "cores.json"
+TRAINING = HERE.parents[3] / "training"
 EMSCRIPTEN = "7.0.5"
 JUMPS = "-sSUPPORT_LONGJMP=wasm"  # without help from JavaScript
 FLAGS = ["-O3", "-fno-exceptions", "-fno-rtti", "-DNDEBUG", JUMPS]
@@ -72,11 +73,12 @@ def run(*command: str, cwd: Path, log: Path | None = None) -> str:
 
 
 def get_source(folder: Path, about: dict, copies: Path | None) -> None:
-    """The source at the commit of the list. Git checks that nothing else comes."""
+    """The source at the commit of the list. Git checks that nothing else comes.
+    `parts` are sources of others that belong inside, each with a folder of its own."""
     origin = about["source"]
     if copies:
         origin = (copies / origin.rsplit("/", 1)[1]).as_posix()
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)
     run("git", "init", "--quiet", cwd=folder)
     run("git", "config", "core.autocrlf", "false", cwd=folder)
     run("git", "remote", "add", "origin", origin, cwd=folder)
@@ -85,17 +87,20 @@ def get_source(folder: Path, about: dict, copies: Path | None) -> None:
     run("git", "checkout", "--quiet", "FETCH_HEAD", cwd=folder)
     if run("git", "rev-parse", "HEAD", cwd=folder) != commit:
         raise RuntimeError("this is not the source that was asked for")
+    for place, part in about.get("parts", {}).items():
+        get_source(folder / place, part, copies)
 
 
 def compile_core(
-    name: str, about: dict, work: Path, copies: Path | None, jobs: int
+    name: str, about: dict, work: Path, copies: Path | None, jobs: int, quick: bool
 ) -> None:
     """The emulator itself, as `core.a`, unless the folder has it already."""
     source = work / name
     get_source(source, about, copies)
-    patch = HERE / f"{name}.patch"
-    if patch.exists():
-        run("git", "apply", "--whitespace=nowarn", str(patch), cwd=source)
+    for folder in [HERE, TRAINING] if quick else [HERE]:
+        patch = folder / f"{name}.patch"
+        if patch.exists():
+            run("git", "apply", "--whitespace=nowarn", str(patch), cwd=source)
     flags = " ".join(
         [*about.get("flags", FLAGS), f"-ffile-prefix-map={source.as_posix()}=/build"]
     )
@@ -120,11 +125,18 @@ def compile_core(
     archives[0].rename(folder / "core.a")
 
 
-def build(name: str, about: dict, work: Path, copies: Path | None, jobs: int) -> dict:
+def build(
+    name: str,
+    about: dict,
+    work: Path,
+    copies: Path | None,
+    jobs: int,
+    quick: Path | None = None,
+) -> dict:
     source = work / name
     folder = source / about.get("folder", ".")
     if not (folder / "core.a").exists():
-        compile_core(name, about, work, copies, jobs)
+        compile_core(name, about, work, copies, jobs, quick is not None)
     pairs = about.get("options", {}).items()
     options = "".join(f'"{key}","{value}",' for key, value in pairs)
     names = ",".join(f'"/game.{ending}"' for ending in about["endings"])
@@ -185,7 +197,7 @@ def build(name: str, about: dict, work: Path, copies: Path | None, jobs: int) ->
     data = out.read_bytes()
     if b"invoke_" in data:
         raise RuntimeError("it needs JavaScript for its jumps or exceptions")
-    shutil.copyfile(out, HERE.parent / f"{name}.wasm")
+    shutil.copyfile(out, (quick or HERE.parent) / f"{name}.wasm")
     return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
@@ -196,6 +208,9 @@ def main() -> None:
     parser.add_argument("--copies", type=Path, help="a folder with the sources")
     parser.add_argument("--work", type=Path, help="a new folder that is kept")
     parser.add_argument("--record", action="store_true", help="write the new checksums")
+    parser.add_argument(
+        "--quick", type=Path, help="without picture and sound, into this folder"
+    )
     parser.add_argument("--any", action="store_true", help="with any Emscripten")
     options = parser.parse_args()
     cores = json.loads(LIST.read_text("utf-8"))
@@ -209,10 +224,16 @@ def main() -> None:
     at_once = 3
     jobs = max(1, (os.cpu_count() or 4) // at_once)
     bad = 0
+    if options.quick:
+        if options.record:
+            raise SystemExit("What is made for training is not in the list.")
+        options.quick.mkdir(parents=True, exist_ok=True)
 
     def one(name: str) -> tuple[str, dict | str]:
         try:
-            return name, build(name, cores[name], work, options.copies, jobs)
+            return name, build(
+                name, cores[name], work, options.copies, jobs, options.quick
+            )
         except RuntimeError as error:
             return name, str(error)
 
@@ -221,6 +242,9 @@ def main() -> None:
             if isinstance(made, str):
                 print(f"{name}: FAILED\n{made}")
                 bad += 1
+                continue
+            if options.quick:
+                print(f"{name}: {made['bytes']:,} bytes, for training")
                 continue
             same = made["sha256"] == cores[name].get("sha256")
             print(f"{name}: {made['bytes']:,} bytes, {made['sha256']}", end=" ")

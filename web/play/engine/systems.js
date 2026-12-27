@@ -2,6 +2,7 @@
 
    `core` is the file in `../cores/`, `number` what that emulator calls the console. A picture's
    size and speed are given here only for dingbat; the others tell them when a game starts.
+   `is` looks at the beginning of a file. With `ending` that alone is not enough, as such files are also used for other things: its name has to fit, too.
    `most` is the largest file, and `players` how many can play at once here. `buttons` are the
    names on the console for the player's own ones, which stand where a, b, x and y are on a pad: right, below, above, left. */
 
@@ -66,6 +67,14 @@ export const SYSTEMS = {
     endings: ["min"], most: 2 * MB, buttons: {a: "A", b: "B", r: "C", l: "Shake"}},
   SV: {name: "Watara Supervision", short: "Supervision", core: "potator", number: 0,
     endings: ["sv"], most: MB, buttons: PLAIN},
+  W4: {name: "WASM-4", players: 2, short: "WASM-4", core: "wasm4", number: 0,
+    endings: ["wasm"], ending: true, most: MB, is: head => text(head, 0, "\0asm\x01\0\0\0"),
+    buttons: {b: "Z", a: "X"}},
+  ARDU: {name: "Arduboy", short: "Arduboy", core: "ardens", number: 0,
+    endings: ["hex", "arduboy"], ending: true, most: 20 * MB,   // 16 of them for its flash chip
+    is: head => text(head, 0, "PK\x03\x04")
+      || /^\s*:[0-9a-f]{10}/i.test(String.fromCharCode(...head.subarray(0, 32))),
+    buttons: {b: "A", a: "B"}},
 };
 
 export const ENDINGS = Object.fromEntries(Object.entries(SYSTEMS).flatMap(([system, {endings}]) =>

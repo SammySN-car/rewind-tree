@@ -242,7 +242,8 @@ export class Network {
 
 /* The one who plays. It decides after every `skip` frames, as in its training, and holds its
    buttons until then. In the menus it follows the first of the rules `menu` whose places in the
-   memory have these values, and otherwise it waits for the others. */
+   memory have these values, and otherwise it waits for the others. A rule with a `side` is only for
+   the first player (0) or the second one (1). */
 export class Partner {
   /* `side` is 0 for the first player and 1 for the second, `bit` the number of a button. */
   constructor({about, network, side, bit, random = Math.random}) {
