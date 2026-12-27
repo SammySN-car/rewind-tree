@@ -13,6 +13,8 @@ console, and no server is needed.
 | `games/<game>.mjs` | The rules of one game: how a round begins, what is worth how much, when it is over |
 | `games/miss-input-rules.mjs` | The rules of Miss Input 2 once more, and the maps of its caves that are worked out from them |
 | `games/mega-kharbal-deluxe-rules.mjs` | How the cars and the ball move in Mega KharBal Deluxe, so that its example player can try a shot first |
+| `games/pickleball-rules.mjs` | The same for Pickleball: 1985 Edition: the ball, the players and their shots |
+| `ranges.mjs` | How large the numbers are that an AI sees, and whether they ever change |
 | `match.mjs` | Lets two of them play, to see who is better |
 | `watch.mjs` | Lets two of them play as somebody who only watches sees it, and tells how long nothing went on |
 | `look.mjs` | Pictures and numbers of a few beginnings, to check a new game |
