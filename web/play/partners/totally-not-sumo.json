@@ -1,0 +1,50 @@
+{
+ "skip": 4,
+ "layers": [256, 256],
+ "each": [64, 64],
+ "plays": [[21140, 17], [21155, 0]],
+ "menu": [{"side": 0, "when": [[21155, 1]], "press": [[]]}],
+ "mirror": {"up": "down", "down": "up", "left": "right", "right": "left"},
+ "fields": [
+  {"name": "which side", "at": [[21195], [21267]], "minus": 1, "own": true},
+  {"name": "x of the first", "at": [[21178, 21179], [21286, 21287]], "signed": true, "minus": 72, "by": 67, "mirror": true},
+  {"name": "x of the first, closely", "at": [[21178, 21179], [21286, 21287]], "signed": true, "minus": 72, "by": 8.4, "mirror": true},
+  {"name": "x apart, the first", "at": [[21178, 21179], [21286, 21287]], "kind": "apart", "signed": true, "by": 64, "mirror": true},
+  {"name": "y of the first", "at": [[21180, 21181], [21288, 21289]], "signed": true, "minus": 64, "by": 67, "mirror": true},
+  {"name": "y of the first, closely", "at": [[21180, 21181], [21288, 21289]], "signed": true, "minus": 64, "by": 8.4, "mirror": true},
+  {"name": "y apart, the first", "at": [[21180, 21181], [21288, 21289]], "kind": "apart", "signed": true, "by": 64, "mirror": true},
+  {"name": "the first looks across", "at": [[21166, 21167], [21274, 21275]], "signed": true, "minus": 0.5, "by": 15.5, "mirror": true},
+  {"name": "the first looks down", "at": [[21168, 21169], [21276, 21277]], "signed": true, "minus": 3, "by": 9, "mirror": true},
+  {"name": "what the first does", "at": [[21192], [21300]], "kind": "one", "of": 3},
+  {"name": "for how long, the first", "at": [[21188, 21189], [21296, 21297]], "by": 20},
+  {"name": "picture of the first", "at": [[21182], [21290]], "by": 3},
+  {"name": "x of the second", "at": [[21214, 21215], [21250, 21251]], "signed": true, "minus": 72, "by": 67, "mirror": true},
+  {"name": "x of the second, closely", "at": [[21214, 21215], [21250, 21251]], "signed": true, "minus": 72, "by": 8.4, "mirror": true},
+  {"name": "x apart, the second", "at": [[21214, 21215], [21250, 21251]], "kind": "apart", "signed": true, "by": 64, "mirror": true},
+  {"name": "y of the second", "at": [[21216, 21217], [21252, 21253]], "signed": true, "minus": 64, "by": 67, "mirror": true},
+  {"name": "y of the second, closely", "at": [[21216, 21217], [21252, 21253]], "signed": true, "minus": 64, "by": 8.4, "mirror": true},
+  {"name": "y apart, the second", "at": [[21216, 21217], [21252, 21253]], "kind": "apart", "signed": true, "by": 64, "mirror": true},
+  {"name": "the second looks across", "at": [[21202, 21203], [21238, 21239]], "signed": true, "minus": 0.5, "by": 15.5, "mirror": true},
+  {"name": "the second looks down", "at": [[21204, 21205], [21240, 21241]], "signed": true, "minus": 3, "by": 9, "mirror": true},
+  {"name": "what the second does", "at": [[21228], [21264]], "kind": "one", "of": 3},
+  {"name": "for how long, the second", "at": [[21224, 21225], [21260, 21261]], "by": 20},
+  {"name": "picture of the second", "at": [[21218], [21254]], "by": 3}
+ ],
+ "many": [
+  {"name": "wrestlers", "count": 2, "step": 36, "there": [21195, 21267], "fields": [
+   {"name": "x", "at": [[21178, 21179], [21250, 21251]], "signed": true, "minus": 72, "by": 67, "mirror": true},
+   {"name": "x, closely", "at": [[21178, 21179], [21250, 21251]], "signed": true, "minus": 72, "by": 8.4, "mirror": true},
+   {"name": "y", "at": [[21180, 21181], [21252, 21253]], "signed": true, "minus": 64, "by": 67, "mirror": true},
+   {"name": "y, closely", "at": [[21180, 21181], [21252, 21253]], "signed": true, "minus": 64, "by": 8.4, "mirror": true},
+   {"name": "what they do", "at": [[21192], [21264]], "kind": "one", "of": 3},
+   {"name": "look across", "at": [[21166, 21167], [21238, 21239]], "signed": true, "minus": 0.5, "by": 15.5, "mirror": true},
+   {"name": "look down", "at": [[21168, 21169], [21240, 21241]], "signed": true, "minus": 3, "by": 9, "mirror": true},
+   {"name": "picture", "at": [[21182], [21254]], "by": 3},
+   {"name": "x from the first", "kind": "from", "at": [[21178, 21179], [21286, 21287]], "of": [[21178, 21179], [21250, 21251]], "signed": true, "by": 64, "mirror": true, "own": true},
+   {"name": "y from the first", "kind": "from", "at": [[21180, 21181], [21288, 21289]], "of": [[21180, 21181], [21252, 21253]], "signed": true, "by": 64, "mirror": true, "own": true},
+   {"name": "x from the second", "kind": "from", "at": [[21214, 21215], [21250, 21251]], "of": [[21178, 21179], [21250, 21251]], "signed": true, "by": 64, "mirror": true, "own": true},
+   {"name": "y from the second", "kind": "from", "at": [[21216, 21217], [21252, 21253]], "of": [[21180, 21181], [21252, 21253]], "signed": true, "by": 64, "mirror": true, "own": true}
+  ]}
+ ],
+ "actions": [[], ["left"], ["right"], ["up"], ["down"], ["up", "left"], ["up", "right"], ["down", "left"], ["down", "right"], ["a"]]
+}

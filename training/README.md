@@ -11,6 +11,7 @@ console, and no server is needed.
 | `train.py` | The learning: proximal policy optimisation in PyTorch |
 | `env.mjs` | Plays many rounds at once in the site's own emulators, for `train.py` |
 | `games/<game>.mjs` | The rules of one game: how a round begins, what is worth how much, when it is over |
+| `games/miss-input-rules.mjs` | The rules of Miss Input 2 once more, and the maps of its caves that are worked out from them |
 | `match.mjs` | Lets two of them play, to see who is better |
 | `look.mjs` | Pictures and numbers of a few beginnings, to check a new game |
 | `fceumm.patch` | Leaves out the picture and the sound of the NES: training is 2.5 times as fast |
@@ -25,8 +26,9 @@ while it learned.
 
 Not the picture, but what the game itself remembers: where the players, the ball or the rockets
 are, how fast they move, and which walls are near. It knows nothing that a good player could not
-see on the screen or has not seen a moment before, with one exception: in Kitty Game it has a good
-nose, and is told the way to the next kitten through the rooms of the house. It decides 15 times a second and holds its
+see on the screen or has not seen a moment before, with two exceptions: in Kitty Game it has a good
+nose, and is told the way to the next kitten through the rooms of the house, and in Miss Input it
+has a map of each cave with the ways to the door and to the star. It decides 15 times a second and holds its
 buttons in between. It picks what seems best by chance, so it does not play the same way twice.
 
 ## How it learns
