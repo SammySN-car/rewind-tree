@@ -36,3 +36,18 @@ export async function load(address, {signal, cache, progress = () => {}} = {}) {
     }
   }
 }
+
+/* Gets scripts, styles, lists and emulators of this site past the memory of the browser, so the page has the
+   newest of all when it is loaded again. Returns whether that worked. */
+export async function renew(files) {
+  const own = [...new Set(files)].filter(name =>
+    name.startsWith(`${location.origin}/`) && /\.(js|css|json|wasm)$/.test(name) && !/\/games\/.+\//.test(name));
+  const signal = AbortSignal.timeout(20_000);
+  try {
+    await Promise.all(own.map(name => load(name, {signal, cache: "reload"})));
+    return own.length > 0;
+  } catch (error) {
+    console.warn(error);
+    return false;
+  }
+}

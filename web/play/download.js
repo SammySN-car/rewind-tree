@@ -7,13 +7,15 @@ import {unpacked} from "./engine/zip.js";
 
 const GAMES = new URL("games/", import.meta.url);
 
-export function playFree(game) {
+/* `online` as in `open` of the engine. */
+export function playFree(game, online = null) {
   const stop = new AbortController();
   let inner = null;
   const channel = {
     send(message) { inner?.send(message); },
     close() {
       stop.abort();
+      if (!inner) online?.close();
       return inner?.close();
     },
   };
@@ -23,16 +25,19 @@ export function playFree(game) {
     // The first game also brings the emulator.
     tell({type: "progress", text: "Starting the emulator", part: null});
     const found = await inspect(file, null, message => tell({type: "progress", ...message}),
-      {signal: stop.signal});
+      {signal: stop.signal, online: !!online});
     if (stop.signal.aborted) return;
     if (!found.ok) throw new Error(found.problem);
     if (found.id !== game.id) throw new Error("The game was damaged on its way here. Try again.");
-    const opened = open({file, patch: null});   // an object, or a promise of one
+    const opened = open({file, patch: null}, online);   // an object, or a promise of one
     opened.onmessage = tell;
     inner = await opened;
     inner.onmessage = tell;
     if (stop.signal.aborted) inner.close();
-  })().catch(error => tell({type: "error", text: error.message}));
+  })().catch(error => {
+    online?.close();
+    tell({type: "error", text: error.message});
+  });
   return channel;
 }
 

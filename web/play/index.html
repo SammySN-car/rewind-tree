@@ -189,6 +189,50 @@
   <button class="button" id="forget">Delete all of this</button>
 </dialog>
 
+<dialog id="far" aria-labelledby="far-title">
+  <h2 id="far-title" tabindex="-1" autofocus></h2>
+  <div id="far-ask">
+    <p id="far-game"></p>
+    <p>This is a beta: between some networks it does not work. Each of you plays on a device of your own.
+      Only the buttons that you press go from one to the other, with a checksum now and then: no
+      picture, no save and no file. The game begins anew for both. Nobody can rewind alone, but a
+      button takes both of you back a few seconds. <span id="far-own"></span></p>
+    <p><b>Nothing of this game is kept, not even what you save inside it.</b> Your place in it and
+      your own saves stay as they are.</p>
+    <h3>What is shared</h3>
+    <p>Your two browsers connect directly. So your friend can find out your <b>internet address</b>,
+      and you theirs. It tells the provider and roughly the region. To learn your own address, your
+      browser asks a public server of the company Cloudflare (stun.cloudflare.com), which sees it,
+      too. No other server takes part. The link and the answer hold these addresses, so send them to
+      nobody else. <b>Play only with people you trust.</b></p>
+    <p class="warn" id="far-ask-says" role="alert" hidden></p>
+    <div class="row"><button class="button" data-far="close">Not now</button>
+      <button class="button now" id="far-go"></button></div>
+  </div>
+  <div id="far-send">
+    <h3 id="far-send-title"></h3>
+    <p id="far-send-words"></p>
+    <input class="field-of" id="far-code" readonly aria-labelledby="far-send-title">
+    <div class="row"><button class="button now" id="far-copy">Copy the link</button>
+      <button class="button" id="far-share" hidden>Send it…</button></div>
+    <div id="far-back">
+      <h3 id="far-back-title">2. Paste the answer</h3>
+      <p>Your friend opens the link and gets an answer for you. Paste here what they send back,
+        or just open it in this browser.</p>
+      <input class="field-of" id="far-answer" aria-labelledby="far-back-title" autocomplete="off"
+        placeholder="The answer of your friend">
+    </div>
+    <p id="far-says" role="status"></p>
+    <div class="row"><button class="button" data-far="close">Cancel</button></div>
+  </div>
+  <div id="far-end">
+    <p id="far-end-words"></p>
+    <div class="row"><button class="button" data-far="close">Close</button>
+      <button class="button now" id="far-again">Begin again</button></div>
+  </div>
+</dialog>
+<input type="file" id="far-file" tabindex="-1" aria-hidden="true" multiple hidden>
+
 <template id="invite">
   <p class="invite">Have another game, for any of 21 consoles, or the .wad file of a Doom game? Open
     your file and play it here, with rewind, sound and saves. Fan-made version? Add its patch.</p>

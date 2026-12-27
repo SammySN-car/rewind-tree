@@ -33,7 +33,7 @@ copy, because each has to work alone; a test compares them.
 
 `play/` runs games for 21 consoles and two PC engines in the browser, with the same rewind: free
 games that come with it, or a file that the visitor opens. The file is read on the visitor's
-device and is not sent anywhere. Open <http://localhost:8000/web/play/> with the server from above.
+device and is not sent anywhere, not even when two people play over the internet. Open <http://localhost:8000/web/play/> with the server from above.
 
 | File | What it does |
 |---|---|
@@ -43,6 +43,8 @@ device and is not sent anywhere. Open <http://localhost:8000/web/play/> with the
 | `play/download.js` | Loads a free game, with progress and a way to stop it |
 | `play/view.js`, `stage.js`, `player.css` | The player: what it is made of and what it does |
 | `play/link.js` | The connection to an engine, whatever carries it |
+| `play/friend.js` | Playing with a friend over the internet: the invitation and the answer |
+| `play/meeting.js` | The direct connection between the two browsers, and the codes for it |
 | `play/console.js` | How each console looks: its case, buttons and screen |
 | `play/screen.js`, `tape.js`, `input.js`, `sound.js`, `settings.js` | Its parts |
 | `play/engine/client.js` | The engine, which runs beside the page |
@@ -55,7 +57,9 @@ never be shown, but it does not work without a network either.
 
 Nothing of the emulator is loaded before somebody starts a game. A rule in `index.html` (a
 Content-Security-Policy) lets the page load files only from its own site, and run no scripts
-that are written into the page. A new free game needs an entry in `play/games/games.json` and
+that are written into the page. That rule does not cover connections between two browsers. The page
+makes one only after somebody has agreed to play over the internet, and asks one server for it, which is
+named in `play/meeting.js`. A new free game needs an entry in `play/games/games.json` and
 a folder; `play/games/list.py` then writes the list of all games.
 
 ## The look

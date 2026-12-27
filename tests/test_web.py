@@ -239,14 +239,15 @@ class Server(ThreadingHTTPServer):
 
 
 @contextlib.contextmanager
-def tab(profile: Path):
-    """A page in a new Chrome that belongs only to the tests."""
+def tab(profile: Path, *more: str):
+    """A page in a new Chrome that belongs only to the tests. `more` are options."""
     chrome = find_chrome()
     if not chrome:
         pytest.skip("Chrome is not installed; set CHROME to its path")
     options = ["--headless=new", "--remote-debugging-port=0", "--no-first-run"]
     options += ["--no-default-browser-check", "--disable-extensions", "--disable-gpu"]
     options.append("--mute-audio")  # the page plays as always, but nobody hears it
+    options += more
     if os.environ.get("CI"):
         options.append("--no-sandbox")  # not allowed on some build machines
     process = subprocess.Popen(

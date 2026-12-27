@@ -1,13 +1,16 @@
 # The engine of the player for other games
 
 It runs games for 21 consoles, for the engine of Doom and Jump 'n Bump in the browser, and can
-take back any moment of them. The page only uses `client.js`. There is no build step for the files here, and nothing is sent anywhere.
+take back any moment of them. The page only uses `client.js`. There is no build step for the files here, and nothing is sent anywhere, unless [two people play
+over the internet](#two-players-over-the-internet).
 
 | File | What it does |
 |---|---|
 | `client.js` | What the page sees: the list of games, opening one, saves, what is kept |
 | `worker.js` | One worker for each running game |
 | `player.js` | Timing, rewinding, the timeline and moments |
+| `together.js` | The same for two people who play over the internet |
+| `wire.js` | The messages between those two, and what is refused |
 | `history.js` | A second worker: states, stored as what changed, and compressed |
 | `helper.js` | How the first asks the second, and what happens if that one has stopped |
 | `core.js` | An emulator, one of `../cores/*.wasm` |
@@ -66,6 +69,49 @@ save cannot be written, the player is told and can export it, and it is tried ag
 
 A game can only run in one tab. Another tab that opens it lets the first one save and stop.
 
+## Two players over the internet
+
+This is a beta. It has been tried with two browsers on one computer, also with a slow and unsteady way that was
+simulated between them, but not yet across two home networks, nor with real phones.
+
+Both browsers run the same emulator, and only the buttons travel. A frame is played when the buttons of both are
+there for it. So what somebody presses counts a few frames later on both sides, between 1 and 15, as
+long as it needs to travel. Each side measures how early the buttons of the other one come, and who is ahead goes
+up to 4% slower. Every two seconds both compare a checksum of the whole machine.
+
+**Why not in another way.** Playing on without the friend's buttons and correcting that later would hide the
+delay. But going back a few frames and playing them again gave another state in our test for the Mega Drive, Master
+System, SG-1000, Atari 7800 and Lynx, and then the two would slowly part. Two machines with the same buttons from
+the start stayed the same in all 32 games that we tried. Sending picture and sound instead takes 10 to 30
+times as much data, makes the picture softer, and only one of the two would have it at once.
+
+**It begins with a machine that was just switched on**, with the first player's clock and without a save. So no
+game, no save and no state of a machine has to be sent. Nothing is stored either, not even what somebody saves inside
+the game, and the page tells both before they agree. The place and the saves of both stay as they were. With a file of their own both need the same one, and the page compares its SHA-256.
+
+**Going back** is only possible for both. A button takes them back a few seconds, to a copy that each has kept
+itself and whose checksums were alike. The same happens if the machines ever differ, and after the third
+time in a minute the game ends and says so. A pause, an open dialog or a hidden page of one stops both.
+
+**Connecting.** There is no server of ours. The invitation and the answer hold what the browsers need to find each other:
+their addresses, a fingerprint of the encryption, two passwords for this one connection and the game. They are in the part
+of the link after `#`, which browsers do not send to the site. For a file of their own the invitation also holds the
+game's name and SHA-256.
+
+After an answer was pasted, the page tries for five minutes to connect, as a phone puts pages to sleep that nobody sees.
+
+**The same files.** Both pages say a checksum of the emulator and `VERSION` in `wire.js`, which is a checksum of the files that
+both need to be alike. After a change of one of them a test fails and says what to write there. If the two differ, each
+page gets its files again past the browser's memory, and asks both to reload.
+
+**What is shared.** Each of the two can learn the other's internet address. `STUN` in `../meeting.js` names the one server that
+is asked for the own address, and it is asked only after somebody has pressed **Make an invitation** or **Join**. There is no
+server that passes the game on if the two networks allow no direct connection. Then it does not work, and the page says so.
+
+**What the friend can do.** Press the second player's buttons, pause, ask to go back or to begin again, and leave. Every
+message has a fixed form. Its type, length and all numbers are checked, others are refused, and too many of those
+end the game. So do more than six orders to go back within five seconds. A friend with a changed page could still make the game wait, or make it differ until it ends.
+
 ## The AI
 
 `pilot.js` plays any game but those for DS and discs above 64 MB, which are too large to be there twice. It sees only
@@ -95,3 +141,5 @@ repository's main folder. Some of the games may only be shared free of charge an
 ## Tests
 
 `pytest tests/test_play_engine.py` runs the engine in a real Chrome, with the free games.
+`pytest tests/test_together.py` connects two players by a simulated bad way, and `pytest tests/test_friend_page.py`
+does it with two browsers on this computer. Neither asks a server outside.

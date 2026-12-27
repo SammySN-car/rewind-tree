@@ -56,7 +56,11 @@ export class Core {
   #out(length) { return this.#view(this.wasm.out(), length); }
 
   /* Where to write a game of this size, before `start`. */
-  room(size) { return this.game = this.#view(this.#call("rom_room", size) >>> 0, size); }
+  room(size) {
+    this.place = this.#call("rom_room", size) >>> 0;
+    this.size = size;
+    return this.game = this.#view(this.place, size);
+  }
 
   /* Switch on, with a save file if there is one. */
   start(save, clock) {
@@ -70,12 +74,15 @@ export class Core {
     this.game = null;
     const length = save?.length ?? 0;
     if (length) this.#view(this.#call("room", length) >>> 0, length).set(save);
-    if (!this.#call("start", this.number, length, clock, zoneAt(clock)))
+    if (!this.#call("start", this.number, length, clock, this.#zone(clock)))
       throw new CoreError(this.#why());
     const {width, height, fps, rate} = this.wasm;
     if (width) Object.assign(this, {width: width(), height: height(), fps: fps(),
       rate: Math.round(rate())});
   }
+
+  /* Two players who are far from each other have the time of day of neither. */
+  #zone(clock) { return this.abroad ? 0 : zoneAt(clock); }
 
   /* How many play. Some games ask whether there is a second controller. */
   plug(players) { this.wasm.players?.(this.plugged = players); }
@@ -91,10 +98,23 @@ export class Core {
     return twin;
   }
 
+  /* A new machine with the same game, which was just switched on, or goes on from `state`. An
+     emulator may know more than its states tell. Of that nothing is left here, so everybody who
+     does this with the same state has the same machine. */
+  again(clock, state = null) {
+    const next = new Core(this.module, this.system), {rom, place, size, abroad, plugged} = this;
+    next.room(size).set(rom ?? this.#view(place, size));
+    next.abroad = abroad;
+    next.plug(plugged ?? 1);
+    next.start(null, clock);
+    if (state) next.load(state);
+    return next;
+  }
+
   /* One frame. `held` has a bit for each of BUTTONS, and from the bit PLAYER on those of a
      second player. `touch` is y * 256 + x or -1. */
   run({held, touch, clock}, draw = true) {
-    if (clock !== this.clock) [this.clock, this.zone] = [clock, zoneAt(clock)];
+    if (clock !== this.clock) [this.clock, this.zone] = [clock, this.#zone(clock)];
     this.#call("run", held, touch, clock, this.zone, draw);
   }
   picture() {

@@ -9,6 +9,10 @@ import {closeGame, note, openGame} from "./view.js";
 import {ENDINGS, SYSTEMS} from "./engine/systems.js";
 import {unzip} from "./engine/zip.js";
 
+/* Whoever needs the newest version of the page gets all of its files again, see `renew` in
+   engine/load.js. With the pictures of the games there are more than a browser remembers. */
+performance.setResourceTimingBufferSize?.(1000);
+
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
   const element = Object.assign(document.createElement(tag), props);
@@ -521,10 +525,11 @@ const MESSAGES = {
     + "no save is lost.", "Play here"],
 };
 /* A channel that tells on the front page what could not be saved when it was closed. */
-function told(id, channel) {
+function told(id, channel, online) {
   const close = channel.close.bind(channel);
   // The engine goes on with that save, and tells again if it cannot be stored.
-  if ($("trouble").dataset.id === id) $("trouble").hidden = true;
+  // But if two play online, that save is left alone.
+  if ($("trouble").dataset.id === id && !online) $("trouble").hidden = true;
   channel.close = async () => {
     const text = await close();
     if (!text) return;
@@ -542,17 +547,71 @@ function told(id, channel) {
 }
 $("trouble-close").addEventListener("click", () => { $("trouble").hidden = true; });
 
-let scrolled = 0;
+/* A game over the internet has other words, and begins only once: whoever goes on after it plays
+   alone. */
+const FAR = {error: ["You no longer play together", "", "Play it alone"]};
+let together = null;       // {id, online} of the one that comes next
+function playTogether(id, online) {
+  together = {id, online};
+  if (chosenGame() === id) route();
+  else location.hash = `#play/${encodeURIComponent(id)}`;
+}
+/* Most visitors never need what belongs to it. */
+let friend = null;
+async function withFriend(act) {
+  try {
+    friend ??= await import("./friend.js");
+  } catch (error) {
+    console.warn(error);
+    friend = null;
+    const text = "This could not be loaded. Look at your connection, then reload the page.";
+    return $("front").hidden ? note(text) : void ($("front-says").textContent = text);
+  }
+  act(friend);
+}
+/* What the address says besides a game. It is used once, and does not stay there. */
+const CALL = /^#(join|answer)\/(.*)$/;
+function called() {
+  const [, kind, code] = location.hash.match(CALL) ?? [];
+  if (!kind) return;
+  history.replaceState(null, "", location.pathname);
+  withFriend(({answered, joined}) => {
+    if (chosenGame()) return;   // somebody went on in the meantime
+    if (kind === "answer") answered(code);
+    else join(joined, code);
+  });
+}
+function join(joined, code) {
+  joined(code, id => {
+    const game = games.find(game => game.id === id);
+    return game && {...game, ready: !game.own || !missing(game), words: warnings(game)};
+  }, ({id, files: chosen}, online) => {
+    if (chosen) files.set(id, chosen);
+    playTogether(id, online);
+  });
+}
+
+let scrolled = 0, here = "";   // here: the address of what is shown
 function chosenGame() {
   const name = location.hash.match(/^#play\/(.+)$/)?.[1] ?? "";
   try { return decodeURIComponent(name); } catch { return ""; }
 }
 async function route() {
-  const id = chosenGame();
+  // An answer for the game that waits or runs in this very tab must not end it.
+  const [, kind, code] = location.hash.match(CALL) ?? [];
+  if (kind === "answer" && (friend?.arrived(code) || $("play").classList.contains("far") && here))
+    return history.replaceState(null, "", location.pathname + here);
+  here = chosenGame() ? location.hash : "";
+  const id = chosenGame(), far = together?.id === id ? together.online : null;
+  if (together && !far) together.online.close();
+  together = null;
   if (!id) {
     const was = closeGame();
     $("front").hidden = false;
     document.title = "Play and rewind";
+    if (!games.length) await load();
+    $("far").close();
+    called();
     if (!was) return;
     scrollTo(0, scrolled);
     $("heading").focus({preventScroll: true});
@@ -564,7 +623,7 @@ async function route() {
   if (!games.length) await load();
   if (id !== chosenGame()) return;   // somebody went on in the meantime
   const game = games.find(game => game.id === id);
-  const words = chosen ? [] : warnings(game);
+  const words = chosen || far ? [] : warnings(game);
   if (words.length || (!chosen && (!game || game.needs_file))) {
     history.replaceState(null, "", location.pathname);
     route();
@@ -575,11 +634,22 @@ async function route() {
   scrolled = scrollY;
   for (const dialog of document.querySelectorAll("#front ~ dialog[open]")) dialog.close();
   $("front").hidden = true;
+  let online = far;
+  const messages = far ? {...MESSAGES, ...FAR} : MESSAGES;
   const connect = () => {
-    const channel = chosen || game.own ? engine.open(chosen ?? id) : playFree(game);
-    return channel instanceof Promise ? channel.then(it => told(id, it)) : told(id, channel);
+    const once = online;
+    online = null;
+    if (!once) messages.error = MESSAGES.error;   // from now on alone
+    const channel = chosen || game.own ? engine.open(chosen ?? id, once) : playFree(game, once);
+    return channel instanceof Promise ? channel.then(it => told(id, it, once))
+      : told(id, channel, once);
   };
-  openGame({connect, messages: MESSAGES,
+  const {title} = game ?? {}, own = !game || game.own;
+  openGame({connect, messages,
+    far: "RTCPeerConnection" in window ? () => withFriend(({invite}) => {
+      if (chosenGame() === id) invite({id, title: title ?? document.title, own},
+        online => playTogether(id, online));
+    }) : null,
     saves: () => engine.saves(id),
     exportSave: () => exportSave(games.find(game => game.id === id) ?? {id, title: document.title}),
     async ready() {

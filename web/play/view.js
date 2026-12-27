@@ -57,23 +57,25 @@ function tell(message) { if (live) link.send(message); }
 
 /* ---- opening and closing ---- */
 
-let words = {}, save = null, listSaves = null;
+let words = () => [], save = null, listSaves = null, meetFriend = null;
 /* `connect` returns a channel to an engine, or a promise of one, see `link.js`. With
    `again` a cut channel is opened again. `messages` replaces some of MESSAGES below, and
    `ready` is called whenever the game has started. `exportSave` gives the visitor the save
    as a file, and returns what to say about it. `saves` returns the game's own saves, the
-   newest first, as {n, when, unfinished}, or a promise of them. */
+   newest first, as {n, when, unfinished}, or a promise of them. `far` invites a friend over the
+   internet, on a page that can do that. */
 export function openGame({connect, again = false, messages = {}, ready: started, exportSave,
-  saves}) {
+  saves, far: invitation = null}) {
   link?.leave();
-  words = {...MESSAGES, ...messages};
+  words = name => messages[name] ?? MESSAGES[name];
   $("play").hidden = false;
   delete $("play").dataset.system;   // until the game is there, its screen stays empty
   document.title = "Starting…";
   write($("title"), "");
   forget();
   $("message").hidden = $("alarm").hidden = true;
-  [save, listSaves] = [exportSave, saves];
+  [save, listSaves, meetFriend] = [exportSave, saves, invitation];
+  showFar(0);
   link = new Link(connect, again, {picture: data => screen.take(data),
     sound: data => sound.take(data), state: showState,
     ready(message) { ready(message); started?.(message); }, status, thumb, moments,
@@ -113,6 +115,7 @@ function ready(message) {
   live = true;
   ({fps, system} = message);
   buttons = message.buttons ?? BUTTONS[system];
+  showFar(message.online ?? 0);
   meet(message);
   $("ai").hidden = !message.ai;
   input.system = system;
@@ -223,7 +226,7 @@ function showState(name, text = "", offer = false) {
     $("message").hidden = name === "live";
     $("play").classList.toggle("stopped", name !== "live");
     if (name === "live") return;
-    const [title, usual, again] = words[name];
+    const [title, usual, again] = words(name);
     $("message").querySelector("h2").textContent = title;
     $("message").querySelector("p").textContent = text || usual;
     $("message").querySelector(".row").hidden = !again;
@@ -256,7 +259,7 @@ function showProgress() {
   const {text, part} = latest;
   $("message").hidden = false;
   $("play").classList.add("stopped");
-  write($("message").querySelector("h2"), words.connecting[0]);
+  write($("message").querySelector("h2"), words("connecting")[0]);
   write($("message").querySelector("p"), text ?? "");
   $("message").querySelector(".row").hidden = false;
   $("again").hidden = $("save-now").hidden = true;
@@ -290,6 +293,10 @@ function ask() {
 }
 
 function act(name, on) {
+  if (far && !/^(pause|full)$/.test(name)) {
+    if (on && live) note("In a game over the internet, only both of you can go back, with the button below.");
+    return;
+  }
   if (name === "rewind") {
     if (!live) return;
     $("rewind").classList.toggle("on", on);
@@ -384,8 +391,12 @@ function showStatus() {
   write($("ai").querySelector("span"), state.ai ? "Stop the AI" : "Let the AI play");
   showSecond();
   showHint();
-  $("paused").hidden = !paused || back > 0;
-  write($("paused").querySelector("span"), ago < 1 ? "Paused" : `${clock(ago)} back`);
+  const why = WAITING[state.waiting];
+  $("paused").hidden = !(paused || why) || back > 0;
+  write($("paused").querySelector("span"), !paused ? why ?? ""
+    : ago < 1 ? "Paused" : `${clock(ago)} back`);
+  if (far) write($("far-line"), `You are player ${far}.${state.delay
+    ? ` Buttons count after ${state.delay} ms.` : ""}`);
   $("play").classList.toggle("undone", paused && ago >= 1);
   if (paused && ago >= 1 && !toldUndone) {
     toldUndone = true;
@@ -575,7 +586,7 @@ function stir() {
 $("play").addEventListener("pointermove", stir);
 $("play").addEventListener("focusin", stir);
 
-function openDialog(dialog) {
+export function openDialog(dialog) {
   input.letGo();
   pauseFor("dialog", true);
   dialog.showModal();
@@ -588,6 +599,9 @@ for (const dialog of document.querySelectorAll("dialog"))
 function askRestart() {
   if (!live) return;
   $("restarting").returnValue = "";
+  write($("restarting-words"), far ? "It starts again from its beginning, for both of you."
+    : "It starts again as if you had switched it off and on. What you saved inside the game "
+      + "stays, and this point is kept as a moment.");
   openDialog($("restarting"));
 }
 $("restart").addEventListener("click", askRestart);
@@ -624,6 +638,7 @@ function invite(who, level) {
   tell({type: "second", who, level: Number(level)});
 }
 function askSecond() {
+  $("with-far").hidden = !meetFriend;
   const [who = "nobody", level = 2] = (settings.seconds[game.id] ?? (game.partner ? "ai 2" : ""))
     .split(" ").filter(Boolean);
   $("with-ai").hidden = $("with-both").hidden = !game.partner;
@@ -651,8 +666,24 @@ $("seconds").addEventListener("close", () => {
     return;
   }
   const who = chosenWho(), level = $("level").value;
+  if (who === "far") return meetFriend();
   remember(/ai|both/.test(who) ? `${who} ${level}` : who);
   invite(who, level);
+});
+/* A game over the internet: which player this is, or 0. */
+let far = 0;
+const WAITING = {paused: "Your friend has paused", slow: "Waiting for your friend",
+  weak: "The connection is weak"};
+function showFar(player) {
+  far = player;
+  $("play").classList.toggle("far", far > 0);
+  if (far) note(far === 1 ? "Your friend is here. If the game asks, choose two players in its menu."
+    : "You have the second controller. The keys are your usual ones.");
+}
+$("both-back").addEventListener("click", () => {
+  tell({type: "together"});
+  sound.cut();
+  $("screens").focus({preventScroll: true});
 });
 $("seconds-cancel").addEventListener("click", () => $("seconds").close(""));
 /* What to choose in the menu of the game is told as long as the AI waits for it, and at most half
