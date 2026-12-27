@@ -58,6 +58,11 @@ own licence. Two of these, Snes9x and Genesis Plus GX, may not be used commercia
 - **Play with a trained AI**, beside you or against you, each easy, medium or hard. See [an AI
   teammate](#an-ai-teammate).
 - **Play with a friend** at the same computer, both on one keyboard or with a gamepad.
+- **Play with a friend over the internet**: you send a link in any messenger, your friend sends
+  an answer back, and your two browsers connect directly. Only buttons and checksums travel,
+  never a game or a save. Each of you can find out the other's internet address, and a public
+  server of Cloudflare sees both. Between some networks it does not work ([how, and
+  what is shared](web/play/engine/README.md#two-players-over-the-internet)).
 - **Rewind** by holding **R** or the button on the screen, or drag the strip of pictures to
   any earlier moment.
 - **Keep a moment** before something difficult, and go back to it on another day.
