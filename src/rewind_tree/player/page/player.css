@@ -15,7 +15,9 @@
 
 .last { display: flex; align-items: center; gap: clamp(28px, 4vw, 64px);
   padding: 40px clamp(24px, 5vw, 88px); }
-.last .picture { flex: none; box-shadow: var(--shade); background: var(--sunk); }
+.last .picture { box-shadow: var(--shade); background: var(--sunk); }
+/* The words keep what they need, and the picture gives way to them. */
+.last > :not(.picture) { flex: 1 0 280px; min-width: 0; }
 .last .gb { width: 480px; aspect-ratio: 160 / 144; }
 .last .gba { width: 480px; aspect-ratio: 240 / 160; }
 .last .ds { width: 512px; aspect-ratio: 256 / 192; }
@@ -232,11 +234,20 @@ progress::-moz-progress-bar { background: var(--now); }
 /* ---- buttons for thumbs ---- */
 
 .pads button { touch-action: none; }
-.pad { display: grid; justify-items: center; align-content: center; gap: 12px; }
+/* What is small stands in pairs, so that no console's buttons need more height than a phone
+   has. Smaller windows below only change these sizes: a button of the cross, the place and
+   the size of one of four, and the place of one of two. */
+.pads { --cell: 50px; --face: 54px; --slope: 75px; }
+.pad { display: flex; flex-wrap: wrap; justify-content: center; align-content: safe center;
+  gap: 12px 6px; box-sizing: content-box; width: max(132px, 3 * var(--cell)); }
+.pad.right { flex-direction: row-reverse; }   /* what is outside at the left is so here, too */
+.pad.right > [data-hold=y] { order: -1; }
 .pad .button { font-size: 18px; }
-.pad .small { min-height: 40px; min-width: 74px; font-size: 14px; }
+.pad .small { min-height: 40px; min-width: calc(50% - 3px); padding-inline: 6px;
+  font-size: 14px; }
 .cross, .faces { display: grid; touch-action: none; }
-.cross { grid-template: repeat(3, 50px) / repeat(3, 50px); }
+.faces { flex: 0 0 100%; justify-content: center; }
+.cross { grid-template: repeat(3, var(--cell)) / repeat(3, var(--cell)); }
 .cross .button { padding: 0; min-height: 0; }
 .cross [data-hold=up] { grid-area: 1 / 2; border-radius: 12px 12px 4px 4px; }
 .cross [data-hold=left] { grid-area: 2 / 1; border-radius: 12px 4px 4px 12px; }
@@ -245,12 +256,16 @@ progress::-moz-progress-bar { background: var(--now); }
 .cross [data-hold=left] .i { transform: rotate(-90deg); }
 .cross [data-hold=right] .i { transform: rotate(90deg); }
 .cross [data-hold=down] .i { transform: rotate(180deg); }
-.faces .button { width: 54px; height: 54px; min-height: 0; padding: 0; border-radius: 50%; }
-.faces { grid-template: repeat(3, 50px) / repeat(3, 50px); place-items: center; }
+.faces .button { width: var(--face); height: var(--face); min-height: 0; padding: 0;
+  border-radius: 50%; }
+.faces { grid-template: repeat(3, var(--cell)) / repeat(3, var(--cell)); place-items: center; }
 .faces [data-hold=x] { grid-area: 1 / 2; } .faces [data-hold=y] { grid-area: 2 / 1; }
 .faces [data-hold=a] { grid-area: 2 / 3; } .faces [data-hold=b] { grid-area: 3 / 2; }
-[data-pad=slope] .faces { grid-template: 75px 75px / 75px 75px; }
-:is([data-pad=slope], [data-pad=row]) .faces .button { width: 66px; height: 66px; }
+[data-pad=slope] .faces { grid-template: repeat(2, var(--slope)) / repeat(2, var(--slope)); }
+[data-pad=slope] .faces .button { width: max(38px, var(--slope) - 9px, min(42px, var(--slope)));
+  height: max(38px, var(--slope) - 9px, min(42px, var(--slope))); }
+:is([data-pad=row], [data-pad=one]) .pad.right { width: 150px; }
+[data-pad=row] .faces .button { width: 66px; height: 66px; }
 [data-pad=slope] .faces [data-hold=a] { grid-area: 1 / 2; }
 [data-pad=slope] .faces [data-hold=b] { grid-area: 2 / 1; }
 [data-pad=row] .faces { grid-template: 75px / 75px 75px; }
@@ -258,6 +273,7 @@ progress::-moz-progress-bar { background: var(--now); }
 [data-pad=row] .faces [data-hold=b] { grid-area: 1 / 1; }
 [data-pad=one] .faces { grid-template: 104px / 150px; }
 [data-pad=one] .faces .button { grid-area: 1 / 1; width: 100px; height: 100px; }
+[data-pad=six] .pad.right { width: 162px; }
 [data-pad=six] .faces { grid-template: 56px 56px / repeat(3, 54px); }
 [data-pad=six] .faces .button { grid-area: auto; width: 50px; height: 50px; }
 [data-pad=six] .faces [data-hold=y] { grid-area: 2 / 1; }
@@ -322,15 +338,21 @@ dialog > .row { margin-top: 22px; justify-content: flex-end; }
 .who label:has(:checked) { background: var(--track); }
 .who input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--now); }
 .who b { display: block; color: var(--ink); }
-.level { display: grid; gap: 3px; font-size: 13px; color: var(--soft); }
+.level { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: 13px;
+  color: var(--soft); }
 .level select { font-size: 15px; }
 dialog form > .row { margin-top: 22px; justify-content: flex-end; }
+/* However long the choice is, its buttons stay in sight. */
+#seconds { padding-bottom: 0; }
+#seconds form > .row { position: sticky; bottom: 0; margin-top: 10px;
+  padding-block: 12px 24px; background: var(--ground); }
 #key-help, .pad-help { color: var(--soft); margin: 2px 0 10px; }
 .pad-help { margin: 14px 0; }
 .keys { columns: 3; column-gap: 32px; }
 .keys div { display: flex; align-items: center; justify-content: space-between;
   break-inside: avoid; padding: 2px 0; }
 .keys .button { min-width: 118px; min-height: 34px; }
+@media (pointer: coarse) { .keys .button { min-height: 44px; } }
 #restart-too { display: none; }   /* on phones, where the top has no room for it */
 
 /* ---- other windows ---- */
@@ -400,12 +422,27 @@ dialog form > .row { margin-top: 22px; justify-content: flex-end; }
 @media (max-width: 380px) {
   .rewind { font-size: 14px; padding-inline: 8px; gap: 8px; }
 }
+@media (max-width: 340px) { .rewind .i { display: none; } }   /* its words tell more */
 @media (max-width: 760px) and (orientation: portrait) {
   .with-pads { grid-template: "top top" auto "stage stage" minmax(0, 1fr) "deck deck" auto
     "left right" auto / minmax(0, 1fr) minmax(0, 1fr) !important; }
   .pad { padding-block: 6px max(16px, env(safe-area-inset-bottom)); }
   .pad.left { justify-self: start; }
   .pad.right { justify-self: end; }
+}
+/* A phone whose browser shows its bars: everything gives a little, so that the picture does
+   not have to give it all. */
+@media (max-width: 760px) and (max-height: 740px) and (orientation: portrait) {
+  .top { padding-block: 0; }
+  #tape { height: 40px; }
+  .with-pads .deck { gap: 6px; padding-block: 2px 6px; }
+  .pads { --cell: 46px; --face: 46px; --slope: 60px; }
+  .pad { row-gap: 8px; padding-block: 4px max(10px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 760px) and (max-height: 600px) and (orientation: portrait) {
+  .whole { display: none; }
+  .pads { --cell: 42px; --face: 42px; --slope: 54px; }
+  .pad { row-gap: 6px; }
 }
 @media (max-height: 700px) and (min-width: 861px) {
   .last { padding-block: 26px; }
@@ -425,7 +462,8 @@ dialog form > .row { margin-top: 22px; justify-content: flex-end; }
   #screens { --edge: 6px; --foot: 6px; }
   #screens::before { border-radius: 7px 7px 7px 14px; }
   #made { display: none; }
-  .deck { grid-template: "rewind time row" / auto minmax(0, 1fr) auto; padding: 0 16px 6px; }
+  .deck { grid-template: "rewind time row" / auto minmax(0, 1fr) auto;
+    padding: 0 16px max(0px, 6px - env(safe-area-inset-bottom, 0px)); }
   .deck .row { display: flex; flex-wrap: nowrap; }
   :is(#keep, #pause, #ai) span { position: absolute; clip-path: inset(50%); }
   #ai b { display: inline; }
@@ -433,6 +471,19 @@ dialog form > .row { margin-top: 22px; justify-content: flex-end; }
   #tape { height: 44px; }
   .rewind { min-height: 44px; padding-inline: 14px; font-size: 14px; }
   .rewind kbd, .whole { display: none; }
-  .pad { gap: 6px; }
-  .cross, .faces { grid-template: repeat(3, 46px) / repeat(3, 46px); }
+  /* 88px are for the lines above and below. Of the rest, small buttons and gaps take two
+     rows, or three on the console that has two crosses. */
+  .pads { --room: calc(100dvh - 88px - max(6px, env(safe-area-inset-bottom, 0px)));
+    --cell: clamp(38px, (var(--room) - 98px) / 3, 46px); --face: var(--cell);
+    --slope: clamp(44px, (var(--room) - 98px) / 2, 75px); }
+  .pad { row-gap: 6px; }
+  .pad.right:has(> [data-hold=y]:not([hidden])) {
+    --slope: clamp(36px, (var(--room) - 140px) / 2, 75px); }
+  dialog { max-height: calc(100dvh - 12px); padding: 14px 22px; }
+  #seconds { width: min(780px, 100% - 24px); }
+  #seconds form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px;
+    align-items: end; }
+  .who { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; margin-block: 8px; }
+  .level { margin-bottom: 14px; }
+  #seconds form > .row { grid-column: 2; margin-top: 0; padding-block: 12px 14px; }
 }
