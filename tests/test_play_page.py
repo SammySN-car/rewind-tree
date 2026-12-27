@@ -746,6 +746,28 @@ def test_on_a_phone_no_button_of_any_console_is_under_another(site, width, heigh
     assert result == {"wrong": [], "narrow": []}
 
 
+def test_the_question_who_plays_too_keeps_its_buttons_in_sight(site):
+    page = open_free(site, "kites", 844, 390)
+    for width, height in ((844, 390), (667, 320), (360, 640)):
+        page(
+            "Emulation.setDeviceMetricsOverride",
+            width=width,
+            height=height,
+            deviceScaleFactor=2,
+            mobile=True,
+        )
+        page.wait(f"innerWidth === {width}")
+        seen = page.js(
+            """const dialog = document.querySelector("#seconds");
+            dialog.showModal();
+            const {bottom, right} = dialog.querySelector("[value=play]")
+              .getBoundingClientRect();
+            dialog.close();
+            return [bottom <= innerHeight, right <= innerWidth]"""
+        )
+        assert seen == [True, True], (width, height)
+
+
 @pytest.mark.parametrize("width", [521, 600, 768])
 def test_on_a_tablet_the_last_game_leaves_room_for_the_words(site, width):
     page = open_free(site, "kites", width, 1024)

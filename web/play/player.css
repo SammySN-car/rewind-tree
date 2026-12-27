@@ -338,15 +338,21 @@ dialog > .row { margin-top: 22px; justify-content: flex-end; }
 .who label:has(:checked) { background: var(--track); }
 .who input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--now); }
 .who b { display: block; color: var(--ink); }
-.level { display: grid; gap: 3px; font-size: 13px; color: var(--soft); }
+.level { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: 13px;
+  color: var(--soft); }
 .level select { font-size: 15px; }
 dialog form > .row { margin-top: 22px; justify-content: flex-end; }
+/* However long the choice is, its buttons stay in sight. */
+#seconds { padding-bottom: 0; }
+#seconds form > .row { position: sticky; bottom: 0; margin-top: 10px;
+  padding-block: 12px 24px; background: var(--ground); }
 #key-help, .pad-help { color: var(--soft); margin: 2px 0 10px; }
 .pad-help { margin: 14px 0; }
 .keys { columns: 3; column-gap: 32px; }
 .keys div { display: flex; align-items: center; justify-content: space-between;
   break-inside: avoid; padding: 2px 0; }
 .keys .button { min-width: 118px; min-height: 34px; }
+@media (pointer: coarse) { .keys .button { min-height: 44px; } }
 #restart-too { display: none; }   /* on phones, where the top has no room for it */
 
 /* ---- other windows ---- */
@@ -473,4 +479,11 @@ dialog form > .row { margin-top: 22px; justify-content: flex-end; }
   .pad { row-gap: 6px; }
   .pad.right:has(> [data-hold=y]:not([hidden])) {
     --slope: clamp(36px, (var(--room) - 140px) / 2, 75px); }
+  dialog { max-height: calc(100dvh - 12px); padding: 14px 22px; }
+  #seconds { width: min(780px, 100% - 24px); }
+  #seconds form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px;
+    align-items: end; }
+  .who { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; margin-block: 8px; }
+  .level { margin-bottom: 14px; }
+  #seconds form > .row { grid-column: 2; margin-top: 0; padding-block: 12px 14px; }
 }
