@@ -70,7 +70,13 @@ def see(page: Page, selector: str, seconds: float = 30) -> None:
 def invite(page: Page, url: str, game: str) -> str:
     """The first player's way to the link."""
     page("Page.navigate", url=f"{url}#play/{game}")
-    page.wait("document.querySelector('#play').dataset.system")
+    page.wait(
+        "document.querySelector('#play').dataset.system || "
+        "document.querySelector('#before').open"
+    )
+    if page.js("document.querySelector('#before').open"):
+        push(page, "#before-play")  # a game with a warning
+        page.wait("document.querySelector('#play').dataset.system")
     asked = page.js("asked.length")
     if not page.js("document.querySelector('#seconds').open"):
         push(page, "#second")
@@ -186,6 +192,11 @@ def test_the_two_of_them_pause_go_back_and_leave(pair):
     push(two, "#again")  # alone, as if nothing had been
     two.wait("!document.querySelector('#play').classList.contains('far')")
     see(two, "#rewind")
+    # A later trouble is no matter of the two of them any more.
+    two.js("""newest.dispatchEvent(new MessageEvent("message",
+      {data: {type: "error", text: "Some trouble."}}))""")
+    see(two, "#message")
+    assert "no longer play together" not in text(two, "#message")
 
 
 def test_a_place_of_before_is_not_touched(pair):
@@ -325,9 +336,16 @@ def test_a_file_of_their_own_must_be_the_same(pair, tmp_path):
         page("Page.setInterceptFileChooserDialog", enabled=False)
 
 
-def test_a_closed_page_is_told(pair):
+def test_a_warning_comes_first_and_a_closed_page_is_told(pair):
     one, two, url = pair
-    meet(one, two, url, "air-hockey")
+    link = invite(one, url, "thwaite")
+    two("Page.navigate", url=link)
+    see(two, "#far-ask")
+    assert "flashing lights" in text(two, "#far-ask")  # before anybody joins
+    push(two, "#far-go")
+    see(two, "#far-send")
+    paste(one, two.js("document.querySelector('#far-code').value"))
+    together(one, two)
     same(one, two, 4)
     two("Page.navigate", url="about:blank")
     see(one, "#message", 60)
