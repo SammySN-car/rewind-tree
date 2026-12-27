@@ -957,6 +957,25 @@ def test_enter_in_the_question_for_the_second_player_means_play(site):
     page.wait("document.querySelector('#note').hidden")
 
 
+def test_a_pause_in_one_game_is_none_in_the_next(site):
+    """The question for the second player pauses the game, also after such a pause."""
+    page = show(site)
+    page.js("localStorage.setItem('many', '1'); 0")
+    page("Page.navigate", url="about:blank")
+    page("Page.navigate", url=site[1] + "#play/lantern")
+    playing(page)
+    push(page, "#pause")
+    page.wait("!document.querySelector('#paused').hidden")
+    push(page, "#leave")
+    page.wait("!document.querySelector('#front').hidden")
+    page.js("engine.log.length = 0; location.hash = '#play/many-6'; 0")
+    page.wait("document.querySelector('#seconds')?.open")
+    page.wait("engine.active.seen.paused === true")
+    page.press_enter()
+    page.wait("engine.active.seen.paused === false")
+    assert [one["on"] for one in said(page, "pause")] == [True, False]
+
+
 def test_only_who_plays_with_the_ai_is_told_about_its_menu(site):
     page = with_a_partner(site)
     page.js("document.querySelector('#seconds [value=friend]').click(); 0")
