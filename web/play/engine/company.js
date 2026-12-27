@@ -19,9 +19,9 @@ export class Company {
       bit: name => BUTTONS.indexOf(name) + side * PLAYER}));
     // Two that are equally sure can take for ever, so one of them is less so: `looser`.
     if (this.alone) this.partners[1].most = about.looser ?? Infinity;
-    // `still` and `lost` count the frames without a button and without a round. `helped`:
-    // somebody has pressed a button since the last round.
-    Object.assign(this, {about, fps, script: null, still: 0, lost: 0, title: false, helped: false,
+    // `still` and `lost` count the frames without a button and without a round, and `round` those
+    // of a round. `helped`: somebody has pressed a button since the last round.
+    Object.assign(this, {about, fps, script: null, still: 0, lost: 0, round: 0, title: false, helped: false,
       waits: null});
   }
   /* Whether nobody plays, and somebody only watches. */
@@ -34,7 +34,7 @@ export class Company {
      always. */
   arrived({frame, born}) {
     const {watch} = this.about, since = frame - born;
-    [this.still, this.lost, this.title] = [0, 0, false];
+    [this.still, this.lost, this.round, this.title] = [0, 0, 0, false];
     this.script = this.alone && born !== null && watch && since < watch[0][0] + LATE * this.fps
       ? watch : null;
     if (this.script) this.begun = Math.max(born, frame - watch[0][0]);
@@ -67,16 +67,19 @@ export class Company {
     // In a game for one the AI cannot join.
     this.waits = !on && (about.alone && fits(ram, about.alone) ? "alone" : menu);
     this.helped = !on && (this.helped || !!held);
+    this.round = on ? this.round + 1 : 0;
     this.lost = on || this.script ? 0 : this.lost + 1;
     this.still = this.lost && !both ? this.still + 1 : 0;
     this.title = this.still > TITLE * this.fps && !!about.title && fits(ram, about.title);
     return both;
   }
-  /* Two AIs have come to the end of the game, or are lost in its menus. Somebody who has pressed
+  /* Two AIs have come to the end of the game, or are lost in its menus, or nobody wins a round for
+     `long` seconds, in a game where two that defend well can go on for ever. Somebody who has pressed
      a button there may have begun a game of their own, which nobody may end. */
   get stuck() {
     return this.#findsItsWay && !this.helped
-      && (this.title || this.still > STILL * this.fps || this.lost > LOST * this.fps);
+      && (this.round > (this.about.long ?? Infinity) * this.fps || this.title
+        || this.still > STILL * this.fps || this.lost > LOST * this.fps);
   }
 
   /* Somebody has pressed a button. Returns whether they take the first controller from the AI

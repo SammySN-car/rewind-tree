@@ -1152,10 +1152,13 @@ def test_two_ais_begin_anew_when_there_is_no_round_for_long(page):
       const lost = company([0, 1],
         {menu: [{side: 0, when: [[4, 0]], press: ["a"]}], watch: null});
       seen.push(patience(lost));
+      // Two that defend well can go on for ever in some games.
+      ram[4] = 1;
+      seen.push(patience(company([0, 1], {long: 60})));
       return seen;
     """
     )
-    assert result == [16, False, None, 2, 45]
+    assert result == [16, False, None, 2, 45, 60]
 
 
 def test_nobody_who_has_pressed_a_button_loses_their_game(page):
@@ -1183,10 +1186,12 @@ def test_nobody_who_has_pressed_a_button_loses_their_game(page):
       seen.push(patience(two));
       // With only one AI it is always the visitor's game.
       seen.push(patience(company([1])));
+      ram[4] = 1;
+      seen.push(patience(company([1], {long: 60})));
       return seen;
     """
     )
-    assert result == [True, False, None, None, "alone", 15, None]
+    assert result == [True, False, None, None, "alone", 15, None, None]
 
 
 def test_the_ai_does_not_play_in_a_game_for_one(page):
