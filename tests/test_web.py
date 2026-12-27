@@ -1065,6 +1065,14 @@ def test_a_phone_shows_what_belongs_together(browser, width, height):
     page("Emulation.setTouchEmulationEnabled", enabled=False)
 
 
+def test_a_small_phone_shows_buttons_without_scrolling(browser):
+    page, url = browser
+    page.open(url, 390, 664)
+    for one in ("[data-hold=up]", "[data-hold=left]", "[data-hold=rewind]"):
+        box = f"document.querySelector('{one}').getBoundingClientRect()"
+        assert 0 < page.js(f"{box}.bottom") <= 664, one
+
+
 def test_everything_that_can_be_operated_has_a_name(browser):
     page, url = browser
     page.open(url)

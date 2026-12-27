@@ -3,10 +3,12 @@
 
 import {isFlash} from "./flash.js";
 import {load} from "./load.js";
-import {alone, carryOver, forget as forgetIn, read, readAll, write} from "./store.js";
+import {alone, carryOver, forget as forgetIn, keepsNothing, read, readAll, write}
+  from "./store.js";
 import {unpacked} from "./zip.js";
 import {findIn, joined, nextSave, restored, versions} from "./saves.js";
 import {SYSTEMS} from "./systems.js";
+import {reason} from "./words.js";
 
 const GAMES = new URL("../games/", import.meta.url);
 const QUIET = 3000, ANSWERS = 5;      // milliseconds between two questions, and how many may
@@ -178,7 +180,10 @@ function letGo() {
 export function open(what, online = null) {
   const channel = new Channel();
   channel.online = online;
-  channel.begin(what).catch(error => channel.fail(error.message));
+  channel.begin(what).catch(error => {
+    console.warn(error);
+    channel.fail(reason(error, "This game could not be opened. Try it again").replace(/$/, "."));
+  });
   return channel;
 }
 
@@ -236,7 +241,9 @@ class Channel {
   }
   async #fetch({file, sha256}) {
     const parts = await load(new URL(`${file}?${sha256.slice(0, 8)}`, GAMES))
-      .catch(error => { throw new Error(`The game could not be loaded: ${error.message}.`); });
+      .catch(error => {
+        throw new Error(`The game could not be loaded: ${reason(error, "it did not arrive")}.`);
+      });
     // Its name tells which console it is for: not every game says so itself.
     return unpacked(new File(parts, file.split("/").at(-1)));
   }
@@ -470,10 +477,13 @@ export async function support() {
   if (!navigator.locks) lacks.push("locks");
   if (lacks.length)
     return `This browser lacks something that the games need (${lacks.join(", ")}). Try a newer one.`;
+  const lost = await keepsNothing();
+  if (lost) return lost;
   try {
     await read("games", "");
   } catch (error) {
-    return `The games need a place for their saves, but ${error.message}.`;
+    console.warn(error);
+    return `You can play only when there is a place for saves, but ${reason(error)}.`;
   }
   return "";
 }

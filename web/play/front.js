@@ -7,6 +7,7 @@ import {forgetSettings} from "./settings.js";
 import {about, search, shelves} from "./shop.js";
 import {closeGame, note, openGame} from "./view.js";
 import {ENDINGS, SYSTEMS} from "./engine/systems.js";
+import {failed, reason} from "./engine/words.js";
 import {unzip} from "./engine/zip.js";
 
 /* Whoever needs the newest version of the page gets all of its files again, see `renew` in
@@ -99,7 +100,7 @@ function item(game) {
 function showLast(game) {
   $("last").hidden = !game;
   $("hero").hidden = !!game;
-  $("open-place").prepend(openButton);
+  $("open-place").append(openButton);
   if (!game) {
     $("last").replaceChildren();
     return;
@@ -110,17 +111,21 @@ function showLast(game) {
   const again = missing(game)
     ? [make("p", {className: "again", textContent: "You will be asked for its file again."})] : [];
   $("last").replaceChildren(picture(game), make("div", {},
-    make("h2", {textContent: game.title}),
+    make("h2", {textContent: game.title, tabIndex: -1}),
     make("p", {textContent: `${nameOf(game.system)}, played for ${howLong(game.seconds_played)}.`}),
     ...again, make("div", {className: "row"}, go, openButton),
     $("invite").content.cloneNode(true)));
 }
+/* The first heading that is there: of the page, or of the game that was played last. Who comes back
+   from a game with the keyboard goes on from it. */
+const TOP = "#heading, #last h2";
+const focusTop = () => $("front").querySelector($("hero").hidden ? "#last h2" : "#heading")
+  ?.focus({preventScroll: true});
 function show() {
   const time = game => Date.parse(game.last_played) || 0;
   const [last] = games.filter(game => game.last_played && game.playable)
     .sort((a, b) => time(b) - time(a));
   showLast(last);
-  openButton.classList.toggle("now", !last);
   const mine = games.filter(game => game.own).sort((a, b) => time(b) - time(a));
   $("mine-part").hidden = !mine.length;
   $("mine").replaceChildren(...mine.map(item));
@@ -133,6 +138,7 @@ const FEW = 8;             // games of a shelf that are shown at first
 const opened = new Set();  // shelves that show all of theirs
 function showFree() {
   const free = games.filter(game => !game.own), many = free.length > FEW;
+  $("how-many").textContent = free.length;
   $("finder").hidden = !many;
   const systems = [...new Set(free.map(game => game.system))];
   const menu = $("of-console"), chosen = menu.value;
@@ -178,13 +184,16 @@ async function load() {
     games = found;
     $("front-says").textContent = "";
     if (same) return showRoom();
-    const place = document.activeElement?.closest("#front a")?.getAttribute("href");
+    const at = document.activeElement, place = at?.closest("#front a")?.getAttribute("href");
+    const top = !!at?.matches(TOP);
     show();
+    if (top) focusTop();
     if (place) document.querySelector(`#front a[href="${CSS.escape(place)}"]`)
       ?.focus({preventScroll: true});
   } catch (error) {
-    $("front-says").textContent = `The list of games could not be loaded (${error.message}). `
-      + "Please reload the page.";
+    console.warn(error);
+    $("front-says").textContent = "The list of games could not be loaded. Look at your connection, "
+      + "then reload the page.";
   }
   showRoom();
 }
@@ -220,14 +229,18 @@ $("game-file").multiple = true;
 $("patch-file").dataset.endings = ".ips,.ups,.bps,.xdelta,.vcdiff";
 
 async function openFiles(chosen) {
+  opening.others = 0;
   const zip = chosen.find(({name}) => /\.zip$/i.test(name));
   if (zip && !chosen.some(file => GAME.test(file.name))) {
     try {
-      const game = await unzip(zip, name => GAME.test(name));
+      const inside = [];   // a Mac adds names that begin with "._"
+      await unzip(zip, name => void (GAME.test(name) && !name.startsWith("._") && inside.push(name)));
+      const game = await unzip(zip, name => name === inside[0]);
+      opening.others = game && inside.length - 1;
       if (game) chosen = [...chosen, game];
       else opening.empty = true;
     } catch (error) {
-      opening.empty = error.message;
+      opening.empty = reason(error, "this .zip file is damaged");
     }
   }
   const patch = chosen.find(file => PATCH.test(file.name));
@@ -290,8 +303,9 @@ async function look() {
   try {
     found = await engine.inspect(file, patch, bar, {signal});
   } catch (error) {
-    found = {ok: false, problem: `The file could not be read (${error.message}). It may have `
-      + "been moved or deleted. Choose it again."};
+    console.warn(error);
+    found = {ok: false, problem: "The file could not be read. It may have been moved or deleted. "
+      + "Choose it again."};
   }
   if (turn !== opening.turn) return;
   clearTimeout(opening.timer);
@@ -301,7 +315,9 @@ async function look() {
   $("opening-title").textContent = found.title ?? expect?.title ?? file.name;
   $("opening-says").textContent = found.ok ? `${nameOf(found.system)} game, ${size(file.size)}.`
     : found.problem ?? "This file is not a game that can be played here.";
-  const words = [found.warning];
+  const words = [found.warning], {others} = opening;
+  if (others) words.push(`There ${others > 1 ? `are ${others} more games` : "is one more game"} in this `
+    + ".zip file. To play another one, unpack it and choose that file.");
   if (found.ok && expect && expect.id !== found.id)
     words.unshift(`This is not the same file as for ${expect.title}, so it does not go on with `
       + "those saves. It is a game of its own.");
@@ -419,7 +435,7 @@ async function exportSave({id, title}, n = 0, when = undefined) {
     return unfinished ? "The save was exported, but the game had not finished writing it. "
       + "It may not work." : "The save was exported.";
   } catch (error) {
-    return `The save could not be exported: ${error.message}`;
+    return failed("The save could not be exported", error);
   }
 }
 $("export").addEventListener("click", async () => sayManaging(await exportSave(managed)));
@@ -445,7 +461,7 @@ $("import").addEventListener("click", () => choose("save-file", async ([file]) =
     await engine.importSave(managed.id, file);
     sayManaging("The save was imported. The game starts again with it.");
   } catch (error) {
-    sayManaging(`The save could not be imported: ${error.message}`);
+    sayManaging(failed("The save could not be imported", error));
   }
 }));
 $("keep-now").addEventListener("change", async () => {
@@ -456,7 +472,7 @@ $("keep-now").addEventListener("change", async () => {
       : "The file was deleted from this browser. Your saves are still here.");
   } catch (error) {
     $("keep-now").checked = !on;
-    sayManaging(`That did not work: ${error.message}`);
+    sayManaging(failed("That did not work", error));
   }
 });
 /* Buttons that delete ask once more, in their own place. */
@@ -487,8 +503,8 @@ for (const [id, act] of [
     try {
       await act();
     } catch (error) {
-      if (id === "forget") sayManaging(`That did not work: ${error.message}`);
-      else $("room").textContent = `That did not work: ${error.message}`;
+      if (id === "forget") sayManaging(failed("That did not work", error));
+      else $("room").textContent = failed("That did not work", error);
     }
   });
   button.addEventListener("blur", () => sure(button, false));
@@ -549,7 +565,8 @@ $("trouble-close").addEventListener("click", () => { $("trouble").hidden = true;
 
 /* A game over the internet has other words, and begins only once: whoever goes on after it plays
    alone. */
-const FAR = {error: ["You no longer play together", "", "Play it alone"]};
+const NO_LONGER = ["You no longer play together", "", "Play it alone"];
+const FAR = {error: NO_LONGER, unstarted: NO_LONGER};
 let together = null;       // {id, online} of the one that comes next
 function playTogether(id, online) {
   together = {id, online};
@@ -614,7 +631,7 @@ async function route() {
     called();
     if (!was) return;
     scrollTo(0, scrolled);
-    $("heading").focus({preventScroll: true});
+    focusTop();
     await load();
     setTimeout(() => $("front").hidden || $("managing").open || load(), 1200);
     return;
@@ -629,8 +646,10 @@ async function route() {
     route();
     if (words.length) warn(game, words);
     else if (game) ask(game);
+    else $("unknown").hidden = !games.length;
     return;
   }
+  $("unknown").hidden = true;
   scrolled = scrollY;
   for (const dialog of document.querySelectorAll("#front ~ dialog[open]")) dialog.close();
   $("front").hidden = true;
@@ -639,7 +658,7 @@ async function route() {
   const connect = () => {
     const once = online;
     online = null;
-    if (!once) messages.error = MESSAGES.error;   // from now on alone
+    if (!once) messages.error = messages.unstarted = undefined;   // from now on alone
     const channel = chosen || game.own ? engine.open(chosen ?? id, once) : playFree(game, once);
     return channel instanceof Promise ? channel.then(it => told(id, it, once))
       : told(id, channel, once);
@@ -659,7 +678,7 @@ async function route() {
         await engine.remember(id, true);
         navigator.storage?.persist?.();
       } catch (error) {
-        note(`The game's file could not be kept: ${error.message}`);
+        note(failed("The game's file could not be kept", error));
       }
     }});
 }

@@ -3,6 +3,7 @@
 
 import {inspect} from "./engine/client.js";
 import {SYSTEMS} from "./engine/systems.js";
+import {failed, reason} from "./engine/words.js";
 import {unzip} from "./engine/zip.js";
 import {BadCode, Meeting, readCode} from "./meeting.js";
 import {openDialog} from "./view.js";
@@ -125,7 +126,7 @@ export function invite(game, play) {
         show("far-send", "Invite your friend");
         $("far-copy").focus();
       } catch (error) {
-        if (mine === turn) end(`This browser could not make an invitation: ${error.message}.`,
+        if (mine === turn) end(failed("This browser could not make an invitation", error),
           undefined, more);
       }
     }});
@@ -138,7 +139,7 @@ async function take(now, text) {
     await now.accept(found);
   } catch (error) {
     if (mine === turn) $("far-says").textContent = error instanceof BadCode ? error.message
-      : `This answer does not work: ${error.message}.`;
+      : failed("This answer does not work", error);
     return false;
   }
   if (mine !== turn) return true;
@@ -238,7 +239,8 @@ function choose(found, play, game) {
       return join(found, play, {...game, files: {file, patch}});
     } catch (error) {
       if (mine !== turn) return;
-      problem(error.message);
+      console.warn(error);
+      problem(`${reason(error, "This file could not be read. Choose it again")}.`);
       $("far-go").disabled = false;
     }
   };
@@ -261,6 +263,6 @@ async function join(found, play, game) {
     show("far-send", "One more step");
     $("far-copy").focus();
   } catch (error) {
-    if (mine === turn) end(`This browser could not make an answer: ${error.message}.`);
+    if (mine === turn) end(failed("This browser could not make an answer", error));
   }
 }

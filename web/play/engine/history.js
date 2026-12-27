@@ -7,6 +7,7 @@
    handed over and given back, and are zero after the end of the state. */
 
 import {CHORES, through} from "./pictures.js";
+import {reason} from "./words.js";
 
 const PAGE = 256;
 const pages = length => Math.ceil(length / PAGE);
@@ -164,7 +165,7 @@ if (globalThis.WorkerGlobalScope) {
           .filter(buffer => buffer instanceof ArrayBuffer);
         postMessage({id: data.id, value}, moved);
       } catch (error) {
-        postMessage({id: data.id, error: error.message});
+        postMessage({id: data.id, error: reason(error, "the browser could not do it")});
       }
     });
   };

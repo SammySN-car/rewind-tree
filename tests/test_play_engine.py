@@ -2873,8 +2873,53 @@ def inspect(page: Page, data: str, patch: str = "null") -> dict:
     return page.js(f"return await engine.inspect({data}, {patch})")
 
 
+def free(name: str) -> bytes:
+    (game,) = (game for game in GAMES if game["id"] == name)
+    return (PLAY / "games" / game["file"]).read_bytes()
+
+
+def test_a_name_that_says_nothing_gives_way_to_a_sure_mark(page):
+    """A .sfc file has no mark. One with that name and the mark of another console is of
+    that one, but the checksum of a Game Boy game alone fits many files by chance."""
+    for data, system in (
+        (free("thwaite"), "NES"),
+        (free("libbet"), "GB"),
+        (GAME, "SNES"),  # without the picture that each Game Boy looks for
+        (bytes(32768), "SNES"),
+    ):
+        found = inspect(page, file(data, "own.sfc"))
+        assert found["ok"] and found["system"] == system, found
+
+
+def test_a_picture_with_nothing_on_it_is_not_what_a_game_is_remembered_by(page):
+    result = page.js(f"""
+      const file = {file(GAME)}, id = "{sha(GAME)}", covers = [];   // all of one colour
+      const play = async () => {{
+        const game = await start({{file}});
+        await game.frames(150);
+        await game.close();
+        covers.push((await store.read("games", id)).cover);
+      }};
+      await play();
+      await store.update("games", id, about => ({{...about, cover: "data:,before"}}));
+      await play();
+      const other = await start("thwaite");
+      await other.frames(200);
+      await other.close();
+      const game = (await engine.games()).find(({{id}}) => id === "thwaite");
+      return [...covers, game.cover.slice(0, 5)];
+    """)
+    assert result == [None, "data:,before", "data:"]
+
+
 def test_files_that_are_no_whole_game(page):
     delve = (PLAY / "games" / "delve" / "game.bin").read_bytes()
+    thwaite, tilt = (
+        free("thwaite"),
+        free("super-tilt-bro"),
+    )  # with the two kinds of header
+    trained = bytearray(thwaite)
+    trained[6] |= 4  # it says that there are 512 bytes more
     turned = bytearray(GAME)
     turned[0x140] ^= 1
     for data, name, words in (
@@ -2886,12 +2931,19 @@ def test_files_that_are_no_whole_game(page):
         (bytes(turned), "turned.gb", "no Game Boy game"),
         (delve[:0x300], "short.nds", "its end is missing"),
         (delve[:0x100], "shorter.nds", "no Nintendo DS game"),
+        (thwaite[:-1], "short.nes", "its end is missing"),
+        (tilt[: len(tilt) // 2], "short.nes", "its end is missing"),
+        (bytes(trained), "trained.nes", "its end is missing"),
+        (doom_wad(b"IWAD")[:-1], "short.wad", "its end is missing"),
+        (b"IWAD", "shorter.wad", "its end is missing"),
         (doom_wad(b"PWAD"), "levels.wad", "only adds to a game"),
         (bytes(5000), "zeros.wad", "no Doom engine game"),
         (bytes(5000), "other.dat", "no Jump 'n Bump game"),
     ):
         found = inspect(page, file(data, name))
         assert not found["ok"] and words in found["problem"], (name, found)
+    for data in (thwaite, thwaite + b"more", tilt):
+        assert inspect(page, file(data, "whole.nes"))["ok"]
     for data, name in (
         (bytes(5000), "disc.iso"),
         (b"PS-X EXE".ljust(4096, b"\0"), "game.bin"),

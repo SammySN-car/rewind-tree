@@ -10,6 +10,7 @@ import json
 import re
 import threading
 import time
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -213,13 +214,111 @@ def test_many_games_stand_on_shelves_and_can_be_found(site):
             }}""")
         return text(page, "#free-list h3"), page.js(count % "#free-list li")
 
-    assert look(words="  number 2") == ("7 games", 7)  # 2, and 20 to 24, and 12
+    assert look(words="  number 2") == ("6 games", 6)  # 2, and 20 to 24, but not 12
     assert look(console="GBA") == ("2 games", 2)
     assert look(words="", console="", two=True) == ("4 games", 4)
     assert look(words="racing 18") == ("1 game", 1)
     assert look(words="nothing like it")[0].startswith("No game fits")
     assert look(words="", two=False)[1] == 1 + 4 + 14 + 8 + 1 + 3
     assert page.problems == []
+
+
+def test_the_search_knows_the_names_of_the_consoles(site):
+    """In the real list, by all names that people use, and by how words begin."""
+    page = show(site)
+    games = json.loads((PLAY / "games" / "games.json").read_text(encoding="utf-8"))
+    found = page.js(
+        f"""const {{search}} = await import("/web/play/shop.js");
+        const list = {json.dumps(games["games"])};
+        return Object.fromEntries({json.dumps([*NAMED, *WORDS, "ai", "2 players"])}
+          .map(words => [words, search(list, words, "", false)
+            .map(({{id, title, system, partner, players}}) =>
+              ({{id, title, system, partner: !!partner, pair: players > 1}}))]))"""
+    )
+    every = games["games"]
+    for words, systems in NAMED.items():
+        wanted = {one["id"] for one in every if one["system"] in systems.split()}
+        assert {one["id"] for one in found[words]} == wanted, words
+        assert wanted, words
+    for words, names in WORDS.items():
+        titles = [one["title"] for one in found[words]]
+        assert titles[: len(names)] == names, (words, titles)
+    assert [one["partner"] for one in found["ai"]] == [True] * sum(
+        "partner" in one for one in every
+    )
+    assert [one["pair"] for one in found["2 players"]] == [True] * sum(
+        one.get("players", 1) > 1 for one in every
+    )
+
+
+NAMED = {
+    **{"gba": "GBA", "Game Boy Advance": "GBA", "gb": "GB", "GBC": "GB"},
+    **{"game boy": "GB", "gameboy": "GB", "nes": "NES", "snes": "SNES", "ds": "DS"},
+    **{"super nintendo": "SNES", "mega drive": "MD", "Genesis": "MD", "sms": "SMS"},
+    **{"playstation": "PSX", "ps1": "PSX", "atari": "A26 A78 LYNX", "pc": "JNB DOOM"},
+    **{"pc engine": "PCE", "sega": "MD SMS GG SG", "nds": "DS", "arduboy": "ARDU"},
+}
+# What has to come first. Not every game has a word that begins like this in its title.
+WORDS = {
+    "rpg": ["Infinity"],
+    "tuxe": ["Tuxemon"],
+    "uxemon": [],
+    "game boy chess": ["Game Boy Chess"],
+    "coqui": ["Coquí al Anochecer"],
+    "libbet": ["Libbet and the Magic Floor"],
+}
+
+
+def test_the_front_counts_its_games_and_says_what_else_there_is(site):
+    page = show(site)
+    assert text(page, "#how-many") == "4"
+    words = text(page, "#hero")
+    assert "AI" in words and "friend" in words and "over the internet" in words
+    # Who has no game yet begins with a free one, so that button is the yellow one.
+    assert page.js("[...document.querySelectorAll('#hero .now')].map(one => one.hash)")
+    assert page.js("document.querySelector('#hero .now').hash") == "#free"
+    # Both stand in the first view, on a laptop as well as on a phone.
+    for width, height in ((1366, 650), (390, 844)):
+        page = show(site, width, height)
+        for button in ("#hero .now", "#open"):
+            assert (
+                page.js(
+                    f"document.querySelector('{button}').getBoundingClientRect().bottom"
+                )
+                <= height
+            ), (button, width)
+    # No number of games is written by hand.
+    for path in (PLAY / "index.html", ROOT / "web" / "index.html"):
+        assert not re.search(r"\d+ (free )?games", path.read_text(encoding="utf-8"))
+
+
+def test_an_address_of_no_game_is_told(site):
+    page = show(site)
+    assert hidden(page, "#unknown")
+    page.js("location.hash = '#play/of-long-ago'; 0")
+    page.wait("!document.querySelector('#unknown').hidden")
+    assert page.js("location.hash") == "" and not hidden(page, "#front")
+    page.js("location.hash = '#play/lantern'; 0")
+    playing(page)
+    push(page, "#leave")
+    page.wait("!document.querySelector('#front').hidden")
+    assert hidden(page, "#unknown")
+
+
+def test_the_keyboard_goes_on_from_a_heading_after_a_game(site):
+    page = open_free(site, "lantern")
+    push(page, "#leave")
+    page.wait("!document.querySelector('#last').hidden")
+    time.sleep(2)  # the list is loaded again, and once more after a while
+    assert page.js("document.activeElement.textContent") == "Lantern Hill"
+    page(
+        "Input.dispatchKeyEvent",
+        type="keyDown",
+        key="Tab",
+        code="Tab",
+        windowsVirtualKeyCode=9,
+    )
+    assert page.js("document.activeElement.textContent") == "Continue"
 
 
 def test_the_page_keeps_to_its_policy(site):
@@ -379,6 +478,31 @@ def test_files_that_do_not_work_are_explained(site, made):
         "/moved or deleted/.test(document.querySelector('#opening-says').textContent)"
     )
     page.js("engine.fail = {}; 0")
+
+
+def test_other_games_of_an_archive_are_not_passed_over_in_silence(site, tmp_path):
+    page = show(site)
+    for names, says in (
+        (["one.gb"], None),
+        (["__MACOSX/._one.gb", "one.gb", "read.me"], None),
+        (["one.gb", "two.gba"], "There is one more game in this .zip file."),
+        (
+            ["one.gb", "two.gb", "three.nes"],
+            "There are 2 more games in this .zip file.",
+        ),
+    ):
+        path = tmp_path / "games.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            for name in names:
+                archive.writestr(name, "one")
+        pick(page, path)
+        page.wait("!document.querySelector('#opening-play').disabled")
+        assert text(page, "#opening-title") == "one"
+        if says:
+            assert says in text(page, "#opening-warning")
+        else:
+            assert hidden(page, "#opening-warning")
+        push(page, "#opening-cancel")
 
 
 def test_cancel_stops_the_engine_and_a_long_wait_is_explained(site, made):
@@ -924,6 +1048,111 @@ def test_every_console_has_its_look(site):
     assert result == []
 
 
+def test_whoever_is_new_to_a_console_sees_its_keys_for_a_while(site):
+    page = open_free(site, "kites")
+    shown = "!document.querySelector('#my-keys-now').hidden"
+    page.wait(shown)
+    words = text(page, "#my-keys-now")
+    assert words.startswith("Arrows move")
+    for one in ("X = A", "Z = B", "Enter = Start", "Backspace = Select", "Q = L"):
+        assert one in words
+    assert "S = X" not in words  # this console has no X
+    # It is over the strip, and neither over the picture nor where a note comes.
+    apart = """const [a, b, c] = ["#my-keys-now", "#stage", "#tape"].map(one =>
+        document.querySelector(one).getBoundingClientRect());
+      return a.top >= b.bottom && a.left >= c.left && a.right <= c.left + 0.72 * c.width
+        && a.bottom <= c.bottom + 1"""
+    assert page.js(apart)
+    # A key that is changed meanwhile is changed there, too. An open dialog
+    # takes no time from it.
+    push(page, "#show-settings")
+    push(page, "#key-list [data-key=a]")
+    page.key("KeyC")
+    push(page, "#settings-done")
+    assert "C = A" in text(page, "#my-keys-now")
+    page.wait(f"!({shown})", 40)
+    assert page.js("JSON.parse(localStorage['rewind-tree.player']).seen") == ["GBA"]
+    # Once is enough for a console, but another one has other buttons.
+    for name, seen in (("kites", False), ("lantern", True)):
+        page.js("location.hash = ''; 0")
+        page.wait("!document.querySelector('#front').hidden")
+        page.js(f"location.hash = '#play/{name}'; 0")
+        playing(page)
+        assert page.js(shown) is seen
+    # A phone has buttons on its screen.
+    page = open_free(site, "kites", 390, 844)
+    assert not page.js(shown)
+
+
+def test_the_question_who_plays_too_tells_both_their_keys(site):
+    page = with_a_partner(site)
+    words = text(page, "#my-keys")
+    assert (
+        words == "Your own keys are the arrows to move, X = A, Z = B, Enter = Start, "
+        "Backspace = Select."
+    )
+    # Until it is answered, nobody has had time to read the ones over the strip.
+    assert page.js("!document.querySelector('#my-keys-now').hidden")
+
+
+def test_the_names_of_a_console_are_told_for_keys_and_gamepad(site):
+    page = open_free(site, "lantern")
+    push(page, "#show-settings")
+    assert "the lower one is B and the right one is A" in text(page, "#pad-help")
+    page.js("document.querySelector('#settings').close(); 0")
+    # The Start of a Master System is called Pause, and so is a button of this page.
+    page.js("""engine.active.tell({type: "ready", title: "One", system: "SMS",
+      width: 160, height: 144, fps: 60,
+      buttons: {b: "1", a: "2", start: "Pause"}}); 0""")
+    page.wait("document.querySelector('#play').dataset.system === 'SMS'")
+    assert "X = 2 Z = 1 Enter = Pause" in " ".join(text(page, "#my-keys-now").split())
+    push(page, "#show-settings")
+    rows = page.js(
+        "[...document.querySelectorAll('#key-list span')].map(e => e.innerText)"
+    )
+    assert len(rows) == len(set(rows)) and "Pause (this page)" in rows
+    page.js("document.querySelector('#settings').close(); 0")
+
+
+def test_a_key_of_the_browser_is_refused_with_a_word(site):
+    """With Ctrl held down, W would close the page. So such a key never did anything."""
+    page = open_free(site, "lantern")
+    push(page, "#show-settings")
+    for code, name in (("ControlLeft", "Left Ctrl"), ("AltLeft", "Alt Left")):
+        push(page, "#key-list [data-key=a]")
+        page.key(code)
+        assert (
+            text(page, "#key-help")
+            == f"{name} belongs to the browser. Press another key."
+        )
+        page.key("KeyC")
+        assert text(page, "#key-list [data-key=a]") == "C"
+        push(page, "#first-keys")
+    page.js("document.querySelector('#settings').close(); 0")
+
+
+def test_a_gamepad_does_nothing_behind_a_dialog(site):
+    page = open_free(site, "lantern")
+    page("Page.bringToFront")
+    page.js("""window.pressed = new Set();
+      navigator.getGamepads = () => [{connected: true, axes: [0, 0],
+        buttons: Array.from({length: 17}, (_, i) =>
+          ({pressed: pressed.has(i), value: 0}))}]; 0""")
+    page.js("pressed.add(6); 0")  # its left trigger
+    page.wait("engine.active.seen.rewinding")
+    page.js("pressed.clear(); 0")
+    page.wait("!engine.active.seen.rewinding")
+    push(page, "#show-settings")
+    page.wait("engine.active.seen.paused")
+    before = len(page.js("engine.log"))
+    page.js("pressed.add(6).add(0); 0")
+    time.sleep(0.4)
+    assert len(page.js("engine.log")) == before
+    page.js("pressed.clear(); 0")
+    push(page, "#settings-done")
+    page.wait("!engine.active.seen.paused")  # as before the dialog
+
+
 def test_a_console_can_have_its_own_keys(site):
     page, _ = site
     result = page.js(
@@ -1078,4 +1307,7 @@ def test_the_app_can_be_installed_without_a_service_worker():
 
 def test_the_puzzle_page_and_the_player_know_each_other():
     assert 'href="play/"' in (ROOT / "web/index.html").read_text(encoding="utf-8")
-    assert 'href="../"' in (PLAY / "index.html").read_text(encoding="utf-8")
+    player = (PLAY / "index.html").read_text(encoding="utf-8")
+    assert 'href="../"' in player
+    # The AI of that page only guesses, so nothing may promise that it learns.
+    assert "learn" not in re.search(r'<a href="../">(.*?)</a>', player)[1]

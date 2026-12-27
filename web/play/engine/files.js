@@ -43,19 +43,36 @@ const IS = {
 };
 const shows = (system, head) => (IS[system] ?? SYSTEMS[system].is ?? (() => true))(head);
 const fits = (system, head) => shows(system, head) || !!SYSTEMS[system].maybe?.(head);
-/* How long the file has to be at least, as it says itself. */
+/* How long the file has to be at least, as it says itself. The other consoles' files say nothing, or
+   something that is often wrong. */
 const LENGTH = {
   GB: head => head[0x148] <= 8 ? 0x8000 << head[0x148] : 0,
   DS: head => viewOf(head).getUint32(0x80, true),
+  /* The program in parts of 16 KB, the pictures in parts of 8. A later kind of header has more
+     digits, or a power of two and what to multiply it with. */
+  NES(head) {
+    const later = (head[7] & 12) === 8;
+    const part = (count, more, size) => !later ? count * size : more < 15 ? (more << 8 | count) * size
+      : 2 ** (count >> 2) * (2 * (count & 3) + 1);
+    return 16 + (head[6] & 4 ? 512 : 0) + part(head[4], head[9] & 15, 16 << 10)
+      + part(head[5], head[9] >> 4, 8 << 10);
+  },
+  /* Its list of contents is at the end. */
+  DOOM: head => head.length < 12 ? 12 : viewOf(head).getUint32(8, true) + 16 * viewOf(head).getUint32(4, true),
 };
+/* The marks that no other file has by chance. That of a GBA game is only one byte. */
+const isSurely = (system, head) => shows(system, head) && (system !== "GB"
+  || [0xCE, 0xED, 0x66, 0x66].every((byte, at) => head[0x104 + at] === byte));
 
 /* The kind of game: what the beginning of the file shows, or what its name says. */
 export async function systemOf(file) {
   const head = await bytesOf(file.slice(0, HEAD));
   const ending = file.name?.split(".").at(-1).toLowerCase(), named = ENDINGS[ending];
-  if (named && fits(named, head)) return named;
-  const shown = Object.keys(SYSTEMS).filter(system =>
-    !SYSTEMS[system].ending && (IS[system] || SYSTEMS[system].is));
+  const marked = system => !!(IS[system] || SYSTEMS[system].is);
+  const shown = Object.keys(SYSTEMS).filter(system => !SYSTEMS[system].ending && marked(system));
+  // Of some consoles only the name of a file tells. Then a sure mark of another one counts more.
+  if (named && fits(named, head)) return marked(named) ? named
+    : shown.find(system => system !== "GBA" && isSurely(system, head)) ?? named;
   // The mark of a GBA game is a single byte, so that one comes last.
   const system = [...shown.filter(system => system !== "GBA"), "GBA"].find(system =>
     shows(system, head));
