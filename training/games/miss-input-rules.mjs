@@ -5,7 +5,7 @@
 
    Everything across is in steps of 4 dots, with `part` for the dots between; down it is in dots. */
 
-import {readFileSync} from "node:fs";
+import {readFileSync, writeFileSync} from "node:fs";
 
 const rom = readFileSync(new URL("../../web/play/games/miss-input/game.bin", import.meta.url));
 export const LEVELS = 25, WIDE = 20, HIGH = 23;
@@ -226,9 +226,25 @@ export function things(cave, one) {
     }
 }
 export const atDoor = ({door}, {x, y}) => x < door.x + 3 && door.x < x + W + 1 && y < door.y + 11 && door.y < y + H;
+export const inside = (_, one) => one.inside;
 export const atStar = ({star}, one) => !!star && touch(one, star, 2, 13);
 export const atCheck = ({check}, one) => !!check && touch(one, check, 3, 12);
 export const hits = (foe, one) => !foe.off && foe.x <= one.x + W && one.x <= foe.x + 2 && foe.y < one.y + H && one.y < foe.y + 8;
+
+/* A whole frame of a player. The door draws whoever touches it to its middle, and keeps them. */
+export function frame(cave, one, pad) {
+  step(cave, one, atDoor(cave, one) ? pad & LEAP : pad);
+  one.inside = false;
+  if (one.dead) return;
+  things(cave, one);
+  if (!atDoor(cave, one)) return;
+  one.vx = 0;
+  if (one.x !== cave.door.x) one.x += Math.sign(cave.door.x - one.x);
+  else {
+    one.part = 0;
+    one.inside = true;
+  }
+}
 
 /* One frame of an enemy, before it can hit somebody. */
 export function walk(cave, foe) {
@@ -277,4 +293,173 @@ export function walk(cave, foe) {
   }
   if (foe.kind === TURTLE && foe.bits & 4) [foe.x, foe.part] = [x, part];
   if (foe.off) foe.off--;
+}
+
+/* How long it is from anywhere in a cave to its door, or to its star, in decisions of 4 frames:
+   found by trying everything from the beginning and from every floor. Places that differ by little
+   count as the same, so this is a little less than the truth. Enemies are left out. */
+export const PADS = [0, GO_LEFT, GO_RIGHT, LEAP, GO_LEFT | LEAP, GO_RIGHT | LEAP], SKIP = 4;
+const LEAPS = Uint8Array.from([0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 6, 6, 6, 6, 7, 7, 7, 7, 7]);
+const LINES = 101, sign = value => value === 0 ? 0 : value > 0 ? 1 : 2;
+export const fresh = ({x, y}) => ({x, y, vx: 0, vy: 0, part: 0, bits: TWICE | GROUND | RIGHT, jump: STANDS, wall: 0,
+  force: 0, dead: 0, held: false});
+/* A turtle in a passage of two tiles leaves no place to leap over it. Whoever goes in there meets it
+   sooner or later, so for the charts these are no ways. */
+for (const cave of caves) {
+  cave.shut = new Uint8Array(WIDE * HIGH);
+  for (const turtle of cave.foes.filter(foe => foe.kind === TURTLE)) {
+    const foe = {...turtle};
+    for (let i = 0; i < 800; i++) {
+      walk(cave, foe);
+      const place = ((foe.y + 7 >> 3) - 2) * WIDE + (foe.x >> 2);
+      if (i > 60 && cave.tiles[place - 2 * WIDE] === WALL) cave.shut[place] = cave.shut[place - WIDE] = 1;
+    }
+  }
+}
+/* Holds `pad` for one decision, and says after how many frames they were at the goal, or 0. */
+export function hold(cave, one, pad, there) {
+  for (let i = 1; i <= SKIP; i++) {
+    frame(cave, one, pad);
+    if (one.dead) return 0;
+    if (there(cave, one)) return i;
+    if (one.inside) one.dead = 1;   // from the door nobody comes back
+    if (cave.shut[((one.y + 4 >> 3) - 2) * WIDE + (one.x + 1 >> 2)]) one.dead = 1;
+    if (one.dead) return 0;
+  }
+  return 0;
+}
+const FIELDS = ["x", "y", "vy", "part", "bits", "jump", "wall", "force", "held"], NEVER = 255;
+export class Chart {
+  constructor(cave, there) {
+    // In most caves nobody turns upside down or leaps in the air, and those charts are smaller.
+    this.turns = cave.turns.length || cave.tiles.includes(UP) ? 2 : 1;
+    this.twice = cave.orbs.length ? 2 : 1;
+    this.size = 160 * LINES * 8 * 3 * 3 * 2 * this.turns * this.twice;
+    this.#find(cave, there);
+  }
+  key({x, y, part, jump, wall, force, bits, held}) {
+    let key = (((2 * x + (part >> 1)) * LINES + (y >> 1)) * 8 + LEAPS[jump]) * 9 + 3 * sign(wall) + sign(force);
+    if (this.turns > 1) key = 2 * key + (bits & TURNED ? 1 : 0);
+    if (this.twice > 1) key = 2 * key + (bits & TWICE);
+    return 2 * key + (held ? 1 : 0);
+  }
+  #find(cave, there) {
+    const places = new Int32Array(this.size).fill(-1);
+    let room = 1 << 16, count = 0, states = new Int16Array(room * FIELDS.length);
+    const add = one => {
+      const key = this.key(one);
+      if (places[key] >= 0) return places[key];
+      if (count === room) {
+        const more = new Int16Array((room *= 2) * FIELDS.length);
+        more.set(states);
+        states = more;
+      }
+      for (const [i, name] of FIELDS.entries()) states[count * FIELDS.length + i] = one[name];
+      return places[key] = count++;
+    };
+    add(fresh(cave.spawn));
+    // From every floor too, as somebody who was put there may not be where the beginning leads.
+    for (let line = 1; line < HIGH - 1; line++) for (let column = 0; column < WIDE; column++) {
+      const place = line * WIDE + column, open = [place, place - WIDE].every(at => cave.tiles[at] === FREE);
+      if (open && cave.tiles[place + WIDE] === WALL) add(fresh({x: 4 * column + 1, y: 8 * line + 24 - H}));
+    }
+    // What each state leads to with each pad: its place, or GOAL, or DEAD.
+    const [GOAL, DEAD] = [-1, -2];
+    let next = new Int32Array(room * PADS.length);
+    const one = {dead: 0, vx: 0};
+    for (let i = 0; i < count; i++) {
+      if (next.length < room * PADS.length) {
+        const more = new Int32Array(room * PADS.length);
+        more.set(next);
+        next = more;
+      }
+      for (let k = 0; k < PADS.length; k++) {
+        for (let f = 0; f < FIELDS.length; f++) one[FIELDS[f]] = states[i * FIELDS.length + f];
+        one.held = !!one.held;
+        one.dead = 0;
+        next[i * PADS.length + k] = hold(cave, one, PADS[k], there) ? GOAL : one.dead ? DEAD : add(one);
+      }
+    }
+    // Back from the goal.
+    const used = count * PADS.length, first = new Int32Array(count + 1), far = new Uint8Array(count).fill(NEVER);
+    for (let i = 0; i < used; i++) if (next[i] >= 0) first[next[i] + 1]++;
+    for (let i = 0; i < count; i++) first[i + 1] += first[i];
+    const back = new Int32Array(first[count]), fill = first.slice(), all = new Int32Array(count);
+    let to = 0;
+    for (let i = 0; i < used; i++) {
+      const from = i / PADS.length | 0;
+      if (next[i] >= 0) back[fill[next[i]]++] = from;
+      else if (next[i] === GOAL && far[from] === NEVER) {
+        far[from] = 1;
+        all[to++] = from;
+      }
+    }
+    for (let i = 0; i < to; i++) for (let k = first[all[i]]; k < first[all[i] + 1]; k++) if (far[back[k]] === NEVER) {
+      far[back[k]] = Math.min(NEVER - 1, far[all[i]] + 1);
+      all[to++] = back[k];
+    }
+    // What is known, in a table that has twice as many places.
+    let size = 1024;
+    while (size < 2 * count) size *= 2;
+    Object.assign(this, {keys: new Int32Array(size).fill(-1), costs: new Uint8Array(size), reached: to, far, count,
+      states: states.slice(0, count * FIELDS.length)});
+    for (let i = 0; i < count; i++) {
+      const at = this.#slot(this.key(this.state(i)));
+      this.keys[at] = this.key(this.state(i));
+      this.costs[at] = far[i];
+    }
+  }
+  #slot(key) {
+    const {keys} = this;
+    let i = Math.imul(key, 0x9E3779B1) >>> 8 & keys.length - 1;
+    while (keys[i] >= 0 && keys[i] !== key) i = i + 1 & keys.length - 1;
+    return i;
+  }
+  /* One of the states that somebody can be in. */
+  state(i) {
+    const one = {dead: 0, vx: 0};
+    for (const [k, name] of FIELDS.entries()) one[name] = this.states[i * FIELDS.length + k];
+    one.held = !!one.held;
+    return one;
+  }
+  /* How many decisions it is from there, Infinity if there is no way, or null if nobody knows. */
+  from(one) {
+    const at = this.#slot(this.key(one)), cost = this.costs[at];
+    return this.keys[at] < 0 ? null : cost === NEVER ? Infinity : cost;
+  }
+}
+
+/* The drawings in web/play/partners/miss-input.json: node training/games/miss-input-rules.mjs */
+export const UNIT = 2, MARKS = ["#", "^", "/", "o"], MIDDLE = [1, -12];
+export const tileOf = ({x, y}) => (y + MIDDLE[1] >> 3) * WIDE + (x + MIDDLE[0] >> 2);
+export function drawing(cave) {
+  const letters = Array.from(cave.tiles, kind => kind === WALL ? "#" : kind === SPIKES ? "^" : kind === FREE ? "." : "/");
+  for (const {x, y} of cave.orbs) letters[tileOf({x: x + 1, y: y + 1})] = "o";
+  for (const {x, y} of cave.turns) letters[tileOf({x, y})] = "/";
+  return letters.join("");
+}
+/* How long it is at least from each tile, first for those who are the right way up, then for the others. */
+export function least(chart) {
+  const size = WIDE * HIGH, all = new Float64Array(2 * size).fill(Infinity);
+  for (let i = 0; i < chart.count; i++) if (chart.far[i] !== NEVER) {
+    const one = chart.state(i), at = tileOf(one) + (one.bits & TURNED ? size : 0);
+    if (one.y >= 16) all[at] = Math.min(all[at], chart.far[i]);
+  }
+  return all;
+}
+const letter = far => {
+  if (far === Infinity) return " ";
+  const code = 35 + Math.min(91, Math.floor(far / UNIT));
+  return String.fromCharCode(code > 91 ? code + 1 : code);   // without a backslash
+};
+export const ways = chart => Array.from(least(chart), letter).join("").slice(0, chart.turns * WIDE * HIGH);
+if (process.argv[1]?.endsWith("miss-input-rules.mjs")) {
+  const file = new URL("../../web/play/partners/miss-input.json", import.meta.url);
+  const lines = name => all => `"${name}": [\n    ${all.map(one => JSON.stringify(one)).join(",\n    ")}\n   ]`;
+  const text = readFileSync(file, "utf8")
+    .replace(/"tiles": \[[^\]]*\]/, () => lines("tiles")(caves.map(drawing)));
+  const charts = [inside, atStar].map(there => caves.map(cave =>
+    there === atStar && !cave.star ? "" : ways(new Chart(cave, there))));
+  let i = 0;
+  writeFileSync(file, text.replace(/"far": (\[\]|\[\n[^]*?\n   \])/g, () => lines("far")(charts[i++])));
 }

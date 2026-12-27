@@ -23,6 +23,16 @@
      rooms   for a game with a house of `rooms` (see rooms.js): the way to one of the things that are
              `wanted`, so that the other player can go for another one, how far the walls are, and
              as in `around` the tiles around the player, who is at `at`
+     cave    for a game whose levels are not in its memory. Then the file has a drawing of each: the
+             number of the level is at `level`, and `tiles` has a letter for each tile, line by line.
+             What is told is which of the `kinds` of letters, walls first, the tiles around are. `at` is
+             [x, y, bits] of a player, x and y of 16 bits, in numbers of which a tile has `tile`,
+             and `middle` is added. For each of the `ways` there is how long it still is, how much longer or
+             shorter from the places nearby, and where the way leads. `far` has a letter for each
+             tile, from "#" for 0 on in steps of `unit`, or a space where there is no way, and
+             perhaps a second drawing for a player with one of the bits `turned`. A way is left out
+             while the byte at `gone` plus the level is not 0. With `swapped` the bytes of each pair
+             have changed places, as in the memory of the Mega Drive
    Fields with `both: address` are the same for everybody. What is `own` is not told about the other.
    With `from` it is the distance to one thing that is always there, at `both`, or where `to` leads.
 
@@ -149,6 +159,57 @@ function reader(field) {
       for (let row = -up; row <= down; row++)
         for (let one = -left; one <= right; one++)
           out[to + first + (row + up) * across + one + left] = house.wall(column + one, line + row);
+    }];
+  }
+  if (kind === "cave") {
+    const {level, wide, high, tile: [tw, th], middle: [mx, my], left, right, up, down, kinds, tiles, ways,
+      unit, turned = 0, swapped, near = 2, steps = [3, 8]} = field;
+    const across = left + right + 1, first = across * (up + down + 1) * kinds.length + 2;
+    const span = 2 * near + 1, each = 2 + span * span + 2 * steps.length, size = wide * high;
+    const place = (ram, at) => ram[at] | ram[at + 1] << 24 >> 16;
+    return [first + each * ways.length, (ram, [x, y, bits], _, out, to) => {
+      const which = ram[level], cave = tiles[which];
+      const [px, py] = [(place(ram, x) + mx) / tw, (place(ram, y) + my) / th];
+      const column = Math.floor(px), line = Math.floor(py);
+      if (!cave || column < 0 || line < 0 || column >= wide || line >= high) return;
+      for (let row = -up; row <= down; row++) for (let one = -left; one <= right; one++) {
+        if (line + row < 0 || line + row >= high || column + one < 0 || column + one >= wide) continue;
+        const kind = kinds.indexOf(cave[(line + row) * wide + column + one]);
+        if (kind >= 0) out[to + ((row + up) * across + one + left) * kinds.length + kind] = 1;
+      }
+      out[to + first - 2] = px - column;
+      out[to + first - 1] = py - line;
+      for (const [i, {far, gone}] of ways.entries()) {
+        const chart = far[which], from = ram[bits] & turned && chart?.length > size ? size : 0;
+        const long = (c, l) => {
+          if (c < 0 || l < 0 || c >= wide || l >= high) return -1;
+          const letter = chart.charCodeAt(from + l * wide + c) - 35;
+          return letter < 0 ? -1 : letter - (letter > 57);   // "\\" is not used
+        };
+        const here = long(column, line), at = to + first + i * each;
+        if (gone !== undefined && ram[swapped ? gone + which ^ 1 : gone + which] || !chart || here < 0) continue;
+        out[at] = 1;
+        out[at + 1] = cut(here * unit / by);
+        for (let row = -near; row <= near; row++) for (let one = -near; one <= near; one++) {
+          const there = long(column + one, line + row);
+          out[at + 2 + (row + near) * span + one + near] = there < 0 ? 1 : cut((there - here) * unit / 16);
+        }
+        // Along the shortest way, from tile to tile.
+        let [c, l, now] = [column, line, here];
+        for (let step = 1, k = 0; k < steps.length; step++) {
+          let best = null;
+          for (let row = -2; row <= 2; row++) for (let one = -2; one <= 2; one++) {
+            // Not through a wall that is one tile thick.
+            if (kinds.indexOf(cave[(l + (row / 2 | 0)) * wide + c + (one / 2 | 0)]) === 0) continue;
+            const there = long(c + one, l + row);
+            if (there >= 0 && there < (best?.there ?? now)) best = {there, c: c + one, l: l + row};
+          }
+          if (best) [c, l, now] = [best.c, best.l, best.there];
+          if (step < steps[k]) continue;
+          out[at + 2 + span * span + 2 * k] = (c - column) / 8;
+          out[at + 3 + span * span + 2 * k++] = (l - line) / 8;
+        }
+      }
     }];
   }
   if (kind === "one") {
