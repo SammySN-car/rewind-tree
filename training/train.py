@@ -155,6 +155,27 @@ def pick(logits: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     return did, chances.gather(-1, did.unsqueeze(-1)).squeeze(-1)
 
 
+class Notebook:
+    """What was seen lately and what the teacher would do then, to learn it again."""
+
+    def __init__(self, room: int, size: int, device: torch.device):
+        self.seen = torch.zeros(room, size, dtype=torch.half, device=device)
+        self.taught = torch.zeros(room, dtype=torch.long, device=device)
+        self.room, self.count, self.at = room, 0, 0
+
+    def add(self, seen: torch.Tensor, taught: torch.Tensor) -> None:
+        known = taught >= 0
+        seen, taught = seen[known], taught[known]
+        places = (self.at + torch.arange(len(seen), device=seen.device)) % self.room
+        self.seen[places], self.taught[places] = seen.half(), taught
+        self.at = (self.at + len(seen)) % self.room
+        self.count = min(self.room, self.count + len(seen))
+
+    def some(self, many: int) -> tuple[torch.Tensor, torch.Tensor]:
+        places = torch.randint(self.count, (many,), device=self.seen.device)
+        return self.seen[places].float(), self.taught[places]
+
+
 def for_the_page(player: Player, path: Path) -> None:
     """The weights as numbers of 16 bits, by layers: see `Network` in partner.js."""
     parts = []
@@ -185,10 +206,19 @@ def main() -> None:
         "--taught", type=float, default=0, help="millions of steps with a teacher"
     )
     parser.add_argument(
+        "--school",
+        type=float,
+        default=0,
+        help="millions of steps at first that only teach it to do as the teacher does",
+    )
+    parser.add_argument(
         "--others",
         type=float,
         default=0,
         help="part of the rounds with somebody idle or with the teacher",
+    )
+    parser.add_argument(
+        "--again", type=int, default=30, help="lessons from its notes after each turn"
     )
     parser.add_argument("--seconds", type=int, default=90, help="the longest round")
     parser.add_argument("--save", type=float, default=5, help="millions of steps")
@@ -251,6 +281,7 @@ def main() -> None:
         return np.where(there, rng.integers(0, 2, count), -1), which
 
     side, who = somebody(n)
+    notes = Notebook(1_200_000, size, device) if done < o.school * 1e6 else None
     T, total = o.rollout, int(o.steps * 1e6)
     seen_ = torch.zeros(T, n, 2, size, device=device)
     did_ = torch.zeros(T, n, 2, dtype=torch.long, device=device)
@@ -319,8 +350,14 @@ def main() -> None:
         flat = mine_.reshape(-1).nonzero().squeeze(-1)
         all_seen, all_did = seen_.reshape(-1, size), did_.reshape(-1)
         all_taught = taught_.reshape(-1)
-        # The teacher matters less and less.
-        lesson = max(0.0, 1 - done / (o.taught * 1e6)) if o.taught else 0.0
+        # At school only the teacher matters, and then less and less.
+        school = done < o.school * 1e6
+        after = (done - o.school * 1e6) / (o.taught * 1e6) if o.taught else 1
+        lesson = 1.0 if school else max(0.0, 1 - after)
+        if notes and not school:
+            notes = None
+        if notes:
+            notes.add(all_seen, all_taught)
         all_chance, all_gain, all_aim = (
             chance_.reshape(-1),
             gains.reshape(-1),
@@ -341,7 +378,9 @@ def main() -> None:
                     0.5 * (player.value(all_seen[part]) - all_aim[part]).pow(2).mean()
                 )
                 spread = -(chances.exp() * chances).sum(-1).mean()
-                loss = act + 0.5 * guess - o.entropy * spread
+                loss = 0.5 * guess
+                if not school:
+                    loss = loss + act - o.entropy * spread
                 if lesson:
                     advice = all_taught[part]
                     known = (advice >= 0).float()
@@ -352,6 +391,13 @@ def main() -> None:
                 nn.utils.clip_grad_norm_(player.parameters(), 0.5)
                 best.step()
                 changes.append(torch.stack((guess, spread)).detach())
+        for _ in range(o.again if notes else 0):
+            some, advice = notes.some(4096)
+            loss = nn.functional.cross_entropy(player.actor(some), advice)
+            best.zero_grad(set_to_none=True)
+            loss.backward()
+            nn.utils.clip_grad_norm_(player.parameters(), 0.5)
+            best.step()
         if done >= next_pool:
             next_pool = done + max(1e6, done * 0.03)
             remember()

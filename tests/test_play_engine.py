@@ -1411,6 +1411,47 @@ def test_an_ai_follows_addresses_to_where_a_round_is(page):
     assert result == [[False, 0], True, [[0.3, 2.4], [0, 0]], False, 32]
 
 
+def test_an_ai_knows_who_is_in_its_team_and_which_goal_is_its_own(page):
+    """Two against two, where each may be in either team. In the second one an AI sees
+    all from the other side, and its buttons change places."""
+    result = page.js("""
+      const {Partner, Sight} = await import("/web/play/engine/partner.js");
+      const ram = new Uint8Array(65536);
+      const team = [10, 11, 12, 13], at = [[20], [21], [22], [23]];
+      const about = {skip: 1, actions: [[], ["left"]], mirror: {left: "right"},
+        plays: [], menu: [], turn: [[[10, 11], 1]],
+        seats: {team, there: [[], [], [], [[40, 1]]]},
+        fields: [{at, seat: 0, by: 100, mirror: true},
+          {kind: "way", at: [[24], [25], [24], [24]], seat: 0, round: 8, mirror: true},
+          ...[1, 2, 3].flatMap(seat => [{kind: "there", seat}, {at, seat, by: 100}]),
+          {kind: "from", at, both: [30], seat: 1, by: 100},
+          {kind: "apart", at, seat: 1, by: 100}]};
+      const sight = new Sight(about), partner = side => new Partner({about, side,
+        network: {run: () => [0, 99]}, bit: name => name.length});
+      const look = side => [...sight.look(ram, side, 0, new Float32Array(sight.size))]
+        .slice(0, 11).map(value => Math.round(100 * value) / 100);
+      ram.set([10, 20, 30, 40], 20);
+      ram.set([1, 2], 24);
+      ram[30] = 90;
+      ram.set([0, 0, 1, 1], 10);
+      const both = [look(0), look(1)];   // together, and the fourth one is not there
+      ram.set([1, 0, 0, 1], 10);
+      ram[40] = 1;
+      const apart = [look(0), look(1)];
+      return [both, apart, partner(0).next(ram), partner(1).next(ram)];
+    """)
+    mate, others = [1, 0.2], [1, 0.3, 0, 0]
+    assert result[0] == [
+        [0.1, 0.71, 0.71, *mate, *others, 0.7, 5.6],
+        [0.2, 0, 1, 1, 0.1, *others, 0.8, 6.4],
+    ]
+    assert result[1] == [
+        [-0.1, -0.71, 0.71, 1, 0.4, 1, 0.2, 1, 0.3, 0.5, 4],
+        [0.2, 0, 1, 1, 0.3, 1, 0.1, 1, 0.4, 0.6, 4.8],
+    ]
+    assert result[2:] == [1 << 5, 1 << 4]  # right and left
+
+
 def test_a_game_without_an_ai_says_so(page):
     result = page.js("""
       const game = await start("rhde");

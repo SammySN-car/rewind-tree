@@ -12,6 +12,9 @@ console, and no server is needed.
 | `env.mjs` | Plays many rounds at once in the site's own emulators, for `train.py` |
 | `games/<game>.mjs` | The rules of one game: how a round begins, what is worth how much, when it is over |
 | `games/miss-input-rules.mjs` | The rules of Miss Input 2 once more, and the maps of its caves that are worked out from them |
+| `games/mega-kharbal-deluxe-rules.mjs` | How the cars and the ball move in Mega KharBal Deluxe, so that its example player can try a shot first |
+| `games/pickleball-rules.mjs` | The same for Pickleball: 1985 Edition: the ball, the players and their shots |
+| `ranges.mjs` | How large the numbers are that an AI sees, and whether they ever change |
 | `match.mjs` | Lets two of them play, to see who is better |
 | `watch.mjs` | Lets two of them play as somebody who only watches sees it, and tells how long nothing went on |
 | `look.mjs` | Pictures and numbers of a few beginnings, to check a new game |
@@ -42,8 +45,15 @@ buttons in between. It picks what seems best by chance, so it does not play the 
 - **From an example.** Where success is too rare to be found by chance, a few simple written
   rules show the way at first (`teach` in the game's file). Their weight falls to nothing, and
   the network goes on alone.
+- **At school.** Where the example plays well, `--school 4` makes the first four million steps
+  a school: the network plays, the example says at every moment what it would do, and the
+  network learns that again and again from its notes. So it also learns how to get out of what
+  only a beginner gets into. After ten minutes it did in Pickleball what the example does in 93
+  of 100 moments. Practice comes afterwards.
 - **From any beginning.** Rounds start on many days, levels and places, so that it also meets
-  what a beginner would never reach.
+  what a beginner would never reach. Measure from the real beginning all the same: in Miss Input
+  a network that finished nearly all caves from somewhere in them stood still at the entrance of
+  five.
 
 The three levels are the same network at different ages: the easy one was taken early, the hard
 one at the end. Where even the early one was too good, `sure` in the `.json` makes a level less
@@ -70,8 +80,8 @@ CORES=runs/partner/cores python training/train.py air-hockey
 ```
 
 They must not change the games. `fceumm` was compared with the ordinary one over 12,000 pictures
-with random buttons in each of six games, `genesis` over 24,000 in Seesaw Space Security Squad:
-the memory of the console was the same after every one. Without the timers of its sound chip the
+with random buttons in each of six games, `genesis` over 24,000 in Seesaw Space Security Squad and
+6,000 in Mega KharBal Deluxe: the memory of the console was the same after every one. Without the timers of its sound chip the
 Mega Drive did not remember the same.
 
 Games for WASM-4 need no other emulator. With `BLIND` in the game's file they do not draw while they
