@@ -1,6 +1,6 @@
 # The free games
 
-These 162 games come with the page. They belong to their authors,
+These 175 games come with the page. They belong to their authors,
 who allow everybody to share them, and each folder has a `LICENCE.txt` with
 the terms and the source. Some may not be used commercially. This list is
 made by `list.py`.
@@ -55,6 +55,7 @@ made by `list.py`.
 | [Astro Wing: Starfighter](https://github.com/jasonfrowe/Astrowing/tree/100d83401d01a4fe8ef044a6ae5d24e9d6022a65) | Atari 7800 | Jason Rowe | [GPL 3](astro-wing-starfighter/LICENCE.txt) |
 | [Attack on Voxelburg](https://github.com/MutantStargoat/voxelburg/tree/a2eed50ae66a71a418334d46e45afdbb25142a12) | Game Boy Advance | John Tsiombikas | [GPL 3 or later](voxelburg/LICENCE.txt) |
 | [Azure Lancer: The Drowned Spires](https://github.com/haroldo-ok/azure-lancer-sms/tree/60b96afde1c2f7b775d48981eb254ccf1d026abc) | Master System | Haroldo de Oliveira Pinheiro | [MIT](azure-lancer/LICENCE.txt) |
+| [Bombadventure](https://github.com/workadventure-maps/bombadventure/tree/a762f5856ed4e9ccd51b3425a03dcc9d281f9338) (two people against each other) | Super Nintendo | WorkAdventure | [MIT](bombadventure/LICENCE.txt) |
 | [Bootèe](https://www.mojontwins.com/juegos_mojonos/bootee-nes) | Nintendo Entertainment System | The Mojon Twins | [CC BY-NC-SA 3.0](bootee/LICENCE.txt) |
 | [Bot Manager](https://github.com/waterys419/bot-manager/tree/c87980804d0ebc8dc301f0b396b1fdb9731a5319) | Super Nintendo | waterys419 | [MIT licence](bot-manager/LICENCE.txt) |
 | [Butano Fighter](https://gvaliente.itch.io/butano-fighter) | Game Boy Advance | GValiente | [zlib, pictures and music CC BY-NC-SA 4.0](butano-fighter/LICENCE.txt) |
@@ -76,6 +77,7 @@ made by `list.py`.
 | [Freedoom: Phase 1](https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae) (violence) | Doom engine | Contributors to the Freedoom project | [BSD 3-clause](freedoom-phase-1/LICENCE.txt) |
 | [Freedoom: Phase 2](https://github.com/freedoom/freedoom/tree/cfb8644b1a8dc7d7d2177e6a892ccaa2922bdaae) (violence) | Doom engine | Contributors to the Freedoom project | [BSD 3-clause](freedoom-phase-2/LICENCE.txt) |
 | [GothicVania Cemetery](https://github.com/donth77/snes-homebrew/tree/f94da8b5b79b019a9250fdae4b1667737d30412d) | Super Nintendo | Tom Donohue | [MIT, pictures CC0](gothicvania-cemetery/LICENCE.txt) |
+| [Gridrider](https://github.com/DanielMerchan/sms-gridrider/tree/cd36b93617ee259c25140af9f0c1ffad7aad5004) (two people against each other) | Master System | RetroCodeCats | [MIT](gridrider/LICENCE.txt) |
 | [Jet Paco](https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac) | SG-1000 | The Mojon Twins | [LGPL 3](jet-paco/LICENCE.txt) |
 | [Journey to Entorus](https://wasm4.org/play/journey-to-entorus) | WASM-4 | Marcus Ramse (JerwuQu) | [CC BY-NC-SA 4.0](journey-to-entorus/LICENCE.txt) |
 | [Journey to the Centre of the Alien](https://www.mojontwins.com/juegos_mojonos/journey-centre-alien-nes) | Nintendo Entertainment System | The Mojon Twins | [CC BY-NC-SA 3.0](journey-centre-alien/LICENCE.txt) |
@@ -90,12 +92,15 @@ made by `list.py`.
 | [Mordoboy](https://codeberg.org/lipucka/MORDOBOY-GBA) | Game Boy Advance | lipucka | [MIT, pictures and music CC BY 4.0](mordoboy/LICENCE.txt) |
 | [Ninja vs Knights](https://wasm4.org/play/ninja-vs-knights) | WASM-4 | Mr.Rafael | [CC BY-NC-SA 4.0](ninja-vs-knights/LICENCE.txt) |
 | [Noonlight Paradox](https://github.com/zegalur/noonlight-paradox-gba/tree/8627a0548e4653b029635cce7619b20ac902a142) | Game Boy Advance | Pavlo Savchuk (zegalur) | [MIT for the program, CC BY for pictures and music](noonlight-paradox/LICENCE.txt) |
+| [Pick & Mix](https://github.com/retroverse-studios/pick-and-mix/tree/1f6d7866cc765fe6161047744681af48e3c9a6bb) (two people against each other) | Atari 2600 | Michael Borck | [MIT](pick-and-mix/LICENCE.txt) |
 | [Piton](https://github.com/retroverse-studios/deep-six/tree/4f018544ed2ee58f6e6295bf593c8dc89aeca7af) | Atari 2600 | Michael Borck | [MIT](piton/LICENCE.txt) |
 | [Pocket Outbreak](https://github.com/altmihai31/pocket-outbreak/tree/ca916d6d9f2a57cb7530c0e483cc3b8f2d4c42be) (horror) | Game Boy Advance | Mihai | [MIT](pocket-outbreak/LICENCE.txt) |
+| [Right 2 Repair](https://github.com/theshaneobrien/Global_Game_Jam_2020_Sega_Mega_Drive/tree/e889d781dac9d7f811e1cd4f60b51f7ebdd81e4d) (two people against each other) | Mega Drive | Clare Byrne, Shane O'Brien and Padraig O'Connor | [CC BY-NC-SA 4.0](right-2-repair/LICENCE.txt) |
 | [Seesaw Space Security Squad](https://github.com/jerellsworth/ssss/tree/1164787b46aee685487ec7d267bed2cf3f6dd508) (two people together, an AI has learned it) | Mega Drive | Safety Stoat Studios | [Apache 2.0, a sound CC BY 4.0](ssss/LICENCE.txt) |
 | [Sgt. Helmet: Training Day](https://github.com/mojontwins/loves_the_sg1000/tree/a25be2647792f3ce03f4af26e124ca8cbefde7ac) | SG-1000 | The Mojon Twins | [LGPL 3](sgt-helmet-training-day/LICENCE.txt) |
 | [Shock Lobster](https://github.com/tbsp/shock-lobster/tree/600c8e332881277304c3b0b593d9eeb11d6a8b60) | Game Boy | Dave VanEe | [zlib licence, music CC BY 4.0](shock-lobster/LICENCE.txt) |
 | [Sirène](https://github.com/T-arg/ID-42-Sirene/tree/d4c1d25a07a07ddf5d92d7951251004afdc4e993) | Arduboy | TEAM a.r.g. (Justin Cyr, JO3RI) | [MIT](sirene/LICENCE.txt) |
+| [Sleigh Wars](https://github.com/rgremill/sleighwars/tree/04c208c485509ab7ae7f90b7beae99fabf3047d3) (two people against each other) | Atari 2600 | Robert Gremillion | [CC BY-NC-SA 4.0](sleigh-wars/LICENCE.txt) |
 | [Solar Guard](https://github.com/Deft-Spade/Solar-Guard/tree/7418bdbeccbc62366e1abd57526402990973d9a8) | Game Boy Advance | Deft Spade | [GPL 3, some pictures CC BY or CC BY-SA](solar-guard/LICENCE.txt) |
 | [Soundings](https://github.com/retroverse-studios/deep-six/tree/4f018544ed2ee58f6e6295bf593c8dc89aeca7af) | Atari 2600 | Michael Borck | [MIT](soundings/LICENCE.txt) |
 | [Space Cab](https://github.com/Press-Play-On-Tape/SpaceCab/tree/928747e379fd91e95ba332b0200e9b1641e5b99c) | Arduboy | Press Play On Tape (Vampirics, Filmote) | [BSD 3-clause](space-cab/LICENCE.txt) |
@@ -113,6 +118,7 @@ made by `list.py`.
 | [Tobu Tobu Girl Deluxe](https://github.com/SimonLarsen/tobutobugirl-dx/tree/4985d4d282aa43229f250ffa3b0d86998ebd55d3) | Game Boy | Tangram Games | [MIT for the program, CC BY 4.0 for pictures, text, sound and music](tobu-tobu-girl-deluxe/LICENCE.txt) |
 | [Tree Jumper](https://github.com/OldAtAtari/TreeJumper/tree/a5134a5e0a3bbf8ccf9e6ab7b12390bbfa1cb299) | Atari Lynx | OldAtAtari | [GPL 3 or later](tree-jumper/LICENCE.txt) |
 | [Turtle Bay](https://github.com/unlink2/turtlebay/tree/422b97c336f7079ec0d5897cc3cd7090351c98c7) | Atari 2600 | Lukas Myers | [GPL 3 or later](turtle-bay/LICENCE.txt) |
+| [Unarmed](https://github.com/stuij/unarmed/tree/664d40d77637f406ae267fbede2fbab597f298e4) (two people against each other) | Super Nintendo | Ties Stuij | [GPL 3, pictures at the beginning CC BY-SA, some sounds CC BY and CC0](unarmed/LICENCE.txt) |
 | [Virtualcraft](https://github.com/supermochi64/virtualcraft/tree/326f56ae16686c15710b10cff7afcd256aa94816) | Virtual Boy | supermochi64 | [MIT, block sounds CC BY-SA or CC BY](virtualcraft/LICENCE.txt) |
 | [VIRUS LQP-79](https://github.com/T-arg/ID-40-VIRUS-LQP-79/tree/ed3f05c8696cf66c170132f2928ba4268495240d) | Arduboy | TEAM a.r.g. (Fuopy, JO3RI, STG, CastPixel, Justin Cyr) | [MIT](virus-lqp-79/LICENCE.txt) |
 | [Void Lancer](https://github.com/Riyoway/void-lancer-nes/tree/f936b33073cb40915e3195a653710d6f3ec767b5) | Nintendo Entertainment System | Riyoway | [MIT](void-lancer/LICENCE.txt) |
@@ -123,6 +129,7 @@ made by `list.py`.
 | [WolveSlayer](https://codeberg.org/SkyLyrac/wolveslayer) | Nintendo DS | Christian Hoffmann, Firehazard Studio and Antonio Niño Díaz | [MIT](wolveslayer/LICENCE.txt) |
 | [Yun](https://www.mojontwins.com/juegos_mojonos/yun-v-5-nes) | Nintendo Entertainment System | The Mojon Twins | [CC BY-NC-SA 3.0](yun/LICENCE.txt) |
 | [Zooming Secretary](https://shiru.untergrund.net/software.shtml) | Nintendo Entertainment System | Shiru and PinWizz | [CC BY](zooming-secretary/LICENCE.txt) |
+| [Zoop Zoop: Bee Adventures 7](https://github.com/Gertkeno/ZoopZoopAdventuresSeven/tree/08ddcfca5905f360b24f20df54605af8523001fe) (two people together) | WASM-4 | Garrett Hale and June | [GPL 3](zoop-zoop/LICENCE.txt) |
 
 ## Puzzles and planning
 
@@ -147,6 +154,7 @@ made by `list.py`.
 | [Libbet and the Magic Floor](https://github.com/pinobatch/libbet/tree/v0.08) | Game Boy | Damian Yerrick, after an idea by Martin Korth | [zlib](libbet/LICENCE.txt) |
 | [MicroCity](https://github.com/jhhoward/MicroCity/tree/ae265f1923e9ac9789df601bb438faa29b7ae339) | Arduboy | James Howard | [GPL 3](microcity/LICENCE.txt) |
 | [Mystic Balloon](https://github.com/T-arg/ID-34-Mystic-Balloon/tree/2de8a577f2ecc1ebcd375a466fcdbc9a7d005c96) | Arduboy | TEAM a.r.g. (Gaveno, CastPixel, JO3RI, Martian220) | [MIT](mystic-balloon/LICENCE.txt) |
+| [Over Crispd](https://github.com/slembcke/over-crispd/tree/5ba991363d6c459dda35ef8e0e3f7572f8051238) (two people together) | Nintendo Entertainment System | Scott Lembcke and Karl Koehle | [CC BY-NC-SA 4.0](over-crispd/LICENCE.txt) |
 | [Picrova](https://github.com/Guandor/Picrova/tree/7b3f35b584d30f1885bac6e25fe18109d9ad12db) | Game Boy Advance | Guandor | [MIT](picrova/LICENCE.txt) |
 | [Planet Sheep](https://github.com/amoibos/SheepASheep/tree/7b121982d0c9f52f355320d239f754cff88c208d) | SG-1000 | Daniel Ölschlegel | [MIT](planet-sheep/LICENCE.txt) |
 | [RHDE: Furniture Fight](https://github.com/pinobatch/rhde-nes/tree/71b18aeb54fefa16373cb3ad2996a2aff90181b5) (two people against each other) | Nintendo Entertainment System | Damian Yerrick | [GNU All-Permissive License](rhde/LICENCE.txt) |
@@ -164,9 +172,11 @@ made by `list.py`.
 
 | Game | Console | Author | Licence |
 |---|---|---|---|
+| [Couch Kart](https://github.com/DanielErCohen/fun-stuff/tree/2bff91831dd8a1d3c942eb949a5e27e8cdd46674) (two people against each other) | Super Nintendo | Daniel Cohen | [MIT](couch-kart/LICENCE.txt) |
 | [EUC Thrills](https://github.com/VibezZzCoder/EUC-Thrills-SNES-Edition/tree/00151c286c6f2b4cce8b4f01ac1ebf8a68bb275b) | Super Nintendo | Edwin RodMen | [CC BY-NC-ND 4.0](euc-thrills/LICENCE.txt) |
 | [Fluxline](https://github.com/haroldo-ok/flux-line-sms/tree/0ea0447624c74b4f1d20c42d437cda503e2ee6ea) | Master System | Haroldo de Oliveira Pinheiro | [MIT](fluxline/LICENCE.txt) |
 | [Midnight Circuit](https://github.com/dallonby/midnight-circuit-ds/tree/c4963520f7630f0e965b739c1205c005c2969777) | Nintendo DS | dallonby | [GPL 2 or later](midnight-circuit/LICENCE.txt) |
+| [Racer](https://wasm4.org/play/racer) (two people against each other) | WASM-4 | Claudio Mattera | [CC BY-NC-SA 4.0](racer/LICENCE.txt) |
 | [Reef Rush](https://github.com/monteslu/retro-3d-jetski/tree/78a7e37a4a934aa36a7e14f8f0a6f88cc976ca5f) | Game Gear | Luis Montes | [MIT](reef-rush-gg/LICENCE.txt) |
 | [Tideline GT](https://github.com/haroldo-ok/tideline-gt-sms/tree/dbca625cb969cf9fa41aac2604df82bc00a8ce53) | Master System | Haroldo de Oliveira Pinheiro | [MIT](tideline-gt/LICENCE.txt) |
 
@@ -178,7 +188,9 @@ made by `list.py`.
 | [ArduGolf](https://github.com/tiberiusbrown/arduboy_minigolf/tree/fc551f58a8d4e398fa283eb85d2aa92a4c4e4666) | Arduboy | Peter Brown (tiberiusbrown) | [MPL 2.0](ardugolf/LICENCE.txt) |
 | [Crazy Shot](https://github.com/garethjw/crazy-shot/tree/2f8387b767a0f591f31b0719a1697943ea372f0c) | Game Boy | garethjw | [MIT](crazy-shot/LICENCE.txt) |
 | [Knuckle Meridian](https://github.com/haroldo-ok/knuckle-meridian-sms/tree/96f47eab7bb36ec0d88024359ea1353544710976) (two people against each other) | Master System | Haroldo de Oliveira Pinheiro | [MIT](knuckle-meridian/LICENCE.txt) |
+| [Mega KharBal Deluxe](https://github.com/Jan-Sikusi/mega-kharbal-deluxe/tree/730d14d7e7952f65ee23315151016ff0bb865c90) (two people, together or against each other) | Mega Drive | Jan Sikusi | [MIT, pictures and music CC BY 4.0](mega-kharbal-deluxe/LICENCE.txt) |
 | [NitroXide](https://github.com/EBonura/nitroxide/tree/cb51cd716cf28636d96c5b9aa7c17916c2b7f376) (two people against each other) | PlayStation | Bonnie Studios | [GPL 2 or later, music and cars CC BY 4.0](nitroxide/LICENCE.txt) |
+| [Pickleball: 1985 Edition](https://github.com/mercurious/nes-pickleball/tree/6c1fd3656a3de95f1c9a6b126a94aa6d5f9337a7) (two people, together or against each other) | Nintendo Entertainment System | mercurious | [MIT, sounds CC0, voice Apache 2.0](pickleball/LICENCE.txt) |
 | [Puck Orbit](https://github.com/haroldo-ok/puck-orbit-sms/tree/8cd246960b11ec46ad0de2ccd6e7e612a67bbe9e) | Master System | Haroldo de Oliveira Pinheiro | [MIT](puck-orbit/LICENCE.txt) |
 | [Punch-A-Rooney](https://github.com/seaners42/Punch-A-Rooney/tree/1804ff4b57e6943b74cbd9e264843906668a58ae) | Nintendo DS | seaners42 | [Apache 2.0, pictures and music CC BY-NC-SA 4.0](punch-a-rooney/LICENCE.txt) |
 | [Totally Not Sumo](https://wasm4.org/play/totally-not-sumo) (two people against each other) | WASM-4 | Andre L. Alvares (Andre-LA) | [CC BY-NC-SA 4.0](totally-not-sumo/LICENCE.txt) |
@@ -199,5 +211,6 @@ made by `list.py`.
 | Game | Console | Author | Licence |
 |---|---|---|---|
 | [BeatBeast](https://github.com/afska/beat-beast/tree/v1.1.7) (flashing lights) | Game Boy Advance | afska, Lu and Synthenia | [MIT for the program; pictures and music non-commercial (CC BY-NC 4.0 and others)](beatbeast/LICENCE.txt) |
+| [GENBand](https://github.com/Xalcker/GENBand/tree/69dbdfb327e47d9b99b204395ed98376c19bae0b) (two people, together or against each other) | Mega Drive | Xalcker | [GPL 2 or later](genband/LICENCE.txt) |
 | [Rhythm Land](https://github.com/sinusoid-studios/rhythm-land/tree/v1.0.1) | Game Boy | martendo and eat_butt_loser_butt (Sinusoid Studios) | [MIT, with a small part under GPL 3](rhythm-land/LICENCE.txt) |
 | [World Dance Tour](https://github.com/VibezZzCoder/World-Dance-Tour-SNES/tree/e3ec12e87f3bdae10fb07772ba02e54e5af9f642) (two people together) | Super Nintendo | Edwin RodMen | [CC BY-NC-ND 4.0](world-dance-tour/LICENCE.txt) |
