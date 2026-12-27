@@ -706,6 +706,46 @@ def test_a_phone_has_everything_in_reach(site, width, height):
     assert page.problems == []
 
 
+WINDOWS = [(844, 390), (844, 340), (667, 320), (390, 664), (360, 640)]
+
+
+@pytest.mark.parametrize(("width", "height"), WINDOWS)
+def test_on_a_phone_no_button_of_any_console_is_under_another(site, width, height):
+    page = open_free(site, "kites", width, height)
+    page.js("document.querySelector('#second').hidden = false; 0")
+    result = page.js(
+        """const {dress} = await import("/web/play/console.js");
+        const {SYSTEMS} = await import("/web/play/engine/systems.js");
+        const play = document.querySelector("#play");
+        const pads = play.querySelector("#pads");
+        const wrong = [], narrow = [];
+        for (const [system, {buttons}] of Object.entries(SYSTEMS)) {
+          for (const button of pads.querySelectorAll("[data-hold]")) {
+            const name = button.dataset.hold;
+            if (/^(up|down|left|right)$/.test(name)) continue;
+            button.hidden = !buttons[name];
+            button.textContent = buttons[name] ?? "";
+          }
+          dress(play, pads, system, buttons);
+          for (let n = 0; n < 3; n++) await new Promise(requestAnimationFrame);
+          for (const button of play.querySelectorAll("button, a")) {
+            const {x, y, width: w, height: h} = button.getBoundingClientRect();
+            if (!button.checkVisibility() || w < 2) continue;
+            const places = [[w / 2, h / 2], [4, h / 2], [w - 4, h / 2], [w / 2, 4],
+              [w / 2, h - 4]];
+            const at = places.map(([right, down]) =>
+              document.elementFromPoint(x + right, y + down)?.closest("button, a"));
+            if (at.some(found => found !== button))
+              wrong.push(`${system}: ${button.dataset.hold ?? (button.id || w)}`);
+          }
+          const part = document.querySelector("#upper").offsetWidth / innerWidth;
+          if (innerWidth < innerHeight && part < 0.55) narrow.push([system, part]);
+        }
+        return {wrong, narrow}"""
+    )
+    assert result == {"wrong": [], "narrow": []}
+
+
 @pytest.mark.parametrize("width", [521, 600, 768])
 def test_on_a_tablet_the_last_game_leaves_room_for_the_words(site, width):
     page = open_free(site, "kites", width, 1024)
