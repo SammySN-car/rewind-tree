@@ -252,7 +252,7 @@ def test_the_games_and_the_emulator_are_what_the_lists_say():
                 whole = [
                     name
                     for name in archive.namelist()
-                    if name.endswith((".bin", ".wad"))
+                    if name.endswith((".bin", ".gba", ".wad"))
                 ]
                 (disc,) = whole
                 data = archive.read(disc)
@@ -450,8 +450,9 @@ def doom_level() -> list[tuple[str, bytes]]:
 
 
 def doom_wad(kind: bytes = b"IWAD", more: tuple[str, ...] = ()) -> bytes:
-    """The least that Doom's engine plays: nine levels of two rooms, flat pictures. And empty parts
-    with the names `more`."""
+    """The least that Doom's engine plays: nine levels of two rooms, flat pictures.
+
+    And empty parts with the names `more`."""
     walls = [b"NONE", b"WALL", b"SKY1", b"SKY2", b"SKY3", b"SKY4"]
     offsets = [4 + 4 * len(walls) + 32 * n for n in range(len(walls))]
     textures = struct.pack(f"<{1 + len(walls)}i", len(walls), *offsets)
@@ -3177,7 +3178,7 @@ def test_files_that_are_no_whole_game(page):
     ):
         found = inspect(page, file(data, name))
         assert found["ok"] and found["system"] == "PSX", (name, found)
-    # Levels alone are no game, but this one has everything that a game needs, whatever it says.
+    # Levels alone are no game, but this one has all that a game needs, whatever it says.
     whole = file(doom_wad(b"PWAD", ("S_START", "DSPISTOL")), "own.wad")
     assert inspect(page, whole)["system"] == "DOOM"
     for system in ("DOOM", "JNB"):  # by what is in it, whatever its name is
