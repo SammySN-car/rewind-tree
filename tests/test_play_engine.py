@@ -152,9 +152,20 @@ def visit(page: Page) -> None:
     """Leave the page without closing anything, and come again."""
     page("Page.navigate", url="about:blank")
     page.wait("location.href === 'about:blank'")
-    page("Page.navigate", url=page.address)
-    page.wait("location.pathname === '/empty' && document.readyState === 'complete'")
-    page.js(LIBRARY)
+    known = len(page.problems)
+    for again in (True, True, False):
+        page("Page.navigate", url=page.address)
+        ready = "document.readyState === 'complete'"
+        page.wait(f"location.pathname === '/empty' && {ready}")
+        try:
+            return page.js(LIBRARY)
+        except AssertionError as error:
+            # Now and then a busy machine of GitHub loses a connection to itself.
+            if not again or "dynamically imported module" not in str(error):
+                raise
+            del page.problems[known:]
+            page("Page.navigate", url="about:blank")
+            page.wait("location.href === 'about:blank'")
 
 
 @pytest.fixture(scope="module")

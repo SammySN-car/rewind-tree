@@ -1067,10 +1067,14 @@ def test_a_phone_shows_what_belongs_together(browser, width, height):
 
 def test_a_small_phone_shows_buttons_without_scrolling(browser):
     page, url = browser
-    page.open(url, 390, 664)
-    for one in ("[data-hold=up]", "[data-hold=left]", "[data-hold=rewind]"):
-        box = f"document.querySelector('{one}').getBoundingClientRect()"
-        assert 0 < page.js(f"{box}.bottom") <= 664, one
+    for width, height in ((390, 664), (360, 640), (320, 568)):
+        page.open(url, width, height)
+        for font in ("inherit", "Verdana, 'DejaVu Sans'"):  # and in wide letters
+            page.js(f'document.body.style.fontFamily = "{font}"; 0')
+            for one in ("up", "left", "right", "down", "rewind"):
+                box = f"document.querySelector('[data-hold={one}]')"
+                low = page.js(f"{box}.getBoundingClientRect().bottom")
+                assert 0 < low <= height, (one, font, width)
 
 
 def test_everything_that_can_be_operated_has_a_name(browser):

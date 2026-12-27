@@ -155,10 +155,16 @@ h1 { font-size: clamp(24px, 2.3vw, 36px); font-stretch: 108%; margin-bottom: 8px
   #rule { width: 100%; }
   .ai button { flex: 1 1 auto; }
 }
-/* A small phone: the picture gives way a little, so that the buttons are there at once. */
+/* A small phone: the picture gives way a little, and what is said about the game comes after it, so
+   that the buttons are there at once, in the wider letters of some phones, too. */
 @media (max-width: 760px) and (max-height: 760px) and (orientation: portrait) {
-  h1 { font-size: 21px; }
-  .intro { padding: 14px 0 12px; }
+  .app { grid-template-areas: "head" "game" "intro" "more" "stage" "ai" "facts" "credit"; }
+  .watching { grid-template-areas: "head" "game" "ai" "stage" "intro" "more" "facts" "credit"; }
+  .intro { display: contents; }
+  .intro > * { margin-inline: 16px; }
+  h1 { grid-area: head; font-size: 21px; margin-block: 12px; }
+  .intro p { grid-area: intro; margin-top: 14px; }
+  .intro .more { grid-area: more; margin-top: 8px; }
   .game > .screen { width: min(100%, 38vh); }
 }
 @media (max-width: 340px) {
