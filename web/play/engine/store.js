@@ -16,7 +16,9 @@ function database() {
   opened ??= new Promise((done, failed) => {
     const asked = indexedDB.open(NAME, VERSION);
     asked.onupgradeneeded = () => {
-      for (const store of STORES) asked.result.createObjectStore(store);
+      // There may be some already, from an earlier version.
+      for (const store of STORES)
+        if (!asked.result.objectStoreNames.contains(store)) asked.result.createObjectStore(store);
     };
     asked.onsuccess = () => {
       const base = asked.result;
@@ -48,10 +50,18 @@ const handOver = one => one.transaction.commit?.();
 /* All or nothing of what `act` does with the stores. Returns what it returns, or the
    result of the request that it returns, when everything is safely written. */
 async function change(names, mode, act, options) {
-  const base = await database();
+  const asked = database(), begin = base => base.transaction(names, mode, options);
+  let change;
+  try {
+    change = begin(await asked);
+  } catch (error) {
+    // The browser has cut the connection, and not every one says so. A new one may work.
+    if (error.name !== "InvalidStateError") throw error;
+    if (opened === asked) opened = null;
+    change = begin(await database());
+  }
   return new Promise((done, failed) => {
     let result;
-    const change = base.transaction(names, mode, options);
     change.oncomplete = () => done(result instanceof IDBRequest ? result.result : result);
     change.onabort = () => failed(explained(change.error));
     result = act(...names.map(name => change.objectStore(name)));

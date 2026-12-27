@@ -2344,6 +2344,49 @@ def test_a_moment_that_cannot_be_stored_is_not_called_kept(page):
     ]
 
 
+def test_a_lost_connection_to_the_database_is_made_again(page):
+    """Chrome can cut it without a word, and then each use of it fails."""
+    result = page.js("""
+      const {transaction} = IDBDatabase.prototype, cut = new WeakSet();
+      let last = null, times = 0;
+      IDBDatabase.prototype.transaction = function (...how) {
+        if (cut.has(this)) {
+          times++;
+          throw new DOMException("The connection is closing.", "InvalidStateError");
+        }
+        return transaction.apply(last = this, how);
+      };
+      await store.write("saves", "x", 1);
+      cut.add(last);
+      await Promise.all([2, 3].map(value => store.write("saves", "x" + value, value)));
+      const found = [await store.readAll("saves"), times];
+      IDBDatabase.prototype.transaction = function () {   // and this helps nothing
+        times++;
+        throw new DOMException("The connection is closing.", "InvalidStateError");
+      };
+      times = 0;
+      const no = await store.read("saves", "x").then(() => "", ({message}) => message);
+      IDBDatabase.prototype.transaction = transaction;
+      return [...found, no, times, await store.read("saves", "x")];
+    """)
+    assert result == [[1, 2, 3], 2, "The connection is closing.", 2, 1]
+
+
+def test_a_database_with_other_stores_can_be_opened(page):
+    """A later version adds one. Those that are there must stay."""
+    page.js("""await store.write("saves", "x", 7); return 1""")
+    code = source("store.js")
+    assert b"VERSION = 1;" in code and b'"states"];' in code
+    code = code.replace(b"VERSION = 1;", b"VERSION = 2;")
+    swap("store.js", code.replace(b'"states"];', b'"states", "new"];'))
+    visit(page)
+    result = page.js("""
+      await store.write("new", "y", 8);
+      return [await store.read("saves", "x"), await store.read("new", "y")];
+    """)
+    assert result == [7, 8]
+
+
 def test_a_save_that_waits_is_kept_when_another_is_put_in(page):
     """The game was left when nothing could be stored. Now there is room again."""
     fill(page, False)
