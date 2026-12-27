@@ -505,14 +505,14 @@ def test_it_fits_on_every_screen(pair):
                 assert two.js(fits % "#far-title")
                 size(two, name)
                 join(two, link)
-            assert page.js(fits % "#far"), name
+            # A new size takes a moment to arrive.
+            page.wait(fits % "#far")
     paste(one, two.js("document.querySelector('#far-code').value"))
     together(one, two)
     for name in SIZES:
         size(one, name)
-        time.sleep(0.3)
         for part in ("#both-back", "#pause", "#far-line", "#screens", "#leave"):
-            assert one.js(fits % part), (name, part)
+            one.wait(fits % part)
         # The picture keeps most of the room.
         high = one.js("document.querySelector('#upper').getBoundingClientRect().height")
         assert high > {"wide": 500, "tall": 200, "flat": 200}[name]
