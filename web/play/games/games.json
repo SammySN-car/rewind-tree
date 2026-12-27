@@ -2825,6 +2825,26 @@
    }
   },
   {
+   "id": "zoop-zoop",
+   "title": "Zoop Zoop: Bee Adventures 7",
+   "system": "W4",
+   "kind": "action",
+   "hint": "Player 2 presses any button to join as a second bee, also in the middle of a game.",
+   "players": 2,
+   "together": "coop",
+   "file": "zoop-zoop/game.wasm",
+   "bytes": 21130,
+   "sha256": "7bde3bc85d7c973446869a96e1263cd344b158de29090bdacfcbad20e9ded43e",
+   "cover": "zoop-zoop/cover.png",
+   "credit": {
+    "author": "Garrett Hale and June",
+    "licence": "GPL 3",
+    "source_url": "https://github.com/Gertkeno/ZoopZoopAdventuresSeven/tree/08ddcfca5905f360b24f20df54605af8523001fe",
+    "line": "Bees gather pollen and keep away from a grumpy duck. A flower wakes a bee that fell.",
+    "licence_url": "zoop-zoop/LICENCE.txt"
+   }
+  },
+  {
    "id": "catacombs-of-the-damned",
    "title": "Catacombs of the Damned",
    "system": "ARDU",

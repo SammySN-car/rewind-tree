@@ -1,6 +1,6 @@
 # The free games
 
-These 172 games come with the page. They belong to their authors,
+These 173 games come with the page. They belong to their authors,
 who allow everybody to share them, and each folder has a `LICENCE.txt` with
 the terms and the source. Some may not be used commercially. This list is
 made by `list.py`.
@@ -128,6 +128,7 @@ made by `list.py`.
 | [WolveSlayer](https://codeberg.org/SkyLyrac/wolveslayer) | Nintendo DS | Christian Hoffmann, Firehazard Studio and Antonio Niño Díaz | [MIT](wolveslayer/LICENCE.txt) |
 | [Yun](https://www.mojontwins.com/juegos_mojonos/yun-v-5-nes) | Nintendo Entertainment System | The Mojon Twins | [CC BY-NC-SA 3.0](yun/LICENCE.txt) |
 | [Zooming Secretary](https://shiru.untergrund.net/software.shtml) | Nintendo Entertainment System | Shiru and PinWizz | [CC BY](zooming-secretary/LICENCE.txt) |
+| [Zoop Zoop: Bee Adventures 7](https://github.com/Gertkeno/ZoopZoopAdventuresSeven/tree/08ddcfca5905f360b24f20df54605af8523001fe) (two people together) | WASM-4 | Garrett Hale and June | [GPL 3](zoop-zoop/LICENCE.txt) |
 
 ## Puzzles and planning
 
