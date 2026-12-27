@@ -867,6 +867,27 @@ def test_a_game_can_be_inside_a_zip_file(page):
     assert result == ["own.a26", True, None]
 
 
+def test_a_zip_file_with_a_wrong_bit_is_damaged(page):
+    """Some errors change the game and not its length. The archive has a checksum."""
+    zips = []
+    for method in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w", method) as folder:
+            folder.writestr("own.a26", A26)
+        whole = packed.getvalue()
+        spoiled = bytearray(whole)
+        spoiled[30 + len("own.a26") + 5] ^= 1
+        zips += [file(whole, "own.zip"), file(bytes(spoiled), "own.zip")]
+    result = page.js(f"""
+      const {{unzip}} = await import("/web/play/engine/zip.js"), found = [];
+      for (const zip of [{", ".join(zips)}])
+        found.push(await unzip(zip, () => true)
+          .then(({{size}}) => size, ({{message}}) => message));
+      return found;
+    """)
+    assert result == [len(A26), "this .zip file is damaged"] * 2
+
+
 # --- The AI ---------------------------------------------------------------------------
 
 
