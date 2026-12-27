@@ -1,6 +1,6 @@
 # The free games
 
-These 169 games come with the page. They belong to their authors,
+These 170 games come with the page. They belong to their authors,
 who allow everybody to share them, and each folder has a `LICENCE.txt` with
 the terms and the source. Some may not be used commercially. This list is
 made by `list.py`.
@@ -206,5 +206,6 @@ made by `list.py`.
 | Game | Console | Author | Licence |
 |---|---|---|---|
 | [BeatBeast](https://github.com/afska/beat-beast/tree/v1.1.7) (flashing lights) | Game Boy Advance | afska, Lu and Synthenia | [MIT for the program; pictures and music non-commercial (CC BY-NC 4.0 and others)](beatbeast/LICENCE.txt) |
+| [GENBand](https://github.com/Xalcker/GENBand/tree/69dbdfb327e47d9b99b204395ed98376c19bae0b) (two people, together or against each other) | Mega Drive | Xalcker | [GPL 2 or later](genband/LICENCE.txt) |
 | [Rhythm Land](https://github.com/sinusoid-studios/rhythm-land/tree/v1.0.1) | Game Boy | martendo and eat_butt_loser_butt (Sinusoid Studios) | [MIT, with a small part under GPL 3](rhythm-land/LICENCE.txt) |
 | [World Dance Tour](https://github.com/VibezZzCoder/World-Dance-Tour-SNES/tree/e3ec12e87f3bdae10fb07772ba02e54e5af9f642) (two people together) | Super Nintendo | Edwin RodMen | [CC BY-NC-ND 4.0](world-dance-tour/LICENCE.txt) |

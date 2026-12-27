@@ -1494,6 +1494,26 @@
    }
   },
   {
+   "id": "genband",
+   "title": "GENBand",
+   "system": "MD",
+   "kind": "music",
+   "hint": "The menus are in Spanish. On JUGADORES press Right twice for two players on one team. With SIN FALLO nobody can lose.",
+   "players": 2,
+   "together": "both",
+   "file": "genband/game.bin",
+   "bytes": 524288,
+   "sha256": "c5d33cff82f2cea4b14120f18dad8add6afac7e76e3f1139e71c87bf4768e6b4",
+   "cover": "genband/cover.png",
+   "credit": {
+    "author": "Xalcker",
+    "licence": "GPL 2 or later",
+    "source_url": "https://github.com/Xalcker/GENBand/tree/69dbdfb327e47d9b99b204395ed98376c19bae0b",
+    "line": "Be a rock band, alone or as two: guitar, bass, keys or drums, and ten songs.",
+    "licence_url": "genband/LICENCE.txt"
+   }
+  },
+  {
    "id": "tideline-gt",
    "title": "Tideline GT",
    "system": "SMS",
