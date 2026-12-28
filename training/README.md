@@ -49,7 +49,10 @@ buttons in between. It picks what seems best by chance, so it does not play the 
   a school: the network plays, the example says at every moment what it would do, and the
   network learns that again and again from its notes. So it also learns how to get out of what
   only a beginner gets into. After ten minutes it did in Pickleball what the example does in 93
-  of 100 moments. Practice comes afterwards.
+  of 100 moments. The practice afterwards is what makes it good, because only there a mistake
+  costs what it costs in the game: a pair in Mega KharBal Deluxe went from 5 to 9 of 10 rounds,
+  and in Miss Input another hour of school changed nothing, while after 45 minutes of practice
+  a pair came through its caves in 110 of 110 tries.
 - **From any beginning.** Rounds start on many days, levels and places, so that it also meets
   what a beginner would never reach. Measure from the real beginning all the same: in Miss Input
   a network that finished nearly all caves from somewhere in them stood still at the entrance of

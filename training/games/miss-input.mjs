@@ -60,7 +60,7 @@ function far(way, one) {
   return way.least[tileOf(one) + (one.bits & TURNED ? WIDE * HIGH : 0)] + 2;
 }
 
-const HARD = [8, 9, 9, 13, 15, 17, 18, 18, 18, 20, 20, 21, 22, 24, 24, 24];   // these need more practice
+const HARD = [5, 8, 8, 9, 9, 9, 9, 11, 17, 17, 18, 19, 20, 20, 21, 24, 24];   // these need more practice
 let game = null;   // the state at the beginning of a game for two
 const starts = [];
 export function begin(machine, random) {
