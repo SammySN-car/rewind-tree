@@ -148,7 +148,10 @@ class Page:
 
     @property
     def status(self) -> str:
-        return self.js("document.querySelector('#status')?.textContent")
+        return self.js(
+            "document.querySelector('#status, #library:not([hidden]) #library-says')"
+            "?.textContent"
+        )
 
     def fact(self, name: str) -> str:
         return self.js(f"document.querySelector('#{name}').textContent")

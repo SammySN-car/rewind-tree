@@ -107,11 +107,25 @@ function show() {
         ...basedOn(game, "span")))));
 }
 
-export async function load() {
+/* One answer can get lost on the way, so it asks up to three times. */
+async function ask(more = 2) {
   try {
     const answer = await fetch("/api/games");
     if (!answer.ok) throw new Error(answer.status);
-    const {games: found, folder} = await answer.json();
+    return await answer.json();
+  } catch (error) {
+    if (!more) throw error;
+    await new Promise(done => setTimeout(done, 400));
+    return ask(more - 1);
+  }
+}
+
+let asked = 0;
+export async function load() {
+  const now = ++asked;
+  try {
+    const {games: found, folder} = await ask();
+    if (now !== asked) return;   // somebody has asked again since
     const time = game => Date.parse(game.last_played) || 0;
     games = found.sort((a, b) => time(b) - time(a) || a.title.localeCompare(b.title));
     $("folder").textContent = folder;
@@ -121,6 +135,7 @@ export async function load() {
     showKinds();
     show();
   } catch {
+    if (now !== asked) return;
     $("adding").hidden = true;
     $("library-says").textContent = "The player program does not answer. Start it again on "
       + "this computer, then reload this page.";

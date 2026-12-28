@@ -361,6 +361,9 @@ class Handler(BaseHTTPRequestHandler):
         path, server = self.path.split("?")[0], self.server
         parts = path.strip("/").split("/")
         if path == "/api/games":
+            if server.lost:
+                server.lost -= 1
+                return self.answer(b"later", "text/plain", 503)
             shown = [
                 {k: v for k, v in one.items() if k != "seed"} for one in server.games
             ]
@@ -423,6 +426,7 @@ class Fake(Server):
         self.before, self.history, self.refuse = before, {}, False
         self.saves = [{"n": 0, "when": "2026-12-24T19:00:00Z", "unfinished": False}]
         self.unfinished = None  # when the save was made that is offered
+        self.lost = 0  # how many of the next questions for the games fail
         self.url = f"http://127.0.0.1:{self.server_port}/"
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
@@ -565,6 +569,15 @@ def test_an_empty_library_says_where_games_go(chrome, fake):
     push(chrome, "#look-again")
     chrome.wait("document.querySelectorAll('#shelf li').length === 1")
     assert hidden(chrome, "#nothing") and not hidden(chrome, "#last")
+
+
+def test_one_lost_answer_does_not_end_the_library(chrome, fake):
+    fake.games = []
+    show(chrome, fake)
+    fake.games, fake.lost = GAMES[:2], 1
+    push(chrome, "#look-again")
+    chrome.wait("document.querySelectorAll('#shelf li').length === 1")
+    assert text(chrome, "#library-says") == "" and not hidden(chrome, "#look-again")
 
 
 def test_a_long_list_can_be_searched_and_filtered(chrome, fake):
