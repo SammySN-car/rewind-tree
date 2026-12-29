@@ -4,9 +4,10 @@
 import * as engine from "./engine/client.js";
 import {playFree} from "./download.js";
 import {forgetSettings} from "./settings.js";
-import {about, search, shelves} from "./shop.js";
+import * as ps2 from "./ps2/shelf.js";
+import {CONSOLES, about, search, shelves} from "./shop.js";
 import {closeGame, note, openGame} from "./view.js";
-import {ENDINGS, SYSTEMS} from "./engine/systems.js";
+import {ENDINGS} from "./engine/systems.js";
 import {failed, reason} from "./engine/words.js";
 import {unzip} from "./engine/zip.js";
 
@@ -20,9 +21,9 @@ const make = (tag, props = {}, ...children) => {
   element.append(...children);
   return element;
 };
-const endings = [...Object.keys(ENDINGS), "bin"];
+const endings = [...Object.keys(ENDINGS), "bin", "elf", "cso", "isz"];
 const GAME = new RegExp(`\\.(${endings.join("|")})$`, "i"), PATCH = /\.(ips|ups|bps|xdelta|vcdiff)$/i;
-const nameOf = system => SYSTEMS[system]?.short ?? system;
+const nameOf = system => CONSOLES[system]?.short ?? system;
 const phone = matchMedia("(pointer: coarse)");
 const LARGE = 4 << 20, VERY_LARGE = 10 << 20;   // bytes: say so, and ask first
 const agreed = new Set();  // games that somebody wants in spite of what was said
@@ -74,7 +75,7 @@ function manage(game) {
 function item(game) {
   const played = game.last_played ? `played for ${howLong(game.seconds_played)}` : "";
   const large = !game.own && game.bytes >= LARGE && size(game.bytes);
-  const facts = [game.system === "DS" ? "DS (beta)" : nameOf(game.system),
+  const facts = [["DS", "PS2"].includes(game.system) ? `${game.system} (beta)` : nameOf(game.system),
     game.partner ? `AI ${PARTNERS[game.partner.as]}` : game.players > 1 && "2 players", large,
     about(game).short, played, game.playable && missing(game) && "choose the file again to go on",
     !game.playable && (game.problem ?? "cannot be played here")].filter(Boolean).join(", ");
@@ -94,7 +95,7 @@ function item(game) {
     item.append(line,
       make("p", {className: "credit"}, "By ", author, ". Licence: ", licence, "."));
   }
-  if (game.own || game.last_played) item.append(manage(game));
+  if (game.own || game.last_played && game.system !== "PS2") item.append(manage(game));
   return item;
 }
 function showLast(game) {
@@ -143,8 +144,8 @@ function showFree() {
   const systems = [...new Set(free.map(game => game.system))];
   const menu = $("of-console"), chosen = menu.value;
   menu.replaceChildren(make("option", {value: "", textContent: "All consoles"}),
-    ...Object.keys(SYSTEMS).filter(system => systems.includes(system)).map(system =>
-      make("option", {value: system, textContent: SYSTEMS[system].name})));
+    ...Object.keys(CONSOLES).filter(system => systems.includes(system)).map(system =>
+      make("option", {value: system, textContent: CONSOLES[system].name})));
   menu.value = systems.includes(chosen) ? chosen : "";
   const words = $("find").value.trim(), two = $("for-two").checked;
   if (many && (words || menu.value || two)) {
@@ -177,10 +178,18 @@ function showFree() {
 }
 $("finder").addEventListener("submit", event => event.preventDefault());
 $("finder").addEventListener("input", showFree);
+/* All games. Without those for PlayStation 2, the others are still there. */
+async function everyGame() {
+  const [all, more] = await Promise.all([engine.games(), ps2.games().catch(error => {
+    console.warn(error);
+    return [];
+  })]);
+  return [...all, ...more];
+}
 async function load() {
   $("front-says").classList.remove("waiting");
   try {
-    const found = await engine.games(), same = JSON.stringify(found) === JSON.stringify(games);
+    const found = await everyGame(), same = JSON.stringify(found) === JSON.stringify(games);
     games = found;
     $("front-says").textContent = "";
     if (same) return showRoom();
@@ -301,7 +310,8 @@ async function look() {
   };
   let found;
   try {
-    found = await engine.inspect(file, patch, bar, {signal});
+    found = await ps2.isOne(file) ? {ok: true, system: "PS2", id: await ps2.idOf(file),
+      title: file.name.replace(/\.\w+$/, "")} : await engine.inspect(file, patch, bar, {signal});
   } catch (error) {
     console.warn(error);
     found = {ok: false, problem: "The file could not be read. It may have been moved or deleted. "
@@ -324,6 +334,11 @@ async function look() {
   if (found.ok && found.system === "DS")
     words.push(phone.matches ? "DS games are a beta. On most phones they run too slowly."
       : "DS games are a beta and need a computer with a good processor.");
+  if (found.ok && found.system === "PS2")
+    words.push(phone.matches ? "PlayStation 2 games are a beta. Most phones are too slow for them."
+      : "PlayStation 2 games are a beta. Large ones run too slowly on many computers, and some do "
+        + "not start. What you save stays in this browser, but not the file.",
+      patch && "A patch cannot be used for them.");
   if (found.ok && found.system === "PSX")
     words.push("PlayStation games are a beta: a few do not start yet.");
   const warning = words.filter(Boolean).join(" ");
@@ -331,13 +346,15 @@ async function look() {
   $("opening-warning").textContent = warning;
   const free = found.ok && games.some(game => game.id === found.id && !game.own);
   if (free) $("opening-says").textContent += " It is one of the free games of this page.";
-  $("keep-line").hidden = !found.ok || free;
+  if (found.system === "PS2") $("patch-name").parentElement.hidden = !patch;
+  $("keep-line").hidden = !found.ok || free || found.system === "PS2";
   $("keep-text").textContent =
     `Keep the file in this browser (${size(file.size + (patch?.size ?? 0))}).`;
   $("opening-play").disabled = !found.ok;
   if (found.ok) $("opening-play").focus();
 }
 function showPatch() {
+  $("patch-name").parentElement.hidden = false;
   const {patch} = opening;
   $("patch-name").textContent = patch ? `With the patch ${patch.name}.` : "Is there a patch for it?";
   $("add-patch").textContent = patch ? "Take it away" : "Add the patch file";
@@ -368,7 +385,8 @@ $("opening-play").addEventListener("click", () => {
   const {file, patch, found} = opening;
   if (!found) return;
   opening.stop = null;   // the engine goes on with what it has read
-  files.set(found.id, {file, patch, keep: $("keep-file").checked});
+  files.set(found.id, {file, patch, keep: $("keep-file").checked, system: found.system,
+    title: found.title});
   $("opening").close();
   location.hash = `#play/${encodeURIComponent(found.id)}`;
 });
@@ -488,7 +506,9 @@ for (const [id, act] of [
     $("managing").close();
   }],
   ["empty", async () => {
-    for (const game of games) if (game.own || game.last_played) await engine.forget(game.id);
+    for (const game of games)
+      if (game.system !== "PS2" && (game.own || game.last_played)) await engine.forget(game.id);
+    await ps2.forget();
     files.clear();
     forgetSettings();
     await load();
@@ -517,6 +537,8 @@ function warnings(game) {
   const words = [about(game).warning];
   if (game.system === "DS" && phone.matches)
     words.push("DS games are a beta. On most phones they run too slowly.");
+  if (game.system === "PS2" && phone.matches)
+    words.push("PlayStation 2 games are a beta. Most phones are too slow for them.");
   if (game.bytes >= VERY_LARGE)
     words.push(`It is a download of ${size(game.bytes)}.`);
   return words.filter(Boolean);
@@ -608,12 +630,40 @@ function join(joined, code) {
   });
 }
 
+/* A PlayStation 2 stays until the page is loaded again. So that is done as soon as the address is
+   no longer that of its game. */
+let large = null;   // {id, close} of what was opened there
+async function playLarge(id, game) {
+  here = location.hash;
+  large = {id, close: () => {}};
+  // It loads the page again the first time, and need not ask once more.
+  try { sessionStorage.setItem(AGREED, id); } catch { /* then it does */ }
+  $("front").hidden = true;
+  try {
+    const {open, close} = await import("./ps2/play.js");
+    large.close = close;
+    if (id === chosenGame()) await open(game);
+  } catch (error) {
+    console.warn(error);
+    $("front").hidden = false;
+    $("front-says").textContent = "This game could not be loaded. Look at your connection, then "
+      + "reload the page.";
+  }
+}
+async function endLarge() {
+  await large.close();
+  try { sessionStorage.setItem(SCROLLED, scrolled); } catch { /* then it begins at the top */ }
+  location.reload();
+}
+const SCROLLED = "rewind-tree.scrolled", AGREED = "rewind-tree.agreed";
+
 let scrolled = 0, here = "";   // here: the address of what is shown
 function chosenGame() {
   const name = location.hash.match(/^#play\/(.+)$/)?.[1] ?? "";
   try { return decodeURIComponent(name); } catch { return ""; }
 }
 async function route() {
+  if (large) return chosenGame() === large.id ? undefined : endLarge();
   // An answer for the game that waits or runs in this very tab must not end it.
   const [, kind, code] = location.hash.match(CALL) ?? [];
   if (kind === "answer" && (friend?.arrived(code) || $("play").classList.contains("far") && here))
@@ -636,8 +686,12 @@ async function route() {
     setTimeout(() => $("front").hidden || $("managing").open || load(), 1200);
     return;
   }
-  const chosen = files.get(id);
+  let chosen = files.get(id);
   if (!games.length) await load();
+  if (!chosen && id.startsWith("ps2-")) {   // the page was loaded again for it, see `sw.js`
+    const file = await ps2.handed(id);
+    if (file) chosen = {file, system: "PS2", title: file.name.replace(/\.\w+$/, "")};
+  }
   if (id !== chosenGame()) return;   // somebody went on in the meantime
   const game = games.find(game => game.id === id);
   const words = chosen || far ? [] : warnings(game);
@@ -652,6 +706,8 @@ async function route() {
   $("unknown").hidden = true;
   scrolled = scrollY;
   for (const dialog of document.querySelectorAll("#front ~ dialog[open]")) dialog.close();
+  if (chosen?.system === "PS2" || game?.system === "PS2")
+    return playLarge(id, chosen ? {id, title: chosen.title, own: chosen.file} : game);
   $("front").hidden = true;
   let online = far;
   const messages = far ? {...MESSAGES, ...FAR} : MESSAGES;
@@ -686,7 +742,13 @@ async function route() {
 addEventListener("hashchange", route);
 $("front").hidden = location.hash.startsWith("#play/");
 await load();
+try { agreed.add(sessionStorage.getItem(AGREED)); } catch { /* then it asks */ }
 route();
+try {
+  const before = sessionStorage.getItem(SCROLLED);
+  sessionStorage.removeItem(SCROLLED);
+  if (before && !chosenGame()) scrollTo(0, Number(before));
+} catch { /* it begins at the top */ }
 showLacks();
 if (!navigator.connection?.saveData)
   import("./demo.js").then(demo => demo.startDemo()).catch(() => { $("demo").hidden = true; });

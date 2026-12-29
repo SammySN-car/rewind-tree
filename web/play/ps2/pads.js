@@ -163,7 +163,7 @@ export class Pads {
         const near = 6;
         hand.names = buttons.filter(button => {
           const place = button.getBoundingClientRect();
-          return place.width && !button.closest(".cross")
+          return place.width && !button.closest(".p2-cross")
             && event.clientX > place.left - near && event.clientX < place.right + near
             && event.clientY > place.top - near && event.clientY < place.bottom + near;
         }).slice(0, 1).map(button => button.dataset.hold);
@@ -181,7 +181,7 @@ export class Pads {
     };
     box.addEventListener("pointerdown", event => {
       const part = name => event.target.closest?.(name);
-      const hand = {cross: part(".cross"), stick: part("[data-stick]"), names: []};
+      const hand = {cross: part(".p2-cross"), stick: part("[data-stick]"), names: []};
       if (event.button || !(hand.cross || hand.stick || part("[data-hold]"))) return;
       event.preventDefault();
       this.usesKeys = false;

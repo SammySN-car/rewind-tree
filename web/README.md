@@ -31,12 +31,13 @@ copy, because each has to work alone; a test compares them.
 
 ## The player for other games
 
-`play/` runs games for 21 consoles and two PC engines in the browser, with the same rewind: free
+`play/` runs games for 22 consoles and two PC engines in the browser, with the same rewind: free
 games that come with it, or a file that the visitor opens. The file is read on the visitor's
 device and is not sent anywhere, not even when two people play over the internet. Open <http://localhost:8000/web/play/> with the server from above.
 
-`play/ps2/` is a page of its own for PlayStation 2 games, with another emulator and without
-rewind: see [its README](play/ps2/source/README.md).
+PlayStation 2 games are in the same list, but `play/ps2/` runs them, with another emulator and
+without rewind: see [its README](play/ps2/source/README.md). That emulator needs memory shared
+between threads, so `play/sw.js` gives the page the headers for it when such a game is opened.
 
 | File | What it does |
 |---|---|

@@ -1,13 +1,16 @@
 {
  "games": [
   {
-   "id": "quake",
+   "id": "libre-quake",
    "title": "LibreQuake",
-   "file": "quake.iso.gz",
+   "system": "PS2",
+   "kind": "action",
+   "also": "shooter, fps",
+   "file": "libre-quake/quake.iso.gz",
    "bytes": 25185400,
    "size": 27146240,
    "sha256": "8d724056e0cab306ed74bdfffb9a97af0574a41139b1f6a4c56f4322637d5de9",
-   "about": "Run, jump and shoot your way out of dark castles full of monsters. A free game for the engine of Quake.",
+   "cover": "libre-quake/cover.webp",
    "keys": [
     [
      [
@@ -56,17 +59,22 @@
    "credit": {
     "author": "The LibreQuake contributors, and Guilherme Lampert for the PlayStation 2",
     "licence": "BSD 3-Clause, program GPL 2",
-    "source": "https://github.com/lavenderdotpet/LibreQuake"
+    "source_url": "https://github.com/lavenderdotpet/LibreQuake",
+    "line": "Run, jump and shoot your way out of dark castles full of monsters. A free game for the engine of Quake.",
+    "licence_url": "libre-quake/LICENCE.txt"
    }
   },
   {
-   "id": "sky",
+   "id": "beneath-a-steel-sky",
    "title": "Beneath a Steel Sky",
-   "file": "sky.iso.gz",
+   "system": "PS2",
+   "kind": "story",
+   "also": "point and click, scummvm",
+   "file": "beneath-a-steel-sky/sky.iso.gz",
    "bytes": 70634789,
    "size": 76232704,
    "sha256": "ef0ac6f641f7cec875ca8cd8c511d38bbfc493709a0b9feb74226555b67fd3f2",
-   "about": "An adventure of 1994, with all its voices: escape from a city ruled by a machine, with a robot that keeps changing its body.",
+   "cover": "beneath-a-steel-sky/cover.webp",
    "keys": [
     [
      [
@@ -109,17 +117,22 @@
    "credit": {
     "author": "Revolution Software",
     "licence": "Free to give away, program GPL 2",
-    "source": "https://www.scummvm.org/games/"
+    "source_url": "https://www.scummvm.org/games/",
+    "line": "An adventure of 1994, with all its voices: escape from a city ruled by a machine, with a robot that keeps changing its body.",
+    "licence_url": "beneath-a-steel-sky/LICENCE.txt"
    }
   },
   {
-   "id": "queen",
+   "id": "flight-of-the-amazon-queen",
    "title": "Flight of the Amazon Queen",
-   "file": "queen.iso.gz",
+   "system": "PS2",
+   "kind": "story",
+   "also": "point and click, scummvm",
+   "file": "flight-of-the-amazon-queen/queen.iso.gz",
    "bytes": 35431677,
    "size": 55379968,
    "sha256": "73e0062f9be63b003db7db04102a1a995006c523af269c5962eb8d88c5283330",
-   "about": "A comic adventure of 1995, with all its voices: a pilot is stranded in the jungle with a film star, and somebody makes dinosaurs.",
+   "cover": "flight-of-the-amazon-queen/cover.webp",
    "keys": [
     [
      [
@@ -162,17 +175,22 @@
    "credit": {
     "author": "John Passfield and Steve Stamatiadis",
     "licence": "Free to give away, program GPL 2",
-    "source": "https://www.scummvm.org/games/"
+    "source_url": "https://www.scummvm.org/games/",
+    "line": "A comic adventure of 1995, with all its voices: a pilot is stranded in the jungle with a film star, and somebody makes dinosaurs.",
+    "licence_url": "flight-of-the-amazon-queen/LICENCE.txt"
    }
   },
   {
-   "id": "duck",
+   "id": "speedy-duck-3d",
    "title": "Speedy Duck 3D",
-   "file": "duck.iso.gz",
+   "system": "PS2",
+   "kind": "action",
+   "also": "endless runner",
+   "file": "speedy-duck-3d/duck.iso.gz",
    "bytes": 2621134,
    "size": 39495680,
    "sha256": "d8e4121e8b5e37fccac6a611def65f79789843873fbe530d7da865e1695b93d7",
-   "about": "A duck in a suit runs into the sunset. Change lanes, jump the barriers, take the coins.",
+   "cover": "speedy-duck-3d/cover.webp",
    "keys": [
     [
      [
@@ -196,17 +214,22 @@
    "credit": {
     "author": "Danilo Pinto",
     "licence": "MIT",
-    "source": "https://github.com/Danilo-Pinto/speedy-duck-ps2"
+    "source_url": "https://github.com/Danilo-Pinto/speedy-duck-ps2",
+    "line": "A duck in a suit runs into the sunset. Change lanes, jump the barriers, take the coins.",
+    "licence_url": "speedy-duck-3d/LICENCE.txt"
    }
   },
   {
    "id": "assteroids",
    "title": "Assteroids",
-   "file": "assteroids.elf.gz",
+   "system": "PS2",
+   "kind": "action",
+   "also": "asteroids",
+   "file": "assteroids/assteroids.elf.gz",
    "bytes": 108983,
    "size": 235092,
    "sha256": "aa41c481ee9a53aab6b518c8a411bebe26d2cd3adf4c9b4e78e04c5010a8af55",
-   "about": "Shoot rocks into smaller rocks, and do not be where they fly.",
+   "cover": "assteroids/cover.webp",
    "keys": [
     [
      [
@@ -236,17 +259,22 @@
    "credit": {
     "author": "Michal Jenikovský",
     "licence": "MIT",
-    "source": "https://github.com/jendo42/assteroids-ps2"
+    "source_url": "https://github.com/jendo42/assteroids-ps2",
+    "line": "Shoot rocks into smaller rocks, and do not be where they fly.",
+    "licence_url": "assteroids/LICENCE.txt"
    }
   },
   {
    "id": "snake",
    "title": "Snake",
-   "file": "snake.elf.gz",
+   "system": "PS2",
+   "kind": "action",
+   "also": "snake",
+   "file": "snake/snake.elf.gz",
    "bytes": 84885,
    "size": 186248,
    "sha256": "61903bbb18f32c9440e69a0e9c294074df77662bffcfd3a91e2c1bb5f553683a",
-   "about": "The snake grows with every bite. It plays by itself until you take over.",
+   "cover": "snake/cover.webp",
    "keys": [
     [
      [
@@ -264,17 +292,22 @@
    "credit": {
     "author": "Daniel Noé",
     "licence": "MIT",
-    "source": "https://github.com/danielnuld/ps2-rust"
+    "source_url": "https://github.com/danielnuld/ps2-rust",
+    "line": "The snake grows with every bite. It plays by itself until you take over.",
+    "licence_url": "snake/LICENCE.txt"
    }
   },
   {
    "id": "pong",
    "title": "Pong",
-   "file": "pong.elf.gz",
+   "system": "PS2",
+   "kind": "sport",
+   "also": "tennis",
+   "file": "pong/pong.elf.gz",
    "bytes": 84437,
    "size": 185384,
    "sha256": "68d6978f3cc943b6db7be249804ddc0234052b99a6dc8ee72c231de675edddcd",
-   "about": "You against the machine, with two bats and a ball.",
+   "cover": "pong/cover.webp",
    "keys": [
     [
      [
@@ -292,7 +325,9 @@
    "credit": {
     "author": "Daniel Noé",
     "licence": "MIT",
-    "source": "https://github.com/danielnuld/ps2-rust"
+    "source_url": "https://github.com/danielnuld/ps2-rust",
+    "line": "You against the machine, with two bats and a ball.",
+    "licence_url": "pong/LICENCE.txt"
    }
   }
  ]

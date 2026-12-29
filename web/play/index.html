@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="front.css">
 <link rel="modulepreload" href="front.js">
 <link rel="modulepreload" href="shop.js">
+<link rel="modulepreload" href="ps2/shelf.js">
+<link rel="modulepreload" href="ps2/keep.js">
 <link rel="modulepreload" href="download.js">
 <link rel="modulepreload" href="view.js">
 <link rel="modulepreload" href="stage.js">
@@ -59,10 +61,8 @@
           with an AI that has learned them, or with a friend, also over the internet (beta).</p>
         <div class="row" id="open-place"><a class="button now large" href="#free">Play a free
           one</a><button class="button large" id="open">Open your own game</button></div>
-        <p class="invite">Have another game, for any of 21 consoles, or the .wad file of a Doom game?
+        <p class="invite">Have another game, for any of 22 consoles, or the .wad file of a Doom game?
           Open your file and play it here, with rewind, sound and saves. Fan-made version? Add its patch.</p>
-        <p class="invite"><a href="ps2/">PlayStation 2</a> games have a page of their own (beta), with
-          free ones to start with.</p>
         <p class="small"><span class="for-mouse">You can also drop the file on this page.
           </span>Your file stays on this device. Use only games you own.</p>
       </div>
@@ -110,7 +110,8 @@
         <h2>The consoles</h2>
         <p>Game Boy, Game Boy Color, Game Boy Advance and DS; NES, Super Nintendo, Virtual Boy and
           Pokémon mini; Mega Drive, Master System, Game Gear and SG-1000; Atari 2600, 7800 and
-          Lynx; PlayStation; PC Engine, Neo Geo Pocket, WonderSwan and Supervision; and two that
+          Lynx; PlayStation and PlayStation 2; PC Engine, Neo Geo Pocket, WonderSwan and
+          Supervision; and two that
           anybody may make games for, Arduboy and WASM-4. And two kinds of game for the PC: those
           made for the engine of Doom, and Jump 'n Bump. Each has its own emulator, which is
           loaded only when you need it, and its own look: the case around the
@@ -118,7 +119,8 @@
       </div>
       <div>
         <h2>Let the AI play</h2>
-        <p>Press the button with that name, or AI on a phone, in any game but those for DS and very large discs. The AI knows nothing
+        <p>Press the button with that name, or AI on a phone, in any game but those for DS,
+          PlayStation 2 and very large discs. The AI knows nothing
           about the game. It looks for pictures it has not seen yet, tries out what comes next where you cannot see
           it, and goes back in time when it is stuck. Press any button to take over.</p>
       </div>
@@ -129,12 +131,14 @@
           games it can also be an AI that has learned to play them, on your side or against you.</p>
       </div>
       <div>
-        <h2>DS and PlayStation are a beta</h2>
+        <h2>DS and PlayStation 1 and 2 are a beta</h2>
         <p>DS games need a computer with a good processor, and a phone is usually too slow for
           them. PlayStation games need less, but a few do not start yet, and a disc has to be one
           file, best a .chd. All the other consoles need much less.</p>
-        <p><a href="ps2/">PlayStation 2</a> is a beta, too, on a page of its own: with saves, but without
-          rewind and the AI.</p>
+        <p>Those for PlayStation 2 run without rewind and the AI, as that machine is too large to be
+          copied many times a second. The free ones reach full speed on a laptop with a Core i5 of
+          2022. Large commercial games ask for far more: many will be slow, and some do not start.
+          The number above the game shows the speed; 100&nbsp;% is a real console.</p>
       </div>
       <div>
         <h2>What this browser keeps</h2>
@@ -149,7 +153,8 @@
     </section>
   </main>
   <footer class="foot">Typeface <a href="../anybody-licence.txt">Anybody</a> (Open Font License).
-    <a href="engine/LICENCES.txt" id="licences">Emulators and their licences</a>.</footer>
+    <a href="engine/LICENCES.txt" id="licences">Emulators and their licences</a>,
+    and <a href="ps2/core/LICENCES.txt">those of the PlayStation 2</a>.</footer>
 </div>
 
 <!-- The player, which view.js fills -->
@@ -249,7 +254,7 @@
 <input type="file" id="far-file" tabindex="-1" aria-hidden="true" multiple hidden>
 
 <template id="invite">
-  <p class="invite">Have another game, for any of 21 consoles, or the .wad file of a Doom game? Open
+  <p class="invite">Have another game, for any of 22 consoles, or the .wad file of a Doom game? Open
     your file and play it here, with rewind, sound and saves. Fan-made version? Add its patch.</p>
   <p class="small">Your file stays on this device. Use only games you own.</p>
 </template>

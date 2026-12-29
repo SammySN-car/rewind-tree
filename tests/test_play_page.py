@@ -39,11 +39,14 @@ class Files(Quiet):
         path = self.path.split("?")[0]
         if path.startswith("/web/play/games/fake/"):
             return self.game(path.split("/")[-1].removesuffix(".gb"))
-        if path != "/web/play/engine/client.js":
+        if path == "/web/play/ps2/games.json":  # these have an engine of their own
+            data, kind = b'{"games": []}', "application/json"
+        elif path == "/web/play/engine/client.js":
+            data, kind = ENGINE.read_bytes(), "text/javascript; charset=utf-8"
+        else:
             return super().do_GET()
-        data = ENGINE.read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", "text/javascript; charset=utf-8")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

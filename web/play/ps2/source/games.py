@@ -17,10 +17,10 @@ LIST = PAGE / "games.json"
 def main(files: list[str]) -> None:
     known = json.loads(LIST.read_text("utf-8"))
     for path in map(Path, files):
-        (game,) = [g for g in known["games"] if g["file"] == f"{path.name}.gz"]
+        (game,) = [g for g in known["games"] if g["file"].endswith(f"/{path.name}.gz")]
         data = path.read_bytes()
         packed = gzip.compress(data, 9, mtime=0)
-        (PAGE / "games" / game["id"] / game["file"]).write_bytes(packed)
+        (PAGE / "games" / game["file"]).write_bytes(packed)
         game["bytes"], game["size"] = len(packed), len(data)
         game["sha256"] = hashlib.sha256(data).hexdigest()
         print(path.name, len(data), "bytes, packed", len(packed))

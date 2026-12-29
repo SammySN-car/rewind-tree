@@ -1,60 +1,104 @@
-/* The page: the games, and the machine once one of them was chosen. */
+/* PlayStation 2 games on the page of all games. They have another emulator, which needs more of
+   the browser, and so a view of their own. `front.js` gets this when it needs it. */
 
 import {load} from "../engine/load.js";
-import {get, idOf, put} from "./keep.js";
+import {get, put} from "./keep.js";
 import {BUILD, Machine} from "./machine.js";
 import {Pads, label} from "./pads.js";
+import {toHelper} from "./shelf.js";
 
-const $ = id => document.getElementById(id);
+const SITE = new URL("../", import.meta.url).href;
+const $ = id => document.getElementById(`p2-${id}`);
 const make = (tag, more = {}, ...inside) => {
   const element = Object.assign(document.createElement(tag), more);
   element.append(...inside);
   return element;
 };
 const pause = time => new Promise(done => setTimeout(done, time));
-const TYPES = /\.(iso|elf|chd|cso|isz)$/i;
+
+/* ---- the view ---- */
+
+const play = make("main", {id: "p2-play", hidden: true});
+play.innerHTML = `
+  <header class="p2-bar">
+    <a class="button" id="p2-back" href="#">Back</a>
+    <h1 id="p2-title"></h1>
+    <span id="p2-rate" role="img" aria-label="Speed" title="Speed. 100 % is a real console."></span>
+    <span class="p2-gap"></span>
+    <button class="button" id="p2-pause" aria-pressed="false" disabled>Pause</button>
+    <button class="button" id="p2-save" disabled>Save</button>
+    <button class="button" id="p2-load" disabled>Load</button>
+    <select class="field-of" id="p2-speed" aria-label="Speed"><option value="50">Half speed</option>
+      <option value="100" selected>Normal speed</option><option value="200">Double speed</option></select>
+    <label class="p2-sound">Sound <input type="range" id="p2-volume" min="0" max="100" value="80"></label>
+    <button class="button" id="p2-full">Full screen</button>
+  </header>
+  <div class="p2-stage">
+    <canvas id="outputCanvas" width="640" height="480" tabindex="0" aria-label="The game"></canvas>
+    <div id="p2-message" role="status" hidden><p id="p2-message-text"></p>
+      <progress id="p2-message-bar" max="1" value="0" hidden></progress>
+      <button class="button now" id="p2-message-again" hidden></button></div>
+  </div>
+  <div id="p2-pads">
+    <div class="p2-side p2-left">
+      <div class="p2-shoulders"><button class="button" data-hold="l2">L2</button><button
+        class="button" data-hold="l1">L1</button></div>
+      <div class="p2-cross"><button class="button" data-hold="up" aria-label="Up">↑</button><button
+        class="button" data-hold="left" aria-label="Left">←</button><button class="button"
+        data-hold="right" aria-label="Right">→</button><button class="button" data-hold="down"
+        aria-label="Down">↓</button></div>
+      <div class="p2-stick" data-stick="l"><span></span></div>
+      <button class="button p2-middle" data-hold="select">Select</button>
+    </div>
+    <div class="p2-side p2-right">
+      <div class="p2-shoulders"><button class="button" data-hold="r1">R1</button><button
+        class="button" data-hold="r2">R2</button></div>
+      <div class="p2-faces"><button class="button" data-hold="triangle" aria-label="Triangle">△</button><button
+        class="button" data-hold="square" aria-label="Square">□</button><button class="button"
+        data-hold="circle" aria-label="Circle">○</button><button class="button" data-hold="cross"
+        aria-label="Cross">✕</button></div>
+      <div class="p2-stick" data-stick="r"><span></span></div>
+      <button class="button p2-middle" data-hold="start">Start</button>
+    </div>
+  </div>
+  <div class="p2-help">
+    <p id="p2-told" role="status"></p>
+    <p id="p2-too-slow" hidden>This device is too slow for this game. Close other programs, and plug a
+      laptop in.</p>
+    <ul id="p2-keys" aria-label="Controls"></ul>
+    <p id="p2-mouse-help"></p>
+  </div>`;
+const style = make("link", {rel: "stylesheet", href: new URL("ps2.css", import.meta.url).href});
+const styled = new Promise(done => { style.onload = style.onerror = done; });
+document.head.append(style);
+document.body.append(play);
 
 /* ---- what the emulator needs of the browser ---- */
 
-/* Returns true once this page may use shared memory. It has to be loaded again for that. */
-async function ready() {
+/* Returns true once this page may use shared memory. It has to be loaded again for that, once in
+   this browser; then `own`, {id, file}, waits in the helper. */
+async function ready(own) {
   if (globalThis.crossOriginIsolated) return true;
   const tried = "rewind-tree.ps2.again";
   let again = 0;
   try { again = Number(sessionStorage.getItem(tried)); } catch { again = 2; }
   if (!navigator.serviceWorker || again >= 2) return false;
-  await navigator.serviceWorker.register("sw.js", {scope: "./"});
+  const {active, installing, waiting} = await navigator.serviceWorker.register(`${SITE}sw.js`, {scope: SITE});
   await Promise.race([navigator.serviceWorker.ready, pause(8000)]);
   for (let left = 40; left && !navigator.serviceWorker.controller; left--) await pause(50);
+  if (own) await toHelper(navigator.serviceWorker.controller ?? active ?? installing ?? waiting,
+    {hold: own});
   sessionStorage.setItem(tried, again + 1);
   location.reload();
   return new Promise(() => {});
 }
 
-/* ---- the list ---- */
-
-let games = [], machine = null, chosen = null;
-
-function shelf() {
-  $("games").replaceChildren(...games.map(game => {
-    const {credit} = game, link = (text, href) => make("a", {textContent: text, href});
-    const button = make("button", {className: "game", type: "button"},
-      make("img", {src: `games/${game.id}/cover.webp`, alt: "", width: 640, height: 480}),
-      make("b", {textContent: game.title}));
-    button.addEventListener("click", () => begin(game));
-    return make("li", {}, button, make("p", {textContent: game.about}),
-      make("p", {className: "credit"}, `${credit.author}. `,
-        link(credit.licence, `games/${game.id}/LICENCE.txt`), ". ", link("Source", credit.source),
-        `. ${size(game.bytes)}`));
-  }));
-}
-const size = bytes => bytes < 1e6 ? `${Math.ceil(bytes / 1e3)} kB` : `${Math.round(bytes / 1e6)} MB`;
-
 /* ---- playing ---- */
 
 const pads = new Pads((pad, number, value) => machine?.button(pad, number, value));
-const canvas = $("outputCanvas"), play = $("play");
+const canvas = document.getElementById("outputCanvas");
 const focus = () => canvas.focus({preventScroll: true});
+let machine = null, chosen = null;
 let stopped = false, away = false, starting = null;
 
 function says(text, part = undefined, button = "") {
@@ -69,7 +113,7 @@ function says(text, part = undefined, button = "") {
 
 async function download(game, signal) {
   says("Loading the game", 0);
-  const parts = await load(new URL(`games/${game.id}/${game.file}`, import.meta.url), {signal,
+  const parts = await load(new URL(`games/${game.file}`, import.meta.url), {signal,
     progress: got => says("Loading the game", Math.min(1, got / game.bytes))});
   let file = new Blob(parts);
   if (game.file.endsWith(".gz")) {
@@ -77,36 +121,36 @@ async function download(game, signal) {
     file = await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
   }
   if (file.size !== game.size) throw new Error("the game was damaged on its way here");
-  return new File([file], game.file.replace(/\.gz$/, ""));
+  return new File([file], game.file.split("/").at(-1).replace(/\.gz$/, ""));
 }
 
-/* `game` is one of the list, or has the visitor's own `own` file. */
-async function begin(game) {
-  if (starting || machine) return;
+/* `game` is one of the list, or the visitor's own with its `own` file. There is one machine for
+   each time the page is loaded: whoever goes on to something else loads it again. */
+export async function open(game) {
   const stop = starting = new AbortController();
   chosen = game;
-  document.title = `${game.title}: PlayStation 2`;
-  if (!game.own) history.replaceState(null, "", `#play/${game.id}`);
-  $("front").hidden = true;
+  await styled;
+  document.title = game.title;
   play.hidden = false;
   $("title").textContent = game.title;
-  $("back").focus();
   scrollTo(0, 0);
   controls();
   try {
-    if (!await ready()) throw new Error("this browser does not let a page use what the emulator needs");
-    const file = game.own ?? await download(game, stop.signal);
+    if (!make("canvas").getContext("webgl2"))
+      throw new Error("this browser has no 3D graphics (WebGL 2) for the page. Turn on graphics or "
+        + "hardware acceleration in its settings, or try another browser");
+    if (!await ready(game.own && {id: game.id, file: game.own})) throw new Error("this browser does not let a page use what the emulator needs");
+    const file = game.own || await download(game, stop.signal);
     says("Starting the machine", null);
-    game.key ??= game.own ? await idOf(file) : game.id;
-    const cards = await get("cards", game.key).catch(() => null);
+    const cards = await get("cards", game.id).catch(() => null);
     pads.useMouse(game.mouse);
     machine = await Machine.start(file, {cards: cards ?? [], ended});
-    machine.volume(Number($("volume").value));
+    volume();
     globalThis.ps2 = {machine, pads};   // for tests, and for the curious
     says(null);
     focus();
     navigator.wakeLock?.request("screen").catch(() => {});
-    const moment = await get("moments", game.key).catch(() => null);
+    const moment = await get("moments", game.id).catch(() => null);
     offer(moment);
     for (const id of ["pause", "save"]) $(id).disabled = false;
     requestAnimationFrame(tick);
@@ -133,12 +177,11 @@ function ended() {
   $("message-again").focus();
 }
 
-/* A machine leaves nothing behind only when the page is loaded again. */
-async function leave() {
+const leave = () => { location.hash = ""; };
+/* `front.js` calls this when the address is another one, before it loads the page again. */
+export async function close() {
   starting?.abort();
-  await keepCards(true);
-  history.replaceState(null, "", location.pathname);
-  location.reload();
+  await Promise.all([keepCards(true), keepTime()]);
 }
 
 /* ---- once per picture, and once a second ---- */
@@ -172,8 +215,24 @@ function tick(now) {
   $("too-slow").hidden = !(slow.length > 5 && mean < 0.7 * wanted && time > 20_000);
   second = {now, time, idle};
   if (++tick.seconds % 3 === 0) keepCards();
+  if (tick.seconds === 3 || tick.seconds % 15 === 0) keepTime();
 }
 tick.seconds = 0;
+
+/* When and how long a free game was played, for "Continue" on the front page. */
+let counted = 0;
+async function keepTime() {
+  if (!machine || chosen.own) return;
+  const seconds = tick.seconds - counted;
+  counted = tick.seconds;
+  try {
+    const before = await get("played", chosen.id);
+    await put("played", chosen.id,
+      {last: new Date().toISOString(), seconds: (before?.seconds ?? 0) + seconds});
+  } catch (error) {
+    console.warn(error);
+  }
+}
 
 let kept = "", seen = "";
 async function keepCards(now = false) {
@@ -185,7 +244,7 @@ async function keepCards(now = false) {
     const quiet = signature === seen;
     seen = signature;
     if (signature === kept || !(quiet || now) || !cards.length) return;
-    await put("cards", chosen.key, cards.map(({name, data}) => ({name, data})));
+    await put("cards", chosen.id, cards.map(({name, data}) => ({name, data})));
     kept = signature;
     navigator.storage?.persist?.();
   } catch (error) {
@@ -236,23 +295,29 @@ $("save").addEventListener("click", () => moment(async () => {
   const state = await machine.save();
   if (!state) throw new Error("the machine could not be saved");
   const saved = {build: BUILD, at: Date.now(), state};
-  await put("moments", chosen.key, saved);
+  await put("moments", chosen.id, saved);
   navigator.storage?.persist?.();
   offer(saved);
   return "Saved. “Load” brings you back here, also tomorrow.";
 }));
 $("load").addEventListener("click", () => moment(async () => {
-  const {state} = await get("moments", chosen.key);
+  const {state} = await get("moments", chosen.id);
   if (!await machine.load(state)) throw new Error("the machine could not be loaded");
   return "You are back at your saved moment.";
 }));
 $("pause").addEventListener("click", () => { hold(!stopped); focus(); });
-$("back").addEventListener("click", leave);
+const PLACE = "rewind-tree.ps2.volume";
+function volume() {
+  const now = Number($("volume").value);
+  machine?.volume(now);
+  $("volume").style.setProperty("--part", now / 100);
+}
 $("volume").addEventListener("input", () => {
-  machine?.volume(Number($("volume").value));
-  try { localStorage.setItem("rewind-tree.ps2.volume", $("volume").value); } catch { /* until then */ }
+  volume();
+  try { localStorage.setItem(PLACE, $("volume").value); } catch { /* until the page is closed */ }
 });
-try { $("volume").value = localStorage.getItem("rewind-tree.ps2.volume") ?? 80; } catch { /* as it is */ }
+try { $("volume").value = localStorage.getItem(PLACE) ?? 80; } catch { /* as it is */ }
+volume();
 $("speed").addEventListener("change", () => {
   machine?.speed(Number($("speed").value));
   slow.length = 0;
@@ -286,6 +351,7 @@ function controls() {
       : "Move your finger over the picture to look around.";
   controls.keys = keys;
 }
+pads.usesKeys = !matchMedia("(pointer: coarse)").matches;
 setInterval(() => { if (!play.hidden && controls.keys !== pads.usesKeys) controls(); }, 500);
 
 /* ---- keys, mouse and fingers ---- */
@@ -350,52 +416,9 @@ pads.screen($("pads"));
 document.addEventListener("visibilitychange", () => {
   if (!machine || ended.said) return;
   away = document.hidden;
-  if (away) keepCards(true);
+  if (away) { keepCards(true); keepTime(); }
   if (stopped) return;
   if (away) machine.pause(); else machine.resume();
   second = null;
 });
 addEventListener("pagehide", () => keepCards(true));
-
-/* ---- a file of one's own ---- */
-
-function own(file) {
-  if (!file) return;
-  if (!TYPES.test(file.name)) {
-    $("own-says").textContent = /\.(zip|7z|rar)$/i.test(file.name)
-      ? "Unpack that first, and choose the .iso or .elf file in it."
-      : "This plays .iso, .chd, .cso and .elf files of PlayStation 2 games.";
-    return;
-  }
-  $("own-says").textContent = "";
-  begin({own: file, title: file.name.replace(TYPES, "")});
-}
-$("own").addEventListener("click", () => $("file").click());
-$("file").addEventListener("change", () => { own($("file").files[0]); $("file").value = ""; });
-addEventListener("dragover", event => event.preventDefault());
-addEventListener("drop", event => {
-  event.preventDefault();
-  if (!machine && !starting) own(event.dataTransfer.files[0]);
-});
-
-/* ---- begin ---- */
-
-(async () => {
-  const works = await ready().catch(() => false);
-  document.body.dataset.ready = works;
-  pads.usesKeys = !matchMedia("(pointer: coarse)").matches;
-  if (!works) $("lacks").hidden = false;
-  games = (await (await fetch("games.json", {cache: "no-cache"})).json()).games;
-  shelf();
-  $("front-says").textContent = "";
-  const wanted = games.find(({id}) => location.hash === `#play/${id}`);
-  if (wanted && works) {
-    // Without a press of the visitor a browser lets no page make a sound.
-    if (navigator.userActivation?.hasBeenActive !== false) begin(wanted);
-    else {
-      const card = [...$("games").children][games.indexOf(wanted)].querySelector("button");
-      card.scrollIntoView({block: "center"});
-      card.focus();
-    }
-  }
-})();

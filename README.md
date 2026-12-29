@@ -1,7 +1,7 @@
 # Rewind Tree
 
-Play 190 free games in your browser, for 19 consoles from the Atari 2600 to the DS and for the PC,
-and take back any mistake: hold one button and time runs backwards. In some games [an AI that learned by
+Play 197 free games in your browser, for 20 consoles from the Atari 2600 to the PlayStation 2 and
+for the PC, and take back any mistake: hold one button and time runs backwards. In some games [an AI that learned by
 playing](#an-ai-teammate) joins you, as your teammate or against you. It all grew out of an
 [AI that rewinds its own mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
 
@@ -19,13 +19,14 @@ Deluxe](https://tangramgames.itch.io/tobu-tobu-girl-deluxe) by Tangram Games, [C
 
 ## Play in your browser
 
-There are **190 free games** to start with, and their authors allow everybody to share them:
-[all of them, with author and licence](web/play/games/README.md). A few to begin with:
+There are **197 free games** to start with, and their authors allow everybody to share them:
+[190 with author and licence](web/play/games/README.md), and seven for the PlayStation 2, with
+theirs [on the page](https://sammysn-car.github.io/rewind-tree/web/play/). A few to begin with:
 
 | If you like | Try |
 |---|---|
-| Stories and adventures | Echoes of Glimmer, Annalog, Open World, Anguna: Warriors of Virtue, Infinity, Hollowmere (horror), Dark & Under |
-| Action | REKKR, Freedoom, Knuckle Lantern, GothicVania Cemetery, Tobu Tobu Girl Deluxe, Blind Jump, Delve |
+| Stories and adventures | Beneath a Steel Sky, Echoes of Glimmer, Annalog, Open World, Anguna: Warriors of Virtue, Infinity, Hollowmere (horror), Dark & Under |
+| Action | LibreQuake (PlayStation 2), REKKR, Freedoom, Knuckle Lantern, GothicVania Cemetery, Tobu Tobu Girl Deluxe, Blind Jump, Delve |
 | Racing and sport | Sunstreak, SuperForge GT, Pocket Putt |
 | Playing with somebody | NitroXide (football with rocket cars), Mega KharBal Deluxe, Gridrider, GENBand, Jump 'n Bump, Super Tilt Bro., Thwaite, Kitty Game |
 | Puzzles and planning | Deeper, Highwater, Waternet, µCity Advance, Glitch Dungeon, Libbet and the Magic Floor |
@@ -48,13 +49,13 @@ supplied here.
 | PC | Games for the engine of Doom (`.wad`, whole ones only), Jump 'n Bump (`.dat`) |
 
 They run in [18 emulators and engines by other people](web/play/cores/README.md), each with its
-own licence. PlayStation 2 games have [a page of their
-own](https://sammysn-car.github.io/rewind-tree/web/play/ps2/) with [another
-emulator](web/play/ps2/source/README.md): saves, but no rewind and no AI. Two of the 18, Snes9x and Genesis Plus GX, may not be used commercially.
+own licence. Two of them, Snes9x and Genesis Plus GX, may not be used commercially. PlayStation 2
+games are in the same list and open the same way, with [one more
+emulator](web/play/ps2/source/README.md): they have saves, but no rewind and no AI.
 
 **What it can do**
 
-- **Let the AI play** any game but those for DS and very large discs. It looks for pictures
+- **Let the AI play** any game but those for DS, PlayStation 2 and very large discs. It looks for pictures
   it has not seen, tries out what comes next where you cannot see it, and rewinds when it is
   stuck. It explores better than chance in most games we tried, but it does not understand them
   ([how it works](web/play/engine/README.md#the-ai)). Press any button to take over.
