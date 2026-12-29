@@ -467,6 +467,8 @@ dialog form > .row { margin-top: 22px; justify-content: flex-end; }
 @media (max-width: 340px) and (orientation: portrait) {
   .deck { padding-inline: 8px; }
   .deck .row { gap: 4px; }
+  .speeds .button { padding-inline: 4px; }
+  :is(#keep, #ai) { padding-inline: 9px; }
   .pads { --cell: 40px; --face: 40px; }
 }
 @media (max-height: 700px) and (min-width: 861px) {
