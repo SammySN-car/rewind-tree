@@ -1,0 +1,1961 @@
+diff --git a/Source/FrameLimiter.cpp b/Source/FrameLimiter.cpp
+index 0d050fa..36ebbb8 100644
+--- a/Source/FrameLimiter.cpp
++++ b/Source/FrameLimiter.cpp
+@@ -33,6 +33,31 @@ void CFrameLimiter::EndFrame()
+ {
+ 	assert(m_frameStarted);
+ 
++#ifdef __EMSCRIPTEN__
++	//Every sleep in a browser is a bit too long. So that this doesn't add up, each frame has its own
++	//moment to end, which doesn't depend on when the last one really did.
++	if(m_minFrameDuration.count() != 0)
++	{
++		auto now = std::chrono::high_resolution_clock::now();
++		auto begin = now;
++		m_machineTime += m_minFrameDuration.count();
++		m_frameEnd += (m_minFrameDuration * 100) / m_speed.load();
++		if((now > m_frameEnd + std::chrono::milliseconds(100)) || (m_frameEnd > now + std::chrono::milliseconds(100)))
++		{
++			//Too far behind to catch up, or it is the first one
++			m_frameEnd = now;
++		}
++		while(now < m_frameEnd)
++		{
++			std::this_thread::sleep_for(std::chrono::microseconds(250));
++			now = std::chrono::high_resolution_clock::now();
++		}
++		m_idleTime += std::chrono::duration_cast<std::chrono::microseconds>(now - begin).count();
++	}
++	m_frameStarted = false;
++	return;
++#endif
++
+ 	//Add current frame time to array
+ 	{
+ 		auto currentFrameTime = std::chrono::high_resolution_clock::now();
+diff --git a/Source/FrameLimiter.h b/Source/FrameLimiter.h
+index 36e8b93..eb17099 100644
+--- a/Source/FrameLimiter.h
++++ b/Source/FrameLimiter.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ 
++#include <atomic>
+ #include <chrono>
+ #include "Types.h"
+ 
+@@ -18,6 +19,24 @@ public:
+ 
+ 	void SetFrameRate(uint32);
+ 
++	//How fast time goes, in percent
++	void SetSpeed(uint32 speed)
++	{
++		m_speed = speed;
++	}
++
++	//What all frames together have waited for their end, in microseconds
++	uint64 GetIdleTime() const
++	{
++		return m_idleTime;
++	}
++
++	//How much time went by in the machine itself, in microseconds
++	uint64 GetMachineTime() const
++	{
++		return m_machineTime;
++	}
++
+ private:
+ 	typedef std::chrono::high_resolution_clock::time_point TimePoint;
+ 
+@@ -32,6 +51,10 @@ private:
+ 	std::chrono::microseconds m_minFrameDuration = std::chrono::microseconds(0);
+ 	bool m_frameStarted = false;
+ 	TimePoint m_lastFrameTime;
++	TimePoint m_frameEnd;
++	std::atomic<uint32> m_speed = 100;
++	std::atomic<uint64> m_idleTime = 0;
++	std::atomic<uint64> m_machineTime = 0;
+ 
+ #ifdef _WIN32
+ 	HANDLE m_timer = 0;
+diff --git a/Source/Js_DiscImageDeviceStream.cpp b/Source/Js_DiscImageDeviceStream.cpp
+index 71d6051..394bf57 100644
+--- a/Source/Js_DiscImageDeviceStream.cpp
++++ b/Source/Js_DiscImageDeviceStream.cpp
+@@ -1,6 +1,7 @@
+ #include "Js_DiscImageDeviceStream.h"
+ #include <stdexcept>
+-#include <cassert>
++#include <algorithm>
++#include <cstring>
+ #include <emscripten.h>
+ #include <unistd.h>
+ 
+@@ -16,7 +17,7 @@ void CJsDiscImageDeviceStream::Seek(int64 position, Framework::STREAM_SEEK_DIREC
+ 		break;
+ 	case Framework::STREAM_SEEK_END:
+ 	{
+-		uint32 positionLo = MAIN_THREAD_EM_ASM_INT({return Module.discImageDevice.getFileSize()});
++		uint32 positionLo = MAIN_THREAD_EM_ASM_INT({return Module.discImageDevice.getFileSize() % 4294967296});
+ 		uint32 positionHi = MAIN_THREAD_EM_ASM_INT({return Module.discImageDevice.getFileSize() / 4294967296});
+ 		m_position = static_cast<uint64>(positionLo) | (static_cast<uint64>(positionHi) << 32);
+ 	}
+@@ -31,12 +32,50 @@ uint64 CJsDiscImageDeviceStream::Tell()
+ 
+ uint64 CJsDiscImageDeviceStream::Read(void* buffer, uint64 size)
+ {
+-	if(size == 0) return 0;
++	//Asking the page takes about as long for one sector as for hundreds, and games mostly
++	//read one after the other
++	auto output = reinterpret_cast<uint8*>(buffer);
++	uint64 remaining = size;
++	while(remaining != 0)
++	{
++		uint64 blockPosition = m_position & ~static_cast<uint64>(BLOCK_SIZE - 1);
++		uint32 blockOffset = static_cast<uint32>(m_position - blockPosition);
++		uint32 toCopy = static_cast<uint32>(std::min<uint64>(remaining, BLOCK_SIZE - blockOffset));
++		const auto& block = GetBlock(blockPosition);
++		memcpy(output, block.data.data() + blockOffset, toCopy);
++		output += toCopy;
++		m_position += toCopy;
++		remaining -= toCopy;
++	}
++	return size;
++}
+ 
+-	assert(size <= std::numeric_limits<uint32>::max());
++const CJsDiscImageDeviceStream::BLOCK& CJsDiscImageDeviceStream::GetBlock(uint64 position)
++{
++	auto oldest = &m_blocks[0];
++	for(auto& block : m_blocks)
++	{
++		if(!block.data.empty() && (block.position == position))
++		{
++			block.lastUse = ++m_useCount;
++			return block;
++		}
++		if(block.lastUse < oldest->lastUse)
++		{
++			oldest = &block;
++		}
++	}
++	oldest->data.assign(BLOCK_SIZE, 0);
++	oldest->position = position;
++	oldest->lastUse = ++m_useCount;
++	ReadFromPage(oldest->data.data(), position, BLOCK_SIZE);
++	return *oldest;
++}
+ 
+-	uint32 positionLow = static_cast<uint32>(m_position);
+-	uint32 positionHigh = static_cast<uint32>(m_position >> 32);
++void CJsDiscImageDeviceStream::ReadFromPage(void* buffer, uint64 filePosition, uint32 size)
++{
++	uint32 positionLow = static_cast<uint32>(filePosition);
++	uint32 positionHigh = static_cast<uint32>(filePosition >> 32);
+ 
+ 	MAIN_THREAD_EM_ASM({
+ 		let posLow = $1 >>> 0;
+@@ -44,13 +83,11 @@ uint64 CJsDiscImageDeviceStream::Read(void* buffer, uint64 size)
+ 		let position = posLow + (posHigh * 4294967296);
+ 		Module.discImageDevice.read($0, position, $3);
+ 	},
+-	                   buffer, positionLow, positionHigh, static_cast<uint32>(size));
++	                   buffer, positionLow, positionHigh, size);
+ 	while(!MAIN_THREAD_EM_ASM_INT({return Module.discImageDevice.isDone()}))
+ 	{
+ 		usleep(100);
+ 	}
+-	m_position += size;
+-	return size;
+ }
+ 
+ uint64 CJsDiscImageDeviceStream::Write(const void*, uint64)
+diff --git a/Source/Js_DiscImageDeviceStream.h b/Source/Js_DiscImageDeviceStream.h
+index 0702672..98fd357 100644
+--- a/Source/Js_DiscImageDeviceStream.h
++++ b/Source/Js_DiscImageDeviceStream.h
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include <array>
++#include <vector>
+ #include "Stream.h"
+ 
+ class CJsDiscImageDeviceStream : public Framework::CStream
+@@ -15,5 +17,23 @@ public:
+ 	void Flush() override;
+ 
+ private:
++	enum
++	{
++		BLOCK_SIZE = 0x80000,
++		BLOCK_COUNT = 16,
++	};
++
++	struct BLOCK
++	{
++		uint64 position = 0;
++		uint64 lastUse = 0;
++		std::vector<uint8> data;
++	};
++
++	const BLOCK& GetBlock(uint64);
++	void ReadFromPage(void*, uint64, uint32);
++
+ 	uint64 m_position = 0;
++	uint64 m_useCount = 0;
++	std::array<BLOCK, BLOCK_COUNT> m_blocks;
+ };
+diff --git a/Source/MIPS.h b/Source/MIPS.h
+index fc28a8f..81e439c 100644
+--- a/Source/MIPS.h
++++ b/Source/MIPS.h
+@@ -93,6 +93,10 @@ struct MIPSSTATE
+ 	uint128 nCOP2VF_PreUp;
+ 	uint128 nCOP2VF_UpRes;
+ 
++	//Results within a VU block: signs, and elements that were zero
++	uint128 nCOP2BlockSigns;
++	uint128 nCOP2BlockZeros;
++
+ 	uint32 nCOP2Q;
+ 	uint32 nCOP2I;
+ 	uint32 nCOP2P;
+diff --git a/Source/PS2VM.h b/Source/PS2VM.h
+index c4f8be0..26bca59 100644
+--- a/Source/PS2VM.h
++++ b/Source/PS2VM.h
+@@ -70,6 +70,10 @@ public:
+ 
+ 	void SetEeFrequencyScale(uint32, uint32);
+ 	void ReloadFrameRateLimit();
++	CFrameLimiter& GetFrameLimiter()
++	{
++		return m_frameLimiter;
++	}
+ 
+ 	static fs::path GetStateDirectoryPath();
+ 	fs::path GenerateStatePath(unsigned int) const;
+diff --git a/Source/app_shared/Log.cpp b/Source/app_shared/Log.cpp
+index c6b75c5..c4ba714 100644
+--- a/Source/app_shared/Log.cpp
++++ b/Source/app_shared/Log.cpp
+@@ -14,7 +14,9 @@
+ // clang-format off
+ static const std::set<std::string, std::less<>> g_allowedLogs =
+ {
+-	//"iop_mcserv",
++#ifdef LOG_TO_PAGE
++	"iop_modload", "iop_loadcore", "iop_bios", "iop_stdio", "iop_fileio", "sif",
++#endif
+ };
+ // clang-format on
+ 
+@@ -29,6 +31,16 @@ CLog::CLog()
+ void CLog::Print(const char* logName, const char* format, ...)
+ {
+ 	if(!m_showPrints && !g_allowedLogs.count(logName)) return;
++#ifdef LOG_TO_PAGE
++	{
++		va_list args;
++		va_start(args, format);
++		printf("%s: ", logName);
++		vprintf(format, args);
++		va_end(args);
++		return;
++	}
++#endif
+ 	auto& logStream(GetLog(logName));
+ 	va_list args;
+ 	va_start(args, format);
+@@ -39,6 +51,16 @@ void CLog::Print(const char* logName, const char* format, ...)
+ 
+ void CLog::Warn(const char* logName, const char* format, ...)
+ {
++#ifdef LOG_TO_PAGE
++	{
++		va_list args;
++		va_start(args, format);
++		printf("%s: ", logName);
++		vprintf(format, args);
++		va_end(args);
++		return;
++	}
++#endif
+ 	auto& logStream(GetLog(logName));
+ 	va_list args;
+ 	va_start(args, format);
+diff --git a/Source/app_shared/Log.h b/Source/app_shared/Log.h
+index 6973d23..454059f 100644
+--- a/Source/app_shared/Log.h
++++ b/Source/app_shared/Log.h
+@@ -14,6 +14,10 @@
+ #endif
+ #endif
+ 
++#ifdef LOG_TO_PAGE
++#undef LOGGING_ENABLED
++#define LOGGING_ENABLED 1
++#endif
+ #if LOGGING_ENABLED
+ 
+ class CLog : public CSingleton<CLog>
+diff --git a/Source/ee/DMAC.cpp b/Source/ee/DMAC.cpp
+index 1ad667f..467a5db 100644
+--- a/Source/ee/DMAC.cpp
++++ b/Source/ee/DMAC.cpp
+@@ -566,7 +566,7 @@ void CDMAC::SetRegister(uint32 nAddress, uint32 nData)
+ 		break;
+ 
+ 	case D0_TADR + 0x0:
+-		m_D0.m_nTADR = nData;
++		m_D0.m_nTADR = nData & MADR_WRITE_MASK;
+ 		break;
+ 	case D0_TADR + 0x4:
+ 	case D0_TADR + 0x8:
+@@ -620,7 +620,7 @@ void CDMAC::SetRegister(uint32 nAddress, uint32 nData)
+ 		break;
+ 
+ 	case D1_TADR + 0x0:
+-		m_D1.m_nTADR = nData;
++		m_D1.m_nTADR = nData & MADR_WRITE_MASK;
+ 		break;
+ 	case D1_TADR + 0x4:
+ 	case D1_TADR + 0x8:
+@@ -663,7 +663,7 @@ void CDMAC::SetRegister(uint32 nAddress, uint32 nData)
+ 
+ 	//D2_TADR
+ 	case D2_TADR + 0x0:
+-		m_D2.m_nTADR = nData;
++		m_D2.m_nTADR = nData & MADR_WRITE_MASK;
+ 		break;
+ 	case D2_TADR + 0x4:
+ 	case D2_TADR + 0x8:
+@@ -745,7 +745,7 @@ void CDMAC::SetRegister(uint32 nAddress, uint32 nData)
+ 
+ 	//D4_TADR
+ 	case D4_TADR + 0x0:
+-		m_D4.m_nTADR = nData;
++		m_D4.m_nTADR = nData & MADR_WRITE_MASK;
+ 		break;
+ 	case D4_TADR + 0x4:
+ 	case D4_TADR + 0x8:
+@@ -893,7 +893,7 @@ void CDMAC::SetRegister(uint32 nAddress, uint32 nData)
+ 		break;
+ 
+ 	case D9_TADR + 0x0:
+-		m_D9.m_nTADR = nData;
++		m_D9.m_nTADR = nData & MADR_WRITE_MASK;
+ 		break;
+ 	case D9_TADR + 0x4:
+ 	case D9_TADR + 0x8:
+diff --git a/Source/ee/Ee_SubSystem.cpp b/Source/ee/Ee_SubSystem.cpp
+index ba72195..20888d9 100644
+--- a/Source/ee/Ee_SubSystem.cpp
++++ b/Source/ee/Ee_SubSystem.cpp
+@@ -84,7 +84,8 @@ CSubSystem::CSubSystem(uint8* iopRam, CIopBios& iopBios)
+ 		m_EE.m_pMemoryMap->InsertReadMap(PS2::MICROMEM1ADDR, PS2::MICROMEM1ADDR + PS2::MICROMEM1SIZE - 1, m_microMem1, 0x05);
+ 		m_EE.m_pMemoryMap->InsertReadMap(PS2::VUMEM1ADDR, PS2::VUMEM1ADDR + PS2::VUMEM1SIZE - 1, m_vuMem1, 0x06);
+ 		m_EE.m_pMemoryMap->InsertReadMap(0x12000000, 0x12FFFFFF, std::bind(&CSubSystem::IOPortReadHandler, this, PLACEHOLDER_1), 0x07);
+-		m_EE.m_pMemoryMap->InsertReadMap(0x1C000000, 0x1C001000, m_fakeIopRam, 0x08);
++		m_EE.m_pMemoryMap->InsertReadMap(0x1C000000, 0x1C000000 + FAKE_IOP_RAM_SIZE - 1, m_fakeIopRam, 0x08);
++		m_EE.m_pMemoryMap->InsertReadMap(0x1C000000 + FAKE_IOP_RAM_SIZE, 0x1C1FFFFF, iopRam + FAKE_IOP_RAM_SIZE, 0x0A);
+ 		m_EE.m_pMemoryMap->InsertReadMap(PS2::EE_BIOS_ADDR, PS2::EE_BIOS_ADDR + PS2::EE_BIOS_SIZE - 1, m_bios, 0x09);
+ 
+ 		//Write map
+@@ -96,6 +97,7 @@ CSubSystem::CSubSystem(uint8* iopRam, CIopBios& iopBios)
+ 		m_EE.m_pMemoryMap->InsertWriteMap(PS2::MICROMEM1ADDR, PS2::MICROMEM1ADDR + PS2::MICROMEM1SIZE - 1, std::bind(&CSubSystem::Vu1MicroMemWriteHandler, this, PLACEHOLDER_1, PLACEHOLDER_2), 0x05);
+ 		m_EE.m_pMemoryMap->InsertWriteMap(PS2::VUMEM1ADDR, PS2::VUMEM1ADDR + PS2::VUMEM1SIZE - 1, m_vuMem1, 0x06);
+ 		m_EE.m_pMemoryMap->InsertWriteMap(0x12000000, 0x12FFFFFF, std::bind(&CSubSystem::IOPortWriteHandler, this, PLACEHOLDER_1, PLACEHOLDER_2), 0x07);
++		m_EE.m_pMemoryMap->InsertWriteMap(0x1C000000 + FAKE_IOP_RAM_SIZE, 0x1C1FFFFF, iopRam + FAKE_IOP_RAM_SIZE, 0x08);
+ 
+ 		//Instruction map
+ 		m_EE.m_pMemoryMap->InsertInstructionMap(0x00000000, PS2::EE_RAM_SIZE - 1, m_ram, 0x00);
+@@ -859,7 +861,7 @@ void CSubSystem::FillFakeIopRam()
+ 	};
+ 
+ 	IOPMODINFO* moduleInfo = reinterpret_cast<IOPMODINFO*>(m_fakeIopRam + 0x800);
+-	moduleInfo->nextPtr = 0x0;
++	moduleInfo->nextPtr = CIopBios::MODULE_LIST_BASE + 0x30; //The second one, see CIopBios::WriteModuleList
+ 	moduleInfo->namePtr = 0xC00;
+ 
+ 	strcpy(reinterpret_cast<char*>(m_fakeIopRam + 0xC00), "sio2man");
+diff --git a/Source/ee/PS2OS.cpp b/Source/ee/PS2OS.cpp
+index b6a0efe..6c30170 100644
+--- a/Source/ee/PS2OS.cpp
++++ b/Source/ee/PS2OS.cpp
+@@ -2297,6 +2297,11 @@ void CPS2OS::sc_ReferThreadStatus()
+ 	auto thread = m_threads[id];
+ 	if(!thread)
+ 	{
++		//Programs made with AthenaEnv look at one thread after the other until one has no stack
++		if(statusPtr != 0)
++		{
++			memset(GetStructPtr(statusPtr), 0, sizeof(THREADSTATUS));
++		}
+ 		//Returns 0 if thread has been deleted (needed by MGS2)
+ 		m_ee.m_State.nGPR[SC_RETURN].nD0 = static_cast<int32>(0);
+ 		return;
+diff --git a/Source/ee/SIF.cpp b/Source/ee/SIF.cpp
+index 0a65c8a..e29b539 100644
+--- a/Source/ee/SIF.cpp
++++ b/Source/ee/SIF.cpp
+@@ -633,6 +633,10 @@ void CSIF::Cmd_GetOtherData(const SIFCMDHEADER* hdr)
+ 
+ 	uint32 dstPtr = otherData->dstPtr & (PS2::EE_RAM_SIZE - 1);
+ 	uint32 srcPtr = otherData->srcPtr & (PS2::IOP_RAM_SIZE - 1);
++	if(srcPtr == 0x800)
++	{
++		srcPtr = CIopBios::MODULE_LIST_BASE;
++	}
+ 
+ 	memcpy(m_eeRam + dstPtr, m_iopRam + srcPtr, otherData->size);
+ 
+diff --git a/Source/ee/VUShared.cpp b/Source/ee/VUShared.cpp
+index 52360eb..db07c18 100644
+--- a/Source/ee/VUShared.cpp
++++ b/Source/ee/VUShared.cpp
+@@ -252,8 +252,83 @@ void VUShared::MakeComparableFromFloat(CMipsJitter* codeGen)
+ 	codeGen->PullTop();
+ }
+ 
++//Sticky flags are the sum of all results, and almost no program looks at them. In a block that doesn't, it
++//is enough to collect the results and to update the flags once.
++void VUShared::BeginDeferredSticky(CMipsJitter* codeGen)
++{
++	codeGen->MD_PushCstExpandW(0U);
++	codeGen->MD_PullRel(offsetof(CMIPS, m_State.nCOP2BlockSigns));
++	codeGen->MD_PushCstExpandW(0U);
++	codeGen->MD_PullRel(offsetof(CMIPS, m_State.nCOP2BlockZeros));
++}
++
++static void DeferSticky(CMipsJitter* codeGen, uint8 dest, size_t regOffset)
++{
++	codeGen->MD_PushRel(regOffset);
++	codeGen->MD_PushRel(offsetof(CMIPS, m_State.nCOP2BlockSigns));
++	codeGen->MD_Or();
++	VUShared::PullVector(codeGen, dest, offsetof(CMIPS, m_State.nCOP2BlockSigns));
++
++	//Both zeros have no bits besides the sign
++	codeGen->MD_PushRel(regOffset);
++	codeGen->MD_SllW(1);
++	codeGen->MD_PushCstExpandW(0U);
++	codeGen->MD_CmpEqW();
++	codeGen->MD_PushRel(offsetof(CMIPS, m_State.nCOP2BlockZeros));
++	codeGen->MD_Or();
++	VUShared::PullVector(codeGen, dest, offsetof(CMIPS, m_State.nCOP2BlockZeros));
++}
++
++void VUShared::EndDeferredSticky(CMipsJitter* codeGen, uint32 relativePipeTime)
++{
++	codeGen->MD_PushRel(offsetof(CMIPS, m_State.nCOP2BlockSigns));
++	codeGen->MD_MakeSignZero();
++	codeGen->PushCst(0xF0);
++	codeGen->And();
++
++	codeGen->MD_PushRel(offsetof(CMIPS, m_State.nCOP2BlockZeros));
++	codeGen->MD_MakeSignZero();
++	codeGen->PushCst(0xF0);
++	codeGen->And();
++	codeGen->Srl(4);
++
++	codeGen->Or();
++
++	QueueSticky(codeGen, relativePipeTime);
++}
++
++//Adds the flags on top of the stack to the previous ones
++void VUShared::QueueSticky(CMipsJitter* codeGen, uint32 relativePipeTime)
++{
++	//Load previous value
++	{
++		codeGen->PushRelAddrRef(offsetof(CMIPS, m_State.pipeSticky.values));
++
++		codeGen->PushRel(offsetof(CMIPS, m_State.pipeSticky.index));
++		codeGen->PushCst(1);
++		codeGen->Sub();
++		codeGen->PushCst(FLAG_PIPELINE_SLOTS - 1);
++		codeGen->And();
++
++		codeGen->LoadFromRefIdx();
++	}
++
++	codeGen->Or();
++	QueueInFlagPipeline(g_pipeInfoSticky, codeGen, LATENCY_MAC, relativePipeTime);
++}
++
+ void VUShared::TestSZFlags(CMipsJitter* codeGen, uint8 dest, size_t regOffset, uint32 relativePipeTime, uint32 compileHints)
+ {
++	bool deferSticky = (compileHints & COMPILEHINT_DEFER_STICKY) != 0;
++	if(deferSticky)
++	{
++		DeferSticky(codeGen, dest, regOffset);
++		if(compileHints & COMPILEHINT_SKIP_FMAC_UPDATE)
++		{
++			return;
++		}
++	}
++
+ 	codeGen->MD_PushRel(regOffset);
+ 	codeGen->MD_MakeSignZero();
+ 
+@@ -265,24 +340,10 @@ void VUShared::TestSZFlags(CMipsJitter* codeGen, uint8 dest, size_t regOffset, u
+ 	}
+ 
+ 	//Update sticky flags
++	if(!deferSticky)
+ 	{
+ 		codeGen->PushTop();
+-
+-		//Load previous value
+-		{
+-			codeGen->PushRelAddrRef(offsetof(CMIPS, m_State.pipeSticky.values));
+-
+-			codeGen->PushRel(offsetof(CMIPS, m_State.pipeSticky.index));
+-			codeGen->PushCst(1);
+-			codeGen->Sub();
+-			codeGen->PushCst(FLAG_PIPELINE_SLOTS - 1);
+-			codeGen->And();
+-
+-			codeGen->LoadFromRefIdx();
+-		}
+-
+-		codeGen->Or();
+-		QueueInFlagPipeline(g_pipeInfoSticky, codeGen, LATENCY_MAC, relativePipeTime);
++		QueueSticky(codeGen, relativePipeTime);
+ 	}
+ 
+ 	if((compileHints & COMPILEHINT_SKIP_FMAC_UPDATE) == 0)
+diff --git a/Source/ee/VUShared.h b/Source/ee/VUShared.h
+index a2991f1..375cead 100644
+--- a/Source/ee/VUShared.h
++++ b/Source/ee/VUShared.h
+@@ -98,6 +98,7 @@ namespace VUShared
+ 		COMPILEHINT_SKIP_FMAC_UPDATE = (1 << 0),
+ 		COMPILEHINT_USE_ACCURATE_ADDI = (1 << 1), //For decompression in Tri-Ace games
+ 		COMPILEHINT_NO_CLAMPING = (1 << 2),
++		COMPILEHINT_DEFER_STICKY = (1 << 3), //Block updates sticky flags at its end
+ 	};
+ 
+ 	static bool UseClamping(uint32 compileHints)
+@@ -105,6 +106,10 @@ namespace VUShared
+ 		return (compileHints & COMPILEHINT_NO_CLAMPING) == 0;
+ 	}
+ 
++	void QueueSticky(CMipsJitter*, uint32 relativePipeTime);
++	void BeginDeferredSticky(CMipsJitter*);
++	void EndDeferredSticky(CMipsJitter*, uint32 relativePipeTime);
++
+ 	uint32 MakeDestFromComponent(uint32);
+ 	int32 GetImm11Offset(uint16);
+ 	int32 GetBranch(uint16);
+diff --git a/Source/ee/VuBasicBlock.cpp b/Source/ee/VuBasicBlock.cpp
+index a1ca3ca..2c81702 100644
+--- a/Source/ee/VuBasicBlock.cpp
++++ b/Source/ee/VuBasicBlock.cpp
+@@ -43,6 +43,13 @@ void CVuBasicBlock::CompileRange(CMipsJitter* jitter)
+ 
+ 	ComputeSkipFlagsHints(fmacPipelineInfo.stallDelays, hints);
+ 
++	uint32 lastFmacPipeTime = 0;
++	bool deferSticky = CanDeferSticky();
++	if(deferSticky)
++	{
++		VUShared::BeginDeferredSticky(jitter);
++	}
++
+ 	uint32 relativePipeTime = 0;
+ 	uint32 instructionIndex = 0;
+ 
+@@ -169,6 +176,14 @@ void CVuBasicBlock::CompileRange(CMipsJitter* jitter)
+ 		}
+ 
+ 		uint32 compileHints = hints[instructionIndex] | m_blockCompileHints;
++		if(deferSticky)
++		{
++			compileHints |= VUShared::COMPILEHINT_DEFER_STICKY;
++			if(hiOps.writeMACflags)
++			{
++				lastFmacPipeTime = relativePipeTime;
++			}
++		}
+ 		arch->SetCompileHints(compileHints);
+ 		arch->SetRelativePipeTime(relativePipeTime);
+ 		arch->CompileInstruction(addressHi, jitter, &m_context, addressHi - m_begin);
+@@ -374,6 +389,11 @@ void CVuBasicBlock::CompileRange(CMipsJitter* jitter)
+ 
+ 	assert(!hasPendingXgKick);
+ 
++	if(deferSticky)
++	{
++		VUShared::EndDeferredSticky(jitter, lastFmacPipeTime);
++	}
++
+ 	//Increment pipeTime
+ 	{
+ 		jitter->PushRel(offsetof(CMIPS, m_State.pipeTime));
+@@ -439,6 +459,29 @@ void CVuBasicBlock::CompileRange(CMipsJitter* jitter)
+ 	CompileEpilog(jitter, loopsOnItself && m_isLinkable);
+ }
+ 
++//If a block changes flags in more than one place, and neither reads nor sets the sticky ones
++bool CVuBasicBlock::CanDeferSticky() const
++{
++	auto arch = static_cast<CMA_VU*>(m_context.m_pArch);
++	uint32 writeCount = 0;
++	for(uint32 address = m_begin; address <= m_end; address += 8)
++	{
++		uint32 opcodeLo = m_context.m_pMemoryMap->GetInstruction(address + 0);
++		uint32 opcodeHi = m_context.m_pMemoryMap->GetInstruction(address + 4);
++		//FSSET, FSAND and FSOR (might also be a constant, but that does no harm)
++		uint32 id = (opcodeLo >> 25) & 0x7F;
++		if((id >= 0x15) && (id <= 0x17))
++		{
++			return false;
++		}
++		if(arch->GetAffectedOperands(&m_context, address + 4, opcodeHi).writeMACflags)
++		{
++			writeCount++;
++		}
++	}
++	return writeCount > 1;
++}
++
+ bool CVuBasicBlock::IsConditionalBranch(uint32 opcodeLo)
+ {
+ 	//Conditional branches are in the contiguous opcode range 0x28 -> 0x2F inclusive
+diff --git a/Source/ee/VuBasicBlock.h b/Source/ee/VuBasicBlock.h
+index 052b681..4a7f948 100644
+--- a/Source/ee/VuBasicBlock.h
++++ b/Source/ee/VuBasicBlock.h
+@@ -40,6 +40,7 @@ private:
+ 	INTEGER_BRANCH_DELAY_INFO ComputeIntegerBranchDelayInfo(const std::vector<uint32>&) const;
+ 	INTEGER_BRANCH_DELAY_INFO ComputeTrailingIntegerBranchDelayInfo(const std::vector<uint32>&) const;
+ 	bool CheckIsSpecialIntegerLoop(unsigned int) const;
++	bool CanDeferSticky() const;
+ 	void ComputeSkipFlagsHints(const std::vector<uint32>&, std::vector<uint32>&) const;
+ 	BlockFmacPipelineInfo ComputeFmacStallDelays(uint32, uint32) const;
+ 	static void EmitXgKick(CMipsJitter*);
+diff --git a/Source/gs/GSH_OpenGL/GSH_OpenGL.cpp b/Source/gs/GSH_OpenGL/GSH_OpenGL.cpp
+index e990a2e..d4a554b 100644
+--- a/Source/gs/GSH_OpenGL/GSH_OpenGL.cpp
++++ b/Source/gs/GSH_OpenGL/GSH_OpenGL.cpp
+@@ -594,8 +594,7 @@ void CGSH_OpenGL::SetRenderingContext(uint64 primReg)
+ 		{
+ 			// Nothing changed.
+ 			auto offsetFast = make_convertible<XYOFFSET>(m_nReg[GS_REG_XYOFFSET_1 + context]);
+-			m_nPrimOfsX = offsetFast.GetX();
+-			m_nPrimOfsY = offsetFast.GetY();
++			SetPrimitiveOffset(offsetFast);
+ 			return;
+ 		}
+ 	}
+@@ -679,8 +678,7 @@ void CGSH_OpenGL::SetRenderingContext(uint64 primReg)
+ 	}
+ 
+ 	auto offset = make_convertible<XYOFFSET>(m_nReg[GS_REG_XYOFFSET_1 + context]);
+-	m_nPrimOfsX = offset.GetX();
+-	m_nPrimOfsY = offset.GetY();
++	SetPrimitiveOffset(offset);
+ 
+ 	CHECKGLERROR();
+ 
+@@ -1614,6 +1612,19 @@ void CGSH_OpenGL::Prim_Triangle()
+ 	m_vertexBuffer.insert(m_vertexBuffer.end(), std::begin(vertices), std::end(vertices));
+ }
+ 
++void CGSH_OpenGL::SetPrimitiveOffset(XYOFFSET offset)
++{
++	m_nPrimOfsX = offset.GetX();
++	m_nPrimOfsY = offset.GetY();
++	if(m_fbScale == 1)
++	{
++		//A primitive has the pixels whose corner is in it, but for OpenGL it's their middle that counts.
++		//Not quite half a pixel, so that nothing is right at an edge: positions are sixteenths of a pixel.
++		m_nPrimOfsX -= 15.f / 32.f;
++		m_nPrimOfsY -= 15.f / 32.f;
++	}
++}
++
+ void CGSH_OpenGL::Prim_Sprite()
+ {
+ 	XYZ xyz[2];
+diff --git a/Source/gs/GSH_OpenGL/GSH_OpenGL.h b/Source/gs/GSH_OpenGL/GSH_OpenGL.h
+index 290deb7..db68da5 100644
+--- a/Source/gs/GSH_OpenGL/GSH_OpenGL.h
++++ b/Source/gs/GSH_OpenGL/GSH_OpenGL.h
+@@ -344,6 +344,7 @@ private:
+ 	void Prim_Line();
+ 	void Prim_Triangle();
+ 	void Prim_Sprite();
++	void SetPrimitiveOffset(XYOFFSET);
+ 
+ 	void FlushVertexBuffer();
+ 	void DoRenderPass();
+diff --git a/Source/iop/Ioman_Defs.h b/Source/iop/Ioman_Defs.h
+index f5bbdd9..a54cbd1 100644
+--- a/Source/iop/Ioman_Defs.h
++++ b/Source/iop/Ioman_Defs.h
+@@ -65,6 +65,14 @@ namespace Iop
+ 			uint32 readPtr;
+ 			uint32 writePtr;
+ 			uint32 lseekPtr;
++			uint32 ioctlPtr;
++			uint32 removePtr;
++			uint32 mkdirPtr;
++			uint32 rmdirPtr;
++			uint32 dopenPtr;
++			uint32 dclosePtr;
++			uint32 dreadPtr;
++			uint32 getstatPtr;
+ 		};
+ 
+ 		struct DEVICEFILE
+diff --git a/Source/iop/IopBios.cpp b/Source/iop/IopBios.cpp
+index e6b722a..a78f24c 100644
+--- a/Source/iop/IopBios.cpp
++++ b/Source/iop/IopBios.cpp
+@@ -121,7 +121,7 @@ CIopBios::CIopBios(CMIPS& cpu, uint8* ram, uint8* spr)
+     , m_loadedModules(reinterpret_cast<LOADEDMODULE*>(&m_ram[BIOS_LOADEDMODULE_BASE]), 1, MAX_LOADEDMODULE)
+     , m_currentThreadId(reinterpret_cast<uint32*>(m_ram + BIOS_CURRENT_THREAD_ID_BASE))
+ {
+-	static_assert(BIOS_CALCULATED_END <= CIopBios::CONTROL_BLOCK_END, "Control block size is too small");
++	static_assert(BIOS_CALCULATED_END <= CIopBios::MODULE_LIST_BASE, "Control block size is too small");
+ 	static_assert(BIOS_SYSTEM_INTRHANDLER_TABLE_BASE > CIopBios::CONTROL_BLOCK_START, "Intr handler table is outside reserved block");
+ }
+ 
+@@ -156,6 +156,8 @@ void CIopBios::Reset(uint32 ramSize, const Iop::SifManPtr& sifMan)
+ 
+ 	m_cpu.m_State.nCOP0[CCOP_SCU::STATUS] |= CMIPS::STATUS_IE;
+ 
++	WriteModuleList();
++
+ 	m_threads.FreeAll();
+ 	m_semaphores.FreeAll();
+ 	m_intrHandlers.FreeAll();
+@@ -310,6 +312,82 @@ void CIopBios::Reset(uint32 ramSize, const Iop::SifManPtr& sifMan)
+ 	Reschedule();
+ }
+ 
++//The "sbv" library of the free PS2SDK, which most homebrew is linked with, finds MODLOAD, LOADFILE and FILEIO
++//in the memory of the IOP, and changes them so that modules can be loaded from memory, and that files
++//can be deleted. Here, both always work. The modules themselves are not in memory, so this writes what
++//the library reads and changes on its way: the list, two export tables, and the beginning of one function.
++void CIopBios::WriteModuleList()
++{
++	enum
++	{
++		MODULES = MODULE_LIST_BASE,
++		//The addresses of these two are put together from their halves, and not every version of the
++		//library knows that the lower one has a sign
++		LIBRARY_LIST = CONTROL_BLOCK_START + 0x40,
++		JUMP_TABLE = CONTROL_BLOCK_START + 0x50,
++		GET_LIBRARY_LIST = MODULES + 0xC8,
++		RETURN = MODULES + 0xD0,       //Functions that nobody calls
++		PREFIX_CHECK = MODULES + 0xE0, //This one gets overwritten
++		DISPATCH = MODULES + 0x100,
++		MODLOAD = MODULES + 0x180,
++		NAMES = MODULES + 0x200,
++		NAME_SIZE = 0x40,
++		//Searched for in the last 512 bytes of the code of LOADCORE
++		LOADCORE = MODULES + 0x380,
++		LOADCORE_END = MODULES + 0x500,
++		//The library writes to 0x9CC, 0xA58 and 0xBB8 from here
++		FILEIO = LOADCORE_END + 0x100 - 0x9CC,
++		DISPATCH_OFFSET = 0x4C4,
++		SYSMEM_LIBRARY = 0x830,
++		EXPORT_COUNT = 24,
++		MODULE_COUNT = 4,
++	};
++	static_assert((FILEIO + 0xBBC - MODULES) <= MODULE_LIST_SIZE);
++
++	auto write = [this](uint32 address, std::initializer_list<uint32> words) {
++		for(auto word : words)
++		{
++			*reinterpret_cast<uint32*>(m_ram + address) = word;
++			address += 4;
++		}
++	};
++	auto writeModule = [&](uint32 id, const char* name, uint32 textStart, uint32 textSize) {
++		uint32 address = MODULES + ((id - 1) * 0x30);
++		uint32 nameAddress = NAMES + ((id - 1) * NAME_SIZE);
++		uint32 next = (id == MODULE_COUNT) ? 0 : (address + 0x30);
++		write(address, {next, nameAddress, 0x0101, id, textStart, 0, textStart, textSize, 0, 0, 0, 0});
++		strcpy(reinterpret_cast<char*>(m_ram + nameAddress), name);
++	};
++	auto writeLibrary = [&](uint32 address, uint32 previous, const char* name) {
++		write(address, {previous, 0, 0x0101, 0, 0});
++		memcpy(m_ram + address + 0x0C, name, 8);
++		for(uint32 i = 0; i < EXPORT_COUNT; i++)
++		{
++			write(address + 0x14 + (i * 4), {RETURN});
++		}
++		write(address + 0x14 + (EXPORT_COUNT * 4), {0});
++	};
++
++	memset(m_ram + MODULE_LIST_BASE, 0, MODULE_LIST_SIZE);
++	//Some games wait for a module with this name. The library only wants to know which one is next.
++	writeModule(1, "sio2man", RETURN, 0x10);
++	writeModule(2, "Module_Manager", LOADCORE_END - 0x200, 0x200); //This is LOADCORE
++	writeModule(3, "LoadModuleByEE", DISPATCH - DISPATCH_OFFSET, DISPATCH_OFFSET + 0x100);
++	writeModule(4, "FILEIO_service", FILEIO, 0x1000);
++
++	write(LIBRARY_LIST, {MODLOAD, LOADCORE});
++	write(GET_LIBRARY_LIST, {0x3C020000, 0x24420000 | LIBRARY_LIST});
++	write(RETURN, {0x03E00008, 0});
++	write(PREFIX_CHECK, {0x03E00008, 0, 0, 0});
++	write(DISPATCH, {0x27BDFFE8, 0x2C820006, 0x14400003, 0xAFBF0010, 0, 0x00001021, 0x00041080,
++	                 0x3C010000, 0x00220821, 0x8C220000 | JUMP_TABLE});
++
++	writeLibrary(MODLOAD, LOADCORE, "modload\0");
++	write(MODLOAD + 0x14 + (15 * 4), {PREFIX_CHECK});
++	writeLibrary(LOADCORE, SYSMEM_LIBRARY, "loadcore");
++	write(LOADCORE + 0x14 + (3 * 4), {GET_LIBRARY_LIST});
++}
++
+ uint32& CIopBios::ThreadLinkHead() const
+ {
+ 	return *reinterpret_cast<uint32*>(m_ram + BIOS_THREAD_LINK_HEAD_BASE);
+@@ -356,12 +434,19 @@ void CIopBios::SaveState(Framework::CZipArchiveWriter& archive)
+ 		{
+ 			if(auto dynamicModule = std::dynamic_pointer_cast<Iop::CDynamic>(modulePair.second))
+ 			{
+-				CRegisterState moduleState;
+-				{
+-					uint32 importTableAddress = reinterpret_cast<const uint8*>(dynamicModule->GetExportTable()) - m_ram;
++				auto insertModule = [&](const std::string& name, const Iop::CDynamic& module) {
++					CRegisterState moduleState;
++					uint32 importTableAddress = reinterpret_cast<const uint8*>(module.GetExportTable()) - m_ram;
+ 					moduleState.SetRegister32(STATE_MODULE_IMPORT_TABLE_ADDRESS, importTableAddress);
++					modulesFile->InsertRegisterState(name.c_str(), std::move(moduleState));
++				};
++				insertModule(dynamicModule->GetId(), *dynamicModule);
++				//These come later in the list, and so are added to the first one again
++				int number = 2;
++				for(const auto& other : dynamicModule->GetOtherVersions())
++				{
++					insertModule(dynamicModule->GetId() + "_version" + std::to_string(number++), *other);
+ 				}
+-				modulesFile->InsertRegisterState(dynamicModule->GetId().c_str(), std::move(moduleState));
+ 			}
+ 		}
+ 	}
+@@ -3309,7 +3394,7 @@ void CIopBios::HandleException()
+ 			instruction = memory[0];
+ 		}
+ 		uint32 functionId = callInstruction & 0xFFFF;
+-		FRAMEWORK_MAYBE_UNUSED uint32 version = memory[2];
++		uint32 version = memory[2];
+ 		auto moduleName = ReadModuleName(reinterpret_cast<const uint8*>(memory + 3));
+ 
+ #ifdef _DEBUG
+@@ -3322,7 +3407,7 @@ void CIopBios::HandleException()
+ 		auto module(m_modules.find(moduleName));
+ 		if(module != m_modules.end())
+ 		{
+-			module->second->Invoke(m_cpu, functionId);
++			module->second->InvokeVersion(m_cpu, functionId, version);
+ 		}
+ 		else
+ 		{
+@@ -3528,8 +3613,13 @@ std::string_view CIopBios::ReadModuleName(uint32 address)
+ 
+ bool CIopBios::RegisterModule(const Iop::ModulePtr& module)
+ {
+-	bool registered = (m_modules.find(module->GetId()) != std::end(m_modules));
+-	if(registered) return false;
++	auto moduleIterator = m_modules.find(module->GetId());
++	if(moduleIterator != std::end(m_modules))
++	{
++		auto registered = std::dynamic_pointer_cast<Iop::CDynamic>(moduleIterator->second);
++		auto another = std::dynamic_pointer_cast<Iop::CDynamic>(module);
++		return registered && another && registered->AddVersion(another);
++	}
+ 	m_modules[module->GetId()] = module;
+ 	return true;
+ }
+diff --git a/Source/iop/IopBios.h b/Source/iop/IopBios.h
+index 6ba3da5..aa692cc 100644
+--- a/Source/iop/IopBios.h
++++ b/Source/iop/IopBios.h
+@@ -74,6 +74,11 @@ public:
+ 	{
+ 		CONTROL_BLOCK_START = 0x100,
+ 		CONTROL_BLOCK_END = 0x10000,
++
++		//What a program finds that looks for the list of modules at 0x800, which is in the
++		//table of threads here, see WriteModuleList
++		MODULE_LIST_SIZE = 0x800,
++		MODULE_LIST_BASE = CONTROL_BLOCK_END - MODULE_LIST_SIZE,
+ 	};
+ 
+ 	struct THREADCONTEXT
+@@ -643,6 +648,7 @@ private:
+ 	uint32 AssembleVblankHandler(CMIPSAssembler&);
+ 
+ 	void InitializeModuleStarter();
++	void WriteModuleList();
+ 	void ProcessModuleStart();
+ 	void FinishModuleStart();
+ 	void RequestModuleStart(MODULESTARTREQUEST_SOURCE, bool, uint32, const char*, const char*, unsigned int);
+diff --git a/Source/iop/Iop_Cdvdfsv.cpp b/Source/iop/Iop_Cdvdfsv.cpp
+index 57aa2db..072b4bc 100644
+--- a/Source/iop/Iop_Cdvdfsv.cpp
++++ b/Source/iop/Iop_Cdvdfsv.cpp
+@@ -302,6 +302,26 @@ bool CCdvdfsv::Invoke595(uint32 method, uint32* args, uint32 argsSize, uint32* r
+ 		return false;
+ 		break;
+ 
++	case 0x02:
++	{
++		//ReadCDDA
++		uint32 count = args[0x01];
++		uint32 dataAddr = args[0x04];
++		if((count == 0) && (dataAddr != 0))
++		{
++			//The PS2SDK reads nothing twice, and compares what the module writes about it: a module that
++			//fills a buffer of this size is a new one. All zero also says that no part of a later read
++			//has to be copied by the EE.
++			static const uint32 readDataSize = 0xA0;
++			memset(ram + (dataAddr & (PS2::EE_RAM_SIZE - 1)), 0, readDataSize);
++		}
++		else
++		{
++			CLog::GetInstance().Warn(LOG_NAME, "ReadCDDA is not implemented (count = %d).\r\n", count);
++		}
++	}
++	break;
++
+ 	case 0x04:
+ 	{
+ 		//GetToc
+diff --git a/Source/iop/Iop_Dynamic.cpp b/Source/iop/Iop_Dynamic.cpp
+index 5cc4756..89a9cf2 100644
+--- a/Source/iop/Iop_Dynamic.cpp
++++ b/Source/iop/Iop_Dynamic.cpp
+@@ -7,6 +7,7 @@
+ 
+ using namespace Iop;
+ 
++static constexpr uint32 g_exportVersionOffset = 2;
+ static constexpr uint32 g_exportModuleNameOffset = 3;
+ static constexpr uint32 g_exportFctTableOffset = 5;
+ 
+@@ -68,6 +69,41 @@ void CDynamic::Invoke(CMIPS& context, unsigned int functionId)
+ 	}
+ }
+ 
++void CDynamic::InvokeVersion(CMIPS& context, unsigned int functionId, uint32 version)
++{
++	for(const auto& other : m_otherVersions)
++	{
++		if(other->GetMajorVersion() == ((version >> 8) & 0xFF))
++		{
++			other->Invoke(context, functionId);
++			return;
++		}
++	}
++	Invoke(context, functionId);
++}
++
++uint32 CDynamic::GetMajorVersion() const
++{
++	return (m_exportTable[g_exportVersionOffset] >> 8) & 0xFF;
++}
++
++bool CDynamic::AddVersion(const std::shared_ptr<CDynamic>& module)
++{
++	uint32 version = module->GetMajorVersion();
++	if(version == GetMajorVersion()) return false;
++	for(const auto& other : m_otherVersions)
++	{
++		if(other->GetMajorVersion() == version) return false;
++	}
++	m_otherVersions.push_back(module);
++	return true;
++}
++
++const std::vector<std::shared_ptr<CDynamic>>& CDynamic::GetOtherVersions() const
++{
++	return m_otherVersions;
++}
++
+ const uint32* CDynamic::GetExportTable() const
+ {
+ 	return m_exportTable;
+diff --git a/Source/iop/Iop_Dynamic.h b/Source/iop/Iop_Dynamic.h
+index 2455065..9f216bb 100644
+--- a/Source/iop/Iop_Dynamic.h
++++ b/Source/iop/Iop_Dynamic.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ 
++#include <vector>
+ #include "Iop_Module.h"
+ 
+ namespace Iop
+@@ -16,13 +17,21 @@ namespace Iop
+ 		std::string GetId() const override;
+ 		std::string GetFunctionName(unsigned int) const override;
+ 		void Invoke(CMIPS&, unsigned int) override;
++		void InvokeVersion(CMIPS&, unsigned int, uint32) override;
++
++		//Some modules have several tables with the same name, one for each major version
++		bool AddVersion(const std::shared_ptr<CDynamic>&);
++		const std::vector<std::shared_ptr<CDynamic>>& GetOtherVersions() const;
+ 
+ 		const uint32* GetExportTable() const;
+ 
+ 	private:
++		uint32 GetMajorVersion() const;
++
+ 		const uint32* m_exportTable;
+ 		std::string m_name;
+ 		uint32 m_functionCount = 0;
++		std::vector<std::shared_ptr<CDynamic>> m_otherVersions;
+ 	};
+ 
+ 	typedef std::shared_ptr<CDynamic> DynamicPtr;
+diff --git a/Source/iop/Iop_Ioman.cpp b/Source/iop/Iop_Ioman.cpp
+index 8846d4c..64fbeca 100644
+--- a/Source/iop/Iop_Ioman.cpp
++++ b/Source/iop/Iop_Ioman.cpp
+@@ -99,7 +99,6 @@ static PATHINFO SplitPath(const char* path)
+ CIoman::CIoman(CIopBios& bios, uint8* ram)
+     : m_bios(bios)
+     , m_ram(ram)
+-    , m_nextFileHandle(3)
+ {
+ 	CAppConfig::GetInstance().RegisterPreferenceBoolean(PREF_IOP_FILEIO_STDLOGGING, false);
+ 
+@@ -131,34 +130,48 @@ CIoman::~CIoman()
+ 	m_devices.clear();
+ }
+ 
++//Calls the open or close function of a device that belongs to the program (in A3). Open returns the
++//handle (in T0) if that went well. If it didn't, and after close (T1 isn't 0), the file is marked as
++//unused, and FreeUnusedUserDeviceFiles frees it later.
+ void CIoman::PrepareOpenThunk()
+ {
+ 	if(m_openThunkPtr != 0) return;
+ 
+-	static const uint32 thunkSize = 0x30;
++	static const uint32 thunkSize = 0x50;
+ 	auto sysmem = m_bios.GetSysmem();
+ 	m_openThunkPtr = sysmem->AllocateMemory(thunkSize, 0, 0);
+ 
+-	static const int16 stackAlloc = 0x10;
++	//The first 16 bytes are for the called function
++	static const int16 stackAlloc = 0x20;
+ 
+ 	CMIPSAssembler assembler(reinterpret_cast<uint32*>(m_ram + m_openThunkPtr));
+ 
++	auto unusedLabel = assembler.CreateLabel();
+ 	auto finishLabel = assembler.CreateLabel();
+ 
+-	//Save return value (stored in T0)
+ 	assembler.ADDIU(CMIPS::SP, CMIPS::SP, -stackAlloc);
+-	assembler.SW(CMIPS::RA, 0x00, CMIPS::SP);
++	assembler.SW(CMIPS::RA, 0x10, CMIPS::SP);
++	assembler.SW(CMIPS::A0, 0x14, CMIPS::SP);
++	assembler.SW(CMIPS::T0, 0x18, CMIPS::SP);
+ 
+-	//Call open handler
+ 	assembler.JALR(CMIPS::A3);
+-	assembler.SW(CMIPS::T0, 0x04, CMIPS::SP);
++	assembler.SW(CMIPS::T1, 0x1C, CMIPS::SP);
+ 
+-	//Check if open handler reported error, if so, leave return value untouched
+-	//TODO: Release handle if we failed to open properly
+-	assembler.BLTZ(CMIPS::V0, finishLabel);
+-	assembler.LW(CMIPS::RA, 0x00, CMIPS::SP);
++	assembler.LW(CMIPS::RA, 0x10, CMIPS::SP);
++	assembler.LW(CMIPS::A0, 0x14, CMIPS::SP);
++	assembler.LW(CMIPS::T1, 0x1C, CMIPS::SP);
+ 
+-	assembler.LW(CMIPS::V0, 0x04, CMIPS::SP);
++	assembler.BLTZ(CMIPS::V0, unusedLabel);
++	assembler.NOP();
++	assembler.BNE(CMIPS::T1, CMIPS::R0, unusedLabel);
++	assembler.NOP();
++
++	assembler.LW(CMIPS::V0, 0x18, CMIPS::SP);
++	assembler.BEQ(CMIPS::R0, CMIPS::R0, finishLabel);
++	assembler.NOP();
++
++	assembler.MarkLabel(unusedLabel);
++	assembler.SW(CMIPS::R0, offsetof(Ioman::DEVICEFILE, devicePtr), CMIPS::A0);
+ 
+ 	assembler.MarkLabel(finishLabel);
+ 	assembler.JR(CMIPS::RA);
+@@ -167,6 +180,41 @@ void CIoman::PrepareOpenThunk()
+ 	assert((assembler.GetProgramSize() * 4) <= thunkSize);
+ }
+ 
++void CIoman::FreeUnusedUserDeviceFiles()
++{
++	for(auto fileIterator = std::begin(m_files); fileIterator != std::end(m_files);)
++	{
++		uint32 descPtr = fileIterator->second.descPtr;
++		if((descPtr != 0) && (reinterpret_cast<Ioman::DEVICEFILE*>(m_ram + descPtr)->devicePtr == 0))
++		{
++			m_bios.GetSysmem()->FreeMemory(descPtr);
++			fileIterator = m_files.erase(fileIterator);
++		}
++		else
++		{
++			fileIterator++;
++		}
++	}
++}
++
++void CIoman::CloseUserDeviceFile(CMIPS& context, int32 handle, size_t opOffset)
++{
++	PrepareOpenThunk();
++	uint32 descPtr = GetUserDeviceFileDescPtr(handle);
++	auto desc = reinterpret_cast<Ioman::DEVICEFILE*>(m_ram + descPtr);
++	if(desc->devicePtr == 0)
++	{
++		//Is closed already
++		context.m_State.nGPR[CMIPS::V0].nD0 = -1;
++		return;
++	}
++	auto device = reinterpret_cast<Ioman::DEVICE*>(m_ram + desc->devicePtr);
++	context.m_State.nPC = m_openThunkPtr;
++	context.m_State.nGPR[CMIPS::A0].nV0 = descPtr;
++	context.m_State.nGPR[CMIPS::A3].nV0 = *reinterpret_cast<uint32*>(m_ram + device->opsPtr + opOffset);
++	context.m_State.nGPR[CMIPS::T1].nV0 = 1;
++}
++
+ std::string CIoman::GetId() const
+ {
+ 	return "ioman";
+@@ -398,7 +446,7 @@ int32 CIoman::Dopen(const char* path)
+ 			throw std::runtime_error("Device not found.");
+ 		}
+ 		auto directory = deviceIterator->second->GetDirectory(pathInfo.devicePath.c_str());
+-		handle = m_nextFileHandle++;
++		handle = GetFreeFileHandle();
+ 		m_directories[handle] = std::move(directory);
+ 	}
+ 	catch(const std::exception& except)
+@@ -823,10 +871,65 @@ uint32 CIoman::GetUserDeviceFileDescPtr(int32 fileHandle) const
+ 	return file.descPtr;
+ }
+ 
+-int32 CIoman::OpenVirtual(CMIPS& context)
++bool CIoman::IsUserDevicePath(const char* path)
++{
++	auto deviceName = strchr(path, ':') ? SplitPath(path).deviceName : std::string();
++	return (m_devices.find(deviceName) == std::end(m_devices)) && (m_userDevices.find(deviceName) != std::end(m_userDevices));
++}
++
++//True if the path in the first parameter belongs to a device that a program has added itself. Then
++//that device gets the call, with a file that is good for one call only.
++bool CIoman::InvokeUserDevicePathMethod(CMIPS& context, size_t opOffset)
++{
++	uint32 pathPtr = context.m_State.nGPR[CMIPS::A0].nV0;
++	auto path = reinterpret_cast<const char*>(m_ram + pathPtr);
++	auto devicePath = strchr(path, ':');
++	if(!devicePath) return false;
++
++	auto deviceName = SplitPath(path).deviceName;
++	if(m_devices.find(deviceName) != std::end(m_devices)) return false;
++	auto deviceIterator = m_userDevices.find(deviceName);
++	if(deviceIterator == std::end(m_userDevices)) return false;
++
++	auto device = reinterpret_cast<Ioman::DEVICE*>(m_ram + deviceIterator->second);
++	if(*reinterpret_cast<uint32*>(m_ram + device->opsPtr + opOffset) == 0)
++	{
++		context.m_State.nGPR[CMIPS::V0].nD0 = -1;
++		return true;
++	}
++
++	if(m_pathMethodDescPtr == 0)
++	{
++		m_pathMethodDescPtr = m_bios.GetSysmem()->AllocateMemory(sizeof(Ioman::DEVICEFILE), 0, 0);
++	}
++	auto desc = reinterpret_cast<Ioman::DEVICEFILE*>(m_ram + m_pathMethodDescPtr);
++	desc->devicePtr = deviceIterator->second;
++	desc->privateData = 0;
++	desc->unit = 0;
++	desc->mode = 0;
++
++	InvokeUserDeviceMethod(context, desc->devicePtr, opOffset,
++	                       m_pathMethodDescPtr, pathPtr + static_cast<uint32>(devicePath - path) + 1,
++	                       context.m_State.nGPR[CMIPS::A1].nV0);
++	return true;
++}
++
++//For the directories of such a device
++bool CIoman::InvokeUserDeviceHandleMethod(CMIPS& context, size_t opOffset)
++{
++	int32 handle = context.m_State.nGPR[CMIPS::A0].nV0;
++	if(!IsUserDeviceFileHandle(handle)) return false;
++	uint32 descPtr = GetUserDeviceFileDescPtr(handle);
++	auto desc = reinterpret_cast<Ioman::DEVICEFILE*>(m_ram + descPtr);
++	InvokeUserDeviceMethod(context, desc->devicePtr, opOffset,
++	                       descPtr, context.m_State.nGPR[CMIPS::A1].nV0);
++	return true;
++}
++
++int32 CIoman::OpenVirtual(CMIPS& context, bool directory)
+ {
+ 	uint32 pathPtr = context.m_State.nGPR[CMIPS::A0].nV0;
+-	uint32 flags = context.m_State.nGPR[CMIPS::A1].nV0;
++	uint32 flags = directory ? 0 : context.m_State.nGPR[CMIPS::A1].nV0;
+ 
+ 	auto path = reinterpret_cast<const char*>(m_ram + pathPtr);
+ 
+@@ -855,8 +958,9 @@ int32 CIoman::OpenVirtual(CMIPS& context)
+ 		context.m_State.nGPR[CMIPS::A0].nV0 = descPtr;
+ 		context.m_State.nGPR[CMIPS::A1].nV0 = pathPtr + devicePathPos + 1;
+ 		context.m_State.nGPR[CMIPS::A2].nV0 = flags;
+-		context.m_State.nGPR[CMIPS::A3].nV0 = ops->openPtr;
++		context.m_State.nGPR[CMIPS::A3].nV0 = directory ? ops->dopenPtr : ops->openPtr;
+ 		context.m_State.nGPR[CMIPS::T0].nV0 = handle;
++		context.m_State.nGPR[CMIPS::T1].nV0 = 0;
+ 		return 0;
+ 	}
+ 
+@@ -879,13 +983,8 @@ int32 CIoman::CloseVirtual(CMIPS& context)
+ 
+ 	if(IsUserDeviceFileHandle(handle))
+ 	{
+-		//TODO: Free file handle
+-		uint32 descPtr = GetUserDeviceFileDescPtr(handle);
+-		auto desc = reinterpret_cast<Ioman::DEVICEFILE*>(m_ram + descPtr);
+-		InvokeUserDeviceMethod(context, desc->devicePtr,
+-		                       offsetof(Ioman::DEVICEOPS, closePtr),
+-		                       descPtr);
+-		return 0;
++		CloseUserDeviceFile(context, handle, offsetof(Ioman::DEVICEOPS, closePtr));
++		return context.m_State.nGPR[CMIPS::V0].nV0;
+ 	}
+ 	else
+ 	{
+@@ -997,10 +1096,21 @@ void CIoman::InvokeUserDeviceMethod(CMIPS& context, uint32 devicePtr, size_t opO
+ 	context.m_State.nPC = opAddr;
+ }
+ 
++//The lowest one that isn't in use, like the real module: programs keep them in small tables
++int32 CIoman::GetFreeFileHandle() const
++{
++	int32 handle = 3;
++	while((m_files.find(handle) != std::end(m_files)) || (m_directories.find(handle) != std::end(m_directories)))
++	{
++		handle++;
++	}
++	return handle;
++}
++
+ int32 CIoman::AllocateFileHandle()
+ {
+-	uint32 handle = m_nextFileHandle++;
+-	assert(m_files.find(handle) == std::end(m_files));
++	FreeUnusedUserDeviceFiles();
++	int32 handle = GetFreeFileHandle();
+ 	m_files[handle] = FileInfo();
+ 	return handle;
+ }
+@@ -1057,24 +1167,49 @@ void CIoman::Invoke(CMIPS& context, unsigned int functionId)
+ 	case 8:
+ 		context.m_State.nGPR[CMIPS::V0].nD0 = static_cast<int32>(SeekVirtual(context));
+ 		break;
++	case 10:
++		if(!InvokeUserDevicePathMethod(context, offsetof(Ioman::DEVICEOPS, removePtr)))
++		{
++			context.m_State.nGPR[CMIPS::V0].nD0 = -1;
++		}
++		break;
++	case 12:
++		if(!InvokeUserDevicePathMethod(context, offsetof(Ioman::DEVICEOPS, rmdirPtr)))
++		{
++			context.m_State.nGPR[CMIPS::V0].nD0 = -1;
++		}
++		break;
+ 	case 11:
++		if(InvokeUserDevicePathMethod(context, offsetof(Ioman::DEVICEOPS, mkdirPtr))) break;
+ 		context.m_State.nGPR[CMIPS::V0].nD0 = static_cast<int32>(Mkdir(
+ 		    reinterpret_cast<char*>(&m_ram[context.m_State.nGPR[CMIPS::A0].nV[0]])));
+ 		break;
+ 	case 13:
++		if(IsUserDevicePath(reinterpret_cast<char*>(&m_ram[context.m_State.nGPR[CMIPS::A0].nV[0]])))
++		{
++			context.m_State.nGPR[CMIPS::V0].nD0 = static_cast<int32>(OpenVirtual(context, true));
++			break;
++		}
+ 		context.m_State.nGPR[CMIPS::V0].nD0 = static_cast<int32>(Dopen(
+ 		    reinterpret_cast<char*>(&m_ram[context.m_State.nGPR[CMIPS::A0].nV[0]])));
+ 		break;
+ 	case 14:
++		if(IsUserDeviceFileHandle(context.m_State.nGPR[CMIPS::A0].nV0))
++		{
++			CloseUserDeviceFile(context, context.m_State.nGPR[CMIPS::A0].nV0, offsetof(Ioman::DEVICEOPS, dclosePtr));
++			break;
++		}
+ 		context.m_State.nGPR[CMIPS::V0].nD0 = static_cast<int32>(Dclose(
+ 		    context.m_State.nGPR[CMIPS::A0].nV0));
+ 		break;
+ 	case 15:
++		if(InvokeUserDeviceHandleMethod(context, offsetof(Ioman::DEVICEOPS, dreadPtr))) break;
+ 		context.m_State.nGPR[CMIPS::V0].nD0 = static_cast<int32>(Dread(
+ 		    context.m_State.nGPR[CMIPS::A0].nV0,
+ 		    reinterpret_cast<Ioman::DIRENTRY*>(&m_ram[context.m_State.nGPR[CMIPS::A1].nV[0]])));
+ 		break;
+ 	case 16:
++		if(InvokeUserDevicePathMethod(context, offsetof(Ioman::DEVICEOPS, getstatPtr))) break;
+ 		context.m_State.nGPR[CMIPS::V0].nD0 = static_cast<int32>(GetStat(
+ 		    reinterpret_cast<char*>(&m_ram[context.m_State.nGPR[CMIPS::A0].nV[0]]),
+ 		    reinterpret_cast<Ioman::STAT*>(&m_ram[context.m_State.nGPR[CMIPS::A1].nV[0]])));
+@@ -1136,7 +1271,7 @@ void CIoman::SaveFilesState(Framework::CZipArchiveWriter& archive) const
+ 		fileStateNode->InsertAttribute(Framework::Xml::CreateAttributeIntValue(STATE_FILES_FILENODE_IDATTRIBUTE, filePair.first));
+ 		fileStateNode->InsertAttribute(Framework::Xml::CreateAttributeIntValue(STATE_FILES_FILENODE_FLAGSATTRIBUTE, file.flags));
+ 		fileStateNode->InsertAttribute(Framework::Xml::CreateAttributeIntValue(STATE_FILES_FILENODE_DESCPTRATTRIBUTE, file.descPtr));
+-		fileStateNode->InsertAttribute(Framework::Xml::CreateAttributeInt64Value(STATE_FILES_FILENODE_POSITIONATTRIBUTE, file.stream->Tell()));
++		fileStateNode->InsertAttribute(Framework::Xml::CreateAttributeInt64Value(STATE_FILES_FILENODE_POSITIONATTRIBUTE, file.stream ? file.stream->Tell() : 0));
+ 		fileStateNode->InsertAttribute(Framework::Xml::CreateAttributeStringValue(STATE_FILES_FILENODE_PATHATTRIBUTE, file.path.c_str()));
+ 		filesStateNode->InsertNode(std::move(fileStateNode));
+ 	}
+@@ -1186,7 +1321,6 @@ void CIoman::LoadFilesState(Framework::CZipArchiveReader& archive)
+ 	auto fileStateFile = CXmlStateFile(*archive.BeginReadFile(STATE_FILES_FILENAME));
+ 	auto fileStateNode = fileStateFile.GetRoot();
+ 
+-	int32 maxFileId = FID_STDERR;
+ 	auto fileNodes = fileStateNode->SelectNodes(STATE_FILES_FILESNODE "/" STATE_FILES_FILENODE);
+ 	for(auto fileNode : fileNodes)
+ 	{
+@@ -1204,17 +1338,18 @@ void CIoman::LoadFilesState(Framework::CZipArchiveReader& archive)
+ 		fileInfo.path = path;
+ 		fileInfo.descPtr = descPtr;
+ 		fileInfo.stream = (descPtr == 0) ? OpenInternal(flags, path.c_str()) : nullptr;
+-		fileInfo.stream->Seek(position, Framework::STREAM_SEEK_SET);
++		if(fileInfo.stream != nullptr)
++		{
++			fileInfo.stream->Seek(position, Framework::STREAM_SEEK_SET);
++		}
+ 		m_files[id] = std::move(fileInfo);
+-
+-		maxFileId = std::max(maxFileId, id);
+ 	}
+-	m_nextFileHandle = maxFileId + 1;
+ }
+ 
+ void CIoman::LoadUserDevicesState(Framework::CZipArchiveReader& archive)
+ {
+ 	m_userDevices.clear();
++	m_pathMethodDescPtr = 0;
+ 
+ 	auto deviceStateFile = CXmlStateFile(*archive.BeginReadFile(STATE_USERDEVICES_FILENAME));
+ 	auto deviceStateNode = deviceStateFile.GetRoot();
+diff --git a/Source/iop/Iop_Ioman.h b/Source/iop/Iop_Ioman.h
+index 8a22df4..2a729ac 100644
+--- a/Source/iop/Iop_Ioman.h
++++ b/Source/iop/Iop_Ioman.h
+@@ -65,7 +65,7 @@ namespace Iop
+ 
+ 		//These are to be called from VM code, because they might
+ 		//execute user device code
+-		int32 OpenVirtual(CMIPS&);
++		int32 OpenVirtual(CMIPS&, bool directory = false);
+ 		int32 CloseVirtual(CMIPS&);
+ 		int32 ReadVirtual(CMIPS&);
+ 		int32 WriteVirtual(CMIPS&);
+@@ -138,13 +138,19 @@ namespace Iop
+ 		typedef std::map<std::string, std::string> MountedDeviceMapType;
+ 
+ 		void PrepareOpenThunk();
++		void FreeUnusedUserDeviceFiles();
++		void CloseUserDeviceFile(CMIPS&, int32 handle, size_t opOffset);
+ 		Framework::CStream* OpenInternal(uint32, const char*);
++		int32 GetFreeFileHandle() const;
+ 		int32 AllocateFileHandle();
+ 		void FreeFileHandle(uint32);
+ 		int32 PreOpen(uint32, const char*);
+ 
+ 		static Framework::STREAM_SEEK_DIRECTION ConvertWhence(uint32);
+ 
++		bool IsUserDevicePath(const char*);
++		bool InvokeUserDevicePathMethod(CMIPS&, size_t);
++		bool InvokeUserDeviceHandleMethod(CMIPS&, size_t);
+ 		void InvokeUserDeviceMethod(CMIPS&, uint32, size_t offset, uint32 arg0 = 0, uint32 arg1 = 0, uint32 arg2 = 0);
+ 
+ 		bool IsUserDeviceFileHandle(int32) const;
+@@ -165,8 +171,8 @@ namespace Iop
+ 		MountedDeviceMapType m_mountedDevices;
+ 		CIopBios& m_bios;
+ 		uint8* m_ram;
+-		uint32 m_nextFileHandle;
+ 		uint32 m_openThunkPtr = 0;
++		uint32 m_pathMethodDescPtr = 0;
+ 	};
+ 
+ 	typedef std::shared_ptr<CIoman> IomanPtr;
+diff --git a/Source/iop/Iop_Module.h b/Source/iop/Iop_Module.h
+index b7efb55..de49041 100644
+--- a/Source/iop/Iop_Module.h
++++ b/Source/iop/Iop_Module.h
+@@ -20,6 +20,12 @@ namespace Iop
+ 		virtual std::string GetFunctionName(unsigned int) const = 0;
+ 		virtual void Invoke(CMIPS&, unsigned int) = 0;
+ 
++		//For a caller that was made for a certain version of the module
++		virtual void InvokeVersion(CMIPS& context, unsigned int functionId, uint32)
++		{
++			Invoke(context, functionId);
++		}
++
+ 		virtual void SaveState(Framework::CZipArchiveWriter&) const {};
+ 		virtual void LoadState(Framework::CZipArchiveReader&){};
+ 
+diff --git a/Source/iop/Iop_PadMan.cpp b/Source/iop/Iop_PadMan.cpp
+index 1431e95..035a0ed 100644
+--- a/Source/iop/Iop_PadMan.cpp
++++ b/Source/iop/Iop_PadMan.cpp
+@@ -53,9 +53,36 @@ bool CPadMan::Invoke(uint32 method, uint32* args, uint32 argsSize, uint32* ret,
+ 	case 0x80000100:
+ 		Open(args, argsSize, ret, retSize, ram);
+ 		break;
++	case 0x00000006:
+ 	case 0x80000105:
+ 		SetMainMode(args, argsSize, ret, retSize, ram);
+ 		break;
++	case 0x80000104:
++		GetInfoMode(args, argsSize, ret, retSize, ram);
++		break;
++	case 0x00000009: //Which buttons can tell how hard they are pressed: none
++	case 0x80000108:
++		ret[3] = 0;
++		break;
++	case 0x0000000A: //Turns that on or off
++	case 0x80000109:
++		ret[4] = 1;
++		break;
++	case 0x00000007: //What the motors do
++	case 0x80000106:
++		ret[5] = 1;
++		break;
++	case 0x80000102: //How many motors there are, or something about one of them
++		ret[5] = (args[3] == ~0U) ? 2 : ((args[3] < 2) ? 1 : 0);
++		break;
++	case 0x0000000C: //How many ports
++	case 0x8000010B:
++		ret[3] = MAX_PADS;
++		break;
++	case 0x0000000D: //How many slots a port has
++	case 0x8000010C:
++		ret[3] = 1;
++		break;
+ 	case 0x8000010D:
+ 		Close(args, argsSize, ret, retSize, ram);
+ 		break;
+@@ -163,6 +190,38 @@ void CPadMan::SetMainMode(uint32* args, uint32 argsSize, uint32* ret, uint32 ret
+ 	}
+ 
+ 	ret[3] = 1;
++	if(retSize >= 24)
++	{
++		ret[5] = 1;
++	}
++}
++
++void CPadMan::GetInfoMode(uint32* args, uint32 argsSize, uint32* ret, uint32 retSize, uint8* ram)
++{
++	enum
++	{
++		CURRENT_ID = 1,
++		CURRENT_EX_ID,
++		CURRENT_OFFSET,
++		TABLE,
++	};
++	uint32 index = args[4];
++
++	assert(retSize >= 24);
++	switch(args[3])
++	{
++	case CURRENT_ID:
++	case CURRENT_EX_ID:
++		ret[5] = PAD_MODE_DUALSHOCK;
++		break;
++	case TABLE:
++		//Without an index, the number of modes
++		ret[5] = (index == ~0U) ? 1 : ((index == 0) ? PAD_MODE_DUALSHOCK : 0);
++		break;
++	default:
++		ret[5] = 0;
++		break;
++	}
+ }
+ 
+ void CPadMan::Close(uint32* args, uint32 argsSize, uint32* ret, uint32 retSize, uint8* ram)
+@@ -285,6 +344,7 @@ void CPadMan::PDF_InitializeStruct1(CPadDataInterface* padData)
+ 
+ 	//EX struct initialization
+ 	padData->SetModeCurId(PAD_MODE_DUALSHOCK << 4);
++	padData->SetModeOk(2);
+ 	padData->SetModeCurOffset(0);
+ 	padData->SetModeTable(0, PAD_MODE_DUALSHOCK);
+ 	padData->SetNumberOfModes(4);
+@@ -295,6 +355,7 @@ void CPadMan::PDF_SetMode(CPadDataInterface* padData, uint8 mode)
+ 	assert(mode < 0x0F);
+ 	padData->SetData(0, 0);
+ 	padData->SetData(1, mode << 4);
++	padData->SetModeCurId(mode << 4);
+ }
+ 
+ void CPadMan::PDF_SetButtonState(CPadDataInterface* pPadData, CControllerInfo::BUTTON nButton, bool nPressed)
+diff --git a/Source/iop/Iop_PadMan.h b/Source/iop/Iop_PadMan.h
+index 4fb63f8..f2cb5f1 100644
+--- a/Source/iop/Iop_PadMan.h
++++ b/Source/iop/Iop_PadMan.h
+@@ -108,6 +108,7 @@ namespace Iop
+ 			virtual void SetReqState(unsigned int) = 0;
+ 			virtual void SetLength(unsigned int) = 0;
+ 			virtual void SetOk(unsigned int) = 0;
++			virtual void SetModeOk(unsigned int) = 0;
+ 			virtual void SetModeCurId(unsigned int) = 0;
+ 			virtual void SetModeCurOffset(unsigned int) = 0;
+ 			virtual void SetModeTable(unsigned int, unsigned int) = 0;
+@@ -158,6 +159,11 @@ namespace Iop
+ 				m_pPadData->nOk = nValue;
+ 			}
+ 
++			void SetModeOk(unsigned int nValue) override
++			{
++				m_pPadData->nModeOk = nValue;
++			}
++
+ 			void SetModeCurId(unsigned int nValue) override
+ 			{
+ 				m_pPadData->nModeCurId = nValue;
+@@ -196,6 +202,7 @@ namespace Iop
+ 
+ 		void Open(uint32*, uint32, uint32*, uint32, uint8*);
+ 		void SetMainMode(uint32*, uint32, uint32*, uint32, uint8*);
++		void GetInfoMode(uint32*, uint32, uint32*, uint32, uint8*);
+ 		void Close(uint32*, uint32, uint32*, uint32, uint8*);
+ 		void SetActuatorAlign(uint32*, uint32, uint32*, uint32, uint8*);
+ 		void Init(uint32*, uint32, uint32*, uint32, uint8*);
+@@ -213,6 +220,10 @@ namespace Iop
+ 
+ 	typedef std::shared_ptr<CPadMan> PadManPtr;
+ 
++	template <>
++	inline void CPadMan::CPadDataHandler<CPadMan::PADDATA>::SetModeOk(unsigned int)
++	{
++	}
+ 	template <>
+ 	inline void CPadMan::CPadDataHandler<CPadMan::PADDATA>::SetModeCurId(unsigned int)
+ 	{
+@@ -230,6 +241,10 @@ namespace Iop
+ 	{
+ 	}
+ 
++	template <>
++	inline void CPadMan::CPadDataHandler<CPadMan::PADDATA80>::SetModeOk(unsigned int)
++	{
++	}
+ 	template <>
+ 	inline void CPadMan::CPadDataHandler<CPadMan::PADDATA80>::SetModeCurId(unsigned int)
+ 	{
+diff --git a/Source/ui_js/CMakeLists.txt b/Source/ui_js/CMakeLists.txt
+index cf3518e..73af868 100644
+--- a/Source/ui_js/CMakeLists.txt
++++ b/Source/ui_js/CMakeLists.txt
+@@ -54,9 +54,10 @@ target_link_libraries(Play PUBLIC ${UI_JS_PROJECT_LIBS})
+ target_link_options(Play PRIVATE "--bind")
+ target_link_options(Play PRIVATE "-sMODULARIZE=1")
+ target_link_options(Play PRIVATE "-sEXPORT_ES6=1")
+-target_link_options(Play PRIVATE "-sUSE_ES6_IMPORT_META=0")
++#No eval, so that the page can forbid it
++target_link_options(Play PRIVATE "-sDYNAMIC_EXECUTION=0")
+ target_link_options(Play PRIVATE "-sEXPORTED_FUNCTIONS=['_main', '_initVm', '_EmptyBlockHandler', '_MemoryUtils_GetByteProxy', '_MemoryUtils_GetHalfProxy', '_MemoryUtils_GetWordProxy', '_MemoryUtils_GetDoubleProxy', '_MemoryUtils_SetByteProxy', '_MemoryUtils_SetHalfProxy', '_MemoryUtils_SetWordProxy', '_MemoryUtils_SetDoubleProxy', '_LWL_Proxy', '_LWR_Proxy', '_LDL_Proxy', '_LDR_Proxy', '_SWL_Proxy', '_SWR_Proxy', '_SDL_Proxy', '_SDR_Proxy']")
+-target_link_options(Play PRIVATE "-sEXPORTED_RUNTIME_METHODS=['ccall', 'FS']")
++target_link_options(Play PRIVATE "-sEXPORTED_RUNTIME_METHODS=['ccall', 'FS', 'HEAPU8']")
+ target_link_options(Play PRIVATE "-sFORCE_FILESYSTEM")
+ target_link_options(Play PRIVATE "-sALLOW_TABLE_GROWTH")
+ target_link_options(Play PRIVATE "-sALLOW_MEMORY_GROWTH")
+diff --git a/Source/ui_js/InputProviderEmscripten.cpp b/Source/ui_js/InputProviderEmscripten.cpp
+index 763bc0f..daee26f 100644
+--- a/Source/ui_js/InputProviderEmscripten.cpp
++++ b/Source/ui_js/InputProviderEmscripten.cpp
+@@ -1,39 +1,7 @@
+ #include "InputProviderEmscripten.h"
+-#include "string_format.h"
+ 
+ constexpr uint32 PROVIDER_ID = 'EmSc';
+ 
+-enum
+-{
+-	INPUT_ARROW_UP = 0xFF80,
+-	INPUT_ARROW_DOWN,
+-	INPUT_ARROW_LEFT,
+-	INPUT_ARROW_RIGHT,
+-	INPUT_ENTER,
+-	INPUT_BACKSPACE,
+-	INPUT_SHIFT_RIGHT,
+-
+-	INPUT_KEY_A,
+-	INPUT_KEY_F,
+-	INPUT_KEY_G,
+-	INPUT_KEY_H,
+-	INPUT_KEY_I,
+-	INPUT_KEY_J,
+-	INPUT_KEY_K,
+-	INPUT_KEY_L,
+-	INPUT_KEY_S,
+-	INPUT_KEY_T,
+-	INPUT_KEY_X,
+-	INPUT_KEY_Z,
+-
+-	INPUT_KEY_0,
+-	INPUT_KEY_1,
+-	INPUT_KEY_2,
+-	INPUT_KEY_3,
+-	INPUT_KEY_8,
+-	INPUT_KEY_9,
+-};
+-
+ uint32 CInputProviderEmscripten::GetId() const
+ {
+ 	return PROVIDER_ID;
+@@ -44,70 +12,13 @@ std::string CInputProviderEmscripten::GetTargetDescription(const BINDINGTARGET&
+ 	return std::string();
+ }
+ 
+-BINDINGTARGET CInputProviderEmscripten::MakeBindingTarget(const EM_UTF8* code)
+-{
+-	uint32 keyCode = 0;
+-	if(!strcmp(code, "ArrowUp"))
+-		keyCode = INPUT_ARROW_UP;
+-	else if(!strcmp(code, "ArrowDown"))
+-		keyCode = INPUT_ARROW_DOWN;
+-	else if(!strcmp(code, "ArrowLeft"))
+-		keyCode = INPUT_ARROW_LEFT;
+-	else if(!strcmp(code, "ArrowRight"))
+-		keyCode = INPUT_ARROW_RIGHT;
+-	else if(!strcmp(code, "Enter"))
+-		keyCode = INPUT_ENTER;
+-	else if(!strcmp(code, "ShiftRight"))
+-		keyCode = INPUT_SHIFT_RIGHT;
+-	else if(!strcmp(code, "Backspace"))
+-		keyCode = INPUT_BACKSPACE;
+-	else if(!strcmp(code, "KeyA"))
+-		keyCode = INPUT_KEY_A;
+-	else if(!strcmp(code, "KeyF"))
+-		keyCode = INPUT_KEY_F;
+-	else if(!strcmp(code, "KeyG"))
+-		keyCode = INPUT_KEY_G;
+-	else if(!strcmp(code, "KeyH"))
+-		keyCode = INPUT_KEY_H;
+-	else if(!strcmp(code, "KeyI"))
+-		keyCode = INPUT_KEY_I;
+-	else if(!strcmp(code, "KeyJ"))
+-		keyCode = INPUT_KEY_J;
+-	else if(!strcmp(code, "KeyK"))
+-		keyCode = INPUT_KEY_K;
+-	else if(!strcmp(code, "KeyL"))
+-		keyCode = INPUT_KEY_L;
+-	else if(!strcmp(code, "KeyS"))
+-		keyCode = INPUT_KEY_S;
+-	else if(!strcmp(code, "KeyT"))
+-		keyCode = INPUT_KEY_T;
+-	else if(!strcmp(code, "KeyX"))
+-		keyCode = INPUT_KEY_X;
+-	else if(!strcmp(code, "KeyZ"))
+-		keyCode = INPUT_KEY_Z;
+-	else if(!strcmp(code, "Key0"))
+-		keyCode = INPUT_KEY_0;
+-	else if(!strcmp(code, "Key1"))
+-		keyCode = INPUT_KEY_1;
+-	else if(!strcmp(code, "Key2"))
+-		keyCode = INPUT_KEY_2;
+-	else if(!strcmp(code, "Key3"))
+-		keyCode = INPUT_KEY_3;
+-	else if(!strcmp(code, "Key8"))
+-		keyCode = INPUT_KEY_8;
+-	else if(!strcmp(code, "Key9"))
+-		keyCode = INPUT_KEY_9;
+-	else
+-		keyCode = code[0];
+-	return BINDINGTARGET(PROVIDER_ID, DeviceIdType{{0}}, keyCode, BINDINGTARGET::KEYTYPE::BUTTON);
+-}
+-
+-void CInputProviderEmscripten::OnKeyDown(const EM_UTF8* code)
++BINDINGTARGET CInputProviderEmscripten::MakeBindingTarget(uint32 pad, PS2::CControllerInfo::BUTTON button)
+ {
+-	OnInput(MakeBindingTarget(code), 1);
++	auto keyType = PS2::CControllerInfo::IsAxis(button) ? BINDINGTARGET::KEYTYPE::AXIS : BINDINGTARGET::KEYTYPE::BUTTON;
++	return BINDINGTARGET(PROVIDER_ID, DeviceIdType{{0}}, (pad * PS2::CControllerInfo::MAX_BUTTONS) + button, keyType);
+ }
+ 
+-void CInputProviderEmscripten::OnKeyUp(const EM_UTF8* code)
++void CInputProviderEmscripten::SetButton(uint32 pad, PS2::CControllerInfo::BUTTON button, uint32 value)
+ {
+-	OnInput(MakeBindingTarget(code), 0);
++	OnInput(MakeBindingTarget(pad, button), value);
+ }
+diff --git a/Source/ui_js/InputProviderEmscripten.h b/Source/ui_js/InputProviderEmscripten.h
+index dbd0592..2e75e5f 100644
+--- a/Source/ui_js/InputProviderEmscripten.h
++++ b/Source/ui_js/InputProviderEmscripten.h
+@@ -1,16 +1,17 @@
+ #pragma once
+ 
+ #include "input/InputProvider.h"
+-#include <emscripten/html5.h>
++#include "ControllerInfo.h"
+ 
++//The page itself looks at keyboard, gamepads and touches, and says here what became of the buttons
+ class CInputProviderEmscripten : public CInputProvider
+ {
+ public:
+ 	uint32 GetId() const override;
+ 	std::string GetTargetDescription(const BINDINGTARGET&) const override;
+ 
+-	static BINDINGTARGET MakeBindingTarget(const EM_UTF8* code);
++	static BINDINGTARGET MakeBindingTarget(uint32 pad, PS2::CControllerInfo::BUTTON);
+ 
+-	void OnKeyDown(const EM_UTF8*);
+-	void OnKeyUp(const EM_UTF8*);
++	//A stick goes from 0 to 255, a button is 0 or 1
++	void SetButton(uint32 pad, PS2::CControllerInfo::BUTTON, uint32 value);
+ };
+diff --git a/Source/ui_js/Main.cpp b/Source/ui_js/Main.cpp
+index 999e24c..d924c32 100644
+--- a/Source/ui_js/Main.cpp
++++ b/Source/ui_js/Main.cpp
+@@ -1,5 +1,7 @@
+ #include <cstdio>
+ #include <emscripten/bind.h>
++#include <emscripten/html5.h>
++#include <AL/al.h>
+ #include "Ps2VmJs.h"
+ #include "GSH_OpenGLJs.h"
+ #include "sound/SH_OpenAL/SH_OpenALProxy.h"
+@@ -7,6 +9,8 @@
+ #include "InputProviderEmscripten.h"
+ #include "ui_shared/StatsManager.h"
+ #include "DefaultAppConfig.h"
++#include <chrono>
++#include <future>
+ 
+ CPs2VmJs* g_virtualMachine = nullptr;
+ CGSHandler::NewFrameEvent::Connection g_gsNewFrameConnection;
+@@ -20,23 +24,8 @@ int main(int argc, const char** argv)
+ 	return 0;
+ }
+ 
+-EM_BOOL keyboardCallback(int eventType, const EmscriptenKeyboardEvent* keyEvent, void* userData)
+-{
+-	if(keyEvent->repeat)
+-	{
+-		return true;
+-	}
+-	switch(eventType)
+-	{
+-	case EMSCRIPTEN_EVENT_KEYDOWN:
+-		g_inputProvider->OnKeyDown(keyEvent->code);
+-		break;
+-	case EMSCRIPTEN_EVENT_KEYUP:
+-		g_inputProvider->OnKeyUp(keyEvent->code);
+-		break;
+-	}
+-	return true;
+-}
++//Pads that the page can use
++#define PAD_COUNT (2)
+ 
+ extern "C" void initVm()
+ {
+@@ -71,36 +60,16 @@ extern "C" void initVm()
+ 		g_inputProvider = std::make_shared<CInputProviderEmscripten>();
+ 		bindingManager.RegisterInputProvider(g_inputProvider);
+ 
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::START, CInputProviderEmscripten::MakeBindingTarget("Enter"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::SELECT, CInputProviderEmscripten::MakeBindingTarget("Backspace"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::DPAD_LEFT, CInputProviderEmscripten::MakeBindingTarget("ArrowLeft"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::DPAD_RIGHT, CInputProviderEmscripten::MakeBindingTarget("ArrowRight"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::DPAD_UP, CInputProviderEmscripten::MakeBindingTarget("ArrowUp"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::DPAD_DOWN, CInputProviderEmscripten::MakeBindingTarget("ArrowDown"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::SQUARE, CInputProviderEmscripten::MakeBindingTarget("KeyA"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::CROSS, CInputProviderEmscripten::MakeBindingTarget("KeyZ"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::TRIANGLE, CInputProviderEmscripten::MakeBindingTarget("KeyS"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::CIRCLE, CInputProviderEmscripten::MakeBindingTarget("KeyX"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::L1, CInputProviderEmscripten::MakeBindingTarget("Key1"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::L2, CInputProviderEmscripten::MakeBindingTarget("Key2"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::L3, CInputProviderEmscripten::MakeBindingTarget("Key3"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::R1, CInputProviderEmscripten::MakeBindingTarget("Key8"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::R2, CInputProviderEmscripten::MakeBindingTarget("Key9"));
+-		bindingManager.SetSimpleBinding(0, PS2::CControllerInfo::R3, CInputProviderEmscripten::MakeBindingTarget("Key0"));
+-
+-		bindingManager.SetSimulatedAxisBinding(0, PS2::CControllerInfo::ANALOG_LEFT_X,
+-		                                       CInputProviderEmscripten::MakeBindingTarget("KeyF"),
+-		                                       CInputProviderEmscripten::MakeBindingTarget("KeyH"));
+-		bindingManager.SetSimulatedAxisBinding(0, PS2::CControllerInfo::ANALOG_LEFT_Y,
+-		                                       CInputProviderEmscripten::MakeBindingTarget("KeyT"),
+-		                                       CInputProviderEmscripten::MakeBindingTarget("KeyG"));
+-
+-		bindingManager.SetSimulatedAxisBinding(0, PS2::CControllerInfo::ANALOG_RIGHT_X,
+-		                                       CInputProviderEmscripten::MakeBindingTarget("KeyJ"),
+-		                                       CInputProviderEmscripten::MakeBindingTarget("KeyL"));
+-		bindingManager.SetSimulatedAxisBinding(0, PS2::CControllerInfo::ANALOG_RIGHT_Y,
+-		                                       CInputProviderEmscripten::MakeBindingTarget("KeyI"),
+-		                                       CInputProviderEmscripten::MakeBindingTarget("KeyK"));
++		for(uint32 pad = 0; pad < PAD_COUNT; pad++)
++		{
++			for(uint32 i = 0; i < PS2::CControllerInfo::MAX_BUTTONS; i++)
++			{
++				auto button = static_cast<PS2::CControllerInfo::BUTTON>(i);
++				bindingManager.SetSimpleBinding(pad, button, CInputProviderEmscripten::MakeBindingTarget(pad, button));
++			}
++		}
++		//Sticks start in the middle
++		bindingManager.ResetBindingValues();
+ 	}
+ 
+ 	{
+@@ -109,14 +78,6 @@ extern "C" void initVm()
+ 	}
+ 
+ 	g_gsNewFrameConnection = g_virtualMachine->GetGSHandler()->OnNewFrame.Connect(std::bind(&CStatsManager::OnGsNewFrame, &CStatsManager::GetInstance(), std::placeholders::_1));
+-
+-	EMSCRIPTEN_RESULT result = EMSCRIPTEN_RESULT_SUCCESS;
+-
+-	result = emscripten_set_keydown_callback("#outputCanvas", nullptr, false, &keyboardCallback);
+-	assert(result == EMSCRIPTEN_RESULT_SUCCESS);
+-
+-	result = emscripten_set_keyup_callback("#outputCanvas", nullptr, false, &keyboardCallback);
+-	assert(result == EMSCRIPTEN_RESULT_SUCCESS);
+ }
+ 
+ void bootElf(std::string path)
+@@ -129,6 +90,75 @@ void bootDiscImage(std::string path)
+ 	g_virtualMachine->BootDiscImage(path);
+ }
+ 
++//What a page needs around the game
++void pauseVm()
++{
++	g_virtualMachine->Pause();
++}
++
++void resumeVm()
++{
++	g_virtualMachine->Resume();
++}
++
++//In percent
++void setSpeed(int speed)
++{
++	g_virtualMachine->GetFrameLimiter().SetSpeed(speed);
++}
++
++//How long the machine had nothing to do, in milliseconds
++double getIdleTime()
++{
++	return static_cast<double>(g_virtualMachine->GetFrameLimiter().GetIdleTime()) / 1000;
++}
++
++//How much time went by in the machine, in milliseconds. Next to a clock this tells how fast it is.
++double getMachineTime()
++{
++	return static_cast<double>(g_virtualMachine->GetFrameLimiter().GetMachineTime()) / 1000;
++}
++
++//Buttons are numbered as in PS2::CControllerInfo::BUTTON. A stick goes from 0 to 255, a button is 0 or 1.
++void setButton(unsigned int pad, unsigned int button, unsigned int value)
++{
++	if((pad >= PAD_COUNT) || (button >= PS2::CControllerInfo::MAX_BUTTONS)) return;
++	g_inputProvider->SetButton(pad, static_cast<PS2::CControllerInfo::BUTTON>(button), value);
++}
++
++//In percent
++void setVolume(int volume)
++{
++	alListenerf(AL_GAIN, static_cast<float>(volume) / 100.f);
++}
++
++//Saving and loading take a moment, and this thread must not wait for them
++std::future<bool> g_state;
++
++void saveState(std::string path)
++{
++	g_state = g_virtualMachine->SaveState(path);
++}
++
++void loadState(std::string path)
++{
++	g_state = g_virtualMachine->LoadState(path);
++}
++
++//-1 as long as it is not done, 0 if it failed, 1 if it worked
++int stateResult()
++{
++	if(!g_state.valid())
++	{
++		return 0;
++	}
++	if(g_state.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
++	{
++		return -1;
++	}
++	return g_state.get() ? 1 : 0;
++}
++
+ int getFrames()
+ {
+ 	return CStatsManager::GetInstance().GetFrames();
+@@ -139,12 +169,49 @@ void clearStats()
+ 	CStatsManager::GetInstance().ClearStats();
+ }
+ 
++#ifdef LOG_TO_PAGE
++double look(int what)
++{
++	auto vm = g_virtualMachine;
++	if(what >= 0x10000000) return vm->m_ee->m_EE.m_pMemoryMap->GetWord(what);
++	if(what >= 200 && what < 232) return vm->m_ee->m_EE.m_State.nGPR[what - 200].nV0;
++	if(what >= 100) return vm->m_iop->m_cpu.m_State.nGPR[what - 100].nV0;
++	switch(what)
++	{
++	case 0:
++		return reinterpret_cast<uintptr_t>(vm->m_ee->m_ram);
++	case 1:
++		return reinterpret_cast<uintptr_t>(vm->m_iop->m_ram);
++	case 2:
++		return vm->m_ee->m_EE.m_State.nPC;
++	case 3:
++		return vm->m_iop->m_cpu.m_State.nPC;
++	case 4:
++		return vm->m_ee->m_EE.m_State.nGPR[31].nV0;
++	}
++	return 0;
++}
++#endif
++
+ EMSCRIPTEN_BINDINGS(Play)
+ {
+ 	using namespace emscripten;
+ 
+ 	function("bootElf", &bootElf);
+ 	function("bootDiscImage", &bootDiscImage);
++	function("pause", &pauseVm);
++	function("resume", &resumeVm);
++	function("setSpeed", &setSpeed);
++	function("getIdleTime", &getIdleTime);
++	function("getMachineTime", &getMachineTime);
++	function("setButton", &setButton);
++	function("setVolume", &setVolume);
++	function("saveState", &saveState);
++	function("loadState", &loadState);
++	function("stateResult", &stateResult);
+ 	function("getFrames", &getFrames);
++#ifdef LOG_TO_PAGE
++	function("look", &look);
++#endif
+ 	function("clearStats", &clearStats);
+ }

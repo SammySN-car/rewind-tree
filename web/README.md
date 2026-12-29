@@ -35,6 +35,9 @@ copy, because each has to work alone; a test compares them.
 games that come with it, or a file that the visitor opens. The file is read on the visitor's
 device and is not sent anywhere, not even when two people play over the internet. Open <http://localhost:8000/web/play/> with the server from above.
 
+`play/ps2/` is a page of its own for PlayStation 2 games, with another emulator and without
+rewind: see [its README](play/ps2/source/README.md).
+
 | File | What it does |
 |---|---|
 | `play/index.html`, `front.js`, `front.css` | The first view, opening files, and what the browser keeps |

@@ -481,6 +481,8 @@ def show(page: Page, fake: Fake, name: str = "", width: int = 1366, height: int 
         page.wait("document.querySelector('#library-says')?.textContent === ''")
     # When its letters come late, everything moves away from where somebody clicks.
     page.js("await document.fonts.ready; return 0")
+    # Chrome drops clicks that come before it has painted the page for the first time.
+    page.wait("performance.getEntriesByType('paint').length > 0")
 
 
 def until(true, seconds: float = 10) -> None:

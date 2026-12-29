@@ -1,0 +1,72 @@
+diff --git a/include/Jitter_CodeGen_Wasm.h b/include/Jitter_CodeGen_Wasm.h
+index e2f1fbe..c387188 100644
+--- a/include/Jitter_CodeGen_Wasm.h
++++ b/include/Jitter_CodeGen_Wasm.h
+@@ -214,6 +214,8 @@ namespace Jitter
+ 		void Emit_Md_AddUSW_MemMemMem(const STATEMENT&);
+ 		void Emit_Md_SubSSW_MemMemMem(const STATEMENT&);
+ 		void Emit_Md_SubUSW_MemMemMem(const STATEMENT&);
++		void PrepareSymbolUseNoDenormals(CSymbol*);
++		void Emit_Md_MulS_MemMemMem(const STATEMENT&);
+ 		void Emit_Md_ClampS_MemMem(const STATEMENT&);
+ 		void Emit_Md_MakeClip_MemMemMemMem(const STATEMENT&);
+ 		void Emit_Md_MakeSz_MemMem(const STATEMENT&);
+diff --git a/src/Jitter_CodeGen_Wasm_Md.cpp b/src/Jitter_CodeGen_Wasm_Md.cpp
+index cd87a1b..c2a2a33 100644
+--- a/src/Jitter_CodeGen_Wasm_Md.cpp
++++ b/src/Jitter_CodeGen_Wasm_Md.cpp
+@@ -458,6 +458,45 @@ void CCodeGen_Wasm::Emit_Md_SubUSW_MemMemMem(const STATEMENT& statement)
+ 	CommitSymbol(dst);
+ }
+ 
++//A processor needs over a hundred cycles to multiply a denormal number, and WebAssembly can't tell it to
++//see them as zero. The consoles do that, and their programs often have whole numbers in such registers.
++void CCodeGen_Wasm::PrepareSymbolUseNoDenormals(CSymbol* symbol)
++{
++	PrepareSymbolUse(symbol);
++	PrepareSymbolUse(symbol);
++
++	m_functionStream.Write8(Wasm::INST_I32_CONST);
++	CWasmModuleBuilder::WriteSLeb128(m_functionStream, static_cast<int32>(0x7F800000));
++	for(auto op : {Wasm::INST_I32x4_SPLAT, Wasm::INST_V128_AND})
++	{
++		m_functionStream.Write8(Wasm::INST_PREFIX_SIMD);
++		CWasmModuleBuilder::WriteULeb128(m_functionStream, op);
++	}
++	m_functionStream.Write8(Wasm::INST_I32_CONST);
++	CWasmModuleBuilder::WriteSLeb128(m_functionStream, 0);
++	for(auto op : {Wasm::INST_I32x4_SPLAT, Wasm::INST_I32x4_GT_S, Wasm::INST_V128_AND})
++	{
++		m_functionStream.Write8(Wasm::INST_PREFIX_SIMD);
++		CWasmModuleBuilder::WriteULeb128(m_functionStream, op);
++	}
++}
++
++void CCodeGen_Wasm::Emit_Md_MulS_MemMemMem(const STATEMENT& statement)
++{
++	auto dst = statement.dst->GetSymbol().get();
++	auto src1 = statement.src1->GetSymbol().get();
++	auto src2 = statement.src2->GetSymbol().get();
++
++	PrepareSymbolDef(dst);
++	PrepareSymbolUseNoDenormals(src1);
++	PrepareSymbolUseNoDenormals(src2);
++
++	m_functionStream.Write8(Wasm::INST_PREFIX_SIMD);
++	CWasmModuleBuilder::WriteULeb128(m_functionStream, Wasm::INST_F32x4_MUL);
++
++	CommitSymbol(dst);
++}
++
+ void CCodeGen_Wasm::Emit_Md_ClampS_MemMem(const STATEMENT& statement)
+ {
+ 	auto dst = statement.dst->GetSymbol().get();
+@@ -971,7 +1010,7 @@ CCodeGen_Wasm::CONSTMATCHER CCodeGen_Wasm::g_mdConstMatchers[] =
+ 
+ 	{ OP_MD_ADD_S,       MATCH_MEMORY128,      MATCH_MEMORY128,      MATCH_MEMORY128,     MATCH_NIL,      &CCodeGen_Wasm::Emit_Md_MemMemMem<Wasm::INST_F32x4_ADD>       },
+ 	{ OP_MD_SUB_S,       MATCH_MEMORY128,      MATCH_MEMORY128,      MATCH_MEMORY128,     MATCH_NIL,      &CCodeGen_Wasm::Emit_Md_MemMemMem<Wasm::INST_F32x4_SUB>       },
+-	{ OP_MD_MUL_S,       MATCH_MEMORY128,      MATCH_MEMORY128,      MATCH_MEMORY128,     MATCH_NIL,      &CCodeGen_Wasm::Emit_Md_MemMemMem<Wasm::INST_F32x4_MUL>       },
++	{ OP_MD_MUL_S,       MATCH_MEMORY128,      MATCH_MEMORY128,      MATCH_MEMORY128,     MATCH_NIL,      &CCodeGen_Wasm::Emit_Md_MulS_MemMemMem                        },
+ 	{ OP_MD_DIV_S,       MATCH_MEMORY128,      MATCH_MEMORY128,      MATCH_MEMORY128,     MATCH_NIL,      &CCodeGen_Wasm::Emit_Md_MemMemMem<Wasm::INST_F32x4_DIV>       },
+ 
+ 	{ OP_MD_ABS_S,       MATCH_MEMORY128,      MATCH_MEMORY128,      MATCH_NIL,           MATCH_NIL,      &CCodeGen_Wasm::Emit_Md_MemMem<Wasm::INST_F32x4_ABS>          },

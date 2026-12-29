@@ -27,5 +27,8 @@
 *.dat binary
 *.wad binary
 *.woff2 binary
+*.webp binary
+*.gz binary
+web/play/ps2/core/LIBSD binary
 # They have the line ends of the source that they change.
 *.patch -text -whitespace

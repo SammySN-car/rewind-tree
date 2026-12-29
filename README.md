@@ -43,12 +43,14 @@ supplied here.
 | Nintendo | Game Boy, Game Boy Color, Game Boy Advance, DS (beta), NES, Super Nintendo, Virtual Boy, Pokémon mini |
 | Sega | Mega Drive, Master System, Game Gear, SG-1000 |
 | Atari | 2600, 7800, Lynx |
-| Sony | PlayStation (beta) |
+| Sony | PlayStation (beta), PlayStation 2 (beta) |
 | Others | PC Engine, Neo Geo Pocket, WonderSwan, Supervision, Arduboy, WASM-4 |
 | PC | Games for the engine of Doom (`.wad`, whole ones only), Jump 'n Bump (`.dat`) |
 
 They run in [18 emulators and engines by other people](web/play/cores/README.md), each with its
-own licence. Two of these, Snes9x and Genesis Plus GX, may not be used commercially.
+own licence. PlayStation 2 games have [a page of their
+own](https://sammysn-car.github.io/rewind-tree/web/play/ps2/) with [another
+emulator](web/play/ps2/source/README.md): saves, but no rewind and no AI. Two of the 18, Snes9x and Genesis Plus GX, may not be used commercially.
 
 **What it can do**
 

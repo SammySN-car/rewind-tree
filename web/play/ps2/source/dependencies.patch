@@ -1,0 +1,13 @@
+diff --git a/cmake-modules/Header.cmake b/cmake-modules/Header.cmake
+index 3195f06..ea3e62e 100644
+--- a/cmake-modules/Header.cmake
++++ b/cmake-modules/Header.cmake
+@@ -24,7 +24,7 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL "${CMAKE_SOURCE_DIR}")
+ 	elseif(EMSCRIPTEN)
+ 		message("-- Generating for JavaScript -- ")
+ 		set(TARGET_PLATFORM_JS TRUE)
+-		set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fexceptions")
++		set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fwasm-exceptions")
+ 		set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread")
+ 		add_definitions(-DHAVE_UNISTD_H) # Needed for zlib to build properly
+ 	else()
