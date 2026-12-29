@@ -160,3 +160,69 @@ def test_a_game_that_is_still_here_starts_without_a_connection(address, chrome):
         )
     finally:
         offline(chrome, False)
+
+
+def test_the_short_address_leads_to_the_games(chrome, address):
+    """Somebody types only the first part, or gets a link to it with a game."""
+    short = address.removesuffix("web/play/")
+    for end in ("", "#play/tideline-gt"):
+        chrome("Page.navigate", url="about:blank")
+        chrome("Page.navigate", url=short + end)
+        chrome.wait(f"location.href === '{address}{end}'")
+    assert plays(chrome) is None and chrome.problems == []
+
+
+# The browser never answers about the database with this name.
+SILENT = """const open = IDBFactory.prototype.open;
+  IDBFactory.prototype.open = function (name, ...more) {
+    return open.call(this, name === "rewind-tree.play" ? "nobody" : name, ...more);
+  };
+  for (const on of ["onsuccess", "onupgradeneeded"]) {
+    const {set} = Object.getOwnPropertyDescriptor(
+      on === "onsuccess" ? IDBRequest.prototype : IDBOpenDBRequest.prototype, on);
+    Object.defineProperty(IDBOpenDBRequest.prototype, on, {configurable: true,
+      set(act) {
+        set.call(this, event => this.result.name === "nobody" || act.call(this, event));
+      }});
+  }"""
+BASES = "return (await indexedDB.databases()).map(({name}) => name).sort()"
+
+
+def test_a_database_that_was_never_finished_is_replaced(address, tmp_path):
+    """Chrome does not answer about it any more if the first visit was cut short."""
+    with tab(tmp_path / "chrome") as page:
+        script = page("Page.addScriptToEvaluateOnNewDocument", source=SILENT)
+        visit(page, address)
+        assert hidden(page, "#lacks")
+        assert "rewind-tree.play.2" in page.js(BASES)
+        page(
+            "Page.removeScriptToEvaluateOnNewDocument", identifier=script["identifier"]
+        )
+
+        # From now on it is the one, for the page and for the game.
+        page("Page.navigate", url="about:blank")
+        page("Page.navigate", url=f"{address}#play/infinity")
+        plays(page)
+        push(page, "#leave")
+        page.wait("!document.querySelector('#front').hidden")
+        visit(page, address)
+        page.wait("!!document.querySelector('#last h2')")
+        assert text(page, "#last h2") == "Infinity"
+        assert "rewind-tree.play" not in page.js(BASES)
+        assert page.problems == []
+
+
+def test_a_database_with_saves_is_never_given_up(address, tmp_path):
+    """If it is there but does not answer, one can play, and is told."""
+    with tab(tmp_path / "chrome") as page:
+        visit(page, address)
+        assert page.js(BASES) == ["rewind-tree.play"]
+        page("Page.addScriptToEvaluateOnNewDocument", source=SILENT)
+        page("Page.navigate", url="about:blank")
+        page("Page.navigate", url=address)
+        page.wait(
+            "/does not answer/.test(document.querySelector('#lacks').textContent)"
+        )
+        page.wait(COUNTER + " > 20")
+        assert "rewind-tree.play.2" not in page.js(BASES)
+        assert page.problems == []

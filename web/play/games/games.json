@@ -2090,6 +2090,7 @@
    "title": "Crucible.exe",
    "system": "GB",
    "kind": "story",
+   "hint": "It begins with a white screen for about twelve seconds.",
    "file": "crucible-exe/game.gbc",
    "bytes": 8388608,
    "sha256": "335caa5c65f67efc14390c9faa0e5c0df75e6776a5458392fe9a526b9ee2f834",

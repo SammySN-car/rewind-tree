@@ -11,10 +11,48 @@
 const NAME = "rewind-tree.play", VERSION = 1;
 export const STORES = ["games", "files", "saves", "places", "moments", "states"];
 
+/* If somebody leaves this page while Chrome makes the database for it, that is never finished, and
+   nobody gets an answer about it until the browser is closed. As nothing can be in it, another
+   one takes its place, and stays the one that is used. */
+const OTHER = `${NAME}.2`;
+const SOON = 2500, LATE = 10_000;   // milliseconds
+const within = (time, promise) => new Promise((done, failed) => {
+  setTimeout(() => failed(new DOMException("no answer", "TimeoutError")), time);
+  promise.then(done, failed);
+});
+/* The names of those that are there, or null where the browser does not tell. */
+const names = () => within(SOON, indexedDB.databases())
+  .then(all => all.map(({name}) => name)).catch(() => null);
+
 let opened = null;
 function database() {
-  opened ??= new Promise((done, failed) => {
-    const asked = indexedDB.open(NAME, VERSION);
+  opened ??= (async () => {
+    const there = globalThis.indexedDB?.databases ? await names() : null;
+    if (there?.includes(OTHER)) return within(LATE, openAs(OTHER));
+    const first = openAs(NAME);
+    try {
+      return await within(there && !there.includes(NAME) ? SOON : LATE, first);
+    } catch (error) {
+      if (error.name !== "TimeoutError") throw error;
+      first.then(base => base.close(), () => {});   // too late
+      const now = there && await names();
+      if (!now || now.includes(NAME)) throw error;
+      console.warn("The database does not answer. Another one is used.");
+      return within(LATE, openAs(OTHER));
+    }
+  })().catch(error => {
+    if (isDenied(error) || error?.name === "TimeoutError") {
+      silent = error.name === "TimeoutError";
+      return passing = new Passing();
+    }
+    opened = null;
+    throw explained(error);
+  });
+  return opened;
+}
+function openAs(name) {
+  return new Promise((done, failed) => {
+    const asked = indexedDB.open(name, VERSION);
     asked.onupgradeneeded = () => {
       // There may be some already, from an earlier version.
       for (const store of STORES)
@@ -30,12 +68,7 @@ function database() {
       done(base);
     };
     asked.onerror = () => failed(asked.error);
-  }).catch(error => {
-    if (isDenied(error)) return passing = new Passing();
-    opened = null;
-    throw explained(error);
   });
-  return opened;
 }
 /* The words are for the visitor. What the browser says is the cause, for the console. */
 function explained(error) {
@@ -55,7 +88,7 @@ const isDenied = error => ["InvalidStateError", "SecurityError"].includes(error?
 /* Then this takes the place of the database, for as long as this page or worker lives. A running
    game finds its places and moments there. But a save or a file is refused, so that nobody
    believes it is safe, and the player gets the save as a file. */
-let passing = null;
+let passing = null, silent = false;   // `silent`: it is there, but does not answer
 class Passing {
   #stores = new Map(STORES.map(name => [name, new Map()]));
   transaction(names, mode) {
@@ -91,6 +124,8 @@ class Passing {
 /* What somebody should know then, or an empty text. */
 export async function keepsNothing() {
   await database().catch(() => {});
+  if (silent) return "The storage of this browser does not answer. You can play, but nothing is kept. "
+    + "Close the browser completely and open it again, then your saves are back.";
   return passing ? "You can play, but this browser stores nothing for this page: what you save is "
     + "gone when you close it." : "";
 }
