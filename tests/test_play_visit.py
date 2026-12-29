@@ -7,6 +7,7 @@ import functools
 import json
 import re
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -226,3 +227,45 @@ def test_a_database_with_saves_is_never_given_up(address, tmp_path):
         page.wait(COUNTER + " > 20")
         assert "rewind-tree.play.2" not in page.js(BASES)
         assert page.problems == []
+
+
+def test_who_holds_a_key_can_leave_the_game(address, chrome):
+    for held, way in (
+        ("KeyX", "document.querySelector('#leave').click(), 0"),
+        ("KeyR", "history.back(), 0"),
+    ):
+        visit(chrome, address)
+        chrome.js("location.hash = '#play/infinity', 0")
+        plays(chrome)
+        chrome.key(held)
+        time.sleep(0.2)
+        chrome.js(way)
+        chrome.wait("!document.querySelector('#front').hidden")
+        assert hidden(chrome, "#play")
+        chrome.key(held, "keyUp")
+        assert not chrome.js("!!document.querySelector('#play .on')")
+        assert chrome.problems == []
+
+
+@pytest.mark.parametrize("game", ["infinity", "miniplanets"])
+def test_the_buttons_fit_on_the_smallest_phones(address, chrome, game):
+    chrome("Emulation.setTouchEmulationEnabled", enabled=True)
+    size = {"width": 320, "deviceScaleFactor": 1, "mobile": True}
+    try:
+        for height in (480, 568):
+            chrome("Emulation.setDeviceMetricsOverride", height=height, **size)
+            visit(chrome, address, game)
+            plays(chrome)
+            outside = chrome.js(
+                """const seen = [...document.querySelectorAll("#play button")]
+                  .filter(button => button.checkVisibility());
+                return [seen.length, seen.filter(button => {
+                  const {left, right, top, bottom} = button.getBoundingClientRect();
+                  return Math.min(left, top) < 0 || right > innerWidth
+                    || bottom > innerHeight;
+                }).map(button => button.id || button.dataset.hold)]"""
+            )
+            assert outside[0] > 12 and outside[1] == []
+    finally:
+        chrome("Emulation.clearDeviceMetricsOverride")
+        chrome("Emulation.setTouchEmulationEnabled", enabled=False)

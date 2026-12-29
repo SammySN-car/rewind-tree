@@ -463,6 +463,12 @@ dialog form > .row { margin-top: 22px; justify-content: flex-end; }
   .pads { --cell: 42px; --face: 42px; --slope: 54px; }
   .pad { row-gap: 6px; }
 }
+/* The smallest phones: all buttons fit beside each other, and no two touch. */
+@media (max-width: 340px) and (orientation: portrait) {
+  .deck { padding-inline: 8px; }
+  .deck .row { gap: 4px; }
+  .pads { --cell: 40px; --face: 40px; }
+}
 @media (max-height: 700px) and (min-width: 861px) {
   .last { padding-block: 26px; }
   .last .gb, .last .gba { width: 400px; }

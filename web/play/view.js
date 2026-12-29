@@ -101,9 +101,11 @@ export function closeGame() {
 function forget() {
   clearTimeout(startTimer);
   startTimer = 0;
+  live = false;   // first, as whoever still holds a key would let go of it in a game that is gone
   input.letGo();
   screen.letGo();
-  [live, back] = [false, 0];
+  $("rewind").classList.remove("on");
+  back = 0;
   pausedFor.clear();
   showDirection();
   $("note").hidden = true;
