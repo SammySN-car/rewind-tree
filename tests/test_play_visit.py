@@ -258,7 +258,8 @@ def test_the_buttons_fit_on_the_smallest_phones(address, chrome, game):
             plays(chrome)
             outside = chrome.js(
                 """// The widest letters that a system has for this
-                document.documentElement.style.setProperty("--text", "Verdana, 'DejaVu Sans'");
+                document.documentElement.style.setProperty(
+                  "--text", "Verdana, 'DejaVu Sans'");
                 const seen = [...document.querySelectorAll("#play button")]
                   .filter(button => button.checkVisibility());
                 return [seen.length, seen.filter(button => {
