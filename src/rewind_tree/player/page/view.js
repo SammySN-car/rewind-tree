@@ -540,7 +540,11 @@ function showMoments(on) {
   if (on) $("hide-moments").focus();
   else $("screens").focus();
 }
-$("show-moments").addEventListener("click", () => showMoments($("moments").hidden));
+$("show-moments").addEventListener("click", event => {
+  showMoments($("moments").hidden);
+  // The game goes on beside the list, so with a mouse the keys stay with it.
+  if (event.detail) $("screens").focus({preventScroll: true});
+});
 $("hide-moments").addEventListener("click", () => showMoments(false));
 $("moments").addEventListener("keydown", event => {
   if (event.key === "Escape") showMoments(false);
@@ -911,6 +915,9 @@ $("play").addEventListener("click", event => {
   if (event.detail && event.target.closest(".top button:not([aria-controls]), .deck button")
       && playing()) $("screens").focus({preventScroll: true});
 });
+/* The same after the volume was moved with a mouse, or the arrows would go on moving it. */
+$("volume").addEventListener("pointerup", () =>
+  setTimeout(() => playing() && $("screens").focus({preventScroll: true})));
 $("play").addEventListener("change", event => {
   if (event.target.matches(".top select")) $("screens").focus({preventScroll: true});
 });
@@ -938,7 +945,7 @@ function tick(now) {
   if (!link) return;
   if (playing()) input.pads();
   teach(now);
-  if (screen.draw()) {
+  if (screen.draw(now, fps)) {
     tape.at(screen.frame);
     if (asked === screen.frame) {
       asked = null;

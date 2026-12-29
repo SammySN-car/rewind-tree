@@ -637,6 +637,65 @@ def test_keys_reach_the_game_and_never_stay_down(chrome, fake):
     assert chrome.problems == []
 
 
+def test_the_keys_stay_with_the_game_after_the_mouse(chrome, fake):
+    show(chrome, fake, "harbour")
+    for used in ("#volume", "#show-moments", "#show-moments", "#sound", "#pause"):
+        chrome.click(*chrome.centre(used))
+        chrome.wait("document.activeElement.id === 'screens'")
+        chrome.key("ArrowRight")
+        until(lambda: held(fake) == ["right"])
+        chrome.key("ArrowRight", "keyUp")
+        until(lambda: held(fake) == [])
+    assert chrome.problems == []
+
+
+PACE = """const {Screen} = await import(new URL("screen.js",
+      document.querySelector("script[type=module][src]").src));
+  const refresh = 1000 / %s, fps = %s, stays = {}, waits = [];
+  const boxes = Array.from({length: 4}, () => document.createElement("div"));
+  const screen = new Screen(...boxes);
+  const real = performance.now.bind(performance), count = 20 * fps;
+  let now = 1000, seed = 7, last = null, next = 0;
+  const some = () => (seed = seed * 16807 %% 2147483647) / 2147483647;
+  const comes = Array.from({length: count},
+    (_, i) => 1000 + (i * 1000 + 600 * some()) / fps);
+  performance.now = () => now;
+  try {
+    for (let i = 1; next < count; i++) {
+      const at = 1000 + i * refresh;
+      while (comes[next] <= at) {
+        const data = new ArrayBuffer(16), head = new DataView(data);
+        for (const place of [2, 4]) head.setUint16(place, 1, true);
+        head.setUint32(8, next, true);
+        now = comes[next++];
+        screen.take(data);
+      }
+      now = at;
+      if (!screen.draw(at, fps)) continue;
+      if (last && i * refresh > 3000) {
+        stays[i - last] = (stays[i - last] ?? 0) + 1;
+        waits.push(at - comes[screen.frame]);
+      }
+      last = i;
+    }
+  } finally { performance.now = real; }
+  return [Object.keys(stays).map(Number), Math.max(...waits), screen.skipped];"""
+
+
+@pytest.mark.parametrize(
+    ("display", "fps", "stays"),
+    [(60, 60, {1}), (120, 50, {2, 3}), (144, 60, {2, 3}), (165, 60, {2, 3})],
+)
+def test_pictures_stay_equally_long_on_a_fast_display(
+    chrome, fake, display, fps, stays
+):
+    """They come up to 12 ms late. None may be lost, or be shown much later for it."""
+    show(chrome, fake)
+    seen, longest, skipped = chrome.js(PACE % (display, fps))
+    assert set(seen) == stays and longest < 34 and skipped == 0
+    assert chrome.problems == []
+
+
 def test_a_gamepad_plays_and_rewinds(chrome, fake):
     show(chrome, fake, "comet")
     chrome.js(

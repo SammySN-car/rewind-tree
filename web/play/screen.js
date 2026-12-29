@@ -38,7 +38,8 @@ function scaleFor(layout, size, [width, height], always) {
 
 export class Screen {
   constructor(box, upper, lower, stage) {
-    Object.assign(this, {box, upper, lower, stage, waiting: [], painted: 0, skipped: 0,
+    Object.assign(this, {box, upper, lower, stage, waiting: [], came: [], painted: 0, skipped: 0,
+      due: 0, drawnAt: 0, behind: 0, refresh: 16, least: Infinity, counted: 0, sooner: 0,
       frame: 0, back: false, size: [240, 160], rects: [], small: []});
     new ResizeObserver(() => this.fit()).observe(stage);
   }
@@ -54,7 +55,7 @@ export class Screen {
     this.small = [this.two ? HALF : height, HALF].map(height =>
       Object.assign(document.createElement("canvas"), {width, height}));
     this.lower.hidden = !this.two;
-    this.waiting = [];
+    [this.waiting, this.came] = [[], []];
     this.fit();
   }
 
@@ -102,20 +103,49 @@ export class Screen {
   /* Pictures come unevenly. One or two wait their turn, so that each is seen. */
   take(data) {
     this.waiting.push(data);
+    this.came.push(performance.now());
     while (this.waiting.length > 3) {
       this.waiting.shift();
+      this.came.shift();
       this.skipped++;
     }
   }
-  /* Call this once per screen refresh. Returns whether there was a new picture. */
-  draw() {
-    if (this.waiting.length > 2 && ++this.behind > 20) {   // a reserve that never shrinks
+  /* Whether it is time for the next picture. A display may refresh much more often than the
+     game: at 144 Hz each picture stays for two or three times. If each were shown as soon as it
+     is there, some would stay for one and some for four, and what moves would jerk. So they have
+     their own even clock. Who comes late moves it on, and when all come early for a while it goes
+     back little by little, so that nobody waits longer than needed. */
+  #isTime(now, fps) {
+    const step = 1000 / fps, gone = now - this.drawnAt;
+    this.drawnAt = now;
+    if (gone > 0 && gone < 50) this.refresh += (gone - this.refresh) * 0.05;
+    if (this.waiting.length < 3) this.behind = 0;
+    else if (++this.behind > 20) {   // a reserve that never shrinks
       this.waiting.shift();
+      this.came.shift();
       this.skipped++;
       this.behind = 0;
-    } else if (this.waiting.length < 3) this.behind = 0;
+    }
+    if (!this.waiting.length) return false;
+    if (this.waiting.length < 3 && now < this.due - this.refresh / 2) return false;
+    const early = Math.max(0, now - this.came[0]);
+    this.least = Math.min(this.least, early);
+    if (++this.counted >= fps) {
+      this.sooner = Math.max(0, this.least - 3) / fps;
+      [this.least, this.counted] = [Infinity, 0];
+    }
+    // After a wait it begins anew from here.
+    const from = Math.abs(now - this.due) > step ? now
+      : Math.max(this.due, now - this.refresh / 2) - this.sooner;
+    this.due = from + step;
+    return true;
+  }
+  /* Call this once per screen refresh, `now`, for a game with so many pictures a second. Returns
+     whether there was a new picture. */
+  draw(now, fps) {
+    if (!this.#isTime(now, fps)) return false;
     const data = this.waiting.shift();
-    if (!data) return false;
+    this.came.shift();
     const head = new DataView(data), width = head.getUint16(2, true);
     const height = head.getUint16(4, true);
     this.back = !!(head.getUint8(1) & 1);
