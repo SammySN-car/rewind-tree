@@ -50,7 +50,7 @@ def visit(page: Page, address: str, game: str = "") -> None:
 
 def plays(page: Page) -> bool:
     return page.wait(
-        "!!document.querySelector('#play').dataset.system"
+        "!!document.querySelector('#play')?.dataset.system"
         " && document.querySelector('#message').hidden",
         40,
     )
@@ -221,7 +221,7 @@ def test_a_database_with_saves_is_never_given_up(address, tmp_path):
         page("Page.navigate", url="about:blank")
         page("Page.navigate", url=address)
         page.wait(
-            "/does not answer/.test(document.querySelector('#lacks').textContent)"
+            "/does not answer/.test(document.querySelector('#lacks')?.textContent)"
         )
         page.wait(COUNTER + " > 20")
         assert "rewind-tree.play.2" not in page.js(BASES)
