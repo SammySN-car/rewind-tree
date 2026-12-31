@@ -1,12 +1,13 @@
 # Rewind Tree
 
 Play 197 free games in your browser, for 20 consoles from the Atari 2600 to the PlayStation 2 and
-for the PC, and take back any mistake: hold one button and time runs backwards. In some games [an AI that learned by
-playing](#an-ai-teammate) joins you, as your teammate or against you. It all grew out of an
-[AI that rewinds its own mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
+for the PC. Take back any mistake: hold one button and time runs backwards, in all but the seven
+PlayStation 2 games. In twelve games [an AI that learned by playing](#an-ai-teammate) joins you, as
+your teammate or against you. It all grew out of an [AI that rewinds its own
+mistakes](#an-ai-that-rewinds-its-mistakes), which is here too.
 
 **[Play now](https://sammysn-car.github.io/rewind-tree/web/play/)**: free games, one click, no
-account.
+account. On a PC the arrows move and **Space** jumps ([all keys](#keys)).
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/player.png">
@@ -32,10 +33,10 @@ theirs [on the page](https://sammysn-car.github.io/rewind-tree/web/play/). A few
 | Puzzles and planning | Deeper, Highwater, Waternet, µCity Advance, Glitch Dungeon, Libbet and the Magic Floor |
 
 **Play any other game too.** Have your own game for one of the consoles below, such as a Pokémon
-game? Click **Open your own game**, choose your file (or a `.zip` with it) and play it with rewind, sound and saves. Got a
-fan-made version? Add its patch file as well (`.ips`, `.ups`, `.bps` or `.xdelta`). Your file
-stays on your device and is never sent anywhere. Use only games you own; none of these are
-supplied here.
+game? Click **Open your own game**, choose your file (or a `.zip` with it) and play it with rewind,
+sound and saves. Got a fan-made version? Add its patch file as well (`.ips`, `.ups`, `.bps` or
+`.xdelta`). Your file stays on your device and is never sent anywhere. Use only games you own; none
+of these are supplied here.
 
 **The consoles**
 
@@ -49,20 +50,22 @@ supplied here.
 | PC | Games for the engine of Doom (`.wad`, whole ones only), Jump 'n Bump (`.dat`) |
 
 They run in [18 emulators and engines by other people](web/play/cores/README.md), each with its
-own licence. Two of them, Snes9x and Genesis Plus GX, may not be used commercially. PlayStation 2
-games are in the same list and open the same way, with [one more
-emulator](web/play/ps2/source/README.md): they have saves, but no rewind and no AI.
+own licence. Two of them, Snes9x and Genesis Plus GX, may not be used commercially.
+
+**PlayStation 2** games are in the same list and open the same way, with [one more
+emulator](web/play/ps2/source/README.md). They have saves, but no rewind and no AI, as that machine
+is too large to be copied many times a second. The browser needs WebGL 2. The free ones reach full
+speed on a laptop with a Core i5 of 2022; large commercial games ask for far more, so many will be
+slow, and some do not start.
 
 **What it can do**
 
-- **Let the AI play** any game but those for DS, PlayStation 2 and very large discs. It looks for pictures
-  it has not seen, tries out what comes next where you cannot see it, and rewinds when it is
-  stuck. It explores better than chance in most games we tried, but it does not understand them
+- **Let the AI play** any game but those for DS, PlayStation 2 and very large discs. It looks for
+  pictures it has not seen, tries out what comes next where you cannot see it, and rewinds when it
+  is stuck. It explores better than chance in most games we tried, but it does not understand them
   ([how it works](web/play/engine/README.md#the-ai)). Press any button to take over.
 - **Play with a trained AI**, beside you or against you, each easy, medium or hard. See [an AI
   teammate](#an-ai-teammate).
-- **Keys that explain themselves**: Space jumps, or does what a game needs most, and each game
-  says what its keys do. Settings changes them, for each console and for a second player.
 - **Play with a friend** at the same computer, both on one keyboard or with a gamepad.
 - **Play with a friend over the internet** (beta): it has been tried with browsers on one computer
   only, not yet across two home networks. You send a link in any messenger, your friend sends
@@ -79,7 +82,7 @@ emulator](web/play/ps2/source/README.md): they have saves, but no rewind and no 
   colours and places (six for a Mega Drive, one for an Atari 2600), its keys, and the shape
   that a television gave its picture. In Settings a picture can also get the lines or dots of
   the old screen, and an early Game Boy game its green.
-- Speeds up to 4×, full screen where the browser has it, keys you can change, and gamepads.
+- Speeds up to 4×, full screen where the browser has it, gamepads, and [keys](#keys) you can change.
 - Buttons for your thumbs on a phone, upright or sideways:
 
 ![The player on six phones, for a Super Nintendo, Mega Drive, Atari 2600, Game Boy Advance, NES and DS game, each with that console's case and buttons](docs/images/phones.png)
@@ -91,7 +94,33 @@ Jump](https://github.com/evanbowman/blind-jump-portable) by Evan Bowman, [Super 
 Bro.](https://github.com/sgadrat/super-tilt-bro) by Sylvain Gadrat and
 [Delve](https://github.com/pandymic/delve-nds) by Michal Pandyra.*
 
-**Tested** in Chrome on one Windows computer, in windows of PC and phone size with simulated
+### Keys
+
+A game shows its keys when you play it for the first time, and again when you press a key that does
+nothing. For about 100 of the games it also says what they do there, such as "jump" or "shoot".
+
+| Key | What it does |
+|---|---|
+| Arrows | Move |
+| **Space** | Jumps, or does what the game needs most |
+| X, Z | The buttons A and B |
+| S, A | X and Y, where the console has them |
+| Q, W | L and R, where the console has them |
+| Enter, Backspace | Start and Select |
+| **R** (hold) | Rewinds |
+| V (hold) | Plays fast |
+| P, M, F | Pause, keep this moment, full screen |
+
+- On a Mega Drive A, B and C are on A, S and D, with X, Y and Z above them on Q, W and E.
+- A second player at the same keyboard moves with I, J, K and L, and has A on H and B on G.
+- **Settings** changes all of these, the console's buttons for each console on its own. If a key is
+  taken already, the two change places.
+- PlayStation 2 games have fixed keys, which are listed under the picture. There ✕ is on Z, and
+  Space jumps, fires or presses ✕, as the game needs it.
+
+### What was tested
+
+It was tested in Chrome on one Windows computer, in windows of PC and phone size with simulated
 touches. The newer consoles were tried with a few free games or test programs each, so expect
 some games not to work. It has not been tried on a real phone, or in Firefox or Safari. DS
 games need a fast device, and a phone is usually too slow for them. PlayStation games run with
@@ -138,9 +167,9 @@ Each of these players is a small neural network that learned one game by playing
 of moves, on one home computer. In Super Tilt Bro., Super Uwol! and disk-0 MADNESS it began with
 random buttons. In all the others a few simple written rules showed it the way at first, and then
 it went on alone. In Kitty Game it also has a good nose: it is told which way
-leads to the next kitten, and in Miss Input 2 it knows the maps of the caves. A teammate also learned beside older versions of itself and beside
-somebody who does nothing, because it cannot know who you are. The networks run in your browser
-and need no server. [How they learned, and how to train your own](training/README.md).
+leads to the next kitten, and in Miss Input 2 it knows the maps of the caves. A teammate also learned beside older versions
+of itself and beside somebody who does nothing, because it cannot know who you are. The networks run
+in your browser and need no server. [How they learned, and how to train your own](training/README.md).
 
 ## An AI that rewinds its mistakes
 
@@ -549,6 +578,7 @@ src/rewind_tree/   game wrapper, search rules, study runner, tree viewer, step
 core/              the Game Boy emulator, in Rust
 web/               the page: play, rewind and watch the AI
   play/            the player for other games: emulators, free games, AI players, page
+    ps2/           the PlayStation 2, with an emulator of its own
 training/          how the AI teammates and opponents learned
 tests/             checks against the game's own rules
 roms/              the bundled game, its licence and credits
@@ -565,7 +595,7 @@ python -m pytest
 ruff check .
 ```
 
-The tests take about 12 minutes. Around 110 skipped tests are normal: they need *Big2Small*,
+The tests take about half an hour. Around 110 skipped tests are normal: they need *Big2Small*,
 the GBA and DS emulator cores or the public Game Boy test programs, which are not included.
 Build [the Rust emulator](#build-the-faster-emulator) first: without it about 200 are
 skipped. The tests of the page are skipped without Chrome.
@@ -592,7 +622,9 @@ under the [Open Font License](web/anybody-licence.txt).
 The player in `web/play/` contains the emulator
 [dingbat](https://github.com/mattrbeck/dingbat) by Matthew Beck (MIT) and [17
 more](web/play/cores/README.md) under their own licences; all notices are in
-[`LICENCES.txt`](web/play/engine/LICENCES.txt). The free games there belong to their authors
+[`LICENCES.txt`](web/play/engine/LICENCES.txt). PlayStation 2 games run in
+[Play!](https://github.com/jpd002/Play-) by Jean-Philip Desjardins (BSD 2-Clause), with [changes of
+this project](web/play/ps2/source/README.md). The free games there belong to their authors
 and keep their own licences, some of them for non-commercial use only. Each folder in
 `web/play/games/` has a `LICENCE.txt` with the author, the terms and the source. The
 pictures of the player above show Tobu Tobu Girl Deluxe (Tangram Games, CC BY 4.0) and Delve
