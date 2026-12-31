@@ -891,17 +891,25 @@ def test_on_a_phone_no_button_of_any_console_is_under_another(site, width, heigh
             button.textContent = buttons[name] ?? "";
           }
           dress(play, pads, system, buttons);
-          for (let n = 0; n < 3; n++) await new Promise(requestAnimationFrame);
-          for (const button of play.querySelectorAll("button, a")) {
-            const {x, y, width: w, height: h} = button.getBoundingClientRect();
-            if (!button.checkVisibility() || w < 2) continue;
-            const places = [[w / 2, h / 2], [4, h / 2], [w - 4, h / 2], [w / 2, 4],
-              [w / 2, h - 4]];
-            const at = places.map(([right, down]) =>
-              document.elementFromPoint(x + right, y + down)?.closest("button, a"));
-            if (at.some(found => found !== button))
-              wrong.push(`${system}: ${button.dataset.hold ?? (button.id || w)}`);
+          // The picture moves to its new place a moment later, on a slow computer
+          // after several frames. What is still covered then stays covered.
+          let covered = [];
+          for (const end = performance.now() + 2000; performance.now() < end;) {
+            for (let n = 0; n < 3; n++) await new Promise(requestAnimationFrame);
+            covered = [];
+            for (const button of play.querySelectorAll("button, a")) {
+              const {x, y, width: w, height: h} = button.getBoundingClientRect();
+              if (!button.checkVisibility() || w < 2) continue;
+              const places = [[w / 2, h / 2], [4, h / 2], [w - 4, h / 2], [w / 2, 4],
+                [w / 2, h - 4]];
+              const at = places.map(([right, down]) =>
+                document.elementFromPoint(x + right, y + down)?.closest("button, a"));
+              if (at.some(found => found !== button))
+                covered.push(`${system}: ${button.dataset.hold ?? (button.id || w)}`);
+            }
+            if (!covered.length) break;
           }
+          wrong.push(...covered);
           const part = document.querySelector("#upper").offsetWidth / innerWidth;
           if (innerWidth < innerHeight && part < 0.55) narrow.push([system, part]);
         }
