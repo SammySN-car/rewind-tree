@@ -61,6 +61,8 @@ emulator](web/play/ps2/source/README.md): they have saves, but no rewind and no 
   ([how it works](web/play/engine/README.md#the-ai)). Press any button to take over.
 - **Play with a trained AI**, beside you or against you, each easy, medium or hard. See [an AI
   teammate](#an-ai-teammate).
+- **Keys that explain themselves**: Space jumps, or does what a game needs most, and each game
+  says what its keys do. Settings changes them, for each console and for a second player.
 - **Play with a friend** at the same computer, both on one keyboard or with a gamepad.
 - **Play with a friend over the internet** (beta): it has been tried with browsers on one computer
   only, not yet across two home networks. You send a link in any messenger, your friend sends

@@ -87,6 +87,11 @@ def test_a_game_plays_is_saved_and_goes_on_another_day(address, tmp_path):  # no
         page.wait("ps2.pads.sent[0][13] === 1")
         page.js("ps2.pads.letGo(); return 0")
         page.wait("ps2.pads.sent[0][13] === 0")
+        # Space does what a game needs most: here it fires, which is R2.
+        page.js("ps2.pads.key('Space', true); return 0")
+        page.wait("ps2.pads.sent[0][18] === 1 && ps2.pads.sent[0][13] === 0")
+        page.js("ps2.pads.letGo(); return 0")
+        assert "Space" in text(page, "#p2-keys")
 
         push(page, "#p2-pause")
         time.sleep(0.5)

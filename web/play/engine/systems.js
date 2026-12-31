@@ -4,7 +4,8 @@
    size and speed are given here only for dingbat; the others tell them when a game starts.
    `is` looks at the beginning of a file. With `ending` that alone is not enough, as such files are also used for other things: its name has to fit, too.
    `most` is the largest file, and `players` how many can play at once here. `buttons` are the
-   names on the console for the player's own ones, which stand where a, b, x and y are on a pad: right, below, above, left. */
+   names on the console for the player's own ones, which stand where a, b, x and y are on a pad: right, below, above, left.
+   `main` is the one that jumps in most games, if it is not a. */
 
 const MB = 1 << 20;
 const PLAIN = {a: "A", b: "B", start: "Start", select: "Select"};
@@ -30,7 +31,7 @@ export const SYSTEMS = {
     endings: ["nes"], most: 4 * MB, is: head => text(head, 0, "NES\x1A"), buttons: PLAIN},
   SNES: {name: "Super Nintendo", players: 2, short: "SNES", core: "snes9x", number: 0,
     endings: ["sfc", "smc"], most: 12 * MB,
-    buttons: {...PLAIN, x: "X", y: "Y", l: "L", r: "R"}},
+    main: "b", buttons: {...PLAIN, x: "X", y: "Y", l: "L", r: "R"}},
   MD: {name: "Mega Drive", players: 2, short: "Mega Drive", core: "genesis", number: 0,
     endings: ["md", "gen", "smd"], most: 16 * MB,
     is: head => text(head, 0x100, "SEGA") && !text(head, 0x100, "SEGA 32X"),
@@ -48,22 +49,22 @@ export const SYSTEMS = {
       || head.length > 12 && head.subarray(0, 12).every((byte, i) => byte === (i % 11 ? 255 : 0)),
     // Some discs begin with nothing, so here the name of the file has to tell.
     maybe: head => head.length > 12 && head.every(byte => !byte),
-    buttons: {b: "✕", a: "○", x: "△", y: "□", l: "L1", r: "R1", start: "Start",
+    main: "b", buttons: {b: "✕", a: "○", x: "△", y: "□", l: "L1", r: "R1", start: "Start",
       select: "Select", l2: "L2", r2: "R2"}},
   PCE: {name: "PC Engine", players: 2, short: "PC Engine", core: "pce", number: 0, endings: ["pce"],
     most: 4 * MB, buttons: {b: "II", a: "I", start: "Run", select: "Select"}},
   A26: {name: "Atari 2600", players: 2, short: "Atari 2600", core: "stella", number: 0,
-    endings: ["a26"], most: MB / 2, buttons: {b: "Fire", start: "Reset", select: "Select"}},
+    endings: ["a26"], most: MB / 2, main: "b", buttons: {b: "Fire", start: "Reset", select: "Select"}},
   A78: {name: "Atari 7800", players: 2, short: "Atari 7800", core: "prosystem", number: 0,
     endings: ["a78"], most: 2 * MB, is: head => text(head, 1, "ATARI7800"),
-    buttons: {b: "1", a: "2", x: "Reset", start: "Pause", select: "Select"}},
+    main: "b", buttons: {b: "1", a: "2", x: "Reset", start: "Pause", select: "Select"}},
   LYNX: {name: "Atari Lynx", short: "Lynx", core: "handy", number: 0, endings: ["lnx"],
     most: 2 * MB, is: head => text(head, 0, "LYNX"),
     buttons: {a: "A", b: "B", l: "Opt 1", r: "Opt 2", start: "Pause"}},
   NGP: {name: "Neo Geo Pocket", short: "Neo Geo Pocket", core: "ngp", number: 0,
     endings: ["ngc", "ngp"], most: 4 * MB,
     is: head => text(head, 0, "COPYRIGHT BY SNK") || text(head, 0, " LICENSED BY SNK"),
-    buttons: {b: "A", a: "B", start: "Option"}},
+    main: "b", buttons: {b: "A", a: "B", start: "Option"}},
   WS: {name: "WonderSwan", short: "WonderSwan", core: "wswan", number: 0,
     endings: ["wsc", "ws"], most: 16 * MB, buttons: {a: "A", b: "B", start: "Start"}},
   VB: {name: "Virtual Boy", short: "Virtual Boy", core: "vb", number: 0, endings: ["vb"],
@@ -84,7 +85,7 @@ export const SYSTEMS = {
   JNB: {name: "Jump 'n Bump", players: 2, short: "PC", core: "jumpnbump", number: 0,
     endings: ["dat"], most: 8 * MB,
     is: head => lists(head, ["menu.pcx", "level.pcx", "mask.pcx", "levelmap.txt", "rabbit.gob"]),
-    buttons: {b: "Jump", start: "Esc"}},
+    main: "b", buttons: {b: "Jump", start: "Esc"}},
   // PWAD is mostly not a whole game: see `files.js`.
   DOOM: {name: "Doom engine", short: "PC", core: "prboom", number: 0, endings: ["wad"],
     most: 64 * MB,

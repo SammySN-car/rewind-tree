@@ -720,7 +720,7 @@ async function route() {
       : told(id, channel, once);
   };
   const {title} = game ?? {}, own = !game || game.own;
-  openGame({connect, messages,
+  openGame({connect, messages, does: game?.does,
     far: "RTCPeerConnection" in window ? () => withFriend(({invite}) => {
       if (chosenGame() === id) invite({id, title: title ?? document.title, own},
         online => playTogether(id, online));

@@ -110,8 +110,8 @@ export class Player {
       if (resumed) this.#compareSaves(memory);
     }
     this.#remember(true);
-    const {width, height, fps, buttons} = this.core, {title, system} = this.game;
-    this.send({type: "ready", title, system, width, height, fps, buttons,
+    const {width, height, fps, buttons, main} = this.core, {title, system} = this.game;
+    this.send({type: "ready", title, system, width, height, fps, buttons, main,
       plain: system === "SV" || system === "GB" && !(this.core.rom?.[0x143] & 0x80),
       ai: !!this.core.rom, resumed: !!resumed,
       // Whether there is a second controller, and somebody who has learned this game.

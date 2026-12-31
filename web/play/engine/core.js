@@ -34,8 +34,8 @@ export class Core {
   constructor(module, system) {
     Object.assign(this, {module, system});
     this.#make();
-    const {number, width, height, fps, rate, buttons} = SYSTEMS[system];
-    Object.assign(this, {number, width, height, fps, rate, buttons});
+    const {number, width, height, fps, rate, buttons, main = "a"} = SYSTEMS[system];
+    Object.assign(this, {number, width, height, fps, rate, buttons, main});
   }
 
   #make() {

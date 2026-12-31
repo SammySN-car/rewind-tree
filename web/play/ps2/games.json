@@ -11,6 +11,7 @@
    "size": 27146240,
    "sha256": "8d724056e0cab306ed74bdfffb9a97af0574a41139b1f6a4c56f4322637d5de9",
    "cover": "libre-quake/cover.webp",
+   "space": "l2",
    "keys": [
     [
      [
@@ -230,6 +231,7 @@
    "size": 235092,
    "sha256": "aa41c481ee9a53aab6b518c8a411bebe26d2cd3adf4c9b4e78e04c5010a8af55",
    "cover": "assteroids/cover.webp",
+   "space": "r2",
    "keys": [
     [
      [

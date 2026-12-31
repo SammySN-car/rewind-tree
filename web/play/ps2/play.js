@@ -129,6 +129,7 @@ async function download(game, signal) {
 export async function open(game) {
   const stop = starting = new AbortController();
   chosen = game;
+  pads.space = game.space ?? "cross";
   await styled;
   document.title = game.title;
   play.hidden = false;
@@ -338,7 +339,7 @@ function controls() {
   const one = part => part === "pad" ? keys ? [name("↑"), name("↓"), name("←"), name("→")] : [name("Pad")]
     : part === "ls" || part === "rs" ? sticks[part]?.map(way => name(label(way, true)))
       ?? [name(part === "ls" ? "Left stick" : "Right stick")]
-      : [name(label(part, keys))];
+      : [...keys && part === pads.space ? [name("Space")] : [], name(label(part, keys))];
   const lines = chosen.keys ?? [[["pad"], "directions"], [["ls"], "left stick"], [["rs"], "right stick"],
     ...["cross", "circle", "square", "triangle", "l1", "r1", "l2", "r2", "l3", "r3", "start", "select"]
       .map(part => [[part], label(part, false)])];

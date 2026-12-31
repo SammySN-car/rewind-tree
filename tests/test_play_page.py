@@ -1051,7 +1051,7 @@ def test_every_console_has_its_look(site):
     assert result == []
 
 
-def test_whoever_is_new_to_a_console_sees_its_keys_for_a_while(site):
+def test_whoever_is_new_to_a_game_sees_its_keys_for_a_while(site):
     page = open_free(site, "kites")
     shown = "!document.querySelector('#my-keys-now').hidden"
     page.wait(shown)
@@ -1074,8 +1074,8 @@ def test_whoever_is_new_to_a_console_sees_its_keys_for_a_while(site):
     push(page, "#settings-done")
     assert "C = A" in text(page, "#my-keys-now")
     page.wait(f"!({shown})", 40)
-    assert page.js("JSON.parse(localStorage['rewind-tree.player']).seen") == ["GBA"]
-    # Once is enough for a console, but another one has other buttons.
+    assert page.js("JSON.parse(localStorage['rewind-tree.player']).seen") == ["kites"]
+    # Once is enough for a game, but another one has other buttons.
     for name, seen in (("kites", False), ("lantern", True)):
         page.js("location.hash = ''; 0")
         page.wait("!document.querySelector('#front').hidden")
@@ -1091,8 +1091,8 @@ def test_the_question_who_plays_too_tells_both_their_keys(site):
     page = with_a_partner(site)
     words = text(page, "#my-keys")
     assert (
-        words == "Your own keys are the arrows to move, X = A, Z = B, Enter = Start, "
-        "Backspace = Select."
+        words == "Your own keys are the arrows to move, Space or X = A, Z = B, "
+        "Enter = Start, Backspace = Select."
     )
     # Until it is answered, nobody has had time to read the ones over the strip.
     assert page.js("!document.querySelector('#my-keys-now').hidden")
@@ -1108,7 +1108,9 @@ def test_the_names_of_a_console_are_told_for_keys_and_gamepad(site):
       width: 160, height: 144, fps: 60,
       buttons: {b: "1", a: "2", start: "Pause"}}); 0""")
     page.wait("document.querySelector('#play').dataset.system === 'SMS'")
-    assert "X = 2 Z = 1 Enter = Pause" in " ".join(text(page, "#my-keys-now").split())
+    assert "Space X = 2 Z = 1 Enter = Pause" in " ".join(
+        text(page, "#my-keys-now").split()
+    )
     push(page, "#show-settings")
     rows = page.js(
         "[...document.querySelectorAll('#key-list span')].map(e => e.innerText)"
@@ -1164,9 +1166,9 @@ def test_a_console_can_have_its_own_keys(site):
         forgetSettings();
         const show = system => ["y", "b", "a", "rewind"].map(name =>
           keysOf(system)[name].replace("Key", "")).join("");
-        const seen = [show("GB"), show("MD")];
+        const seen = [show("SNES"), show("MD")];
         changeKey("NES", "a", "KeyL");         // only there
-        seen.push(show("GB"), show("NES"));
+        seen.push(show("SNES"), show("NES"));
         changeKey("GB", "rewind", "KeyS");  // so B of the Mega Drive moves
         const keys = keysOf("MD");
         const different = new Set(Object.values(keys)).size;
@@ -1180,6 +1182,117 @@ def test_a_console_can_have_its_own_keys(site):
         "AZXR",
         "ASDR",
     ]
+
+
+def test_no_key_ever_means_two_things(site):
+    """Up on W took the R button of every other console away."""
+    page, _ = site
+    result = page.js(
+        """const {changeFriendKey, changeKey, forgetSettings, friendKeysOf, keysOf,
+          uses} = await import("/web/play/settings.js");
+        forgetSettings();
+        const consoles = {NES: "a b start select", GBA: "a b l r start select",
+          SNES: "a b x y l r start select", MD: "a b x y l r start select"};
+        for (const [system, names] of Object.entries(consoles))
+          uses(system, names.split(" "));
+        const wrong = [];
+        const check = when => {
+          for (const [system, names] of Object.entries(consoles)) {
+            const mine = keysOf(system), all = [mine, friendKeysOf(system)]
+              .flatMap(Object.values);
+            if (new Set(all).size !== all.length || all.includes(undefined)
+                || names.split(" ").some(name => !mine[name]))
+              wrong.push([when, system, mine]);
+          }
+        };
+        const others = [changeKey("NES", "up", "KeyW")];   // no button of a NES has W
+        check("up");
+        others.push(changeKey("NES", "a", "Space"), keysOf("NES").main,
+          keysOf("GBA").main);
+        check("a");
+        others.push(changeFriendKey("SNES", "x", "KeyC"),
+          changeFriendKey("NES", "a", "KeyZ"));
+        check("friend");
+        const codes = [..."QWERTASDFGZXCVBIJKLP"].map(one => `Key${one}`)
+          .concat("Space", "Enter");
+        let n = 7;
+        const some = list => list[(n = n * 16807 % 2147483647) % list.length];
+        for (let i = 0; i < 300; i++) {
+          const system = some(Object.keys(consoles));
+          changeKey(system, some(Object.keys(keysOf(system))), some(codes));
+          check(i);
+        }
+        forgetSettings();
+        return [others, wrong.slice(0, 2)]"""
+    )
+    assert result == [[None, "main", "KeyX", "Space", None, "first"], []]
+
+
+def test_who_played_fast_with_space_gets_another_key_for_it(site):
+    page = open_free(site, "lantern")
+    old = {"keys": {"fast": "Space", "rewind": "KeyV"}, "own": {}, "friend": {}}
+    page.js(
+        f"localStorage.setItem('rewind-tree.player', {json.dumps(json.dumps(old))}); 0"
+    )
+    page("Page.navigate", url="about:blank")
+    page("Page.navigate", url=site[1] + "#play/lantern")
+    page.wait("document.querySelector('#play').dataset.system === 'GB'")
+    keys = page.js("return (await import('/web/play/settings.js')).keysOf('GB')")
+    assert (keys["main"], keys["rewind"]) == ("Space", "KeyV")
+    assert keys["fast"] not in ("Space", "KeyV") and len(set(keys.values())) == len(
+        keys
+    )
+
+
+HELD = """engine.log.filter(message => message.type === 'keys').at(-1)?.held.join()"""
+
+
+def test_space_presses_what_jumps_and_the_help_says_so(site):
+    page = show(site, 1366, 650)
+    page.js("localStorage.setItem('many', '1'); 0")
+    page("Page.navigate", url="about:blank")
+    page("Page.navigate", url=site[1] + "#play/many-7")
+    page.wait("document.querySelector('#play').dataset.system === 'GBA'")
+    help_ = "#my-keys-now"
+    assert "Arrows move Space Z jump (B) X throw (A)" in " ".join(
+        text(page, help_).split()
+    )
+    page("Page.bringToFront")
+    page.key("Space")
+    page.wait(f"{HELD} === 'b'")
+    page.key("KeyZ")  # two keys for one button do not let go of each other
+    page.key("Space", "keyUp")
+    time.sleep(0.1)
+    assert page.js(HELD) == "b"
+    page.key("KeyZ", "keyUp")
+    page.wait(f"{HELD} === ''")
+    # After a click Space belongs to the game, and not to the button that was clicked.
+    push(page, "#show-moments")
+    opened = page.js("document.querySelector('#moments').hidden")
+    page.key("Space")
+    page.wait(f"{HELD} === 'b'")
+    page.key("Space", "keyUp")
+    assert page.js("document.querySelector('#moments').hidden") == opened
+
+
+def test_a_key_that_does_nothing_brings_the_help_back(site):
+    page = open_free(site, "lantern")
+    page.js("document.querySelector('#my-keys-now').hidden = true; 0")
+    page.key("KeyX")
+    page.key("KeyX", "keyUp")
+    assert page.js("document.querySelector('#my-keys-now').hidden")
+    page.key("KeyJ")
+    page.wait("!document.querySelector('#my-keys-now').hidden")
+
+
+def test_the_buttons_that_games_explain_are_there():
+    systems = (PLAY / "engine" / "systems.js").read_text("utf-8")
+    assert systems.count('main: "b"') == 6
+    games = json.loads((PLAY / "games" / "games.json").read_text("utf-8"))["games"]
+    for game in games:
+        does = dict(game.get("does", {}))
+        for name in [*does.pop("main", "a").split(), *does]:
+            assert name in "up a b x y l r l2 r2 start select both".split(), game["id"]
 
 
 def with_a_partner(site, width: int = 1366, height: int = 650) -> Page:

@@ -11,13 +11,13 @@ const GAME = new Set(["up", "down", "left", "right", "a", "b", "x", "y", "l", "r
 const LARGE_PAD = {...PAD, 6: "l2", 7: "r2", 10: "rewind", 11: "fast"};
 
 export class Input {
-  /* `send` gets the lists of held buttons of the game when they change, the player's and those
+  /* `main` has the buttons that the key of that name holds. `send` gets the lists of held buttons of the game when they change, the player's and those
      of a friend, who plays if `together` is set; `act` gets the other names, such as
      "rewind", and whether they are pressed. */
   constructor(send, act) {
     Object.assign(this, {send, act, sources: {key: new Set(), pad: new Set(),
       touch: new Set()}, friend: {key: new Set(), pad: new Set()}, together: false,
-      held: new Set(), theirs: "", hands: new Map(), system: ""});
+      held: new Set(), theirs: "", hands: new Map(), system: "", main: []});
     addEventListener("blur", () => this.letGo());
     document.addEventListener("visibilitychange", () => document.hidden && this.letGo());
   }
@@ -25,7 +25,8 @@ export class Input {
   update() {
     const now = new Set();
     for (const source of Object.values(this.sources))
-      for (const name of source) now.add(name);
+      for (const name of source)
+        for (const one of name === "main" ? this.main : [name]) now.add(one);
     const before = this.held, changed = [...now].filter(name => !before.has(name))
       .concat([...before].filter(name => !now.has(name)));
     this.held = now;

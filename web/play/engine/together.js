@@ -148,8 +148,9 @@ export class Together {
     this.core.start(null, clock);
     this.begun = true;
     this.#from(0);
-    const {width, height, fps, buttons} = this.core, {title, system} = this.game;
+    const {width, height, fps, buttons, main} = this.core, {title, system} = this.game;
     this.send({type: "ready", online: this.first ? 1 : 2, title, system, width, height, fps, buttons,
+      main,
       plain: false, ai: false, resumed: false, players: 1, partner: null,
       id: this.game.slug ?? this.game.id});
     this.send({type: "moments", list: []});

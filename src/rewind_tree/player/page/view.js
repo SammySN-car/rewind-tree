@@ -6,8 +6,8 @@ import {dress} from "./console.js";
 import {Input, keyName} from "./input.js";
 import {Link} from "./link.js";
 import {Screen} from "./screen.js";
-import {changeFriendKey, changeKey, FIRST_KEYS, firstKeys, friendKeysOf, keep, keysOf, settings}
-  from "./settings.js";
+import {changeFriendKey, changeKey, FIRST_KEYS, firstKeys, friendKeysOf, keep, keysOf, settings,
+  uses} from "./settings.js";
 import {Sound} from "./sound.js";
 import {DIALOGS, ICONS, PLAY} from "./stage.js";
 import {Tape} from "./tape.js";
@@ -58,15 +58,17 @@ function tell(message) { if (live) link.send(message); }
 
 /* ---- opening and closing ---- */
 
-let words = () => [], save = null, listSaves = null, meetFriend = null;
+let words = () => [], save = null, listSaves = null, meetFriend = null, does = {};
 /* `connect` returns a channel to an engine, or a promise of one, see `link.js`. With
    `again` a cut channel is opened again. `messages` replaces some of MESSAGES below, and
    `ready` is called whenever the game has started. `exportSave` gives the visitor the save
    as a file, and returns what to say about it. `saves` returns the game's own saves, the
    newest first, as {n, when, unfinished}, or a promise of them. `far` invites a friend over the
-   internet, on a page that can do that. */
+   internet, on a page that can do that. `does` tells what the buttons do in this game, as in
+   {a: "jump"}, and with `main` which one Space presses, if it is not the console's usual one.
+   Where that is two at once, `both` tells what they do. */
 export function openGame({connect, again = false, messages = {}, ready: whenReady, exportSave,
-  saves, far: invitation = null}) {
+  saves, far: invitation = null, does: actions = {}}) {
   link?.leave();
   started = false;
   words = name => messages[name] ?? MESSAGES[name];
@@ -77,7 +79,7 @@ export function openGame({connect, again = false, messages = {}, ready: whenRead
   forget();
   [state, told] = [{...BEGINNING}, null];   // the game before may have been left in a pause
   $("message").hidden = $("alarm").hidden = true;
-  [save, listSaves, meetFriend] = [exportSave, saves, invitation];
+  [save, listSaves, meetFriend, does] = [exportSave, saves, invitation, actions];
   showFar(0);
   link = new Link(connect, again, {picture: data => screen.take(data),
     sound: data => sound.take(data), state: showState,
@@ -122,12 +124,14 @@ function ready(message) {
   live = started = true;
   ({fps, system} = message);
   buttons = message.buttons ?? BUTTONS[system];
+  input.system = system;
+  input.main = mainOf(message.main);
+  uses(system, Object.keys(buttons));
   showFar(message.online ?? 0);
   meet(message);
   $("ai").hidden = !message.ai;
-  input.system = system;
   showButtons();
-  teachKeys(!coarse.matches && !settings.seen.includes(system));
+  teachKeys(!coarse.matches && !settings.seen.includes(taughtAs()));
   const {width, height, title} = message;
   screen.open(width, height, system, message.plain);
   tape.open(fps, width, height, system === "DS");
@@ -660,11 +664,11 @@ function askSecond() {
   const where = alone ? "Needs a keyboard or a gamepad. The keys are"
     : "With a gamepad, or on the same keyboard:";
   write($("friend-how"), `${where} ${["up", "left", "down", "right"].map(name).join(" ")} to move, `
-    + `${main.map(([one, text]) => `${name(one)} = ${text}`).join(", ")}.`);
+    + `${main.map(([one, text]) => says(name(one), text)).join(", ")}.`);
   $("my-keys").hidden = coarse.matches;
-  const [[move], ...mine] = myKeys();
+  const [[[move]], ...mine] = myKeys();
   write($("my-keys"), `Your own keys are ${move.replace("Arrows", "the arrows")} to move, ${
-    mine.map(([key, text]) => key === text ? key : `${key} = ${text}`).join(", ")}.`);
+    mine.map(([keys, text]) => says(keys.join(" or "), text)).join(", ")}.`);
   for (const one of $("seconds").querySelectorAll("[name=who]")) one.checked = one.value === who;
   $("level").value = level;
   showLevel();
@@ -749,7 +753,7 @@ function showSecond() {
 
 const KEY_NAMES = [["up", "Up"], ["down", "Down"], ["left", "Left"], ["right", "Right"],
   ["a", "A"], ["b", "B"], ["x", "X"], ["y", "Y"], ["l", "L"], ["r", "R"], ["l2", "L2"], ["r2", "R2"],
-  ["start", "Start"], ["select", "Select"], ["rewind", "Rewind (hold)"],
+  ["main", ""], ["start", "Start"], ["select", "Select"], ["rewind", "Rewind (hold)"],
   ["fast", "Fast (hold)"], ["pause", "Pause"], ["keep", "Keep moment"],
   ["full", "Full screen"]];
 /* What the console calls its buttons, where the engine does not say. */
@@ -757,10 +761,22 @@ const PLAIN = {a: "A", b: "B", start: "Start", select: "Select"};
 const BUTTONS = {GB: PLAIN, GBA: {...PLAIN, l: "L", r: "R"},
   DS: {...PLAIN, x: "X", y: "Y", l: "L", r: "R"}};
 /* The keys that mean something in this game, by the names that its console has for them. */
-const keyNames = () => KEY_NAMES.map(([name, text]) =>
-  /^([abxylr]|[lr]2|start|select)$/.test(name) ? [name, buttons[name]]
+const keyNames = () => KEY_NAMES.map(([name, text]) => name === "main" ? [name, `Also ${what(input.main)}`]
+  : /^([abxylr]|[lr]2|start|select)$/.test(name) ? [name, buttons[name] && what([name])]
     : [name, Object.values(buttons).includes(text) ? `${text} (this page)` : text])
   .filter(([, text]) => text);
+/* The buttons that Space presses. */
+function mainOf(usual) {
+  const there = names => names?.split(" ").filter(name => buttons[name] || name === "up") ?? [];
+  return [does.main, usual, "a", "b"].map(there).find(names => names.length) ?? [];
+}
+/* What the console calls these buttons, and what they do here: "jump (A)". */
+function what(names) {
+  const called = names.map(name => buttons[name] ?? "Up").join(" + ");
+  const doing = names.length > 1 ? does.both : does[names[0]];
+  return doing ? `${doing} (${called})` : called;
+}
+const says = (keys, text) => keys === text ? keys : /\)$/.test(text) ? `${keys} ${text}` : `${keys} = ${text}`;
 function showButtons() {
   for (const button of $("pads").querySelectorAll("[data-hold]")) {
     const name = button.dataset.hold;
@@ -774,26 +790,39 @@ function showButtons() {
     $("play").dataset.made} games. The others are the same everywhere.`);
 }
 
-/* How to play, by the names that the console has: [key, what it does]. */
+/* How to play, by the names that the console has: [keys, what they do]. */
 function myKeys() {
   const keys = keysOf(system), name = one => keyName(keys[one]);
   const ways = ["up", "left", "down", "right"], main = Object.fromEntries(keyNames());
   const move = ways.every(one => keys[one] === FIRST_KEYS[one]) ? "Arrows" : ways.map(name).join(" ");
-  return [[move, "move"], ...["a", "b", "start", "select", "x", "y", "l", "r", "l2", "r2"]
-    .filter(one => main[one]).map(one => [name(one), main[one]])];
+  const alone = input.main.length === 1 ? input.main[0] : null;
+  const lines = ["a", "b", "start", "select", "x", "y", "l", "r", "l2", "r2"]
+    .filter(one => main[one] && one !== alone);
+  // First what matters most: the key to jump, and then those that are known to do something.
+  lines.sort((one, two) => (two in does) - (one in does));
+  return [[[move], "move"],
+    ...input.main.length ? [[["main", ...alone ? [alone] : []].map(name), what(input.main)]] : [],
+    ...lines.map(one => [[name(one)], main[one]])];
 }
-/* Whoever plays on a console for the first time sees that for a while, over the strip of what has
-   been, where there is nothing yet. A time in which a dialog is open does not count. */
-const LONG_ENOUGH = 14_000;   // milliseconds
+/* Whoever plays a game for the first time sees that for a while, over the strip of what has been,
+   where there is nothing yet, and whoever presses a key that does nothing sees it again. A time in
+   which a dialog is open does not count. */
+const LONG_ENOUGH = 14_000, AGAIN = 6000;   // milliseconds
+const taughtAs = () => game.id || system;
 let teaching = 0, taught = 0;
-function teachKeys(on) {
-  teaching = on ? LONG_ENOUGH : 0;
+function teachKeys(on, time = LONG_ENOUGH) {
+  teaching = on ? Math.max(teaching, time) : 0;
   $("my-keys-now").hidden = !on;
   if (!on) return;
-  $("my-keys-now").replaceChildren(...myKeys().flatMap(([key, text]) => {
-    const one = document.createElement("span"), cap = document.createElement("kbd");
-    cap.textContent = key;
-    one.append(cap, key === text ? "" : text === "move" ? " move" : ` = ${text}`);
+  $("my-keys-now").replaceChildren(...myKeys().flatMap(([keys, text]) => {
+    const one = document.createElement("span");
+    for (const key of keys) {
+      const cap = document.createElement("kbd");
+      cap.textContent = key;
+      one.append(cap, " ");
+    }
+    if (text === "move") one.append(text);
+    else if (keys.join() !== text) one.append(says("", text).trim());
     return [one, " "];
   }));
 }
@@ -803,7 +832,7 @@ function teach(now) {
   if (!teaching || !live || !playing()) return;
   if ((teaching -= time) > 0) return;
   teachKeys(false);
-  if (!settings.seen.includes(system)) keep({seen: [...settings.seen, system]});
+  if (!settings.seen.includes(taughtAs())) keep({seen: [...settings.seen, taughtAs()]});
 }
 /* Where the buttons are on a gamepad, which has other letters on them, or none. */
 function padHelp() {
@@ -819,7 +848,7 @@ let choosing = null;   // the name of a button, with a "2" before it for the sec
 function showKeys() {
   write($("rewind-key"), keyName(keysOf(system).rewind));
   write($("pad-help"), padHelp());
-  if (teaching) teachKeys(true);
+  if (teaching) teachKeys(true, teaching);
   $("friend-keys").hidden = !input.together;
   showKeyList($("key-list"), keyNames(), keysOf(system));
   const theirs = Object.entries(friendKeysOf(system)).map(([name, code]) => [`2${name}`, code]);
@@ -827,12 +856,13 @@ function showKeys() {
     Object.fromEntries(theirs)).map(([name, text]) => [`2${name}`, text]),
   Object.fromEntries(theirs));
 }
+const capital = text => text[0].toUpperCase() + text.slice(1);
 function showKeyList(list, names, keys) {
   list.replaceChildren(...names
     .map(([name, text]) => {
       const line = document.createElement("div"), button = document.createElement("button");
       const label = document.createElement("span");
-      label.textContent = text;
+      label.textContent = text = capital(text);
       button.className = "button";
       button.dataset.key = name;
       button.textContent = name === choosing ? "Press a key" : keyName(keys[name]);
@@ -857,7 +887,7 @@ function choose(code) {
   choosing = null;
   showKeys();
   $("settings").querySelector(`[data-key="${chosen}"]`)?.focus();
-  const title = one => [...keyNames(), ...KEY_NAMES].find(([key]) => key === one)[1];
+  const title = one => capital(keyNames().find(([key]) => key === one)[1]);
   write($("key-help"), other ? `${title(other)} is now on ${keyName(keys[other])}.`
     : "Choose one, then press the new key.");
 }
@@ -907,8 +937,18 @@ addEventListener("keydown", event => {
   if (!playing() || event.ctrlKey || event.metaKey || event.altKey) return;
   const {target, code} = event;
   if (target.closest?.("input, select, #moments, #message")) return;
-  if (/^(Enter|Space)$/.test(code) && target.closest?.("button, a")) return;
+  if (/^(Enter|Space)$/.test(code) && target.closest?.("button, a")) {
+    // After a click with the mouse it is meant for the game, and not for that button again.
+    if (clicked !== target) return;
+    $("screens").focus({preventScroll: true});
+  }
   if (event.repeat ? input.nameOf(code) : input.key(event, true)) event.preventDefault();
+  else if (/^(Key|Digit)/.test(code) && !event.repeat && live) teachKeys(true, AGAIN);
+});
+let clicked = null;   // the button that has the focus since a click on it
+addEventListener("focusout", () => { clicked = null; });
+$("play").addEventListener("click", event => {
+  if (event.detail) clicked = event.target.closest("button, a");
 });
 addEventListener("keyup", event => input.key(event, false));
 /* After a click the keys belong to the game again. Who uses the keyboard to get to a

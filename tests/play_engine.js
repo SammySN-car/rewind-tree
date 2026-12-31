@@ -46,7 +46,8 @@ if (localStorage.getItem("many"))
   for (let i = 1; i <= 24; i++)
     FREE.push([`many-${i}`, `Number ${i}`, ["GB", "GBA"][i % 2], `It is game ${i} of many.`,
       {kind: i <= 14 ? "action" : "racing", ...i % 6 ? {} : {players: 2, together: "coop"},
-        ...i === 6 ? {partner: {as: "teammate"}} : {}}]);
+        ...i === 6 ? {partner: {as: "teammate"}} : {},
+        ...i === 7 ? {does: {main: "b", b: "jump", a: "throw"}} : {}}]);
 const PARTNER = {as: "teammate", how: "Choose 2 Players in the menu."};
 const BYTES = {"night-walk": 20 << 20};
 const credit = line => ({author: "A. Nobody", licence: "MIT", line,

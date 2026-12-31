@@ -14,8 +14,9 @@ const KEYS = {ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "
   KeyZ: "cross", KeyX: "circle", KeyC: "square", KeyV: "triangle",
   KeyW: "ly-", KeyS: "ly+", KeyA: "lx-", KeyD: "lx+",
   KeyI: "ry-", KeyK: "ry+", KeyJ: "rx-", KeyL: "rx+",
-  KeyQ: "l1", KeyE: "r1", ShiftLeft: "l2", Space: "r2", KeyF: "l3", KeyG: "r3",
+  KeyQ: "l1", KeyE: "r1", ShiftLeft: "l2", KeyR: "r2", KeyF: "l3", KeyG: "r3",
   Enter: "start", Backspace: "select"};
+/* Space is one more key for what a game needs most, see `space`. */
 const PAD = ["cross", "circle", "square", "triangle", "l1", "r1", "l2", "r2", "select", "start",
   "l3", "r3", "up", "down", "left", "right"];
 
@@ -44,7 +45,7 @@ export const label = (name, keys) => keys ? keyName(codeOf(name))
 export class Pads {
   constructor(send) {
     Object.assign(this, {send, sent: [rest(), rest()], keys: new Set(), touch: new Set(),
-      sticks: {}, mouse: null, taps: new Map(), usesKeys: true, connected: 0});
+      sticks: {}, mouse: null, space: "cross", taps: new Map(), usesKeys: true, connected: 0});
     addEventListener("blur", () => this.letGo());
     document.addEventListener("visibilitychange", () => document.hidden && this.letGo());
   }
@@ -57,7 +58,7 @@ export class Pads {
     this.marks?.();
   }
   key(code, down) {
-    if (!(code in KEYS)) return false;
+    if (!(code in KEYS) && code !== "Space") return false;
     if (down) this.keys.add(code); else this.keys.delete(code);
     return true;
   }
@@ -86,7 +87,7 @@ export class Pads {
       if (stick) pad[N[stick]] = Math.max(0, Math.min(255, pad[N[stick]] + (way === "+" ? 128 : -127)));
       else pad[N[name]] = 1;
     };
-    for (const code of this.keys) hold(mine, KEYS[code]);
+    for (const code of this.keys) hold(mine, KEYS[code] ?? this.space);
     for (const name of this.touch) hold(mine, name);
     for (const [name, until] of this.taps)
       if (performance.now() < until) hold(mine, name); else this.taps.delete(name);

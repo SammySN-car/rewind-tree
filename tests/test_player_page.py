@@ -1020,9 +1020,9 @@ def test_speed_and_fast_while_held(chrome, fake):
     show(chrome, fake, "moss")
     push(chrome, "[data-speed]:nth-child(2)")
     until(lambda: fake.now.speed == 2)
-    chrome.key("Space")
+    chrome.key("KeyV")
     until(lambda: fake.now.speed == 4)
-    chrome.key("Space", "keyUp")
+    chrome.key("KeyV", "keyUp")
     until(lambda: fake.now.speed == 2)
     pressed = "document.querySelector('[aria-pressed=true][data-speed]').dataset.speed"
     chrome.wait(f"{pressed} === '2'")
